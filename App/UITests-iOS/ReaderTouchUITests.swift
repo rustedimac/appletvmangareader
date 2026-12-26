@@ -282,11 +282,6 @@ final class ReaderTouchUITests: XCTestCase {
             shot.name = "pinch-4x-\(name)"
             shot.lifetime = .keepAlways
             add(shot)
-            if orientation == .portrait {
-                // The bars are still up: the badge sits above the page bar.
-                XCTAssertLessThan(zoom.frame.maxY, element("reader.chrome.pageNumber").frame.minY,
-                                  "The zoom badge is on the page bar")
-            }
             // Pinch back out with the controls hidden: the fingers start at
             // the page's corners, under the edge-to-edge bars on iOS 18.
             sleep(1)
@@ -515,7 +510,7 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 3 * ciSlow), .completed, "− didn't change the speed back")
     }
 
-    /// The options open beside the page (John, 2026-11-30): on an upright
+    /// The options never cover the page (John, 2026-11-30): on an upright
     /// iPhone a half-height sheet that scrolls in place instead of growing;
     /// sideways, a popover that leaves most of the page in view. The page
     /// above changes live.

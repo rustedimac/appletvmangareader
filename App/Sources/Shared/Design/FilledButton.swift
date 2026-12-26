@@ -35,8 +35,7 @@ private struct MacFilledButtonStyle: ButtonStyle {
             .padding(.horizontal, Space.l)
             .padding(.vertical, Space.s)
             .foregroundStyle(AppColor.onTintFill)
-            .background(AppColor.tintFill, in: Capsule())
-            .pressDim(configuration.isPressed)
+            .background(AppColor.tintFill.opacity(configuration.isPressed ? 0.8 : 1), in: Capsule())
             .opacity(isEnabled ? 1 : 0.4)
     }
 }

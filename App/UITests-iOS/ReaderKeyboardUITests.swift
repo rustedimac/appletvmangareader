@@ -172,16 +172,15 @@ final class ReaderKeyboardUITests: XCTestCase {
         expectPage("2 / 6")
     }
 
-    /// The options end with the Controls group: the game controller's
-    /// buttons (as on Apple TV) and the keys, while they're connected. A tap
-    /// on its title closes it.
+    /// The options end with the Controls legend: the game controller's
+    /// buttons (as on Apple TV) and the keys, always, since a controller or
+    /// pedal can't be seen from the app before it pairs.
     func testOptionsEndWithTheControlsLegend() {
         for appearance in ["light", "dark"] {
-            launch(["-uiTestingAppearance", appearance, "-connectedInputs", "gamepad,keyboard"])
+            launch(["-uiTestingAppearance", appearance])
             expectPage("1 / 6")
             element("reader.chrome.options").tap()
-            let title = element("reader.menu.controls")
-            XCTAssertTrue(title.waitForExistence(slow: 5), "No Controls legend")
+            XCTAssertTrue(element("reader.menu.controls").waitForExistence(slow: 5), "No Controls legend")
             let a = element("controls.reader.gamepad.A")
             XCTAssertTrue(a.exists)
             XCTAssertTrue(a.label.contains("zoom in"), a.label)
@@ -200,27 +199,6 @@ final class ReaderKeyboardUITests: XCTestCase {
             shot.name = "controls-legend-\(appearance)"
             shot.lifetime = .keepAlways
             add(shot)
-            for _ in 0..<12 where !title.isHittable {
-                menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-                    .press(forDuration: 0.05, thenDragTo: menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)))
-            }
-            title.tap()
-            XCTAssertTrue(a.waitForNonExistence(timeout: 3), "Controls didn't close")
-            app.terminate()
-        }
-    }
-
-    /// Nothing connected: no Controls. Only a keyboard: only its keys (John,
-    /// 2026-12-25).
-    func testControlsShowOnlyWhatIsConnected() {
-        for (inputs, gamepad, keyboard) in [("none", false, false), ("keyboard", false, true)] {
-            launch(["-connectedInputs", inputs])
-            expectPage("1 / 6")
-            element("reader.chrome.options").tap()
-            XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
-            XCTAssertEqual(element("reader.menu.controls").exists, gamepad || keyboard, inputs)
-            XCTAssertEqual(element("controls.reader.gamepad.A").exists, gamepad, inputs)
-            XCTAssertEqual(element("controls.reader.keyboard.Esc").exists, keyboard, inputs)
             app.terminate()
         }
     }

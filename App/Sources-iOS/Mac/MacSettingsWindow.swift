@@ -61,22 +61,18 @@ struct MacSettingsWindow: View {
     var body: some View {
         NavigationSplitView {
             List(pages, selection: Binding(get: { page }, set: { if let new = $0 { saved = new } })) { page in
-                MacSidebarRow(title: page.title, image: page.symbolName, isSelected: page == self.page)
+                Label(page.title, panelImage: page.symbolName)
+                    .foregroundStyle(Color(uiColor: .label)) // as in the main window
                     .tag(page)
                     .accessibilityIdentifier("mac.settings.\(page.rawValue)")
             }
             .listStyle(.sidebar)
             .environment(\.defaultMinListRowHeight, MacWindowMetrics.sidebarRow)
-            // Under the window's buttons: with nothing in it, the bar takes no room.
-            .contentMargins(.top, MacWindowMetrics.settingsRowsTop, for: .scrollContent)
-            .toolbar(removing: .sidebarToggle)
-            // Last: with a modifier after it, the system's own width came back.
             .navigationSplitViewColumnWidth(MacWindowMetrics.settingsSidebar)
+            .toolbar(removing: .sidebarToggle)
         } detail: {
             NavigationStack {
                 IOSSettingsRoot(macPage: page)
-                    // The main window's title: serif, over the first card.
-                    .environment(\.isTabRoot, true)
                     // Not over a page opened here: Add Server may be half
                     // filled in. The first page keeps its shortcut under it.
                     .closesOnEscape { if isOnFirstPage { close() } }
@@ -91,9 +87,7 @@ struct MacSettingsWindow: View {
             .environment(\.pageWidth, .infinity)
         }
         .id("\(model.activeProfile.id)|\(model.isGuest)")
-        .navigationSplitViewStyle(.balanced)
-        .sharesTitleBar()
-        .windowMinimum(CGSize(width: MacWindowMetrics.settings.width, height: 480), fixesWidth: true)
+        .windowMinimum(CGSize(width: MacWindowMetrics.settings.width, height: 480))
         .windowTitle((page ?? .reader).title)
         .background(SceneSessionReader(session: $session))
         // "Who's reading?" picks whose settings these are. It's in the main

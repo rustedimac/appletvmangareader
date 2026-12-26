@@ -47,18 +47,15 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .labelStyle(.settingsRow)
             // On every page: a list resets it for the pages its rows open.
             .environment(\.defaultMinListRowHeight, MacWindowMetrics.settingsRow)
-            .background { FormRowHover() }
             #endif
-            .modifier(LargeTextRowLabels())
             .iPadReadingFormColumn()
             // Before the title mode: an identifier set after it also
             // renamed the tab root's VoiceOver heading overlay.
             .accessibilityIdentifier("settingsPage.form")
             .navigationTitle(title)
             .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
-            // iPad: the title sits on the reading column's edge. The Mac's
-            // Settings has no column.
-            .environment(\.titleOnReadingColumn, !Platform.isMac)
+            // iPad: the title sits on the reading column's edge.
+            .onIPadReadingColumn()
             .settingsNavigation(navigator)
         #endif
     }
@@ -259,22 +256,6 @@ extension View {
         SettingsPage(title, hero: hero) { self }
     }
 }
-
-#if os(iOS)
-/// At the accessibility text sizes rows show no icon: it left the name's
-/// first line too short for one word ("Customi" / "ze Home").
-private struct LargeTextRowLabels: ViewModifier {
-    @Environment(\.dynamicTypeSize) private var textSize
-
-    func body(content: Content) -> some View {
-        if textSize.stacksRows {
-            content.labelStyle(.titleOnly)
-        } else {
-            content
-        }
-    }
-}
-#endif
 
 /// Settings rows: the icon in a fixed `Size.avatarRow` column with `Space.m`
 /// before the title, so icons never touch their labels and every row's text

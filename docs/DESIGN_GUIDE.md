@@ -188,7 +188,7 @@ MangaCore `IPadShellLayout` (unit-tested in `IPadShellLayoutTests`).
 
 | What | Rule |
 | --- | --- |
-| Reading column | `iPadReadingFormColumn()` (a `Form`) and `iPadReadingScrollColumn()` (any other scroll view) center a column of `IPadShell.columnWidth(available:)`: 700 pt, never less than 40 pt from each side, so 664 pt on an iPad mini in portrait (744 pt) and 700 pt on every larger iPad. Used by Settings and its pages, Customize Home, Back Up and Restore, Collection and the pages Stats opens, Search (its field too, moved by the navigation bar's margins) and the series page. Only on a page as wide as its window: a sheet keeps its own insets. On iPhone and compact iPad windows they are `readableFormColumn()` and `screenMargins()` (or `readableScrollColumn()`, `elsewhere: .readableColumn`) |
+| Reading column | `iPadReadingFormColumn()` (a `Form`) and `iPadReadingScrollColumn()` (any other scroll view) center a column of `IPadShell.columnWidth(available:)`: 700 pt, never less than 40 pt from each side, so 664 pt on an iPad mini in portrait (744 pt) and 700 pt on every larger iPad. Used by Settings and its pages, Customize Home, Back Up and Restore, Collection and the series page. Only on a page as wide as its window: a sheet keeps its own insets. On iPhone and compact iPad windows they are `readableFormColumn()` and `screenMargins()` (or `readableScrollColumn()`, `elsewhere: .readableColumn`) |
 | Title on the column | A page on the column sets `onIPadReadingColumn()` outside its `browseBar`, and its bar title moves onto the column's edge (`Layout.contentLine(in:onReadingColumn:)`). A screen with its sections in the bar (Collection) draws no title on iPad: the sections and the menu's highlighted tab name it |
 | Reader bars | The page bar, the top bar and Return to page are centered on the same column (`ReaderBarSideInset`); a large canvas keeps its 820 pt bars |
 | Grids and shelves | The 20 pt content margins (`screenMargins()`) |
@@ -201,23 +201,25 @@ as the leading item of the bar row itself, right under the status bar, and
 the screen's actions as icon buttons on the same row, trailing. A tab
 root's title is the large title font, moved onto the content line (see Side
 margin); a pushed page's is the `.title3` font next to the back button, as
-wide as its text up to a cap (the room the back button and
-the icons leave) and truncated with "…" past it, so
+wide as its text up to a cap (150 pt beside the iPad top tab bar, 180 pt in
+compact width, 320 pt in regular width) and truncated with "…" past it, so
 it never shrinks to "D…". No large
 title band, the same bar height on every tab, and the bar stays pinned
 while scrolling. Actions: Home has Customize Home and, with more than one
 profile, the profile avatar (switch profile); a
 server's library has Sort and Filter & Display, then its reading
 lists, collections, smart filters and Choose Libraries: each its own icon in
-a regular-width window when they fit beside the
+a regular-width window without the top tab bar when they fit beside the
 whole server name (iPad mini in portrait), in the "…" menu otherwise
-(iPhone, Split View and a long name). That menu has Select and Refresh first and Server Settings
+(iPhone, Split View, a long name, and beside the iPad top tab bar, which
+shares the row). That menu has Select and Refresh first and Server Settings
 last (none for a guest). The icons are one tight group (`BarActionGroup`): 44 pt targets side
 by side in one glass capsule, about 140 pt for three (the system's own group
 was 165), on the same trailing margin. A drawn title (a server's library, a
 pushed results page) asks for
 its text's width, capped by the room the back button and icons leave it
-(`BrowseBarMetrics.titleRoom`): the toolbar otherwise gave it next to no width and
+(`BrowseBarMetrics.titleRoom`; beside the top tab bar, the room to the tab
+bar's leading side): the toolbar otherwise gave it next to no width and
 "Demo Kavita" showed as "D…". A short name shows in full on every iPhone and
 iPad; only a long one truncates with "…", and the icons never wrap or clip
 (iPhone SE). Icon-only buttons keep their names for VoiceOver
@@ -519,10 +521,8 @@ at least body size (29 pt); only artwork labels and badges go smaller.
 - iPhone and iPad at the accessibility text sizes: a row's value or
   control goes under its name and both wrap (`ValueRowStack`,
   `rowLines()`), so no row is wider than the screen. A series title goes
-  under its cover and See All under its shelf's name, Settings rows show
-  no icon, and posters are Large with their text no larger than
-  `DynamicTypeSize.posterFit`, so words don't break in the middle. Home's
-  At a Glance chips wrap from xxLarge up. Seven days across and chart
+  under its cover and See All under its shelf's name, so words don't break
+  in the middle. Seven days across and chart
   marks (Stats) stop growing at `DynamicTypeSize.tightFit`.
 - Enforced by `tools/check_tv_text_size.py` (CI ui-lint: no raw
   `.caption`/`.caption2`/`.footnote`, footers, fixed sizes under 23 pt,
@@ -1310,10 +1310,9 @@ options on iPhone, Filter & Display, share) behaves the same way, from
 Movement follows Reduce Motion (HIG "Motion"). Panels that slide in (reader
 options drawer, page scrubber, notices, setting choices) use
 `.transition(.panelSlide(from:reduceMotion:))`, which fades in place when
-Reduce Motion is on. Anything else the app moves itself (a scroll, a zoom that
-settles, rows that open) uses `withMotion`, which goes straight there.
-Repeating animations (page timer ring) drop to a slow step. Focus and press
-effects are the system's and need nothing.
+Reduce Motion is on. A scroll the app makes itself uses `withMotion`, which goes
+straight there. Repeating animations (page timer ring) drop to a slow
+step. Focus and press effects are the system's and need nothing.
 
 Something moves only when it comes from an edge or follows the finger, and
 fades only when it would otherwise pop or blink (John, 2026-12-21: "do we
@@ -1433,11 +1432,9 @@ Menu simply goes back.
 
 - `BrowseMessage`: Panel icon at 64 pt, title in `.title3`, message in `.body`
   `.secondary` capped at `Size.messageText`, one "Try Again" button when it
-  can be retried. When trying again can't help (a missing login), a link to the
-  page that does instead.
+  can be retried.
 - Loading: a single `ProgressView()` centered in the space the content will
-  take, not at the top edge. A library's waits 0.3 s on the Mac
-  (`showsLateOnMac`).
+  take, not at the top edge.
 
 ### Reader menu drawer
 
@@ -1701,9 +1698,6 @@ Transparency, Increase Contrast and Reduce Motion.
   buttons keep the system's focused platter.
 - **The mark.** Apple TV Home shows the ato。 mark at the leading edge of
   the tab bar (`TVTabMark`); the other tabs don't.
-- **Covers without a picture.** A row or card with the title beside its
-  cover (History, Lists, Bookmarks, a library's list, the Continue Reading
-  card) shows a plain stand-in; a poster's or a cover's own shows the title.
 - **Apple TV Continue Reading.** With the Posters style, Home's Continue
   Reading row opens with the first series as a wide card (cover at poster
   size, title, place, bar, orange pages left and a filled Resume button);

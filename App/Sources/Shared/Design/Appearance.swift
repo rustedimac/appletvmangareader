@@ -159,7 +159,6 @@ private struct WindowStyleSetter: UIViewRepresentable {
             #endif
             #if targetEnvironment(macCatalyst)
             // Every page names itself, so the title bar doesn't (docs/MAC.md).
-            // No toolbar: with one, macOS takes the clicks in the bars' row.
             window?.windowScene?.titlebar?.titleVisibility = .hidden
             window?.windowScene?.titlebar?.toolbar = nil
             #endif

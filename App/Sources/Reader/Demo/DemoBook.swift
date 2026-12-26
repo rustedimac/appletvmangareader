@@ -28,9 +28,9 @@ import MangaCore
 /// (`text-combine-upright`, tate-chu-yoko). Like a Kavita book it declares
 /// no page direction: Book Writing's Automatic finds the vertical style.
 ///
-/// `-readerBookStyled` gives the page a stylesheet of its own (a centered
-/// heading, centered, indented, wide-set paragraphs in a typewriter face),
-/// for Publisher Styles on iPhone and iPad.
+/// `-readerBookStyled` gives the page a stylesheet of its own (centered,
+/// indented, wide-set paragraphs in a typewriter face), for Publisher
+/// Styles on iPhone and iPad.
 ///
 /// `-readerBookSmallCaps` sets the first section's paragraphs in small
 /// capitals (Word by Word finding its place on Apple TV).
@@ -131,7 +131,7 @@ struct DemoBookServer: MangaServer, BookProviding {
     static var isStyled: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookStyled") }
 
     static let publisherStyle = """
-    <style>h1 { text-align: center; } p { text-align: center; text-indent: 3em; letter-spacing: 0.1em; font-family: "American Typewriter"; }</style>
+    <style>p { text-align: center; text-indent: 3em; letter-spacing: 0.1em; font-family: "American Typewriter"; }</style>
     """
 
     static let japaneseSection = """

@@ -83,19 +83,4 @@ final class CameraLookupUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No saved words yet"].waitForExistence(slow: 15), "No Word List:\n\(app.debugDescription)")
         XCTAssertFalse(app.buttons["collection.cameraLookUp"].exists, "Look Up a Photo shows while locked")
     }
-
-    /// The Undo notice doesn't run over the button.
-    func testButtonMakesRoomForTheUndoNotice() {
-        launch(["-demoServers", "-demoWords"])
-        let word = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
-        XCTAssertTrue(word.waitForExistence(slow: 15), "No word:\n\(app.debugDescription)")
-        word.press(forDuration: 1)
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Status'")).firstMatch.tap()
-        app.buttons["Known"].firstMatch.tap()
-        let notice = element("undo.bar")
-        XCTAssertTrue(notice.waitForExistence(slow: 5), "No Undo notice:\n\(app.debugDescription)")
-        sleep(1) // Both have settled.
-        attach("Word List undo")
-        XCTAssertFalse(app.buttons["collection.cameraLookUp"].frame.intersects(notice.frame), "The notice covers the button")
-    }
 }

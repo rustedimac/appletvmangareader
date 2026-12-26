@@ -501,8 +501,7 @@ options, then the options, the page number, zoom, auto-scroll or the page
 timer) and only then closes the reader. A tap on the touch surface (an
 indirect touch with no click) shows `ReaderHUD`: the page number, the
 title, and a Play/Pause icon with "Hold for options", for 3 s. The bottom
-of the Settings tab lists the button map (`ReaderControlsLegend`; on iPhone and iPad a
-group, only for a connected controller or keyboard). The first few times
+of the Settings tab lists the button map (`ReaderControlsLegend`). The first few times
 each mode opens, `ReaderControlsHint` names the route at the top of the
 screen (`ReaderHintTracker`; off in UI tests unless `-readerHints`). While it's open the reader under it
 is disabled so focus can't leave the drawer. Two tabs:

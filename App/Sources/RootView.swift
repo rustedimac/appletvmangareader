@@ -137,7 +137,7 @@ struct RootView: View {
                     return
                 }
                 #endif
-                if let parsed = DeepLink(url: url) { open(parsed) }
+                if let parsed = DeepLink(url: url) { link = model.route(for: parsed) }
             }
             #if os(iOS)
             .alert(bookNotice?.title ?? "", isPresented: Binding(get: { bookNotice != nil }, set: { if !$0 { bookNotice = nil } })) {
@@ -151,7 +151,7 @@ struct RootView: View {
                 TabBarScrollReset.install()
                 model.startTopShelf()
                 #endif
-                if let test = UITestingSeed.openLink(in: model) { open(test) }
+                if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
                 await UITestingSeed.waitForReading()
                 if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
             }
@@ -164,13 +164,7 @@ struct RootView: View {
             #if targetEnvironment(macCatalyst)
             // Locked, or Switch Profile in the Settings window: a linked
             // page would hide "Who's reading?".
-            .onChange(of: model.isPickingProfile) { _, picking in
-                guard picking else { return }
-                link = nil
-                #if targetEnvironment(macCatalyst)
-                MacSeriesRequest.shared.clear()
-                #endif
-            }
+            .onChange(of: model.isPickingProfile) { _, picking in if picking { link = nil } }
             #endif
             .onChange(of: scenePhase) { _, phase in
                 // PINs are asked for again after the app has been away. The
@@ -219,20 +213,6 @@ struct RootView: View {
         return false
     }
 
-    private func open(_ asked: DeepLink) {
-        let route = model.route(for: asked)
-        #if targetEnvironment(macCatalyst)
-        // A series this profile knows is the main window's next page, with Back.
-        if case .series(let ref, _)? = route?.link, route?.unlocking == nil, route?.confirming == nil,
-           let series = model.state.knownSummary(ref, profile: model.activeProfile.id) {
-            link = nil // a cover still up (a PIN, another link) would hide it
-            MacSeriesRequest.shared.open(series, profile: model.activeProfile.id)
-            return
-        }
-        #endif
-        link = route
-    }
-
     /// Carries out a Siri or Shortcuts command. A screen waits until the
     /// main tabs show (after "Who's reading?" and the welcome); a series or
     /// chapter goes through the Top Shelf route, which closes the picker and
@@ -251,7 +231,7 @@ struct RootView: View {
         case .link(let deepLink):
             guard !(model.showsWelcome || model.isBusyInWelcome) else { return }
             shortcuts.pending = nil
-            open(deepLink)
+            link = model.route(for: deepLink)
         case .pickProfile:
             shortcuts.pending = nil
             // It would cover "Who's reading?".

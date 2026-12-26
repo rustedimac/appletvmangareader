@@ -35,7 +35,6 @@ STALE = {
     "pushedpageendfade": "pages run under the glass bars with no fade of their own (DESIGN_GUIDE, 2026-12-24)",
     "stats button in collection's bar": "Stats is Collection's last section on iPhone and iPad too (COLLECTION.md)",
     "downloads itself doesn't swipe": "Downloads turns with a swipe; Delete is in its rows' hold menu (COLLECTION.md)",
-    "never cover the page": "the reader options' grabber and Tap Zones raise them to full height (CONTROLS.md)",
     "until the queue is empty": "queued progress is retried on a timer only until the server answers (PROGRESS_SYNC.md)",
 }
 LINK = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")

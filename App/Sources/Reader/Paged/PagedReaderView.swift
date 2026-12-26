@@ -396,7 +396,6 @@ struct PagedReaderView: View {
                 case .closer: setZoom(ReaderTouch.steppedZoom(from: viewport.zoom, closer: true))
                 case .away: setZoom(ReaderTouch.steppedZoom(from: viewport.zoom, closer: false))
                 case .fit: setZoom(1)
-                case .toggle: doubleTapZoom()
                 }
             }
         }
@@ -842,7 +841,7 @@ struct PagedReaderView: View {
         switch PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
                                   screen: screen, direction: settings.direction) {
         case .pan(let next):
-            withMotion(.easeInOut(duration: 0.25)) {
+            withAnimation(.easeInOut(duration: 0.25)) {
                 viewport = next
                 komaIndex = nil
                 komaShift = .zero
@@ -929,7 +928,7 @@ struct PagedReaderView: View {
         let next = HalfPageZoom.viewport(for: halves[i], canvas: currentCanvas, screen: screen)
         halfIndex = i
         if animated {
-            withMotion(.easeInOut(duration: 0.3)) { viewport = next }
+            withAnimation(.easeInOut(duration: 0.3)) { viewport = next }
         } else {
             viewport = next
         }
@@ -1087,16 +1086,6 @@ struct PagedReaderView: View {
         guard !session.isMenuPresented, pinchZoom == nil else { return }
         // A finger that held text drags Look Up's selection (ReaderPageMenu).
         if dragStart == nil, lookupHoldsTouch { return }
-        // The Mac: the text's drag starts a few points after the page's, and
-        // takes it over.
-        if Platform.isMac, lookupHoldsTouch, let start = dragStart {
-            viewport = start
-            dragStart = nil
-            swipeBase = nil
-            closeDrag?.cancel()
-            settleSwipe(to: nil)
-            return
-        }
         // A Pencil stroke (or a finger drawing) isn't a swipe.
         if annotations?.inkTouchIsRecent == true, dragStart == nil { return }
         // The finger left down after a pinch starts over from
@@ -1413,13 +1402,9 @@ struct PagedReaderView: View {
     /// A double-tap gesture holds every tap under it back by the
     /// double-tap interval, so cells without one turn the page at once.
     private var doubleTapZones: some View {
-        let grid = ReaderTouch.doubleTapCells(for: settings.with(\.tapZones, settings.activeTapZones), zoomed: viewport.isZoomed && !onKomaPage)
-        let bars = TapZoneGrid(zones: settings.activeTapZones, mode: .paged, direction: settings.direction,
-                               invert: settings.tapZoneInvert).cells
+        let grid = ReaderTouch.doubleTapCells(for: settings, zoomed: viewport.isZoomed && !onKomaPage)
         let cells = (0..<3).flatMap { row in (0..<3).map { col in (row, col) } }
             .filter { grid[$0.0][$0.1] }
-            // On the Mac a click there shows the bars at once (`ReaderView.handleTap`).
-            .filter { !Platform.isMac || bars[$0.0][$0.1] != .menu }
         return Color.clear
             .contentShape(DoubleTapArea(cells: cells.map { ($0.0, $0.1) }))
             .onTapGesture(count: 2, perform: doubleTapZoom)
@@ -1506,7 +1491,7 @@ struct PagedReaderView: View {
         // inside the page's edges.
         let settled = pinch.settled(drawn, x: Double(pinchLast.location.x), y: Double(pinchLast.location.y),
                                     canvas: currentCanvas, screen: screen)
-        withMotion(.spring(duration: 0.35, bounce: 0)) {
+        withAnimation(.spring(duration: 0.35, bounce: 0)) {
             pinchDrawn = nil
             viewport = settled
         }
@@ -1907,12 +1892,6 @@ struct PageImages {
         pipeline.cachedImage(for: url, targetSize: targetSize, scaling: .fit)
     }
 
-    /// The Mac: the page as decoded for the window's last size, until it's
-    /// ready for the new one (One Page to Two Pages went blank).
-    func standIn(_ url: URL) -> LoadedImage? {
-        Platform.isMac ? pipeline.cachedImageAtAnySize(for: url) : nil
-    }
-
     func load(_ url: URL) async throws -> LoadedImage {
         try await pipeline.load(url, server: server, targetSize: targetSize, scaling: .fit)
     }
@@ -2073,8 +2052,6 @@ private struct PageImageView: View {
     let scale: CGFloat
 
     @State private var loaded: LoadedImage?
-    /// `loaded` was decoded for another size (`PageImages.standIn`).
-    @State private var isStandIn: Bool
     @State private var processed: CGImage?
     #if os(iOS)
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -2094,11 +2071,7 @@ private struct PageImageView: View {
         // taps felt late). With Crop Borders, only once its margins are
         // known, so it never appears uncropped and then jumps.
         let ready = !session.settings.cropBorders || session.crop(ofPage: index) != nil
-        let url = ready ? session.page(index)?.url : nil
-        let exact = url.flatMap(images.cached)
-        let standIn = exact == nil ? url.flatMap(images.standIn) : nil
-        _loaded = State(initialValue: exact ?? standIn)
-        _isStandIn = State(initialValue: standIn != nil)
+        _loaded = State(initialValue: ready ? session.page(index).flatMap { images.cached($0.url) } : nil)
     }
 
     private var failure: String? { loaded == nil ? session.pageFailures[index] : nil }
@@ -2141,8 +2114,8 @@ private struct PageImageView: View {
             }
             // Keeps the page's picture for a hold; nothing is read until a
             // finger holds the page (VoiceOver reads it whole for its elements).
-            .task(id: LookupKey(page: lookupPage, loaded: loaded != nil && !isStandIn, voiceOver: voiceOver)) {
-                guard let lookupPage, let loaded, !isStandIn, session.settings.lookUp else { return }
+            .task(id: LookupKey(page: lookupPage, loaded: loaded != nil, voiceOver: voiceOver)) {
+                guard let lookupPage, let loaded, session.settings.lookUp else { return }
                 session.lookup.register(page: lookupPage, source: .image(loaded.cgImage))
                 if voiceOver { await session.lookup.recognizeForVoiceOver(page: lookupPage) }
             }
@@ -2151,7 +2124,7 @@ private struct PageImageView: View {
             .task(id: LoadKey(url: session.page(index)?.url, target: images.targetSize,
                               crop: session.settings.cropBorders,
                               retry: session.pageRetryTokens[index] ?? 0)) { await load() }
-            .task(id: ProcessKey(loaded: loaded != nil, isStandIn: isStandIn, picture: session.shownPicture, pixels: framePixels)) {
+            .task(id: ProcessKey(loaded: loaded != nil, picture: session.shownPicture, pixels: framePixels)) {
                 await process()
             }
     }
@@ -2228,7 +2201,6 @@ private struct PageImageView: View {
 
     private struct ProcessKey: Hashable {
         var loaded: Bool
-        var isStandIn: Bool
         var picture: PictureSettings
         var pixels: CGSize
     }
@@ -2236,7 +2208,7 @@ private struct PageImageView: View {
     /// Sharpening and Lanczos upscaling (picture controls). Shows the
     /// plain image until the processed one is ready.
     private func process() async {
-        guard let loaded, !isStandIn, let url = session.page(index)?.url,
+        guard let loaded, let url = session.page(index)?.url,
               let request = PictureProcessor.request(for: url, image: loaded.cgImage,
                                                      picture: session.shownPicture,
                                                      framePixels: framePixels) else {
@@ -2258,14 +2230,13 @@ private struct PageImageView: View {
             session.reportSize(hit.pixelSize, forPage: index)
             await detectCrop(url, hit)
             loaded = hit
-            isStandIn = false
             session.reportPageLoaded(index)
             return
         }
         // A series' first 4-koma page was decoded screen size before its
         // panels were found: decode it again, sharp enough to zoom.
         let needsDetail = session.detectsKoma && session.komaPairs(ofPage: index)?.isEmpty == false
-        if let loaded, !isStandIn, !needsDetail || loaded.decodedSize.width >= loaded.pixelSize.width {
+        if let loaded, !needsDetail || loaded.decodedSize.width >= loaded.pixelSize.width {
             // Already showing (e.g. Crop Borders was just turned on and the
             // decode size changed): keep the image and only find margins.
             // Preloading skips on-screen pages, so this is where they're found.
@@ -2279,13 +2250,10 @@ private struct PageImageView: View {
             // already cropped instead of jumping.
             await detectCrop(url, page)
             loaded = page
-            isStandIn = false
             session.reportPageLoaded(index)
         } catch is CancellationError {
         } catch {
             guard !Task.isCancelled else { return }
-            // The failure card shows only in place of a picture.
-            if isStandIn { (loaded, isStandIn) = (nil, false) }
             session.reportPageFailure(PageLoadFailure.message(for: error), forPage: index)
         }
     }
@@ -2503,18 +2471,12 @@ private struct PageIndicator: View {
     var half: HalfCue? = nil
     /// The screen's leading safe area, for the 4-koma map in the corner.
     var leadingInset: CGFloat = 0
-    @Environment(\.readerBarsAreUp) private var barsAreUp
 
     /// 4-koma, controls hidden: only the map, in the bottom-left corner
     /// (John, 2026-12-20); with the page number it stays out of the way.
     private var komaCorner: Bool { half?.isKoma == true && !showsPage }
 
-    @ViewBuilder var body: some View {
-        // The 4-koma map shows only with the controls hidden.
-        if !(barsAreUp && half?.isKoma == true) { indicator }
-    }
-
-    private var indicator: some View {
+    var body: some View {
         VStack {
             Spacer()
             HStack(spacing: 12) {
@@ -2543,7 +2505,7 @@ private struct PageIndicator: View {
             .padding(.horizontal, komaCorner ? 10 : 16)
             .padding(.vertical, 6)
             .infoPlate(in: Capsule())
-            .padding(.bottom, barsAreUp ? ReaderPill.abovePageBar : ReaderPill.bottomInset)
+            .padding(.bottom, ReaderPill.bottomInset)
             .padding(.leading, komaCorner ? ReaderPill.bottomInset + leadingInset : 0)
             .frame(maxWidth: .infinity, alignment: komaCorner ? .leading : .center)
         }

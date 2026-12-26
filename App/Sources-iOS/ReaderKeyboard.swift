@@ -19,8 +19,7 @@ extension View {
                                  chromeVisible: Binding<Bool>, onClose: @escaping () -> Void) -> some View {
         background {
             if let session {
-                ReaderKeyCatcher(takesKeys: !yieldsKeys,
-                                 pickedText: { session.lookup.pdfText?.picked?.text }) { key, shift, covered in
+                ReaderKeyCatcher(takesKeys: !yieldsKeys) { key, shift, covered in
                     guard isActive else { return nil }
                     // Covered by its own options or Look Up: Escape closes
                     // them. By anything else: the keys aren't the reader's.
@@ -39,7 +38,7 @@ extension View {
                                      onClose: @escaping () -> Void) -> some View {
         background {
             if let session {
-                ReaderKeyCatcher(pickedText: { session.textSelection?.text }) { key, shift, covered in
+                ReaderKeyCatcher { key, shift, covered in
                     // A picture out of the page: Escape puts it back, and
                     // nothing else turns or closes under it.
                     if session.isPictureZoomed {
@@ -77,12 +76,10 @@ enum ReaderKeyboard {
         case .jumpPage(let forward):
             session.jumpWebtoonPage(forward: forward)
         case .back:
-            // One layer at a time, like Menu on Apple TV: picked text, Look Up, the
+            // One layer at a time, like Menu on Apple TV: Look Up, the
             // options or Pages, the zoom, auto-scroll or the page timer,
             // then the reader.
-            if let pdf = session.lookup.pdfText, pdf.picked != nil {
-                pdf.clear()
-            } else if session.lookup.isPanelPresented {
+            if session.lookup.isPanelPresented {
                 session.lookup.dismiss()
             } else if session.isMenuPresented {
                 session.isMenuPresented = false
@@ -167,8 +164,6 @@ enum ReaderKeyboard {
 struct ReaderKeyCatcher: UIViewRepresentable {
     /// False while another view in the reader should stay first responder.
     var takesKeys = true
-    /// The text ⌘C and Edit > Copy take.
-    var pickedText: () -> String? = { nil }
     /// Carries a key out. Returns the action if holding the key may repeat it.
     var handle: (ReaderKey, _ shift: Bool, _ covered: Bool) -> ReaderKeyAction?
 
@@ -182,7 +177,6 @@ struct ReaderKeyCatcher: UIViewRepresentable {
     func updateUIView(_ view: CatcherView, context: Context) {
         context.coordinator.handle = handle
         view.takesKeys = takesKeys
-        view.pickedText = pickedText
         view.takeKeys()
         #if targetEnvironment(macCatalyst)
         context.coordinator.cameToFront(context.environment[MacReadingWindowModel.self]?.timesInFront ?? 0)
@@ -208,16 +202,6 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
         override var canBecomeFirstResponder: Bool { true }
-
-        var pickedText: () -> String? = { nil }
-
-        override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-            action == #selector(copy(_:)) ? pickedText() != nil : super.canPerformAction(action, withSender: sender)
-        }
-
-        override func copy(_ sender: Any?) {
-            if let text = pickedText() { UIPasteboard.general.string = text }
-        }
 
         /// An empty view in place of the software keyboard: there is nothing
         /// to type here, and iOS 27 raised one over a pop-up menu opened

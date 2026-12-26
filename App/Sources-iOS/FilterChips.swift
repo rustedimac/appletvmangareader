@@ -42,7 +42,6 @@ private struct FilterChipStyle: ButtonStyle {
             .background(isOn ? AppColor.tintSoft : Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
             .overlay { if isOn { Capsule().strokeBorder(Color.accentColor, lineWidth: 1.5) } }
             .contentShape(MinTargetShape(minWidth: Size.minTarget))
-            .hoverFill(Capsule())
-            .pressDim(configuration.isPressed, touch: 0.6)
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }

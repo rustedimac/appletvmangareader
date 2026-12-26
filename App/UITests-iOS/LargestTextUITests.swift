@@ -2,8 +2,8 @@ import XCTest
 
 /// iPhone and iPad at the largest accessibility text size: the readers'
 /// options stay inside the screen (one long row name used to widen the whole
-/// sheet past both edges), a series' chapter buttons stay apart, and the PIN
-/// keys and Home's At a Glance line stay on the screen.
+/// sheet past both edges), a series' chapter buttons stay apart and the PIN
+/// keys stay on the screen.
 final class LargestTextUITests: XCTestCase {
     /// Opens the demo reader at the largest size and taps a button on its bars.
     private func openReader(_ args: [String], button: String) -> XCUIApplication {
@@ -59,22 +59,6 @@ final class LargestTextUITests: XCTestCase {
         let key = app.descendants(matching: .any)["pin.delete"].firstMatch
         XCTAssertTrue(key.waitForExistence(timeout: 10))
         XCTAssertLessThanOrEqual(key.frame.maxY, app.windows.firstMatch.frame.maxY - 8)
-    }
-
-    /// Home's At a Glance line ran off the right edge from xxLarge up.
-    func testAtAGlanceStaysOnScreen() {
-        for size in ["UICTContentSizeCategoryXXL", "UICTContentSizeCategoryAccessibilityXXXL"] {
-            let app = XCUIApplication()
-            app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-demoUpdates", "-demoHistory", "-demoGoals",
-                                   "-UIPreferredContentSizeCategoryName", size]
-            app.launch()
-            for id in ["home.updates", "home.glance"] {
-                let chip = app.descendants(matching: .any)[id].firstMatch
-                XCTAssertTrue(chip.waitForExistence(timeout: 20), "\(id) at \(size)")
-                XCTAssertLessThanOrEqual(chip.frame.maxX, app.windows.firstMatch.frame.maxX, "\(id) at \(size)")
-            }
-            app.terminate()
-        }
     }
 
     func testMangaOptions() {

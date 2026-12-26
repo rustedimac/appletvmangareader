@@ -19,12 +19,10 @@ import SwiftUI
 extension View {
     /// A slide-up sheet: opens at half height (or `detents`), shows its
     /// grabber, and closes on a tap outside it.
-    /// `selection`: the height it's at, to change it from code.
     /// `closeButton`: a ✕ on the Mac, unless it's a popover there or has its
     /// own way out.
-    func slideUpSheet(_ detents: Set<PresentationDetent> = [.medium, .large],
-                      selection: Binding<PresentationDetent>? = nil, closeButton: Bool = true) -> some View {
-        modifier(SheetDetents(detents: detents, selection: selection))
+    func slideUpSheet(_ detents: Set<PresentationDetent> = [.medium, .large], closeButton: Bool = true) -> some View {
+        presentationDetents(detents)
             .presentationDragIndicator(.visible)
             // Off, so the dimming layer is there to take the outside tap.
             .presentationBackgroundInteraction(.disabled)
@@ -36,19 +34,6 @@ extension View {
             // Escape on a keyboard or the Mac, where there's no drag
             // (CloseGestures.swift).
             .modifier(SheetCloses(hasButton: closeButton))
-    }
-}
-
-private struct SheetDetents: ViewModifier {
-    let detents: Set<PresentationDetent>
-    let selection: Binding<PresentationDetent>?
-
-    func body(content: Content) -> some View {
-        if let selection {
-            content.presentationDetents(detents, selection: selection)
-        } else {
-            content.presentationDetents(detents)
-        }
     }
 }
 

@@ -5,8 +5,6 @@ import MangaCore
 /// Text picked on a WebKit page by holding a finger on it: the words and
 /// the line boxes they cover, in the web view's coordinates.
 struct BookTextSelection: Equatable {
-    enum Unit: String { case character, word, paragraph }
-
     var text: String
     var rects: [CGRect]
     /// Where the pick starts and ends in the section's text, counted as
@@ -33,12 +31,11 @@ struct BookTextSelection: Equatable {
 }
 
 extension BookWebSection {
-    /// Picks the word at a point in the viewport (or its paragraph, or starts
-    /// a mouse's drag between two letters there), or (`extend`) stretches the
-    /// pick from there to the point.
-    func selectText(at point: CGPoint, extend: Bool, unit: BookTextSelection.Unit) async -> BookTextSelection? {
+    /// Picks the word at a point in the viewport, or (`extend`) stretches
+    /// the pick from the word first held to the point.
+    func selectText(at point: CGPoint, extend: Bool) async -> BookTextSelection? {
         let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.offsetOfScript + Self.selectScript, arguments: [
-            "x": Double(point.x), "y": Double(point.y), "extend": extend, "unit": unit.rawValue, "isMac": Platform.isMac,
+            "x": Double(point.x), "y": Double(point.y), "extend": extend,
         ], in: nil, contentWorld: .defaultClient)
         return BookTextSelection(result)
     }
@@ -72,20 +69,11 @@ extension BookWebSection {
     if (!extend || !window.atoHeld) {
         selection.removeAllRanges();
         selection.addRange(caret);
-        if (unit === 'character') {
-            window.atoHeld = caret.cloneRange();
-            return null;
-        }
-        if (unit === 'paragraph') {
-            selection.modify('move', 'backward', 'paragraphboundary');
-            selection.modify('extend', 'forward', 'paragraphboundary');
-        } else {
-            // One letter on first, so a hold at a word's very start picks that
-            // word, not the one before.
-            selection.modify('move', 'forward', 'character');
-            selection.modify('move', 'backward', 'word');
-            selection.modify('extend', 'forward', 'word');
-        }
+        // One letter on first, so a hold at a word's very start picks that
+        // word, not the one before.
+        selection.modify('move', 'forward', 'character');
+        selection.modify('move', 'backward', 'word');
+        selection.modify('extend', 'forward', 'word');
         if (selection.rangeCount === 0) return null;
         window.atoHeld = selection.getRangeAt(0).cloneRange();
     } else {
@@ -109,10 +97,7 @@ extension BookWebSection {
     }
     const picked = selection.getRangeAt(0);
     const R = atoIndex();
-    const text = selection.toString();
-    // The Mac paints its own over the letters (`BookSelectionOverlay` tints them).
-    if (isMac) selection.removeAllRanges();
-    return { text: text, rects: rects,
+    return { text: selection.toString(), rects: rects,
              start: atoOffset(R, picked.startContainer, picked.startOffset),
              end: atoOffset(R, picked.endContainer, picked.endOffset) };
     """
@@ -121,10 +106,10 @@ extension BookWebSection {
 extension BookReaderSession {
     /// A hold on text, in `view`'s coordinates: the first press picks the
     /// word, later moves stretch it.
-    func holdText(at point: CGPoint, in view: UIView, extend: Bool, unit: BookTextSelection.Unit = .word) async {
+    func holdText(at point: CGPoint, in view: UIView, extend: Bool) async {
         guard let web = currentWebSection else { return }
         let local = view.convert(point, to: web.webView)
-        guard let picked = await web.selectText(at: local, extend: extend, unit: unit) else { return }
+        guard let picked = await web.selectText(at: local, extend: extend) else { return }
         // A light tap once the first word is picked.
         if textSelection == nil { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
         textSelection = picked
@@ -143,99 +128,51 @@ extension BookReaderSession {
 /// The hold on text: a long-press recognizer on the window (as the
 /// picture zoom's), which begins only on a WebKit page's text, never on a
 /// picture or with options, a panel or a note open. Holding then dragging
-/// stretches the pick; the menu shows when the finger lifts. On the Mac a
-/// drag picks from letter to letter, a double-click the word and a third
-/// click the paragraph, as in any app; what to do with it is a right-click.
+/// stretches the pick; the menu shows when the finger lifts.
 @MainActor
 final class BookTextHold: UIView, UIGestureRecognizerDelegate {
-    #if targetEnvironment(macCatalyst)
-    private let drag = UIPanGestureRecognizer()
-    private let word = UITapGestureRecognizer()
-    private let paragraph = UITapGestureRecognizer()
-    private var recognizers: [UIGestureRecognizer] { [drag, word, paragraph] }
-    #else
     private let hold = UILongPressGestureRecognizer()
-    private var recognizers: [UIGestureRecognizer] { [hold] }
-    #endif
     private weak var host: UIView?
     /// Whether a hold may start at a point in this view.
     var canStart: (CGPoint) -> Bool = { _ in false }
-    var onPress: (CGPoint, _ extend: Bool, BookTextSelection.Unit) -> Void = { _, _, _ in }
+    var onPress: (CGPoint, _ extend: Bool) -> Void = { _, _ in }
     var onBegin: () -> Void = {}
     var onEnd: () -> Void = {}
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
-        #if targetEnvironment(macCatalyst)
-        drag.addTarget(self, action: #selector(dragged))
-        word.numberOfTapsRequired = 2
-        paragraph.numberOfTapsRequired = 3
-        for clicks in [word, paragraph] { clicks.addTarget(self, action: #selector(clicked(_:))) }
-        #else
         hold.minimumPressDuration = 0.45
         hold.allowableMovement = 12
+        hold.delegate = self
         hold.addTarget(self, action: #selector(held(_:)))
-        #endif
-        for recognizer in recognizers { recognizer.delegate = self }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    #if targetEnvironment(macCatalyst)
-    weak var readingWindow: MacReadingWindowModel?
-    #endif
-
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        for recognizer in recognizers {
-            host?.removeGestureRecognizer(recognizer)
-            window?.addGestureRecognizer(recognizer)
-        }
+        host?.removeGestureRecognizer(hold)
         host = window
+        window?.addGestureRecognizer(hold)
     }
 
-    #if targetEnvironment(macCatalyst)
-    @objc private func dragged() {
-        let point = drag.location(in: self), moved = drag.translation(in: self)
-        switch drag.state {
-        case .began:
-            onBegin()
-            onPress(CGPoint(x: point.x - moved.x, y: point.y - moved.y), false, .character)
-            onPress(point, true, .character)
-        case .changed:
-            onPress(point, true, .character)
-        case .ended, .cancelled, .failed:
-            onEnd()
-        default: break
-        }
-    }
-
-    @objc private func clicked(_ recognizer: UITapGestureRecognizer) {
-        onPress(recognizer.location(in: self), false, recognizer === word ? .word : .paragraph)
-        onEnd()
-    }
-    #else
     @objc private func held(_ recognizer: UILongPressGestureRecognizer) {
         let point = recognizer.location(in: self)
         switch recognizer.state {
         case .began:
             onBegin()
-            onPress(point, false, .word)
+            onPress(point, false)
         case .changed:
-            onPress(point, true, .word)
+            onPress(point, true)
         case .ended, .cancelled, .failed:
             onEnd()
         default: break
         }
     }
-    #endif
 
     override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-        guard recognizers.contains(recognizer) else { return super.gestureRecognizerShouldBegin(recognizer) }
-        #if targetEnvironment(macCatalyst)
-        if readingWindow?.isOnBarOverPage == true { return false }
-        #endif
+        guard recognizer === hold else { return super.gestureRecognizerShouldBegin(recognizer) }
         return window != nil && canStart(recognizer.location(in: self))
     }
 
@@ -257,9 +194,6 @@ struct BookTextHoldLayer: UIViewRepresentable {
     func makeUIView(context: Context) -> BookTextHold { BookTextHold() }
 
     func updateUIView(_ view: BookTextHold, context: Context) {
-        #if targetEnvironment(macCatalyst)
-        view.readingWindow = context.environment[MacReadingWindowModel.self]
-        #endif
         let session = self.session
         let canStart = self.canStart
         let pictureAt = self.pictureAt
@@ -271,9 +205,9 @@ struct BookTextHoldLayer: UIViewRepresentable {
             session.textSelection = nil
             session.isSelectingText = true
         }
-        view.onPress = { [weak view] point, extend, unit in
+        view.onPress = { [weak view] point, extend in
             guard let view else { return }
-            Task { await session.holdText(at: point, in: view, extend: extend, unit: unit) }
+            Task { await session.holdText(at: point, in: view, extend: extend) }
         }
         view.onEnd = {
             session.isSelectingText = false
