@@ -1193,8 +1193,7 @@ struct StatsPageView: View {
     var body: some View {
         #if os(iOS)
         StatsScroll(path: $path, page: page)
-            .statsPageMargins()
-            .browseBar(page.title, titled: true)
+            .statsPage(page.title)
         #else
         ScrollView(.vertical) {
             // tvOS pushed pages have no navigation title.
@@ -1239,12 +1238,8 @@ struct StatsScroll: View {
 #endif
 
 extension View {
-    /// The margins of a page opened from Stats: on the Mac, Stats' own column.
-    func statsPageMargins() -> some View {
-        #if targetEnvironment(macCatalyst)
-        iPadReadingScrollColumn()
-        #else
-        screenMargins()
-        #endif
+    /// The margins and the bar of a page opened from Stats: Stats' own column.
+    func statsPage(_ title: String) -> some View {
+        iPadReadingScrollColumn().browseBar(title, titled: true).onIPadReadingColumn()
     }
 }
