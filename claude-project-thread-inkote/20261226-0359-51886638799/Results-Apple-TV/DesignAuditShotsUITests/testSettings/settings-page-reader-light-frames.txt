@@ -1,0 +1,73 @@
+Optional(Attributes: Application, 0x10573b810, pid: 19132, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10573b810, pid: 19132, label: 'Ato Reader'
+    Window (Main), 0x105774630, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x105747650, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x105739880, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x105786300, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x105751190, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x10578f340, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x105746860, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x105774f30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x1057773f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x1057951f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x10576eb30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x1057337b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x10572ac60, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x10574ff90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x10571b190, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x10575fe70, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x10571bfe0, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x105798210, {{800.0, 157.0}, {1000.0, 486.0}}
+                                        Button, 0x10575b160, {{800.0, 197.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.allReaders', label: 'All Readers', Focused
+                                          StaticText, 0x10573d470, {{800.0, 197.0}, {1000.0, 72.0}}, label: 'All Readers'
+                                          Image, 0x105738f80, {{832.0, 219.0}, {30.0, 28.0}}, label: 'Sliders'
+                                          Image, 0x10573e820, {{1757.0, 223.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x105776110, {{800.0, 271.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.manga', label: 'Manga'
+                                          StaticText, 0x1057238b0, {{800.0, 271.0}, {1000.0, 72.0}}, label: 'Manga'
+                                          Image, 0x105781a40, {{832.0, 293.0}, {30.0, 28.0}}, label: 'Reader'
+                                          Image, 0x105794440, {{1757.0, 297.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x10576a230, {{800.0, 345.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.pdf', label: 'PDF'
+                                          StaticText, 0x10573ecd0, {{800.0, 345.0}, {1000.0, 72.0}}, label: 'PDF'
+                                          Image, 0x105755b90, {{835.0, 366.0}, {25.0, 30.0}}, label: 'Doc'
+                                          Image, 0x1057345a0, {{1757.0, 371.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x10571c940, {{800.0, 419.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.books', label: 'Books'
+                                          StaticText, 0x105749fc0, {{800.0, 419.0}, {1000.0, 72.0}}, label: 'Books'
+                                          Image, 0x105720410, {{835.0, 440.0}, {25.0, 30.0}}, label: 'Dictionary'
+                                          Image, 0x105753ac0, {{1757.0, 445.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x105748850, {{800.0, 531.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.reset', label: 'Reset to Defaults'
+                                      Other, 0x10575dea0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x105759560, {{1794.0, 537.0}, {3.0, 480.0}}
+                                      Other, 0x105735860, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x105764b80, {{1794.0, 537.0}, {3.0, 480.0}}
+                                    Image, 0x10571bb30, {{324.0, 450.0}, {192.0, 180.0}}, label: 'Reader'
+                                    StaticText, 0x105765da0, {{157.0, 670.0}, {526.0, 58.0}}, identifier: 'settingsPage.title', label: 'Default Reader Settings'
+                                    StaticText, 0x105778160, {{344.0, 768.0}, {152.0, 35.0}}, label: 'All Readers'
+                                    StaticText, 0x10576ddc0, {{139.0, 811.0}, {562.0, 70.0}}, identifier: 'settingsPage.help', label: 'Changes made while reading apply to that series only.'
+                Other, 0x105788250, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x105760320, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x105729ed0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10579aac0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x105721bb0, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x10576d4c0, {{1194.5, 54.5}, {162.0, 51.0}}
+                    Other, 0x1057a0620, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x10579af70, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x105790110, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x1057673d0, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x10577a0b0, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x10579ce60, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x10571f680, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x105780c90, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x105797890, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x10575bf50, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10574bb60, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10578c9b0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10573e370, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x10573b810, pid: 19132, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x105aedfd0, pid: 19132, label: 'Ato Reader'
+  }
+)
