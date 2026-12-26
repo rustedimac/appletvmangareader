@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: IPadShellUITests/testSearchSitsOnTheColumn CollectionLookUITests
+Commit: 82e21f15c2ebe0f538b35f32182d5258cb83c4d3
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51871732940
+Tests passed: no (exit 65)
