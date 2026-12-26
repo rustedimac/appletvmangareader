@@ -236,6 +236,10 @@ final class SettingsRowLayoutUITests: XCTestCase {
         let window = snap.frame
         var cells: [XCUIElementSnapshot] = []
         Self.collect(snap, into: &cells) { $0.elementType == .cell }
+        // The iPad menu floats over the rows' trailing end.
+        var menu: [XCUIElementSnapshot] = []
+        Self.collect(snap, into: &menu) { $0.identifier.hasPrefix("ipadMenu.tab") }
+        let floor = menu.map(\.frame.minY).min() ?? window.maxY
         var named: [(name: String, kind: Kind, frame: CGRect)] = []
         for cell in cells {
             let frame = cell.frame
@@ -244,7 +248,7 @@ final class SettingsRowLayoutUITests: XCTestCase {
             // where 120 + 100 pt hid the first row under the title.
             let top = min(120, window.height * 0.15), bottom = min(100, window.height * 0.12)
             guard frame.width > 100, frame.height > 20,
-                  frame.minY >= window.minY + top, frame.maxY <= window.maxY - bottom else { continue }
+                  frame.minY >= window.minY + top, frame.maxY <= min(floor, window.maxY - bottom) else { continue }
             // Outermost controls only: a switch holds a switch and a menu
             // button holds a button in the accessibility tree.
             var controls: [XCUIElementSnapshot] = []

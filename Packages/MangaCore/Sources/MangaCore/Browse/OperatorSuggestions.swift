@@ -120,7 +120,10 @@ public enum OperatorSuggestions {
         ("list:", "In your list"), ("has:", "Bookmarks, notes or highlights"),
         ("no:", "No genre, tag, list, bookmarks…"),
         ("added:", "Added to the server within, like 30d"), ("updated:", "New chapter within, like 7d"),
-        ("lastread:", "You read it within, like 7d"), ("progress:", "Percent read, like >50"),
+        ("lastread:", "You read it within, like 7d"),
+        ("before:", "Updated before a day, like 2026-03-01"), ("after:", "Updated since a day, like 2026-03-01"),
+        ("older_than:", "Updated longer ago than, like 1y"), ("newer_than:", "Updated within, like 7d"),
+        ("progress:", "Percent read, like >50"),
         ("chapters:", "How many, like <50"), ("volumes:", "How many, like >10"), ("pages:", "How many, like <200"),
         ("collection:", "In a server's collection"),
     ]
@@ -157,7 +160,8 @@ public enum OperatorSuggestions {
         case "volumes": return [("<5", "Fewer than 5"), (">10", "More than 10")]
         case "pages": return [("<200", "Fewer than 200"), (">1000", "More than 1,000")]
         case "collection": return collectionNames.map { ($0, "Collection") }
-        case "added", "updated", "lastread": return [("7d", "Past week"), ("30d", "Past month"), ("1y", "Past year")]
+        case "older_than": return [("30d", "Over a month ago"), ("6m", "Over 6 months ago"), ("1y", "Over a year ago")]
+        case "added", "updated", "lastread", "newer_than": return [("7d", "Past week"), ("30d", "Past month"), ("1y", "Past year")]
         case "list", "shelf": return listNames.map { ($0, "Your list") }
         case "format", "ext", "type":
             return [("epub", "EPUB books"), ("pdf", "PDFs"), ("cbz", "Comic archives and folders"), ("txt", "Text files")]

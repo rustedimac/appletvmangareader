@@ -409,16 +409,23 @@ final class ReaderAnnotationsUITests: XCTestCase {
     /// Two-finger tap undoes and three-finger tap redoes, without drawing a
     /// dot or turning the page; Clear This Page can be undone too.
     func testUndoGesturesAndUndoableClearPage() {
-        launch()
+        // The wide page: a multi-finger tap spreads to its element's top
+        // and bottom edges, which on the reader or a tall page is under
+        // Apple's docked tool picker (iPhone) or on the Home bar, where the
+        // finger draws a dot after the undo (iPad).
+        launch(["-readerStartPage", "3"])
         strokeWhileAnnotating()
-        // The page itself, not the whole reader: on iPhone the reader's
-        // multi-finger taps spread to the bottom edge, onto Apple's docked
-        // tool picker, which takes those fingers.
-        let page = element("reader.page.0")
+        let page = element("reader.page.3")
+        let redo = element("reader.annotations.redo")
+        XCTAssertTrue(element("reader.annotations.undo").isEnabled, "Nothing to undo after a stroke")
+        XCTAssertFalse(redo.isEnabled, "Something to redo after a first stroke")
+        snap("undo")
         page.twoFingerTap()
         // A dot from the tap would leave the page inked.
         expectStatus(containing: "inked pages 0, annotating on")
         expectStatus(containing: "ink on screen 0")
+        XCTAssertTrue(redo.isEnabled, "Nothing to redo after an undo")
+        snap("redo")
         page.tap(withNumberOfTaps: 1, numberOfTouches: 3)
         expectStatus(containing: "inked pages 1, annotating on")
         expectStatus(containing: "ink on screen 1")

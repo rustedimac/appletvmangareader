@@ -3,9 +3,11 @@ import Foundation
 /// A search box query with operators (iPhone and iPad Search, John
 /// 2026-12-07): plain words (all must match), `"phrases"`, `OR`, `NOT` or a
 /// leading `-`, parentheses, `field:value` filters, `is:` and `has:`
-/// states, `no:` for what a series lacks, `list:`, `collection:`, ages for
-/// `added:`/`updated:`/`lastread:` (`30d`, `2w`, `6m`, `1y`) and numbers
-/// for `progress:`/`pages:`/`chapters:`/`volumes:` (`>50`, `<=10`, `3`).
+/// states, `no:` for what a series lacks, `list:`, `collection:`, ages and
+/// dates for `added:`/`updated:`/`lastread:` (`30d`, `2w`, `6m`, `>1y`,
+/// `<2026-03-01`) and numbers for `progress:`/`pages:`/`chapters:`/
+/// `volumes:` (`>50`, `<=10`, `3`). Gmail's `before:`, `after:`,
+/// `older_than:` and `newer_than:` are about Last Updated.
 ///
 /// Parsing never fails: anything it can't read stays plain words. `AND`,
 /// `OR` and `NOT` count only in capitals, so "Pride and Prejudice" is three
@@ -21,6 +23,10 @@ public struct SearchQuery: Equatable, Sendable {
         case state(State)
         /// `added:30d`, `lastread:2w`: the date is within `days`.
         case since(DateField, days: Int)
+        /// `lastread:>6m`, `older_than:1y`: longer ago than that.
+        case older(DateField, days: Int)
+        /// `added:2026-03-01`, `before:2026-03-01`: the date is in here.
+        case dated(DateField, Range<Date>)
         /// `chapters:<50`, `progress:>=80`.
         case number(NumberField, Comparison, Int)
         /// `no:genre`, `no:tag`: the server lists none for the series.
@@ -265,7 +271,7 @@ public struct SearchQuery: Equatable, Sendable {
         case .term, .missing: return true
         case .filter(let field, _, _): return field != .server && field != .list
         case .state(let state): return state.status != nil
-        case .format, .since, .number, .not: return false
+        case .format, .since, .older, .dated, .number, .not: return false
         case .and(let nodes): return nodes.contains(where: hasSource)
         case .or(let nodes): return nodes.allSatisfy(hasSource)
         }
@@ -367,14 +373,12 @@ public struct SearchQuery: Equatable, Sendable {
             if let status = state.status { return c.facet(.status(status), s) }
             return c.state(state, s)
         case .since(let field, let days):
-            // No date: not known to be recent, so it's left out.
-            let date: Date?
-            switch field {
-            case .added: date = s.serverAddedAt
-            case .updated: date = s.latestChapterAt
-            case .lastread: date = c.lastRead(s)
-            }
-            return date.map { c.now.timeIntervalSince($0) <= Double(days) * 86_400 } ?? false
+            // No date: not known to be recent (or old), so it's left out.
+            return date(field, s, c).map { c.now.timeIntervalSince($0) <= Double(days) * 86_400 } ?? false
+        case .older(let field, let days):
+            return date(field, s, c).map { c.now.timeIntervalSince($0) > Double(days) * 86_400 } ?? false
+        case .dated(let field, let range):
+            return date(field, s, c).map(range.contains) ?? false
         case .number(let field, let comparison, let wanted):
             // Unknown: left out, like a series without a date.
             return field.value(s, c.count(s)).map { comparison.holds($0, Double(wanted)) } ?? false
@@ -398,6 +402,14 @@ public struct SearchQuery: Equatable, Sendable {
                 known = true
             }
             return known ? false : nil
+        }
+    }
+
+    private static func date(_ field: DateField, _ s: SeriesSummary, _ c: Context) -> Date? {
+        switch field {
+        case .added: return s.serverAddedAt
+        case .updated: return s.latestChapterAt
+        case .lastread: return c.lastRead(s)
         }
     }
 
@@ -509,7 +521,7 @@ public struct SearchQuery: Equatable, Sendable {
     /// Whether `name` is a field the parser knows.
     static func fieldTarget(_ name: String) -> String? {
         let n = name.lowercased()
-        if ["is", "has", "no", "format", "ext", "type"].contains(n) { return n }
+        if ["is", "has", "no", "format", "ext", "type"].contains(n) || gmailDates[n] != nil { return n }
         if Field(rawValue: n) != nil || Field.aliases[n] != nil { return n }
         if DateField(rawValue: n) != nil || NumberField(rawValue: n) != nil { return n }
         return nil
@@ -533,13 +545,61 @@ public struct SearchQuery: Equatable, Sendable {
         case "format", "ext", "type":
             return formats[value.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))].map(Node.format)
         default:
-            if let field = DateField(rawValue: name) { return days(value).map { .since(field, days: $0) } }
+            if let field = DateField(rawValue: name) { return dateNode(field, value) }
+            if let gmail = gmailDates[name] {
+                guard (gmail.takesAge ? days(value) != nil : day(value) != nil) else { return nil }
+                return dateNode(.updated, gmail.sign + value)
+            }
             if let field = NumberField(rawValue: name) {
                 return number(value).map { .number(field, $0.0, $0.1) }
             }
             guard let field = Field(rawValue: name) ?? Field.aliases[name] else { return nil }
             return .filter(field, value, quoted: quoted)
         }
+    }
+
+    /// Gmail's date words, as the sign `updated:` takes for them. As there,
+    /// `after:` takes in the day itself and `before:` doesn't.
+    private static let gmailDates: [String: (sign: String, takesAge: Bool)] = [
+        "before": ("<", false), "older": ("<", false), "after": (">=", false), "newer": (">=", false),
+        "older_than": (">", true), "newer_than": ("<", true),
+    ]
+
+    /// `30d` or `<30d` (within), `>30d` (longer ago), `2026-03-01` (that
+    /// day) or a day with a sign.
+    private static func dateNode(_ field: DateField, _ value: String) -> Node? {
+        let sign = Comparison.allCases.first { value.hasPrefix($0.rawValue) }
+        let rest = String(value.dropFirst(sign?.rawValue.count ?? 0))
+        if let days = days(rest) {
+            switch sign {
+            case nil, .less, .atMost: return .since(field, days: days)
+            case .more, .atLeast: return .older(field, days: days)
+            case .equal: return nil
+            }
+        }
+        return day(rest).map { day in
+            switch sign {
+            case nil, .equal: return .dated(field, day)
+            case .less: return .dated(field, .distantPast..<day.lowerBound)
+            case .atMost: return .dated(field, .distantPast..<day.upperBound)
+            case .more: return .dated(field, day.upperBound..<(.distantFuture))
+            case .atLeast: return .dated(field, day.lowerBound..<(.distantFuture))
+            }
+        }
+    }
+
+    /// `2026-03-01`, `2026/3/1` or `3/1/2026`, as Gmail takes them: that
+    /// day where the device is.
+    static func day(_ value: String) -> Range<Date>? {
+        let parts = value.split(omittingEmptySubsequences: false) { $0 == "-" || $0 == "/" }.map { Int($0) ?? 0 }
+        guard parts.count == 3 else { return nil }
+        let (y, m, d) = parts[0] > 999 ? (parts[0], parts[1], parts[2]) : (parts[2], parts[0], parts[1])
+        let calendar = Calendar(identifier: .gregorian)
+        let wanted = DateComponents(calendar: calendar, year: y, month: m, day: d)
+        guard (1000...3999).contains(y), // `distantFuture` is the year 4001
+              wanted.isValidDate, let start = wanted.date,
+              let end = calendar.date(byAdding: .day, value: 1, to: start) else { return nil }
+        return start..<end
     }
 
     /// `30d`, `2w`, `6m`, `1y` or a bare number of days, up to 100,000 of

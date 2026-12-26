@@ -67,6 +67,8 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
             Label("Sort: \(title(selected))", panelImage: "arrow.up.arrow.down")
                 .labelStyle(.iconOnly)
                 .imageScale(.large)
+                // Past this it outgrows its 44 pt.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
         }

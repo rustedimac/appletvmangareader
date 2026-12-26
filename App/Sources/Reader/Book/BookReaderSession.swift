@@ -1044,10 +1044,11 @@ final class BookReaderSession {
     /// moved on meanwhile: what waited would undo that.
     private func loadForReader(_ index: Int) async -> Bool {
         let chapterID = chapter.id
-        let place = cursor, count = pageCount
+        let place = cursor, count = pageCount, moved = moves
         let loaded = await ensureLayout(index)
-        // A new screen or text size changes the page number and the count, a jump the number alone.
-        guard chapter.id == chapterID, !refreshedOnClose, cursor.section == place.section,
+        // Moved by hand meanwhile (`moves`), maybe back to this same page, or by Read Aloud: that changes
+        // the page number alone, a new screen or text size the page count too.
+        guard chapter.id == chapterID, !refreshedOnClose, moves == moved, cursor.section == place.section,
               cursor.page == place.page || pageCount != count else { return false }
         if !loaded { showPartNotLoaded() }
         return loaded
