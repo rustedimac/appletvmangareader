@@ -110,6 +110,7 @@ struct ReaderView: View {
                     }
                     // Swipe down on a page closes the reader (PagedReaderView).
                     .environment(\.readerClose, closeReader)
+                    .environment(\.readerBarsAreUp, chromeVisible || session.isMenuPresented)
                     .readerPageMenu(session: session, annotations: annotations)
                     .environment(annotations)
                     .ignoresSafeArea()
@@ -167,6 +168,7 @@ struct ReaderView: View {
                 // below the status bar when it isn't, never under them
                 // (John, 2026-11-30).
                 ReaderNoticeBanner(notice: notice, belowTopBar: chromeVisible || session.isMenuPresented)
+                    .staysWhileLookupRaisesPage()
                     .onFoldHalf(FoldLine.controlsHalf)
                     .zIndex(11)
                     .transition(.panelSlide(from: .top, reduceMotion: reduceMotion))
@@ -251,6 +253,7 @@ struct ReaderView: View {
                 // (ReaderBarSideInset).
                 .environment(\.readerColumnFraction, session.settings.mode == .webtoon
                              ? CGFloat(session.layoutSettings.clampedWebtoonWidth) : nil)
+                .staysWhileLookupRaisesPage()
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)
@@ -762,7 +765,7 @@ struct ReaderPageTimerBadge: View {
                 // iPhone and iPad: clear of the page bar when it is up,
                 // inside the side safe area (sideways iPhone). Apple TV: the
                 // row above the "Hold for options" hint.
-                .padding(.bottom, platformValue(tv: ReaderPill.secondRowInset, touch: 80))
+                .padding(.bottom, platformValue(tv: ReaderPill.secondRowInset, touch: ReaderPill.abovePageBar))
                 .padding(.trailing, PageTimerRing.cornerInset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .transition(.opacity)

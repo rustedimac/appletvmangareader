@@ -1012,6 +1012,7 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(page.waitForExistence(slow: 5), "No second page:\n\(app.debugDescription)")
         let aspect = page.frame.height > 0 ? page.frame.width / page.frame.height : 0.7
         let cell = 0.062 * 1.25, padding = 0.062 * 0.7
+        let barTop = element("reader.chrome").frame.minY
         // 学長に行く: its first two characters.
         open(page.coordinate(withNormalizedOffset: CGVector(dx: 0.10 + padding + cell, dy: 0.44 + (cell / 2 + padding) * aspect)))
         let mended = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '学校'")).firstMatch
@@ -1019,6 +1020,8 @@ final class LookupUITests: XCTestCase {
         mended.tap()
         // Chips are coloured by JLPT level, and say the level to VoiceOver (John, 2026-12-05).
         XCTAssertEqual(mended.value as? String, "JLPT N5")
+        // The page goes up to clear the panel; the bars stay.
+        XCTAssertEqual(element("reader.chrome").frame.minY, barTop, accuracy: 1, "The top bar moved with the page")
         let legend = app.buttons["lookup.words.legend"]
         XCTAssertTrue(legend.exists, "No ⓘ for the word colours")
         legend.tap()
