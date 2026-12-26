@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: CollectionLookUITests/testCollectionPortrait CameraLookupUITests/testButtonMakesRoomForTheUndoNotice SearchFlowUITests
+Commit: 6288897ddb4c4cf382a9fe88535476be86dae9bc
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51882227259
+Tests passed: yes
