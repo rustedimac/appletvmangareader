@@ -106,7 +106,9 @@ final class MacSelection<ID: Hashable & Sendable> {
 enum MacScroll {
     static func reveal(_ rect: CGRect, in view: UIView) {
         guard let root = view.window?.rootViewController?.view else { return }
-        for scroll in scrollViews(in: root) {
+        var rect = rect
+        // The shelf first: beside it the page doesn't find the item.
+        for scroll in scrollViews(in: root).reversed() {
             let frame = scroll.convert(scroll.bounds, to: nil).inset(by: scroll.adjustedContentInset)
             var offset = scroll.contentOffset
             if scroll.contentSize.width > scroll.bounds.width + 1, (frame.minY...frame.maxY).contains(rect.midY) {
@@ -119,7 +121,9 @@ enum MacScroll {
                 offset.y = min(max(offset.y, -scroll.adjustedContentInset.top),
                                scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
             }
-            if offset != scroll.contentOffset { scroll.setContentOffset(offset, animated: false) }
+            guard offset != scroll.contentOffset else { continue }
+            rect = rect.offsetBy(dx: scroll.contentOffset.x - offset.x, dy: scroll.contentOffset.y - offset.y)
+            scroll.setContentOffset(offset, animated: false)
         }
     }
 

@@ -460,20 +460,50 @@ private struct PanelChapterRow: View {
     @ViewBuilder
     private func menu(_ page: MacSeriesPage) -> some View {
         let targets = targets
+        if targets.count > 1 { severalMenu(page, targets) } else { ownMenu }
+    }
+
+    @ViewBuilder
+    private func severalMenu(_ page: MacSeriesPage, _ chapters: [Chapter]) -> some View {
+        if chapters.contains(where: { $0.readState != .read }) {
+            Button { content.markSelected(chapters, read: true) } label: {
+                Label("Mark \(chapters.count) Chapters as Read", panelImage: "checkmark.circle")
+            }
+        }
+        if chapters.contains(where: { $0.readState != .unread }) {
+            Button { content.markSelected(chapters, read: false) } label: {
+                Label("Mark \(chapters.count) Chapters as Unread", panelImage: "circle")
+            }
+        }
+        if let downloads = model.downloads {
+            let missing = chapters.filter {
+                content.downloadContext($0, detail: detail).map { $0.canDownload && !$0.state.isOnDevice } == true
+            }
+            let here = chapters.filter { downloads.rowState(for: $0).isOnDevice }
+            if !missing.isEmpty {
+                Button { downloads.download(missing, of: detail) } label: {
+                    Label(missing.count == 1 ? "Download 1 Chapter" : "Download \(missing.count) Chapters", panelImage: "arrow.down.circle")
+                }
+            }
+            if !here.isEmpty {
+                Button(role: .destructive) { page.deleteDownloads(here.count) { downloads.delete(here) } } label: {
+                    Label("Delete Downloads", panelImage: "trash")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var ownMenu: some View {
         FullTextSection(chapter.title, chapter.detailLine(group: ReleaseGroups.name(of: chapter)),
                         copy: "\(content.summary.title) \(chapter.title)")
         ChapterMenuItems(chapter: chapter, hasUnreadBefore: hasUnreadBefore,
-                         markRead: { content.markSelected(targets, read: true) },
-                         markUnread: { content.markSelected(targets, read: false) },
+                         markRead: { content.markSelected([chapter], read: true) },
+                         markUnread: { content.markSelected([chapter], read: false) },
                          markPreviousRead: {
                              content.bulk(.read(detail.chapters(before: chapter).filter { !$0.isRead }, previous: true))
                          },
                          prefix: "chapter.menu")
-        if targets.count > 1, let downloads = model.downloads, downloads.canDownload, !content.isBooks {
-            Button { downloads.download(targets, of: detail) } label: {
-                Label("Download \(targets.count) Chapters", panelImage: "arrow.down.circle")
-            }
-        }
     }
 
     /// "32 p", or "13 of 32" on the one being read.

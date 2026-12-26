@@ -197,11 +197,14 @@ final class MacSeriesPage {
     static let mostUnasked = 25
 
     func deleteDownloads(of series: [SeriesSummary], _ model: AppModel) {
-        let count = series.reduce(0) { $0 + (model.downloads?.entries(of: $1.ref).count ?? 0) }
-        question = Question(title: count == 1 ? "Delete 1 downloaded chapter?" : "Delete \(count) downloaded chapters?",
-                            message: "They can be downloaded again.", action: "Delete Downloads", role: .destructive) {
+        deleteDownloads(series.reduce(0) { $0 + (model.downloads?.entries(of: $1.ref).count ?? 0) }) {
             for item in series { model.downloads?.deleteAll(of: item.ref) }
         }
+    }
+
+    func deleteDownloads(_ count: Int, run: @escaping () -> Void) {
+        question = Question(title: count == 1 ? "Delete 1 downloaded chapter?" : "Delete \(count) downloaded chapters?",
+                            message: "They can be downloaded again.", action: "Delete Downloads", role: .destructive, run: run)
     }
 
     func download(_ choice: DownloadChoice, of series: [SeriesSummary], _ model: AppModel) {
@@ -222,7 +225,11 @@ final class MacSeriesPage {
             let leftOut = failed.isEmpty ? nil
                 : SelectionFailure(title: "Couldn't download \(SelectionFailure.names(failed))", message: reason)
             let count = details.reduce(0) { n, detail in
-                n + choice.chapters(in: detail).filter { !downloads.rowState(for: $0).isOnDevice }.count
+                n + choice.chapters(in: detail).filter {
+                    // Text the server doesn't hand out as a file isn't downloaded.
+                    !downloads.rowState(for: $0).isOnDevice
+                        && ($0.format?.isText != true || model.offersBookFiles(detail.summary.ref))
+                }.count
             }
             let start = { for detail in details { downloads.download(choice, of: detail) } }
             // One alert at a time.
