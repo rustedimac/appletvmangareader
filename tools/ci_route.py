@@ -68,7 +68,9 @@ Usage (CI, in "Choose jobs"):
       For the daily full run (.github/workflows/daily.yml): prints
       tvos_side=mac or hosted. The tvOS pieces go to the Mac while it's
       online and its line is at most DAILY_MAC_WAIT_MIN minutes; otherwise
-      GitHub takes them. The iPhone and iPad pieces always run on GitHub.
+      GitHub takes them. Also prints compat_side=, for the minimum-OS jobs:
+      the Mac whenever it's online. The iPhone and iPad pieces always run on
+      GitHub.
   ci_route.py --self-test
 """
 import datetime
@@ -515,6 +517,8 @@ def main():
         print(f"Daily tvOS pieces: {'the Mac' if side == 'mac' else 'GitHub'} "
               f"(Mac line limit {DAILY_MAC_WAIT_MIN} min)", file=sys.stderr)
         print(f"tvos_side={side}")
+        # Both minimum-OS jobs, however long the line (docs/CI.md).
+        print(f"compat_side={'mac' if online else 'hosted'}")
         return 0
     need = {}
     for a in sys.argv[1:]:
