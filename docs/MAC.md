@@ -36,9 +36,17 @@ code; this page lists only what differs.
   makes that size the largest one too.
 - The **series page** shows the chapters beside the details once the page is
   900 pt wide.
+- **One row at the top** of the main window and Settings (`sharesTitleBar`): the
+  window's buttons sit in the sidebar's card, level with the sidebar button, the
+  page's title and Search. The split view starts above the window's top, because
+  the system puts the card a title bar's height under it. No `NSToolbar`: with
+  one, macOS takes every click in that row. `MacBridge.setButtons` places the
+  buttons, and again whenever AppKit lays the title bar out. With the sidebar
+  hidden they keep a strip of their own: the page's bar leaves them no room.
 - **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
   part shows the iPad's own pages and rows (`IOSSettingsRoot.macPage`), so a new
-  setting goes in the iPad's row and shows here too.
+  setting goes in the iPad's row and shows here too. Always 720 pt
+  wide with a 208 pt sidebar; only its height changes, as in System Settings.
 - Each page draws its **own bar**, as on iPad (`preferredBehavioralStyle = .pad`,
   `PageTitleAppearance`), under a title bar with no text. In the window's
   toolbar, titles can't find their content line, a linked page keeps the main
