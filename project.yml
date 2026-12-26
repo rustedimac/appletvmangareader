@@ -6,7 +6,8 @@ options:
     iOS: "26.0"
   createIntermediateGroups: true
   # Links this Mac's own build settings, if it has any (App/Build.xcconfig).
-  preGenCommand: 'f="$HOME/.config/ato-reader/Local.xcconfig"; [ ! -f "$f" ] || ln -sf "$f" App/Local.xcconfig'
+  # Not in CI: its runners share the Mac, and its builds are public downloads.
+  preGenCommand: 'f="$HOME/.config/ato-reader/Local.xcconfig"; [ -n "$CI" ] || [ ! -f "$f" ] || ln -sf "$f" App/Local.xcconfig'
 configFiles:
   Debug: App/Build.xcconfig
   Release: App/Build.xcconfig
