@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: CollectionSwipeUITests/testSwipeTurnsSectionsInLightAndDark CollectionSwipeUITests/testSectionButtonStaysInTheBarWithTheLargestText ReaderAnnotationsUITests/testUndoGesturesAndUndoableClearPage
+Commit: e4b92ddfe41128d94811b691b9ee116ab490274d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51932970501
+Tests passed: yes
