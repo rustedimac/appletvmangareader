@@ -121,6 +121,7 @@ final class CollectionSwipeUITests: XCTestCase {
         // Export stays on the screen, and the chips scroll to Recent.
         XCTAssertLessThanOrEqual(app.descendants(matching: .any)["wordList.export"].firstMatch.frame.maxX,
                                  app.windows.firstMatch.frame.maxX)
+        app.buttons["wordList.kind.word"].firstMatch.swipeLeft()
         app.buttons["wordList.kind.recent"].firstMatch.tap()
         shot("collection-largest-text-wordlist-recent")
     }
