@@ -40,8 +40,17 @@ struct MacMainView<Page: View>: View {
     @ViewBuilder let page: (MacPlace, AnyView) -> Page
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
-    @State private var place: MacPlace? = .home
+    @State private var place: MacPlace?
     @State private var isWide = false
+
+    init(tab: Binding<String>, @ViewBuilder page: @escaping (MacPlace, AnyView) -> Page) {
+        _tab = tab
+        self.page = page
+        // The page open last from the first frame: Home would take a series
+        // that was asked for (`MacSeriesRequest`) and be replaced with it.
+        let last = MacPlace.last
+        _place = State(initialValue: last?.tab == tab.wrappedValue ? last : .home)
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -60,6 +69,14 @@ struct MacMainView<Page: View>: View {
         .windowTitle(title)
         .focusedSceneValue(\.macTab, $tab)
         .background { MacSceneReader { MacCommands.mainScene = $0 } }
+        // As in Safari and Finder, beside Go > Back's ⌘←. Here only: in a
+        // reading window ⌘[ is Previous Chapter.
+        .background {
+            Button("Back") { MacCommands.goBack(key: false) }
+                .keyboardShortcut("[")
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
         .onAppear {
             // Made again after a lock or a profile: `tab` alone doesn't say which server.
             // A section asked for from a reading window comes first.
@@ -73,6 +90,12 @@ struct MacMainView<Page: View>: View {
         }
         .onChange(of: place) { _, new in
             guard let new else { return }
+            // The page changes at once; its bar blurred the title away and back.
+            UIView.setAnimationsEnabled(false)
+            Task {
+                try? await Task.sleep(for: .milliseconds(100))
+                UIView.setAnimationsEnabled(true)
+            }
             MacPlace.last = new
             tab = new.tab
             // Done with: Word List shows every series again next time.
@@ -192,6 +215,38 @@ struct MacMainView<Page: View>: View {
     }
 }
 
+/// A series page asked for from outside the main window's page (On Deck's Go to
+/// Series, a link). The page shown pushes it, so Back returns to it.
+@MainActor @Observable
+final class MacSeriesRequest {
+    static let shared = MacSeriesRequest()
+    private(set) var asked: Asked?
+
+    /// For the profile it was asked in: never on another's page.
+    struct Asked: Equatable {
+        let series: SeriesSummary
+        let profile: Profile.ID
+    }
+
+    func open(_ series: SeriesSummary, profile: Profile.ID) { asked = Asked(series: series, profile: profile) }
+
+    /// Taken by the page that opens it, or let go.
+    func clear() { asked = nil }
+}
+
+struct OpensAskedSeries: ViewModifier {
+    @Binding var path: NavigationPath
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.onChange(of: MacSeriesRequest.shared.asked, initial: true) { _, asked in
+            guard let asked else { return }
+            MacSeriesRequest.shared.clear()
+            if asked.profile == model.activeProfile.id { path.append(asked.series) }
+        }
+    }
+}
+
 /// What a page's Search button does and how much room it has.
 struct MacSearch {
     /// Shaped like the field it opens; on a narrow page only its icon.
@@ -236,6 +291,7 @@ struct MacSidebarRow: View {
         .padding(.horizontal, Space.s)
         .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow)
         .background(isSelected ? AppColor.tintSoft : .clear, in: RoundedRectangle(cornerRadius: Radius.small))
+        .hoverFill()
         .listRowInsets(EdgeInsets())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)

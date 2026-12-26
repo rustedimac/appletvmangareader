@@ -50,6 +50,9 @@ struct ReaderView: View {
     @State private var requestedAt = CACurrentMediaTime()
     /// The first-open "Learn the controls?" question is showing.
     @State private var offeringTutorial = false
+    #if targetEnvironment(macCatalyst)
+    @State private var barsClickedAt = 0.0
+    #endif
     /// The tutorial is open over this reader.
     @State private var tutorialMode: ReadingMode?
     #if os(iOS)
@@ -586,6 +589,13 @@ struct ReaderView: View {
         case .toggleChrome:
             // The Annotate button stays while annotating.
             if !annotations.isAnnotating { chromeVisible.toggle() }
+            #if targetEnvironment(macCatalyst)
+            // The first click showed or hid the bars at once; the second of a
+            // double-click has just put them back, and zooms.
+            let isSecond = CACurrentMediaTime() - barsClickedAt < 0.35
+            barsClickedAt = isSecond ? 0 : CACurrentMediaTime()
+            if isSecond, settings.doubleTapZoom != .off { session.zoomTo?(.toggle) }
+            #endif
         // A turn leaves the bars as they are: up after a tap showed them,
         // until the next Menu tap (John, 2026-11-30; docs/CONTROLS.md).
         case .turn(let direction):

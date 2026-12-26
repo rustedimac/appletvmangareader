@@ -122,7 +122,7 @@ struct StatsPeriodBar: View {
             .multilineTextAlignment(.center)
         if range == .month {
             Button {
-                withAnimation(.snappy) { showsMonths.toggle() }
+                withMotion(.snappy) { showsMonths.toggle() }
                 if showsMonths { monthsOpened() }
             } label: {
                 HStack(spacing: Space.xs) {

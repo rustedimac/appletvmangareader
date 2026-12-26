@@ -141,7 +141,7 @@ private struct PressReportingStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? 0.5 : 1)
+            .pressDim(configuration.isPressed, touch: 0.5)
             .foregroundStyle(isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
             .onChange(of: configuration.isPressed) { _, isPressed in pressed(isPressed) }
     }

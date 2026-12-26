@@ -361,6 +361,7 @@ final class BookWebSection: NSObject, BookPages {
                color: \(text) !important; background: transparent !important;
                text-align: \(settings.justified ? "justify" : "start");
                -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
+        h1, h2, h3, h4, h5, h6 { -webkit-hyphens: manual; hyphens: manual; }
         body * { color: inherit !important; background-color: transparent !important; max-width: 100% !important; }
         p, li, blockquote, dd, dt, div { line-height: inherit !important; }
         \(spacingRule)
@@ -433,6 +434,9 @@ final class BookWebSection: NSObject, BookPages {
     }
     const vertical = writing === 'vertical' || (writing === 'auto' && window.atoDeclared);
     window.atoVertical = vertical;
+    // What the last run set on headings goes first: it would win over the book's own.
+    for (const [h, was] of window.atoHeads || []) h.style.textAlign = was;
+    window.atoHeads = null;
     // Publisher Styles off: the book's rules keep only what carries
     // meaning (emphasis, vertical text, furigana, what's hidden, picture
     // sizes); on again, each rule and sheet gets back what it had.
@@ -474,6 +478,14 @@ final class BookWebSection: NSObject, BookPages {
         (document.head || document.documentElement).appendChild(style);
     }
     style.textContent = vertical ? verticalCSS : window.atoRightToLeft ? rightToLeftCSS : css;
+    // A heading isn't justified: its few words stood far apart. One the book
+    // centres stays centred.
+    if (!fixed) {
+        const heads = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')]
+            .filter(h => getComputedStyle(h).textAlign === 'justify');
+        window.atoHeads = heads.map(h => [h, h.style.textAlign]);
+        for (const h of heads) h.style.textAlign = 'start';
+    }
     // Paragraphs First-line Indent leaves alone (`css`).
     if (style.textContent.includes('data-ato-flush')) {
         const set = window.atoRightToLeft ? /center|left|end/ : /center|right|end/;

@@ -105,6 +105,8 @@ struct RemoteImage: View {
     private func cached(for key: LoadKey) -> LoadedImage? {
         guard loaded == nil, let url = key.url, key.width > 0 || key.height > 0 else { return nil }
         return pipeline.cachedImage(for: url, targetSize: target(key), scaling: scaling)
+            // A page opens at once on the Mac, and its cover blinked grey.
+            ?? (Platform.isMac ? pipeline.cachedImageAtAnySize(for: url) : nil)
     }
 
     private func load(_ key: LoadKey) async {

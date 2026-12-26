@@ -75,12 +75,22 @@ struct DiscoverSections<Recents: View>: View {
     @State private var suggestions = DiscoverSuggestions()
     @State private var picking = false
     @State private var nothingToPick = false
+    /// The servers have said which genres there are.
+    @State private var asked = false
 
     var body: some View {
         Group {
             recents()
             BrowseTiles(open: openBrowse)
-            if !chips.isEmpty { genreChips }
+            if !chips.isEmpty {
+                genreChips
+            } else if Platform.isMac, !asked {
+                // Their room, so Surprise Me doesn't jump down when they come.
+                VStack(alignment: .leading, spacing: Space.s) {
+                    SettingsHeader("In Your Libraries")
+                    Color.clear.frame(height: 28)
+                }
+            }
             surprise
             if !suggestions.authorsRow.isEmpty {
                 SeriesShelf(title: "More by Writers You Read", series: suggestions.authorsRow,
@@ -98,6 +108,7 @@ struct DiscoverSections<Recents: View>: View {
             let found = await model.discoverChips()
             guard !Task.isCancelled else { return }
             chips = found
+            asked = true
             let suggested = await model.discoverSuggestions()
             guard !Task.isCancelled else { return }
             suggestions = suggested
