@@ -529,6 +529,7 @@ final class BookPageBarUITests: XCTestCase {
         magnifier.tap()
         XCTAssertTrue(field.waitForExistence(slow: 5), "No search field")
         field.tap()
+        sleep(1) // the panel rises with the keyboard
         let header = element("reader.search.label").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         header.press(forDuration: 0.1, thenDragTo: header.withOffset(CGVector(dx: 0, dy: 250)))
         XCTAssertTrue(element("reader.pagesPanel").waitForNonExistence(timeout: 5), "Dragging down left the panel open")
