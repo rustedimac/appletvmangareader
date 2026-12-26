@@ -1,0 +1,185 @@
+Optional(Attributes: Application, 0x1062adc50, pid: 27347, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1062adc50, pid: 27347, label: 'Ato Reader'
+    Window (Main), 0x1062b0010, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x1062b1010, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x1062b6b10, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x1062a9370, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x1062b1430, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x1062b5b20, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1062a9130, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x1062b8090, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x1062b81c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x1062b82f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x1062b8420, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x1062b8550, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x1062b8680, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x1062b87b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x1062b88e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x1062b8a10, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x1062b8b40, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x1062b8c70, {{800.0, 157.0}, {1000.0, 4085.0}}
+                                        StaticText, 0x1062b8da0, {{800.0, 197.0}, {201.0, 46.0}}, label: 'Home Rows'
+                                        StaticText, 0x1062b8ed0, {{830.0, 267.0}, {787.0, 37.0}}, identifier: 'homeLayout.hint', label: 'Click a row to show or hide it. Use the arrows to move it.'
+                                        Button, 0x1062b9000, {{796.0, 324.0}, {766.0, 89.0}}, identifier: 'homeLayout.toggle.continueReading', label: 'Continue Reading, Shown', value: shown, Focused
+                                          StaticText, 0x1062b9130, {{892.5, 350.9}, {236.2, 35.2}}, label: 'Continue Reading'
+                                          StaticText, 0x1062b9260, {{1438.4, 350.9}, {91.5, 35.2}}, label: 'Shown'
+                                          Image, 0x1062b9390, {{831.2, 360.0}, {39.2, 18.1}}, label: 'Eye'
+                                        Button, 0x1062b94c0, {{1582.0, 328.0}, {97.0, 81.0}}, identifier: 'homeLayout.up.continueReading', label: 'Move Continue Reading Up', Disabled
+                                          Image, 0x1062b95f0, {{1582.0, 328.0}, {97.0, 81.0}}, identifier: 'arrow.up', label: 'Up', Disabled
+                                          Other, 0x1062b9720, {{0.0, 0.0}, {0.0, 0.0}}, Disabled
+                                        Button, 0x1062b9850, {{1703.0, 328.0}, {97.0, 81.0}}, identifier: 'homeLayout.down.continueReading', label: 'Move Continue Reading Down'
+                                          Image, 0x1062b9980, {{1703.0, 328.0}, {97.0, 81.0}}, identifier: 'arrow.down', label: 'Down'
+                                          Other, 0x1062b9ab0, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x1062b9be0, {{800.0, 433.0}, {758.0, 81.0}}, identifier: 'homeLayout.toggle.atAGlance', label: 'At a Glance, Shown', value: shown
+                                          StaticText, 0x1062b9d10, {{894.0, 456.0}, {151.0, 35.0}}, label: 'At a Glance'
+                                          StaticText, 0x1062b9e40, {{1437.0, 456.0}, {91.0, 35.0}}, label: 'Shown'
+                                          Image, 0x1062b9f70, {{833.0, 465.0}, {39.0, 18.0}}, label: 'Eye'
+                                        Button, 0x1062ba0a0, {{1582.0, 433.0}, {97.0, 81.0}}, identifier: 'homeLayout.up.atAGlance', label: 'Move At a Glance Up'
+                                          Image, 0x1062ba1d0, {{1582.0, 433.0}, {97.0, 81.0}}, identifier: 'arrow.up', label: 'Up'
+                                          Other, 0x1062ba300, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x106562450, {{1703.0, 433.0}, {97.0, 81.0}}, identifier: 'homeLayout.down.atAGlance', label: 'Move At a Glance Down'
+                                          Image, 0x1065c4f00, {{1703.0, 433.0}, {97.0, 81.0}}, identifier: 'arrow.down', label: 'Down'
+                                          Other, 0x1065e9750, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x1065fcab0, {{800.0, 538.0}, {758.0, 81.0}}, identifier: 'homeLayout.toggle.favorites', label: 'Favorites, Shown', value: shown
+                                          StaticText, 0x1065fd2f0, {{894.0, 561.0}, {122.0, 35.0}}, label: 'Favorites'
+                                          StaticText, 0x1065891d0, {{1437.0, 561.0}, {91.0, 35.0}}, label: 'Shown'
+                                          Image, 0x1065851d0, {{833.0, 570.0}, {39.0, 18.0}}, label: 'Eye'
+                                        Button, 0x1065fced0, {{1582.0, 538.0}, {97.0, 81.0}}, identifier: 'homeLayout.up.favorites', label: 'Move Favorites Up'
+                                          Image, 0x1065617f0, {{1582.0, 538.0}, {97.0, 81.0}}, identifier: 'arrow.up', label: 'Up'
+                                          Other, 0x106588640, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x1065dc390, {{1703.0, 538.0}, {97.0, 81.0}}, identifier: 'homeLayout.down.favorites', label: 'Move Favorites Down'
+                                          Image, 0x106564440, {{1703.0, 538.0}, {97.0, 81.0}}, identifier: 'arrow.down', label: 'Down'
+                                          Other, 0x106580a80, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x1065895f0, {{800.0, 643.0}, {758.0, 81.0}}, identifier: 'homeLayout.toggle.pickUpAgain', label: 'Pick Up Again, Shown', value: shown
+                                          StaticText, 0x1065fc690, {{894.0, 666.0}, {183.0, 35.0}}, label: 'Pick Up Again'
+                                          StaticText, 0x1065f7080, {{1437.0, 666.0}, {91.0, 35.0}}, label: 'Shown'
+                                          Image, 0x1065fbcc0, {{833.0, 675.0}, {39.0, 18.0}}, label: 'Eye'
+                                        Button, 0x106596500, {{1582.0, 643.0}, {97.0, 81.0}}, identifier: 'homeLayout.up.pickUpAgain', label: 'Move Pick Up Again Up'
+                                          Image, 0x106599e40, {{1582.0, 643.0}, {97.0, 81.0}}, identifier: 'arrow.up', label: 'Up'
+                                          Other, 0x106599f70, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x10659a0a0, {{1703.0, 643.0}, {97.0, 81.0}}, identifier: 'homeLayout.down.pickUpAgain', label: 'Move Pick Up Again Down'
+                                          Image, 0x10659a1d0, {{1703.0, 643.0}, {97.0, 81.0}}, identifier: 'arrow.down', label: 'Down'
+                                          Other, 0x10659a300, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x10659a430, {{800.0, 748.0}, {758.0, 81.0}}, identifier: 'homeLayout.toggle.recentlyUpdated', label: 'Recently Updated, Shown', value: shown
+                                          StaticText, 0x10659a560, {{894.0, 771.0}, {237.0, 35.0}}, label: 'Recently Updated'
+                                          StaticText, 0x10659a690, {{1437.0, 771.0}, {91.0, 35.0}}, label: 'Shown'
+                                          Image, 0x10659a7c0, {{833.0, 780.0}, {39.0, 18.0}}, label: 'Eye'
+                                        Button, 0x10659aeb0, {{1582.0, 748.0}, {97.0, 81.0}}, identifier: 'homeLayout.up.recentlyUpdated', label: 'Move Recently Updated Up'
+                                          Image, 0x10659afe0, {{1582.0, 748.0}, {97.0, 81.0}}, identifier: 'arrow.up', label: 'Up'
+                                          Other, 0x10659b110, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x10659b240, {{1703.0, 748.0}, {97.0, 81.0}}, identifier: 'homeLayout.down.recentlyUpdated', label: 'Move Recently Updated Down'
+                                          Image, 0x10659b370, {{1703.0, 748.0}, {97.0, 81.0}}, identifier: 'arrow.down', label: 'Down'
+                                          Other, 0x10659b4a0, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x10659b5d0, {{800.0, 853.0}, {758.0, 81.0}}, identifier: 'homeLayout.toggle.newlyAdded', label: 'Newly Added, Shown', value: shown
+                                          StaticText, 0x10659b700, {{894.0, 876.0}, {177.0, 35.0}}, label: 'Newly Added'
+                                          StaticText, 0x10659b830, {{1437.0, 876.0}, {91.0, 35.0}}, label: 'Shown'
+                                          Image, 0x1065b64c0, {{833.0, 885.0}, {39.0, 18.0}}, label: 'Eye'
+                                        Button, 0x1065b65f0, {{1582.0, 853.0}, {97.0, 81.0}}, identifier: 'homeLayout.up.newlyAdded', label: 'Move Newly Added Up'
+                                          Image, 0x1065b6720, {{1582.0, 853.0}, {97.0, 81.0}}, identifier: 'arrow.up', label: 'Up'
+                                          Other, 0x1065b6850, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x1065b6980, {{1703.0, 853.0}, {97.0, 81.0}}, identifier: 'homeLayout.down.newlyAdded', label: 'Move Newly Added Down'
+                                          Image, 0x10654f990, {{1703.0, 853.0}, {97.0, 81.0}}, identifier: 'arrow.down', label: 'Down'
+                                          Other, 0x10654fac0, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x10654fbf0, {{800.0, 958.0}, {758.0, 81.0}}, identifier: 'homeLayout.toggle.caughtUp', label: 'Up to Date, Shown', value: shown
+                                          StaticText, 0x10654fd20, {{894.0, 981.0}, {141.0, 35.0}}, label: 'Up to Date'
+                                          StaticText, 0x10654fe50, {{1437.0, 981.0}, {91.0, 35.0}}, label: 'Shown'
+                                          Image, 0x10654ff80, {{833.0, 990.0}, {39.0, 18.0}}, label: 'Eye'
+                                        Button, 0x1065500b0, {{1582.0, 958.0}, {97.0, 81.0}}, identifier: 'homeLayout.up.caughtUp', label: 'Move Up to Date Up'
+                                          Image, 0x1065501e0, {{1582.0, 958.0}, {97.0, 81.0}}, identifier: 'arrow.up', label: 'Up'
+                                          Other, 0x106550310, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Button, 0x106550440, {{1703.0, 958.0}, {97.0, 81.0}}, identifier: 'homeLayout.down.caughtUp', label: 'Move Up to Date Down', Disabled
+                                          Image, 0x106550570, {{1703.0, 958.0}, {97.0, 81.0}}, identifier: 'arrow.down', label: 'Down', Disabled
+                                          Other, 0x1065506a0, {{0.0, 0.0}, {0.0, 0.0}}, Disabled
+                                        Button, 0x1065507d0, {{800.0, 1063.0}, {300.0, 66.0}}, identifier: 'homeLayout.reset', label: 'Reset Home Rows', Disabled
+                                        StaticText, 0x106550900, {{800.0, 1177.0}, {167.0, 46.0}}, label: 'Row Style'
+                                        Button, 0x106550a30, {{800.0, 1247.0}, {1000.0, 81.0}}, identifier: 'homeLayout.continueStyle', label: 'Continue Reading', value: Posters
+                                          StaticText, 0x106550b60, {{830.0, 1270.0}, {235.0, 35.0}}, label: 'Continue Reading'
+                                          StaticText, 0x106550c90, {{1636.0, 1270.0}, {101.0, 35.0}}, label: 'Posters'
+                                          Image, 0x106550dc0, {{1757.0, 1277.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        StaticText, 0x106550ef0, {{830.0, 1352.0}, {939.0, 70.0}}, label: 'Card shows the chapter and page you're on and how much is left. Click a card to keep reading; hold it for Open Series.'
+                                        StaticText, 0x106551170, {{800.0, 1470.0}, {287.0, 46.0}}, label: 'Servers on Home'
+                                        Button, 0x1065512a0, {{800.0, 1540.0}, {1000.0, 81.0}}, identifier: 'homeLayout.serverRows', label: 'Server Rows', value: All in One Row
+                                          StaticText, 0x1065513d0, {{830.0, 1563.0}, {166.0, 35.0}}, label: 'Server Rows'
+                                          StaticText, 0x106551500, {{1548.0, 1563.0}, {189.0, 35.0}}, label: 'All in One Row'
+                                          Image, 0x106551630, {{1757.0, 1570.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        StaticText, 0x106551760, {{830.0, 1645.0}, {882.0, 70.0}}, label: 'Continue Reading, Recently Updated and Newly Added each show every server's series in one row, newest first.'
+                                        StaticText, 0x106551890, {{800.0, 1763.0}, {127.0, 46.0}}, label: 'Posters'
+                                        Button, 0x106565560, {{800.0, 1833.0}, {1000.0, 81.0}}, identifier: 'homeLayout.serverLabel', label: 'Server Name', value: Under Title
+                                          StaticText, 0x106565690, {{830.0, 1856.0}, {172.0, 35.0}}, label: 'Server Name'
+                                          StaticText, 0x1065657c0, {{1590.0, 1856.0}, {147.0, 35.0}}, label: 'Under Title'
+                                          Image, 0x1065658f0, {{1757.0, 1863.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x106565a20, {{800.0, 1938.0}, {1000.0, 81.0}}, identifier: 'browse.density', label: 'Poster Size', value: Normal
+                                          StaticText, 0x106565b50, {{830.0, 1961.0}, {149.0, 35.0}}, label: 'Poster Size'
+                                          StaticText, 0x106565c80, {{1642.0, 1961.0}, {95.0, 35.0}}, label: 'Normal'
+                                          Image, 0x106565db0, {{1757.0, 1968.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x106565ee0, {{800.0, 2043.0}, {1000.0, 81.0}}, identifier: 'browse.showsPercent', label: 'Show Percentage Read', value: Off
+                                          StaticText, 0x106566010, {{830.0, 2066.0}, {307.0, 35.0}}, label: 'Show Percentage Read'
+                                          StaticText, 0x106566140, {{1728.0, 2066.0}, {42.0, 35.0}}, label: 'Off'
+                                        Button, 0x106566270, {{800.0, 2148.0}, {1000.0, 81.0}}, identifier: 'browse.showsAuthor', label: 'Show Author', value: On
+                                          StaticText, 0x1065663a0, {{830.0, 2171.0}, {171.0, 35.0}}, label: 'Show Author'
+                                          StaticText, 0x1065664d0, {{1732.0, 2171.0}, {38.0, 35.0}}, label: 'On'
+                                        Button, 0x106566600, {{800.0, 2253.0}, {1000.0, 81.0}}, identifier: 'browse.showsFavoriteMark', label: 'Show Favorite Mark', value: On
+                                          StaticText, 0x106566730, {{830.0, 2276.0}, {261.0, 35.0}}, label: 'Show Favorite Mark'
+                                          StaticText, 0x106566860, {{1732.0, 2276.0}, {38.0, 35.0}}, label: 'On'
+                                        StaticText, 0x106566990, {{830.0, 2358.0}, {937.0, 243.0}}, label: 'Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear; See All on a Home row also has a switch for a list. Show Percentage Read puts "40%" in the bottom right corner of a poster you've started, and "(40%)" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection. Show Favorite Mark puts a heart in the top left corner of your favorites' posters.'
+                                        StaticText, 0x106566cb0, {{800.0, 2649.0}, {216.0, 46.0}}, label: 'Series Pages'
+                                        Button, 0x106566de0, {{800.0, 2719.0}, {1000.0, 81.0}}, identifier: 'browse.fillReleaseGaps', label: 'Fill Release Gaps', value: On
+                                          StaticText, 0x106566f10, {{830.0, 2742.0}, {223.0, 35.0}}, label: 'Fill Release Gaps'
+                                          StaticText, 0x106567040, {{1732.0, 2742.0}, {38.0, 35.0}}, label: 'On'
+                                        Button, 0x106567170, {{800.0, 2824.0}, {351.0, 66.0}}, identifier: 'browse.releases.reset', label: 'Reset Series Releases', Disabled
+                                        StaticText, 0x1065672a0, {{830.0, 2914.0}, {940.0, 174.0}}, label: 'A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Release Gaps reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting.'
+                                        Button, 0x106567520, {{800.0, 3112.0}, {1000.0, 81.0}}, identifier: 'browse.groupByVolume', label: 'Group by Volume', value: On
+                                          StaticText, 0x106567650, {{830.0, 3135.0}, {227.0, 35.0}}, label: 'Group by Volume'
+                                          StaticText, 0x106567780, {{1732.0, 3135.0}, {38.0, 35.0}}, label: 'On'
+                                        Button, 0x1065678b0, {{800.0, 3217.0}, {353.0, 66.0}}, identifier: 'browse.groupByVolume.reset', label: 'Reset Series Grouping', Disabled
+                                        StaticText, 0x106551020, {{830.0, 3307.0}, {939.0, 104.0}}, label: 'Group by Volume lists a series' chapters under their volumes when its files say which volume each chapter is in. Change it for one series in its … menu; Reset Series Grouping puts every series back on this setting.'
+                                        Button, 0x106567dd0, {{800.0, 3435.0}, {1000.0, 81.0}}, identifier: 'browse.chapterLayout', label: 'Chapter Layout', value: List
+                                          StaticText, 0x106567f00, {{830.0, 3458.0}, {203.0, 35.0}}, label: 'Chapter Layout'
+                                          StaticText, 0x106568030, {{1689.0, 3458.0}, {48.0, 35.0}}, label: 'List'
+                                          Image, 0x106568160, {{1757.0, 3465.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x106568290, {{800.0, 3540.0}, {450.0, 66.0}}, identifier: 'browse.chapterLayout.reset', label: 'Reset Series Chapter Layouts', Disabled
+                                        Button, 0x1065683c0, {{800.0, 3630.0}, {1000.0, 81.0}}, identifier: 'browse.chapterOrder', label: 'Chapter Order', value: Newest First
+                                          StaticText, 0x1065684f0, {{830.0, 3653.0}, {190.0, 35.0}}, label: 'Chapter Order'
+                                          StaticText, 0x106568620, {{1570.0, 3653.0}, {167.0, 35.0}}, label: 'Newest First'
+                                          Image, 0x106568750, {{1757.0, 3660.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        StaticText, 0x106568880, {{830.0, 3735.0}, {905.0, 174.0}}, label: 'Chapter Layout shows a series' chapters as rows or as a grid of their covers. Switch it for one series with the button on its Chapters line; Reset Series Chapter Layouts puts every series back on this setting. Chapter Order is the order series pages open in; the arrow on a Chapters line flips it while you're on that page.'
+                                        StaticText, 0x106568b10, {{800.0, 3957.0}, {145.0, 46.0}}, label: 'Libraries'
+                                        Button, 0x106568c40, {{800.0, 4027.0}, {1000.0, 81.0}}, identifier: 'browse.libraryDefaults', label: 'Library Defaults, Title A–Z, Everything'
+                                          StaticText, 0x106568d70, {{830.0, 4050.0}, {209.0, 35.0}}, label: 'Library Defaults'
+                                          StaticText, 0x106568ea0, {{1464.0, 4050.0}, {273.0, 35.0}}, label: 'Title A–Z, Everything'
+                                          Image, 0x106568fd0, {{1757.0, 4057.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        StaticText, 0x106569100, {{830.0, 4132.0}, {928.0, 70.0}}, label: 'The sort, filters and shelf direction for libraries that don't set their own in Sort & View.'
+                                      Other, 0x106569230, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106569360, {{1794.0, 160.0}, {3.0, 215.0}}
+                                      Other, 0x106569490, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x1065695c0, {{1794.0, 160.0}, {3.0, 215.0}}
+                                    Image, 0x1065696f0, {{324.0, 450.0}, {192.0, 180.0}}, label: 'Home'
+                                    StaticText, 0x106569820, {{230.0, 670.0}, {381.0, 58.0}}, identifier: 'settingsPage.title', label: 'Customize Home'
+                Other, 0x106569950, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x106569a80, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x106569bb0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106569ce0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x106569e10, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x106569f40, {{1194.5, 54.5}, {162.0, 51.0}}
+                    Other, 0x10656a070, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x10656a1a0, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x10656a2d0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x10656a400, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x10656a530, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x10656a660, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x10656a790, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x10656a8c0, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10656a9f0, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x10656ab20, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10656ac50, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10656ad80, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10656aeb0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x1062adc50, pid: 27347, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x106584b80, pid: 27347, label: 'Ato Reader'
+  }
+)
