@@ -1,0 +1,237 @@
+Optional(Attributes: Application, 0x11391b200, pid: 62476, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11391b200, pid: 62476, label: 'Ato Reader'
+    Window (Main), 0x11391abc0, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x11391ad00, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x11391af80, {{0.0, 0.0}, {1376.0, 1032.0}}
+        Other, 0x11391b480, {{0.0, 0.0}, {1376.0, 1032.0}}
+          Other, 0x11391b0c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+            Other, 0x11391b340, {{0.0, 0.0}, {1376.0, 1032.0}}
+              Other, 0x11391b5c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                Other, 0x11391b700, {{0.0, 0.0}, {1376.0, 1032.0}}
+                  Other, 0x11391b840, {{0.0, 0.0}, {1376.0, 1032.0}}
+                    Other, 0x11391b980, {{0.0, 0.0}, {1376.0, 1032.0}}
+                      Other, 0x11391bac0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                        Other, 0x11391bc00, {{0.0, 0.0}, {1376.0, 1032.0}}
+                          Other, 0x11391bd40, {{0.0, 0.0}, {1376.0, 1032.0}}
+                            NavigationBar, 0x11391be80, {{0.0, 32.0}, {1376.0, 54.0}}, identifier: 'Customize Home'
+                              Button, 0x11391ae40, {{10.0, 32.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x11a2f4000, {{620.0, 43.5}, {136.0, 21.0}}, label: 'Customize Home'
+                              Button, 0x11a2f4140, {{1308.0, 36.0}, {54.0, 36.0}}, label: 'Edit'
+                            Other, 0x11a2f4280, {{0.0, 0.0}, {1376.0, 1032.0}}
+                              Other, 0x11a2f43c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                Other, 0x11a2f4500, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                  Other, 0x11a2f4640, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                    CollectionView, 0x11a2f4780, {{0.0, 0.0}, {1376.0, 1032.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x11a2f48c0, {{-338.0, -105.0}, {2052.0, 341.5}}
+                                      Cell, 0x11a2f4a00, {{338.0, -17.0}, {700.0, 52.0}}
+                                        Other, 0x11a2f4b40, {{338.0, -17.0}, {700.0, 52.0}}
+                                          Other, 0x11a2f4c80, {{338.0, -17.0}, {700.0, 52.0}}
+                                        Other, 0x11a2f4dc0, {{338.0, -17.0}, {700.0, 52.0}}
+                                          Other, 0x11a2f4f00, {{338.0, -17.0}, {700.0, 52.0}}
+                                            Other, 0x11a2f5040, {{338.0, -17.0}, {700.0, 52.0}}
+                                              Button, 0x11a2f5180, {{338.0, -17.0}, {700.0, 52.0}}, identifier: 'browse.density', label: 'Poster Size', value: Normal
+                                                Button, 0x11a2f52c0, {{358.0, -13.0}, {660.0, 44.0}}
+                                                  StaticText, 0x11a2f5400, {{358.0, -1.2}, {85.5, 20.5}}, label: 'Poster Size'
+                                                  StaticText, 0x11a2f5540, {{945.6, -1.2}, {55.0, 20.5}}, label: 'Normal'
+                                                  Image, 0x11a2f5680, {{1006.0, 2.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x11a2f57c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                        Other, 0x11a2f5900, {{0.0, 0.0}, {1376.0, 126.0}}
+                                      Other, 0x11a2f5a40, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                        Other, 0x11a2f5b80, {{0.0, 0.0}, {1376.0, 126.0}}
+                                      Cell, 0x11a2f5cc0, {{338.0, 35.0}, {700.0, 52.0}}
+                                        Other, 0x11a2f5e00, {{338.0, 35.0}, {700.0, 52.0}}
+                                          Other, 0x11a2f5f40, {{338.0, 35.0}, {700.0, 52.0}}
+                                        Other, 0x11a2f6080, {{338.0, 35.0}, {700.0, 52.0}}
+                                          Other, 0x11a2f61c0, {{338.0, 35.0}, {700.0, 52.0}}
+                                            Other, 0x11a2f6300, {{338.0, 35.0}, {700.0, 52.0}}
+                                              Switch, 0x11a2f6440, {{338.0, 35.0}, {700.0, 52.0}}, identifier: 'browse.showsPercent', label: 'Show Percentage Read, Show Percentage Read', value: 0
+                                                StaticText, 0x11a2f6580, {{358.0, 50.8}, {177.0, 20.5}}, label: 'Show Percentage Read'
+                                                Switch, 0x11a2f66c0, {{952.5, 47.0}, {63.0, 28.0}}, value: 0
+                                      Other, 0x11a2f6800, {{358.0, 34.0}, {660.0, 1.0}}
+                                      Cell, 0x11a2f6940, {{338.0, 87.0}, {700.0, 52.0}}
+                                        Other, 0x11a2f6a80, {{338.0, 87.0}, {700.0, 52.0}}
+                                          Other, 0x11a2f6bc0, {{338.0, 87.0}, {700.0, 52.0}}
+                                        Other, 0x11a2f6d00, {{338.0, 87.0}, {700.0, 52.0}}
+                                          Other, 0x11a2f6e40, {{338.0, 87.0}, {700.0, 52.0}}
+                                            Other, 0x11a2f6f80, {{338.0, 87.0}, {700.0, 52.0}}
+                                              Switch, 0x11a2f70c0, {{338.0, 87.0}, {700.0, 52.0}}, identifier: 'browse.showsAuthor', label: 'Show Author, Show Author', value: 1
+                                                StaticText, 0x11a2f7200, {{358.0, 102.8}, {98.5, 20.5}}, label: 'Show Author'
+                                                Switch, 0x11a2f7340, {{952.5, 99.0}, {63.0, 28.0}}, value: 1
+                                      Other, 0x11a2f7480, {{358.0, 86.0}, {660.0, 1.0}}
+                                      Cell, 0x11a2f75c0, {{338.0, 139.0}, {700.0, 52.0}}
+                                        Other, 0x11a2f7700, {{338.0, 139.0}, {700.0, 52.0}}
+                                          Other, 0x11a2f7840, {{338.0, 139.0}, {700.0, 52.0}}
+                                        Other, 0x11a2f7980, {{338.0, 139.0}, {700.0, 52.0}}
+                                          Other, 0x11a2f7ac0, {{338.0, 139.0}, {700.0, 52.0}}
+                                            Other, 0x11a2f7c00, {{338.0, 139.0}, {700.0, 52.0}}
+                                              Switch, 0x11a2f7d40, {{338.0, 139.0}, {700.0, 52.0}}, identifier: 'browse.showsFavoriteMark', label: 'Show Favorite Mark, Show Favorite Mark', value: 1
+                                                StaticText, 0x11a2f7e80, {{358.0, 154.8}, {151.0, 20.5}}, label: 'Show Favorite Mark'
+                                                Switch, 0x113b68000, {{952.5, 151.0}, {63.0, 28.0}}, value: 1
+                                      Other, 0x113b68140, {{358.0, 138.0}, {660.0, 1.0}}
+                                      Cell, 0x113b68280, {{338.0, 191.0}, {700.0, 45.5}}
+                                        Other, 0x113b683c0, {{338.0, 191.0}, {700.0, 45.5}}
+                                        Other, 0x113b68500, {{338.0, 191.0}, {700.0, 45.5}}
+                                          Other, 0x113b68640, {{338.0, 191.0}, {700.0, 45.5}}
+                                            Other, 0x113b68780, {{338.0, 191.0}, {700.0, 45.5}}
+                                              StaticText, 0x113b688c0, {{338.0, 191.0}, {700.0, 45.5}}, label: 'Server Name shows where servers mix, the percentage on posters you've started, and the author in Library and Collection.'
+                                      Other, 0x113b68a00, {{-338.0, 236.5}, {2052.0, 549.5}}
+                                      Cell, 0x113b68b40, {{338.0, 236.5}, {700.0, 36.0}}
+                                        Other, 0x113b68c80, {{338.0, 236.5}, {700.0, 36.0}}
+                                        Other, 0x113b68dc0, {{338.0, 236.5}, {700.0, 36.0}}
+                                          Other, 0x113b68f00, {{338.0, 236.5}, {700.0, 36.0}}
+                                            Other, 0x113b69040, {{338.0, 236.5}, {700.0, 36.0}}
+                                              StaticText, 0x113b69180, {{338.0, 236.5}, {700.0, 36.0}}, label: 'Series Pages'
+                                      Cell, 0x113b692c0, {{338.0, 272.5}, {700.0, 52.0}}
+                                        Other, 0x113b69400, {{338.0, 272.5}, {700.0, 52.0}}
+                                          Other, 0x113b69540, {{338.0, 272.5}, {700.0, 52.0}}
+                                        Other, 0x113b69680, {{338.0, 272.5}, {700.0, 52.0}}
+                                          Other, 0x113b697c0, {{338.0, 272.5}, {700.0, 52.0}}
+                                            Other, 0x113b69900, {{338.0, 272.5}, {700.0, 52.0}}
+                                              Switch, 0x113b69a40, {{338.0, 272.5}, {700.0, 52.0}}, identifier: 'browse.fillReleaseGaps', label: 'Fill Release Gaps, Fill Release Gaps', value: 1
+                                                StaticText, 0x113b69b80, {{358.0, 288.2}, {128.5, 20.5}}, label: 'Fill Release Gaps'
+                                                Switch, 0x113b69cc0, {{952.5, 284.5}, {63.0, 28.0}}, value: 1
+                                      Cell, 0x113b69e00, {{338.0, 324.5}, {700.0, 52.0}}
+                                        Other, 0x113b69f40, {{338.0, 324.5}, {700.0, 52.0}}
+                                          Other, 0x113b6a080, {{338.0, 324.5}, {700.0, 52.0}}
+                                        Other, 0x113b6a1c0, {{338.0, 324.5}, {700.0, 52.0}}
+                                          Other, 0x113b6a300, {{338.0, 324.5}, {700.0, 52.0}}
+                                            Other, 0x113b6a440, {{338.0, 324.5}, {700.0, 52.0}}
+                                              Button, 0x113b6a580, {{338.0, 324.5}, {700.0, 52.0}}, identifier: 'browse.releases.reset', label: 'Reset Series Releases', Disabled
+                                      Other, 0x113b6a6c0, {{358.0, 323.5}, {660.0, 1.0}}
+                                      Cell, 0x113b6a800, {{338.0, 376.5}, {700.0, 52.0}}
+                                        Other, 0x113b6a940, {{338.0, 376.5}, {700.0, 52.0}}
+                                          Other, 0x113b6aa80, {{338.0, 376.5}, {700.0, 52.0}}
+                                        Other, 0x113b6abc0, {{338.0, 376.5}, {700.0, 52.0}}
+                                          Other, 0x113b6ad00, {{338.0, 376.5}, {700.0, 52.0}}
+                                            Other, 0x113b6ae40, {{338.0, 376.5}, {700.0, 52.0}}
+                                              Button, 0x113b6af80, {{338.0, 376.5}, {700.0, 52.0}}, identifier: 'browse.bookmarksSection', label: 'Bookmarks', value: Collapsed
+                                                Button, 0x113b6b0c0, {{358.0, 380.5}, {660.0, 44.0}}
+                                                  StaticText, 0x113b6b200, {{358.0, 392.2}, {85.5, 20.5}}, label: 'Bookmarks'
+                                                  StaticText, 0x113b6b340, {{924.6, 392.2}, {76.0, 20.5}}, label: 'Collapsed'
+                                                  Image, 0x113b6b480, {{1006.0, 396.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x113b6b5c0, {{358.0, 375.5}, {660.0, 1.0}}
+                                      Cell, 0x113b6b700, {{338.0, 428.5}, {700.0, 52.0}}
+                                        Other, 0x113b6b840, {{338.0, 428.5}, {700.0, 52.0}}
+                                          Other, 0x113b6b980, {{338.0, 428.5}, {700.0, 52.0}}
+                                        Other, 0x113b6bac0, {{338.0, 428.5}, {700.0, 52.0}}
+                                          Other, 0x113b6bc00, {{338.0, 428.5}, {700.0, 52.0}}
+                                            Other, 0x113b6bd40, {{338.0, 428.5}, {700.0, 52.0}}
+                                              Button, 0x113b6be80, {{338.0, 428.5}, {700.0, 52.0}}, identifier: 'browse.bookmarksSection.reset', label: 'Reset Series Bookmarks', Disabled
+                                      Other, 0x113920000, {{358.0, 427.5}, {660.0, 1.0}}
+                                      Cell, 0x113920140, {{338.0, 480.5}, {700.0, 52.0}}
+                                        Other, 0x113920280, {{338.0, 480.5}, {700.0, 52.0}}
+                                          Other, 0x1139203c0, {{338.0, 480.5}, {700.0, 52.0}}
+                                        Other, 0x113920500, {{338.0, 480.5}, {700.0, 52.0}}
+                                          Other, 0x113920640, {{338.0, 480.5}, {700.0, 52.0}}
+                                            Other, 0x113920780, {{338.0, 480.5}, {700.0, 52.0}}
+                                              Switch, 0x1139208c0, {{338.0, 480.5}, {700.0, 52.0}}, identifier: 'browse.groupByVolume', label: 'Group by Volume, Group by Volume', value: 1
+                                                StaticText, 0x113920a00, {{358.0, 496.2}, {130.5, 20.5}}, label: 'Group by Volume'
+                                                Switch, 0x113920b40, {{952.5, 492.5}, {63.0, 28.0}}, value: 1
+                                      Other, 0x113920c80, {{358.0, 479.5}, {660.0, 1.0}}
+                                      Cell, 0x113920dc0, {{338.0, 532.5}, {700.0, 52.0}}
+                                        Other, 0x113920f00, {{338.0, 532.5}, {700.0, 52.0}}
+                                          Other, 0x113921040, {{338.0, 532.5}, {700.0, 52.0}}
+                                        Other, 0x113921180, {{338.0, 532.5}, {700.0, 52.0}}
+                                          Other, 0x1139212c0, {{338.0, 532.5}, {700.0, 52.0}}
+                                            Other, 0x113921400, {{338.0, 532.5}, {700.0, 52.0}}
+                                              Button, 0x113921540, {{338.0, 532.5}, {700.0, 52.0}}, identifier: 'browse.groupByVolume.reset', label: 'Reset Series Grouping', Disabled
+                                      Other, 0x113921680, {{358.0, 531.5}, {660.0, 1.0}}
+                                      Cell, 0x1139217c0, {{338.0, 584.5}, {700.0, 52.0}}
+                                        Other, 0x113921900, {{338.0, 584.5}, {700.0, 52.0}}
+                                          Other, 0x113921a40, {{338.0, 584.5}, {700.0, 52.0}}
+                                        Other, 0x113921b80, {{338.0, 584.5}, {700.0, 52.0}}
+                                          Other, 0x113921cc0, {{338.0, 584.5}, {700.0, 52.0}}
+                                            Other, 0x113921e00, {{338.0, 584.5}, {700.0, 52.0}}
+                                              Button, 0x113921f40, {{338.0, 584.5}, {700.0, 52.0}}, identifier: 'browse.chapterLayout', label: 'Chapter Layout', value: List
+                                                Button, 0x113922080, {{358.0, 588.5}, {660.0, 44.0}}
+                                                  StaticText, 0x1139221c0, {{358.0, 600.2}, {117.0, 20.5}}, label: 'Chapter Layout'
+                                                  StaticText, 0x113922300, {{973.6, 600.2}, {27.0, 20.5}}, label: 'List'
+                                                  Image, 0x113922440, {{1006.0, 604.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x113922580, {{358.0, 583.5}, {660.0, 1.0}}
+                                      Cell, 0x1139226c0, {{338.0, 636.5}, {700.0, 52.0}}
+                                        Other, 0x113922800, {{338.0, 636.5}, {700.0, 52.0}}
+                                          Other, 0x113922940, {{338.0, 636.5}, {700.0, 52.0}}
+                                        Other, 0x113922a80, {{338.0, 636.5}, {700.0, 52.0}}
+                                          Other, 0x113922bc0, {{338.0, 636.5}, {700.0, 52.0}}
+                                            Other, 0x113922d00, {{338.0, 636.5}, {700.0, 52.0}}
+                                              Button, 0x113922e40, {{338.0, 636.5}, {700.0, 52.0}}, identifier: 'browse.chapterLayout.reset', label: 'Reset Series Chapter Layouts', Disabled
+                                      Other, 0x113922f80, {{358.0, 635.5}, {660.0, 1.0}}
+                                      Cell, 0x1139230c0, {{338.0, 688.5}, {700.0, 52.0}}
+                                        Other, 0x113923200, {{338.0, 688.5}, {700.0, 52.0}}
+                                          Other, 0x113923340, {{338.0, 688.5}, {700.0, 52.0}}
+                                        Other, 0x113923480, {{338.0, 688.5}, {700.0, 52.0}}
+                                          Other, 0x1139235c0, {{338.0, 688.5}, {700.0, 52.0}}
+                                            Other, 0x113923700, {{338.0, 688.5}, {700.0, 52.0}}
+                                              Button, 0x113923840, {{338.0, 688.5}, {700.0, 52.0}}, identifier: 'browse.chapterOrder', label: 'Chapter Order', value: Newest First
+                                                Button, 0x113923980, {{358.0, 692.5}, {660.0, 44.0}}
+                                                  StaticText, 0x113923ac0, {{358.0, 704.2}, {109.0, 20.5}}, label: 'Chapter Order'
+                                                  StaticText, 0x113923c00, {{904.6, 704.2}, {96.0, 20.5}}, label: 'Newest First'
+                                                  Image, 0x113923d40, {{1006.0, 708.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x113923e80, {{358.0, 687.5}, {660.0, 1.0}}
+                                      Cell, 0x11a2e8000, {{338.0, 740.5}, {700.0, 45.5}}
+                                        Other, 0x11a2e8140, {{338.0, 740.5}, {700.0, 45.5}}
+                                        Other, 0x11a2e8280, {{338.0, 740.5}, {700.0, 45.5}}
+                                          Other, 0x11a2e83c0, {{338.0, 740.5}, {700.0, 45.5}}
+                                            Other, 0x11a2e8500, {{338.0, 740.5}, {700.0, 45.5}}
+                                              StaticText, 0x11a2e8640, {{338.0, 740.5}, {700.0, 45.5}}, label: 'Fill Release Gaps uses another group's chapter when the one you picked skipped it. A series can set its own for each of these; the Reset rows undo that.'
+                                      Other, 0x11a2e8780, {{-338.0, 786.0}, {2052.0, 2182.0}}
+                                      Cell, 0x11a2e88c0, {{338.0, 786.0}, {700.0, 36.0}}
+                                        Other, 0x11a2e8a00, {{338.0, 786.0}, {700.0, 36.0}}
+                                        Other, 0x11a2e8b40, {{338.0, 786.0}, {700.0, 36.0}}
+                                          Other, 0x11a2e8c80, {{338.0, 786.0}, {700.0, 36.0}}
+                                            Other, 0x11a2e8dc0, {{338.0, 786.0}, {700.0, 36.0}}
+                                              StaticText, 0x11a2e8f00, {{338.0, 786.0}, {700.0, 36.0}}, label: 'Libraries'
+                                      Cell, 0x11a2e9040, {{338.0, 822.0}, {700.0, 52.0}}
+                                        Other, 0x11a2e9180, {{338.0, 822.0}, {700.0, 52.0}}
+                                          Other, 0x11a2e92c0, {{338.0, 822.0}, {700.0, 52.0}}
+                                        Other, 0x11a2e9400, {{338.0, 822.0}, {700.0, 52.0}}
+                                          Other, 0x11a2e9540, {{338.0, 822.0}, {700.0, 52.0}}
+                                            Other, 0x11a2e9680, {{338.0, 822.0}, {700.0, 52.0}}
+                                              Button, 0x11a2e97c0, {{338.0, 822.0}, {700.0, 52.0}}, identifier: 'browse.libraryDefaults', label: 'Library Defaults, Title, A to Z, Everything'
+                                                StaticText, 0x11a2e9900, {{358.0, 837.8}, {120.5, 20.5}}, label: 'Library Defaults'
+                                                StaticText, 0x11a2e9a40, {{358.0, 837.8}, {638.0, 20.5}}, label: 'Library Defaults, Title, A to Z, Everything'
+                                                Image, 0x11a2e9b80, {{1008.5, 842.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x11a2e9cc0, {{338.0, 874.0}, {700.0, 30.0}}
+                                        Other, 0x11a2e9e00, {{338.0, 874.0}, {700.0, 30.0}}
+                                        Other, 0x11a2e9f40, {{338.0, 874.0}, {700.0, 30.0}}
+                                          Other, 0x11a2ea080, {{338.0, 874.0}, {700.0, 30.0}}
+                                            Other, 0x11a2ea1c0, {{338.0, 874.0}, {700.0, 30.0}}
+                                              StaticText, 0x11a2ea300, {{338.0, 874.0}, {700.0, 30.0}}, label: 'For libraries that don't set their own.'
+                                      Other, 0x11a2ea440, {{1343.0, 86.0}, {30.0, 818.0}}, label: 'Vertical scroll bar, 3 pages', value: 100%
+                                        Other, 0x11a2ea580, {{1370.0, 491.5}, {3.0, 409.5}}
+                                      Other, 0x11a2ea6c0, {{1343.0, 86.0}, {30.0, 818.0}}, label: 'Vertical scroll bar, 3 pages', value: 100%
+                                        Other, 0x11a2ea800, {{1370.0, 491.5}, {3.0, 409.5}}
+                                    Other, 0x11a2ea940, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x11a2eaa80, {{0.0, 0.0}, {1376.0, 1032.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x11a2eabc0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                Other, 0x11a2ead00, {{0.0, 0.0}, {1376.0, 1032.0}}
+                  Other, 0x11a2eae40, {{0.0, 955.0}, {1376.0, 77.0}}
+                    Other, 0x11a2eaf80, {{0.0, 0.0}, {1376.0, 1032.0}}
+                    Other, 0x11a2eb0c0, {{0.0, 955.0}, {1376.0, 77.0}}
+              Other, 0x11a2eb200, {{0.0, 32.0}, {1376.0, 980.0}}
+              Other, 0x11a2eb340, {{940.0, 932.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x11a2eb480, {{940.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x11a2eb5c0, {{971.0, 941.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x11a2eb700, {{964.5, 966.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x11a2eb840, {{1024.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library'
+                  Image, 0x11a2eb980, {{1055.0, 940.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x11a2ebac0, {{1045.0, 966.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x11a2ebc00, {{1108.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x11a2ebd40, {{1141.0, 942.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x11a2ebe80, {{1120.0, 966.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x115b78000, {{1192.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings', Selected
+                  Image, 0x115b78140, {{1223.5, 941.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x115b78280, {{1209.2, 966.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x115b783c0, {{1292.0, 928.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search'
+    Window, 0x115b78500, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x115b78640, {{0.0, 0.0}, {1376.0, 1032.0}}
+        Other, 0x115b78780, {{0.0, 0.0}, {1376.0, 1032.0}}
+Path to element:
+ →Application, 0x11391b200, pid: 62476, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x115b788c0, pid: 62476, label: 'Ato Reader'
+  }
+)

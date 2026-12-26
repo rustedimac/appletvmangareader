@@ -1,0 +1,119 @@
+Optional(Attributes: Application, 0x113b692c0, pid: 68688, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x113b692c0, pid: 68688, label: 'Ato Reader'
+    Window (Main), 0x113b68c80, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x113b68dc0, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x113b69040, {{0.0, 0.0}, {1376.0, 1032.0}}
+        Other, 0x113b69540, {{0.0, 0.0}, {1376.0, 1032.0}}
+          Other, 0x113b69180, {{0.0, 0.0}, {1376.0, 1032.0}}
+            Other, 0x113b69400, {{0.0, 0.0}, {1376.0, 1032.0}}
+              Other, 0x113b69680, {{0.0, 0.0}, {1376.0, 1032.0}}
+                Other, 0x113b697c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                  Other, 0x113b69900, {{0.0, 0.0}, {1376.0, 1032.0}}
+                    Other, 0x113b69a40, {{0.0, 0.0}, {1376.0, 1032.0}}
+                      Other, 0x113b69b80, {{0.0, 0.0}, {1376.0, 1032.0}}
+                        Other, 0x113b69cc0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                          Other, 0x113b6a1c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                            NavigationBar, 0x113b6a300, {{0.0, 32.0}, {1376.0, 54.0}}, identifier: 'Servers'
+                              Button, 0x113b6a440, {{10.0, 32.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x113b6a580, {{657.5, 43.5}, {61.0, 21.0}}, label: 'Servers'
+                            Other, 0x113b6a6c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                              Other, 0x113b6be80, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                Other, 0x113b6ad00, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                  Other, 0x113b6b0c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                    CollectionView, 0x113b6b200, {{0.0, 0.0}, {1376.0, 1032.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x113b6b340, {{-338.0, -1978.0}, {2052.0, 4434.0}}
+                                      Other, 0x113b6b480, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                        Other, 0x113b6bd40, {{0.0, 0.0}, {1376.0, 126.0}}
+                                      Other, 0x113b6b5c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                      Cell, 0x113b6bc00, {{338.0, 121.0}, {700.0, 68.5}}
+                                        Other, 0x113b6bac0, {{338.0, 121.0}, {700.0, 68.5}}
+                                          Other, 0x113b6b980, {{338.0, 121.0}, {700.0, 68.5}}
+                                        Other, 0x113b6b840, {{338.0, 121.0}, {700.0, 68.5}}
+                                          Other, 0x113b6b700, {{338.0, 121.0}, {700.0, 68.5}}
+                                            Other, 0x113b6ae40, {{338.0, 121.0}, {700.0, 68.5}}
+                                              Button, 0x113b6af80, {{338.0, 121.0}, {700.0, 68.5}}, identifier: 'settings.server.Demo Kavita', label: 'Demo Kavita, Kavita · demo.invalid, Not signed in'
+                                                StaticText, 0x113b6abc0, {{358.0, 136.0}, {638.0, 38.5}}, label: 'Demo Kavita, Kavita · demo.invalid, Not signed in'
+                                                  Image, 0x113b6a940, {{358.0, 143.5}, {27.0, 23.5}}, label: 'Library'
+                                                  StaticText, 0x113b6aa80, {{398.0, 136.0}, {98.0, 20.5}}, label: 'Demo Kavita'
+                                                  StaticText, 0x113b6a800, {{398.0, 158.5}, {119.0, 16.0}}, label: 'Kavita · demo.invalid'
+                                                  Other, 0x113b69e00, {{891.5, 151.5}, {8.0, 8.0}}
+                                                  StaticText, 0x113b6a080, {{907.5, 146.2}, {88.5, 18.0}}, label: 'Not signed in'
+                                                Image, 0x113b69f40, {{1008.5, 149.5}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x113b68f00, {{338.0, 189.5}, {700.0, 68.5}}
+                                        Other, 0x113920000, {{338.0, 189.5}, {700.0, 68.5}}
+                                          Other, 0x113920140, {{338.0, 189.5}, {700.0, 68.5}}
+                                        Other, 0x113920280, {{338.0, 189.5}, {700.0, 68.5}}
+                                          Other, 0x1139203c0, {{338.0, 189.5}, {700.0, 68.5}}
+                                            Other, 0x113920500, {{338.0, 189.5}, {700.0, 68.5}}
+                                              Button, 0x113920640, {{338.0, 189.5}, {700.0, 68.5}}, identifier: 'settings.server.Demo Suwayomi', label: 'Demo Suwayomi, Suwayomi · demo.invalid'
+                                                StaticText, 0x113920780, {{358.5, 204.5}, {182.5, 38.5}}, label: 'Demo Suwayomi, Suwayomi · demo.invalid'
+                                                  Image, 0x1139208c0, {{358.5, 213.0}, {23.5, 22.0}}, label: 'Stack'
+                                                  StaticText, 0x113920a00, {{398.0, 204.5}, {129.5, 20.5}}, label: 'Demo Suwayomi'
+                                                  StaticText, 0x113920b40, {{398.0, 227.0}, {143.0, 16.0}}, label: 'Suwayomi · demo.invalid'
+                                                Image, 0x113920c80, {{1008.5, 218.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x113920dc0, {{398.0, 188.5}, {620.0, 1.0}}
+                                      Cell, 0x113920f00, {{338.0, 258.0}, {700.0, 52.0}}
+                                        Other, 0x113921040, {{338.0, 258.0}, {700.0, 52.0}}
+                                          Other, 0x113921180, {{338.0, 258.0}, {700.0, 52.0}}
+                                        Other, 0x1139212c0, {{338.0, 258.0}, {700.0, 52.0}}
+                                          Other, 0x113921400, {{338.0, 258.0}, {700.0, 52.0}}
+                                            Other, 0x113921540, {{338.0, 258.0}, {700.0, 52.0}}
+                                              Button, 0x113921680, {{338.0, 258.0}, {700.0, 52.0}}, identifier: 'settings.addServer', label: 'Add Server'
+                                                StaticText, 0x1139217c0, {{361.0, 273.8}, {122.5, 20.5}}, label: 'Add Server'
+                                                Image, 0x113921900, {{361.0, 275.0}, {18.0, 18.0}}, label: 'Plus'
+                                                Image, 0x113921a40, {{1008.5, 278.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x113921b80, {{398.0, 257.0}, {620.0, 1.0}}
+                                      Cell, 0x113921cc0, {{338.0, 310.0}, {700.0, 52.0}}
+                                        Other, 0x113921e00, {{338.0, 310.0}, {700.0, 52.0}}
+                                          Other, 0x113921f40, {{338.0, 310.0}, {700.0, 52.0}}
+                                        Other, 0x113922080, {{338.0, 310.0}, {700.0, 52.0}}
+                                          Other, 0x1139221c0, {{338.0, 310.0}, {700.0, 52.0}}
+                                            Other, 0x113922300, {{338.0, 310.0}, {700.0, 52.0}}
+                                              Button, 0x113922440, {{338.0, 310.0}, {700.0, 52.0}}, identifier: 'settings.addFreeLibrary', label: 'Add the Free Library'
+                                                Image, 0x113922580, {{359.0, 325.0}, {22.0, 22.0}}, label: 'Free Library'
+                                                StaticText, 0x1139226c0, {{359.0, 325.0}, {195.0, 22.0}}, label: 'Add the Free Library'
+                                      Other, 0x113922800, {{398.0, 309.0}, {620.0, 1.0}}
+                                      Cell, 0x113922940, {{338.0, 362.0}, {700.0, 30.0}}
+                                        Other, 0x113922a80, {{338.0, 362.0}, {700.0, 30.0}}
+                                        Other, 0x113922bc0, {{338.0, 362.0}, {700.0, 30.0}}
+                                          Other, 0x113922d00, {{338.0, 362.0}, {700.0, 30.0}}
+                                            Other, 0x113922e40, {{338.0, 362.0}, {700.0, 30.0}}
+                                              StaticText, 0x113922f80, {{338.0, 362.0}, {700.0, 30.0}}, label: 'Pull down to check again.'
+                                      Other, 0x1139230c0, {{1343.0, 86.0}, {30.0, 818.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x113923200, {{1370.0, 601.0}, {3.0, 300.0}}
+                                      Other, 0x113923340, {{1343.0, 86.0}, {30.0, 818.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x113923480, {{1370.0, 601.0}, {3.0, 300.0}}
+                                    Other, 0x1139235c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x113923700, {{0.0, 0.0}, {1376.0, 1032.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x113923840, {{0.0, 0.0}, {1376.0, 1032.0}}
+                Other, 0x113923980, {{0.0, 0.0}, {1376.0, 1032.0}}
+                  Other, 0x113923ac0, {{0.0, 955.0}, {1376.0, 77.0}}
+                    Other, 0x113923c00, {{0.0, 0.0}, {1376.0, 1032.0}}
+                    Other, 0x113923d40, {{0.0, 955.0}, {1376.0, 77.0}}
+              Other, 0x113923e80, {{0.0, 32.0}, {1376.0, 980.0}}
+              Other, 0x115b78000, {{940.0, 932.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x115b78140, {{940.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x115b78280, {{971.0, 941.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x115b783c0, {{964.5, 966.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x115b78500, {{1024.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library'
+                  Image, 0x115b78640, {{1055.0, 940.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x115b78780, {{1045.0, 966.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x115b788c0, {{1108.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x115b78a00, {{1141.0, 942.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x115b78b40, {{1120.0, 966.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x115b78c80, {{1192.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings', Selected
+                  Image, 0x115b78dc0, {{1223.5, 941.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x115b78f00, {{1209.2, 966.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x115b79040, {{1292.0, 928.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search'
+    Window, 0x115b79180, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x115b792c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+        Other, 0x115b79400, {{0.0, 0.0}, {1376.0, 1032.0}}
+Path to element:
+ →Application, 0x113b692c0, pid: 68688, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x115b79540, pid: 68688, label: 'Ato Reader'
+  }
+)
