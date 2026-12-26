@@ -255,7 +255,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         }
 
         private static func isTyping(in view: UIView) -> Bool {
-            view is UITextField && view.isFirstResponder || view.subviews.contains(where: isTyping)
+            view.isFirstResponder && (view is UITextField || view is UITextView) || view.subviews.contains(where: isTyping)
         }
 
         // The reader's keys stop here; any other key goes on up the chain.
@@ -311,7 +311,14 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.stopRepeating() }
             }
+            // A field keeps the keyboard while it is typed in (`takeKeys`);
+            // the keys come back when it is done, also when its panel goes.
+            for name in [UITextField.textDidEndEditingNotification, UITextView.textDidEndEditingNotification] {
+                NotificationCenter.default.addObserver(self, selector: #selector(typingEnded), name: name, object: nil)
+            }
         }
+
+        @objc private func typingEnded() { (view as? CatcherView)?.takeKeys() }
 
         /// A game controller's d-pad and B arrive as keys too.
         private func takeController() {
@@ -337,6 +344,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             GameControllerHub.shared.removeKeys(owner: self)
             if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
             resignObserver = nil
+            NotificationCenter.default.removeObserver(self)
         }
 
         /// Something is presented over the reader (its options, a sheet, an

@@ -523,6 +523,16 @@ final class BookPageBarUITests: XCTestCase {
         hit.tap()
         wait(element("reader.chrome.pageNumber"), "label == '4 / 6'")
         XCTAssertTrue(element("reader.pagesPanel").waitForNonExistence(timeout: 5), "The panel stayed open")
+        // Closed while typing, the panel gives the keys back to the page.
+        element("reader.chrome.pages").tap()
+        XCTAssertTrue(magnifier.waitForExistence(slow: 5), "The strip didn't open again")
+        magnifier.tap()
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No search field")
+        field.tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        XCTAssertTrue(element("reader.pagesPanel").waitForNonExistence(timeout: 5), "The tap outside left the panel open")
+        app.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [])
+        wait(element("reader.chrome.pageNumber"), "label == '3 / 6' OR label == '5 / 6'")
     }
 
     /// PDF-09: a hold on a PDF page's words picks them from the PDF's own
