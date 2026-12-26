@@ -17,7 +17,7 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
     var focus: FocusState<FocusKey?>.Binding
     let focusKey: (Bookmark) -> FocusKey
     var rightFromLast: (() -> Void)? = nil
-    let open: (Chapter, Bookmark) -> Void
+    let open: (Chapter, Int) -> Void
 
     #if os(iOS)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -87,11 +87,11 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
                 // After the text: a leading symbol's ink starts inside its
                 // frame and would put the title off the row text line.
                 Image(panelName: "chevron.right") // row-ok: a collapsible header's disclosure chevron, not navigation
-                    .font(AppFont.ui(.caption, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .rotationEffect(.degrees(collapsed ? 0 : 90))
                 Spacer(minLength: 0)
             }
-            .font(AppFont.ui(.callout, weight: .semibold))
+            .font(.callout.weight(.semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, RowCardMetrics.inset)
             .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)
@@ -109,7 +109,7 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
     private func card(_ bookmark: Bookmark, isLast: Bool) -> some View {
         let chapter = chapters.first { $0.id == bookmark.chapterID }
         return Button {
-            if let chapter { open(chapter, bookmark) }
+            if let chapter { open(chapter, bookmark.page) }
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Label {
@@ -122,7 +122,7 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
                 }
                 .fullTextOnFocus(1)
                 Text(bookmark.pageLabel)
-                    .font(AppFont.ui(.callout))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
             }
             .frame(width: platformValue(tv: 380, touch: 180), alignment: .leading)
@@ -139,10 +139,10 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
         .disabled(chapter == nil)
         .accessibilityIdentifier("series.bookmark.\(bookmark.chapterID).\(bookmark.page)")
         // Apple TV: Play/Pause opens the page too, like Select.
-        .onPlayButton { if let chapter { open(chapter, bookmark) } }
+        .onPlayButton { if let chapter { open(chapter, bookmark.page) } }
         .contextMenu {
             FullTextSection(chapter?.title ?? (bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle))
-            Button(role: .destructive) { model.removeBookmark(bookmark, undoable: true) } label: {
+            Button(role: .destructive) { model.removeBookmark(bookmark) } label: {
                 Label("Remove Bookmark", panelImage: "bookmark.slash")
             }
         }

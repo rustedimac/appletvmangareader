@@ -34,19 +34,19 @@ final class UntrackedCategoryTests: XCTestCase {
 
     func testSeriesInAnUntrackedLibraryIsUntracked() {
         untrack("2")
-        XCTAssertTrue(state.isUntracked(series("1", library: "2")))
-        XCTAssertFalse(state.isUntracked(series("1", library: "3")))
+        XCTAssertTrue(state.rules.isUntracked(series("1", library: "2")))
+        XCTAssertFalse(state.rules.isUntracked(series("1", library: "3")))
         var unknown = series("1", library: "2")
         unknown.libraryID = nil
-        XCTAssertFalse(state.isUntracked(unknown), "a series whose library isn't known is tracked")
+        XCTAssertFalse(state.rules.isUntracked(unknown), "a series whose library isn't known is tracked")
         var other = series("1", library: "2")
         other.ref = SeriesRef(serverID: UUID(), seriesID: "1")
-        XCTAssertFalse(state.isUntracked(other), "the choice is per server")
+        XCTAssertFalse(state.rules.isUntracked(other), "the choice is per server")
         // Suwayomi: a manga in several categories, one of them untracked.
         var manga = series("5", library: "x")
         manga.libraryID = nil
         manga.categoryIDs = ["3", "2"]
-        XCTAssertTrue(state.isUntracked(manga))
+        XCTAssertTrue(state.rules.isUntracked(manga))
     }
 
     func testUntrackedSeriesKeepNoHistoryButKeepThePage() {
@@ -69,24 +69,6 @@ final class UntrackedCategoryTests: XCTestCase {
         XCTAssertEqual(state.localContinueReading(server: server.id, profile: me).map(\.ref.seriesID), ["2"])
     }
 
-    /// Hide Activity (the series page's "…" menu) does the same for one
-    /// series: gone from every Home row of what was read and from the Top
-    /// Shelf, the place kept, and back when it's turned off.
-    func testHideActivityTakesOneSeriesOffHomesReadingRows() {
-        let hidden = series("1", library: "2"), other = series("2", library: "2")
-        read(hidden, at: 100)
-        read(other, at: 200)
-        for s in [hidden, other] { state.noteRecentSeries(s, profile: me) }
-        state.setHidesActivity(true, of: hidden.ref, profile: me)
-        XCTAssertEqual(state.filterContinueReading([hidden, other], profile: me).map(\.ref.seriesID), ["2"])
-        XCTAssertEqual(state.pickUpAgain(profile: me, gates: [:]).map(\.ref.seriesID), ["2"])
-        XCTAssertEqual(TopShelfSnapshot.make(from: state, hidden: [server.id: []]).sections.flatMap(\.items).map(\.title), ["Series 2"])
-        XCTAssertEqual(state.progress(hidden.ref, profile: me)?.page, 3, "the place is kept")
-        state.setHidesActivity(false, of: hidden.ref, profile: me)
-        XCTAssertEqual(state.filterContinueReading([hidden, other], profile: me).count, 2)
-        XCTAssertEqual(state.pickUpAgain(profile: me, gates: [:]).count, 2)
-    }
-
     func testUntrackedSeriesStayOutOfTheServersContinueReading() async {
         let feed = [series("1", library: "2"), series("2", library: "3"), series("3", library: "2")]
         let stub = FeedServer(config: server, continueReading: feed, newlyAdded: feed)
@@ -96,33 +78,6 @@ final class UntrackedCategoryTests: XCTestCase {
 
         let grid = await HomeRowGrid.load(.continueReading, from: [HomeSource(server: stub, untrackedCategoryIDs: ["2"])])
         XCTAssertEqual(grid.first??.map(\.ref.seriesID), ["2"])
-    }
-
-    /// One switch for the whole server: every series there, a known
-    /// library or not, and nothing on another server. The libraries' own
-    /// switches come back as they were.
-    func testAWholeServerCanBeUntracked() async throws {
-        untrack("2")
-        var rules = state.rules
-        rules.setServerUntracked(true, server: server.id)
-        state.setContentRules(rules)
-        XCTAssertTrue(state.isUntracked(series("1", library: "3")))
-        let unknown = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: "9"), title: "Loose", coverURL: nil)
-        XCTAssertTrue(state.isUntracked(unknown))
-        let other = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "1"), title: "Other", coverURL: nil, libraryID: "2")
-        XCTAssertFalse(state.isUntracked(other))
-
-        let feed = [series("1", library: "3"), unknown]
-        let stub = FeedServer(config: server, continueReading: feed, newlyAdded: feed)
-        let source = HomeSource(server: stub, untrackedCategoryIDs: state.rules.untrackedCategoryIDs(server: server.id))
-        let section = await HomeLoader.load(source, limit: 10)
-        XCTAssertEqual(section.rows.first { $0.feed == .continueReading }?.series ?? [], [])
-
-        XCTAssertEqual(try JSONDecoder().decode(ContentRules.self, from: JSONEncoder().encode(state.rules)), state.rules)
-        rules.setServerUntracked(false, server: server.id)
-        XCTAssertFalse(rules.isServerUntracked(server.id))
-        XCTAssertTrue(ContentRules.isUntracked(memberOf: ["2"], in: rules.untrackedCategoryIDs(server: server.id)), "the library's own switch is kept")
-        XCTAssertFalse(ContentRules.isUntracked(memberOf: ["3"], in: rules.untrackedCategoryIDs(server: server.id)))
     }
 
     func testRulesSaveMergeAndDropWithTheServer() throws {

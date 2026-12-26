@@ -37,56 +37,6 @@ final class BookmarkNotesUITests: XCTestCase {
         XCTAssertTrue(app.buttons["bookmark.2-1.0"].waitForExistence(slow: 5), "Clearing the search didn't bring rows back")
     }
 
-    /// A folding iPhone held open wide: a tap shows the bookmarked page right
-    /// of the fold, and Open there opens the reader, which stays open as the
-    /// phone turns.
-    func testABookmarkShowsItsPageAtTheFold() {
-        defer { XCUIDevice.shared.orientation = .portrait }
-        app.launchArguments += ["-uiTestingFold", "flat"]
-        app.launch()
-        XCUIDevice.shared.orientation = .landscapeLeft
-        let row = app.buttons["bookmark.1-2.4"], open = app.buttons["bookmarkPane.open"]
-        XCTAssertTrue(row.waitForExistence(slow: 15), "No bookmarks:\n\(app.debugDescription)")
-        row.tap()
-        let page = app.descendants(matching: .any)["bookmarkPane.page"].firstMatch
-        XCTAssertTrue(page.waitForExistence(slow: 10), "No page on the right:\n\(app.debugDescription)")
-        let fold = app.windows.firstMatch.frame.midX
-        XCTAssertLessThan(row.frame.maxX, fold)
-        XCTAssertGreaterThan(page.frame.minX, fold)
-        XCTAssertEqual(open.label, "Open Page 5")
-        XCTAssertTrue(open.isHittable, "Open is off the screen: \(open.frame)")
-        open.tap()
-        let reader = app.descendants(matching: .any)["reader.paged"].firstMatch
-        XCTAssertTrue(reader.waitForExistence(slow: 15), "The reader didn't open")
-        XCUIDevice.shared.orientation = .portrait
-        XCTAssertFalse(reader.waitForNonExistence(timeout: 3 * ciSlow), "Turning the phone closed the reader")
-    }
-
-    /// History's search box (FAV-30) narrows the list by title or server;
-    /// a search with no match says so, and clearing it brings the rows back.
-    func testHistorySearch() {
-        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "history"]
-        app.launch()
-        let any = app.descendants(matching: .any)
-        let ember = any["history.1"], harbor = any["history.2"]
-        XCTAssertTrue(ember.waitForExistence(slow: 15), "No History:\n\(app.debugDescription)")
-        XCTAssertTrue(harbor.exists)
-        let search = app.textFields["history.search"]
-        XCTAssertLessThan(search.frame.maxY, ember.frame.minY, "The search box isn't over the list")
-        search.tap()
-        search.typeText("harbor kavita")
-        XCTAssertTrue(waitForGone(ember), "Search didn't filter by title and server")
-        XCTAssertTrue(harbor.exists, "Search lost the series it names")
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "history-search"
-        shot.lifetime = .keepAlways
-        add(shot)
-        search.typeText(" nowhere")
-        XCTAssertTrue(any["history.noMatch"].waitForExistence(slow: 5), "No message when nothing matches")
-        app.buttons["history.search.clear"].tap()
-        XCTAssertTrue(ember.waitForExistence(slow: 5), "Clearing the search didn't bring rows back")
-    }
-
     private func waitForGone(_ element: XCUIElement) -> Bool {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
         return XCTWaiter.wait(for: [gone], timeout: 5 * ciSlow) == .completed

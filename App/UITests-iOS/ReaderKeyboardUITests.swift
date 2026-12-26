@@ -172,37 +172,6 @@ final class ReaderKeyboardUITests: XCTestCase {
         expectPage("2 / 6")
     }
 
-    /// The options end with the Controls legend: the game controller's
-    /// buttons (as on Apple TV) and the keys, always, since a controller or
-    /// pedal can't be seen from the app before it pairs.
-    func testOptionsEndWithTheControlsLegend() {
-        for appearance in ["light", "dark"] {
-            launch(["-uiTestingAppearance", appearance])
-            expectPage("1 / 6")
-            element("reader.chrome.options").tap()
-            XCTAssertTrue(element("reader.menu.controls").waitForExistence(slow: 5), "No Controls legend")
-            let a = element("controls.reader.gamepad.A")
-            XCTAssertTrue(a.exists)
-            XCTAssertTrue(a.label.contains("zoom in"), a.label)
-            XCTAssertTrue(element("controls.reader.gamepad.L1 / R1 (LB / RB)").exists)
-            let esc = element("controls.reader.keyboard.Esc")
-            XCTAssertTrue(esc.exists)
-            // Scroll the legend in for a look (screenshots.yml).
-            // By coordinates: in the iPad popover XCUITest finds the scroll
-            // view's visible frame empty and refuses a plain swipeUp().
-            let menu = element("reader.menu")
-            for _ in 0..<12 where !esc.isHittable {
-                menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-                    .press(forDuration: 0.05, thenDragTo: menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
-            }
-            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            shot.name = "controls-legend-\(appearance)"
-            shot.lifetime = .keepAlways
-            add(shot)
-            app.terminate()
-        }
-    }
-
     /// Vertical reader: Down, Page Down, Space and Enter scroll down a
     /// step; Up, Page Up and Shift-Space scroll back; Right and Left jump
     /// to the next and previous page and are never mirrored.

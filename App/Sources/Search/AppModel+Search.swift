@@ -13,8 +13,7 @@ extension AppModel {
     var recentSearches: [RecentSearch] {
         guard !isGuest else { return [] }
         return searchPreferences.recents.filter { entry in
-            guard let series = entry.series else { return true }
-            return contentLevel(of: series) == .visible && !contentFilter(for: series.ref.serverID).mayHide(series)
+            entry.series.map { contentLevel(of: $0) == .visible } ?? true
         }
     }
 

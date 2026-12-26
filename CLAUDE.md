@@ -51,14 +51,6 @@ Checks for this repo, since it is public:
 `.gitignore` blocks `plan/`, `research/`, `website/`, `docs/private/`,
 `docs/features/` and the old generated docs.
 
-## Docs
-
-One topic, one page, and one long page beats several short ones that
-disagree (John 2026-12-21). `docs/README.md` lists every page with its
-purpose: add a section to the page that covers your topic; a new page gets a
-row there in the same PR. When a rule is reversed, change its one page and
-add the old wording to `STALE` in `tools/check_docs.py`.
-
 ## Credits
 
 Anything a PR adds that comes from someone else (code, data, a dictionary,

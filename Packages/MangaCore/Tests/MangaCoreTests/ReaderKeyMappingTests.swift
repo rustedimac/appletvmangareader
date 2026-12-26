@@ -110,7 +110,9 @@ final class ReaderKeyMappingTests: XCTestCase {
         XCTAssertEqual(GamepadKeys.dpadKey(x: 0, y: -1), .down)
         XCTAssertEqual(GamepadKeys.dpadKey(x: 0.7, y: -1), .down)
         XCTAssertEqual(GamepadKeys.dpadKey(x: -1, y: 1), .left)
-        // B goes back, like Menu on Apple TV.
+        // A turns forward in manga too; B leaves.
+        XCTAssertEqual(ReaderKeyMapping.action(for: GamepadKeys.buttonA, mode: .paged, direction: .rightToLeft),
+                       .turn(.left))
         XCTAssertEqual(ReaderKeyMapping.action(for: GamepadKeys.buttonB, mode: .webtoon, direction: .leftToRight),
                        .back)
     }

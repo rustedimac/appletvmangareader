@@ -84,9 +84,6 @@ public struct BookPosition: Codable, Hashable, Sendable {
     public var section: Int
     public var fraction: Double
     public var updatedAt: Date
-    /// The paragraph sent to the server for this section
-    /// (`BookScrollMark.kavitaPath`): this place, less exactly.
-    public var sentPath: String?
 
     public init(section: Int, fraction: Double, updatedAt: Date = Date()) {
         self.section = section
@@ -94,14 +91,13 @@ public struct BookPosition: Codable, Hashable, Sendable {
         self.updatedAt = updatedAt
     }
 
-    private enum CodingKeys: String, CodingKey { case section, fraction, updatedAt, sentPath }
+    private enum CodingKeys: String, CodingKey { case section, fraction, updatedAt }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         section = try c.decode(Int.self, forKey: .section)
         fraction = c.tolerant(.fraction, default: 0)
         updatedAt = c.tolerant(.updatedAt, default: .distantPast)
-        sentPath = c.tolerant(.sentPath)
     }
 }
 
@@ -133,53 +129,13 @@ public final class BookPositionStore: @unchecked Sendable {
     public func setPosition(_ position: BookPosition?, profile: UUID, chapter: Chapter) {
         lock.lock(); defer { lock.unlock() }
         var all = load()
-        let key = Self.storageKey(profile: profile, chapter: chapter)
-        var position = position
-        if let old = all[key], old.section == position?.section, position?.sentPath == nil { position?.sentPath = old.sentPath }
-        all[key] = position
+        all[Self.storageKey(profile: profile, chapter: chapter)] = position
         if all.count > Self.limit {
             let keep = all.sorted { $0.value.updatedAt > $1.value.updatedAt }.prefix(Self.limit)
             all = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
         }
         cache = all
         backing.set(try? JSONEncoder().encode(all), forKey: Self.key)
-    }
-
-    /// The paragraph this device sent for the place in `section`.
-    public func noteSent(_ path: String, section: Int, profile: UUID, chapter: Chapter) {
-        guard var place = position(profile: profile, chapter: chapter), place.section == section else { return }
-        place.sentPath = path
-        setPosition(place, profile: profile, chapter: chapter)
-    }
-
-    /// Places follow the ids that a sync or a restore changed; where both
-    /// ids have one, the newer stays.
-    public func apply(_ remap: SyncRemap) {
-        guard !remap.isEmpty else { return }
-        lock.lock(); defer { lock.unlock() }
-        var all: [String: BookPosition] = [:]
-        for (key, place) in load() {
-            var parts = key.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
-            if parts.count == 3, let profile = UUID(uuidString: parts[0]), let server = UUID(uuidString: parts[1]) {
-                parts[0] = remap.profile(profile).uuidString
-                parts[1] = remap.server(server).uuidString
-            }
-            let moved = parts.joined(separator: "|")
-            if place.updatedAt >= all[moved]?.updatedAt ?? .distantPast { all[moved] = place }
-        }
-        cache = all
-        backing.set(try? JSONEncoder().encode(all), forKey: Self.key)
-    }
-
-    /// A server was removed: the places in its books go.
-    public func removeServer(_ id: UUID) {
-        lock.lock(); defer { lock.unlock() }
-        let all = load()
-        // After the profile's id, as `storageKey` writes it.
-        let kept = all.filter { !$0.key.dropFirst(36).hasPrefix("|\(id.uuidString)|") }
-        guard kept.count < all.count else { return }
-        cache = kept
-        backing.set(try? JSONEncoder().encode(kept), forKey: Self.key)
     }
 
     private func load() -> [String: BookPosition] {
@@ -196,29 +152,11 @@ public final class BookPositionStore: @unchecked Sendable {
         return raw.compactMapValues(\.value)
     }
 
-    /// Nothing says this book was opened before, here or on the server: it
-    /// opens at the start of its text, past the front matter.
-    public static func isFirstOpen(chapter: Chapter, saved: BookPosition?) -> Bool {
-        saved == nil && !chapter.isRead && chapter.lastPageRead == 0
-    }
-
-    /// The place saved for a finished book: its last section, also when it
-    /// ended before that (a spread, a blank or picture-only last page).
-    public static func end(sectionCount: Int) -> BookPosition { BookPosition(section: max(0, sectionCount - 1), fraction: 1) }
-
     /// Where to open a book chapter: the server's (or local) section, and
-    /// the saved fraction only if it was saved for that same section. A
-    /// read one starts over, unless the reader left it before its last
-    /// section (after a look at the end, or reading it again) and it hasn't
-    /// been read elsewhere since. A server dates this device's own save a
-    /// little later, so a minute doesn't count.
+    /// the saved fraction only if it was saved for that same section.
     public static func resume(chapter: Chapter, saved: BookPosition?, sectionCount: Int) -> (section: Int, fraction: Double) {
         let last = max(0, sectionCount - 1)
-        if chapter.isRead {
-            guard let saved, (0..<last).contains(saved.section),
-                  chapter.lastReadAt.map({ $0.timeIntervalSince(saved.updatedAt) < 60 }) ?? true else { return (0, 0) }
-            return (saved.section, saved.fraction)
-        }
+        if chapter.isRead { return (0, 0) }
         let section = min(max(0, chapter.lastPageRead), last)
         if let saved, saved.section == section { return (section, saved.fraction) }
         return (section, 0)

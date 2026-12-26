@@ -14,7 +14,6 @@ import MangaCore
 ///   opened gets one chapter in each state.
 /// - `-downloadsDemoUnreachable` / `-downloadsDemoNoNetwork`: Home's offline
 ///   modes (a server unreachable, or no network at all), after seeding.
-/// - `-downloadsDemoCellular`: the network is cellular.
 enum DownloadsDemo {
     static var isEnabled: Bool {
         let args = ProcessInfo.processInfo.arguments
@@ -22,8 +21,7 @@ enum DownloadsDemo {
     }
 
     /// `-downloadsDemoBooks`: every demo chapter is an EPUB handed out as
-    /// one file (`SampleBookFile`), for book download tests; with
-    /// `-downloadsDemoLongBook` its chapters have several pages each.
+    /// one file (`SampleBookFile`), for book download tests.
     static var servesBooks: Bool { ProcessInfo.processInfo.arguments.contains("-downloadsDemoBooks") }
 
     /// `-downloadsBackgroundSession`: downloads go through the real
@@ -44,10 +42,7 @@ enum DownloadsDemo {
     static func prepareServers(model: AppModel) {
         for server in model.servers {
             guard let demo = model.client(for: server).unfiltered as? SampleLibraryServer else { continue }
-            if servesBooks {
-                demo.servesBooks = true
-                SampleBookFile.isLong = ProcessInfo.processInfo.arguments.contains("-downloadsDemoLongBook")
-            }
+            if servesBooks { demo.servesBooks = true }
             if let pageHost { demo.pageBase = pageHost }
         }
         guard let count = queueCount, let downloads = model.downloads,
@@ -79,9 +74,6 @@ enum DownloadsDemo {
     /// `-downloadsDemoNoNetwork`: no network at all (and the demo servers
     /// unreachable): Home's fully offline mode.
     static var hasNoNetwork: Bool { ProcessInfo.processInfo.arguments.contains("-downloadsDemoNoNetwork") }
-
-    /// `-downloadsDemoCellular`: online, on cellular.
-    static var isCellular: Bool { ProcessInfo.processInfo.arguments.contains("-downloadsDemoCellular") }
 
     /// After seeding (or at once without it): the demo servers go away
     /// and Home reloads to show it.

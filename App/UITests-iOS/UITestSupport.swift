@@ -17,149 +17,31 @@ extension XCUIElement {
     func waitForExistence(slow timeout: TimeInterval) -> Bool {
         waitForExistence(timeout: timeout * ciSlow)
     }
-
-    /// Waits for this element, swiping `app` up between waits: the series
-    /// page is a List, which builds only the rows on screen, so a row below
-    /// the fold (landscape) doesn't exist until it's scrolled to. Then
-    /// scrolls it fully on screen, clear of the tab bar.
-    @discardableResult
-    func scrolledIntoView(in app: XCUIApplication, swipes: Int = 6) -> Bool {
-        // A drag in window coordinates: after a rotation `app.swipeUp()`
-        // can go the wrong way and not scroll at all.
-        let window = app.windows.firstMatch
-        func scroll() {
-            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
-        }
-        var found = waitForExistence(slow: 5)
-        for _ in 0..<swipes where !found {
-            scroll()
-            found = waitForExistence(slow: 2)
-        }
-        // Then drags it to the middle, stopping before letting go: a fling in
-        // landscape carried the row past the top, where the List drops it. A
-        // row at the bottom edge counts as hittable, but the tab bar gets the tap.
-        let screen: CGRect = window.frame
-        var last = CGRect.null
-        for _ in 0..<swipes where found && exists {
-            let row: CGRect = frame
-            if isHittable, row.maxY <= screen.maxY * 0.8 || row == last { break }
-            last = row
-            var move = screen.midY - row.midY
-            // Covered in the middle, or no frame yet: on down the page.
-            if row.isEmpty || abs(move) < 40 { move = -screen.height }
-            move = max(-screen.height / 4, min(screen.height / 4, move))
-            let middle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            middle.withOffset(CGVector(dx: 0, dy: -move / 2))
-                .press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: move / 2)),
-                       withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
-        return found
-    }
 }
 
-/// Shared element lookups for the iOS UI tests.
+/// Lookups that differ between the iOS versions the UI tests run on: the
+/// newest iOS on the Mac and on GitHub's Xcode 27 runner, iOS 18 on the
+/// nightly run (Xcode 16). The app's deployment target is iOS 18.
 extension XCUIApplication {
-    /// Closes the popover `content` is in with a tap beside it, near the
-    /// window's leading edge (the middle of the window can be under it).
-    func closePopover(_ content: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.7)).tap()
-        XCTAssertTrue(content.waitForNonExistence(timeout: 5 * ciSlow), "The popover didn't close", file: file, line: line)
-    }
-
-    /// Opens the series page's download choices: a tap on the round
-    /// button always opens them.
-    func openDownloadMenu(file: StaticString = #filePath, line: UInt = #line) {
-        let button = buttons["series.download"]
-        XCTAssertTrue(button.waitForExistence(slow: 10), "No download button on the series page", file: file, line: line)
-        button.tap()
-    }
-
-    /// Opens the series page's download choices, then their Download
-    /// Settings submenu (Remove After Reading, Keep Next Chapters
-    /// Downloaded, Auto-Download New Chapters).
-    func openDownloadSettings(file: StaticString = #filePath, line: UInt = #line) {
-        openDownloadMenu(file: file, line: line)
-        let settings = descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == %@ OR label == %@", "series.download.settings", "Download Settings"))
-            .firstMatch
-        XCTAssertTrue(settings.waitForExistence(slow: 5), "No Download Settings in the download menu", file: file, line: line)
-        settings.tap()
-    }
-
-    /// A tab in the iPhone's bar. Scrolling folds the tabs into the open one
-    /// and takes the others away: a tap on it brings them back.
-    func tabInBar(_ title: String) -> XCUIElement {
-        let tab = tabBars.buttons[title]
-        let folded = tabBars.buttons.matching(NSPredicate(format: "label != 'Search'")).firstMatch
-        if !tab.exists, folded.exists {
-            folded.tap()
-            _ = tab.waitForExistence(slow: 3)
-        }
-        return tab
-    }
-
-    /// iPhone: Collection's section button in the bar, its value the open
-    /// section. iPad: the row of segments.
-    var collectionSections: XCUIElement { descendants(matching: .any)["collection.sections"].firstMatch }
-
-    /// An entry of Collection's section menu (iPhone, opened if needed) or a
-    /// segment in the bar (iPad). A system menu's items may carry only their
-    /// titles, so either name finds it.
-    func collectionItem(_ identifier: String, _ title: String,
-                        file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        XCTAssertTrue(collectionSections.waitForExistence(slow: 10), "No Collection sections", file: file, line: line)
-        if UIDevice.current.userInterfaceIdiom == .pad { return descendants(matching: .any)[identifier].firstMatch }
-        let item = collectionViews.buttons
-            .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", identifier, title)).firstMatch
-        if !item.exists { collectionSections.tap() }
-        return item
-    }
-
-    /// Opens a section of Collection by its raw value ("wordList").
-    func openCollectionSection(_ section: String, file: StaticString = #filePath, line: UInt = #line) {
-        let item = collectionItem("collection.section.\(section)", Self.collectionTitle(section), file: file, line: line)
-        XCTAssertTrue(item.waitForExistence(slow: 5), "No \(section) in Collection", file: file, line: line)
-        item.tap()
-    }
-
-    /// Opens Stats, Collection's last section.
-    func openCollectionStats(file: StaticString = #filePath, line: UInt = #line) {
-        let item = collectionItem("collection.section.stats", "Stats", file: file, line: line)
-        XCTAssertTrue(item.waitForExistence(slow: 5), "No Stats in Collection", file: file, line: line)
-        // On its side an iPhone is too short for the whole menu: Stats sits
-        // right at its lower edge, where a tap closes the menu instead.
-        if UIDevice.current.userInterfaceIdiom == .phone, XCUIDevice.shared.orientation.isLandscape {
-            collectionViews.containing(NSPredicate(format: "label == 'Stats'")).firstMatch.swipeUp()
-        }
-        item.tap()
-    }
-
-    /// Waits until a section of Collection is the open one.
-    func expectCollectionSection(_ section: String, file: StaticString = #filePath, line: UInt = #line) {
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        let element = isPad ? descendants(matching: .any)["collection.section.\(section)"].firstMatch : collectionSections
-        let open = isPad ? NSPredicate(format: "isSelected == true")
-            : NSPredicate(format: "value == %@", Self.collectionTitle(section))
-        let exp = XCTNSPredicateExpectation(predicate: open, object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
-                       "\(section) isn't the open section", file: file, line: line)
-    }
-
-    private static func collectionTitle(_ section: String) -> String {
-        section == "wordList" ? "Word List" : section.capitalized
-    }
-
-    /// The navigation bar's back button ("BackButton"), after waiting up to
-    /// `timeout` for it.
+    /// The navigation bar's back button. Newer iOS names it "BackButton".
+    /// On iOS 18 it has no identifier here, only the previous page's title
+    /// (or "Back") as its label: the bar's first button, at its leading
+    /// edge.
     func backButton(timeout: TimeInterval = 5) -> XCUIElement {
         let named = navigationBars.buttons.matching(identifier: "BackButton").firstMatch
-        _ = named.waitForExistence(slow: timeout)
+        if named.waitForExistence(slow: timeout) { return named }
+        let first = navigationBars.buttons.element(boundBy: 0)
+        if first.exists {
+            let frame: CGRect = first.frame
+            let bar: CGRect = navigationBars.firstMatch.frame
+            if frame.minX - bar.minX <= 20 { return first }
+        }
         return named
     }
 
-    /// The frame of the first element named `identifier` that is drawn
-    /// (has a size).
+    /// The frame of the drawn element named `identifier`. A sheet's
+    /// identifier also lands on the invisible Escape-key button inside it
+    /// on iOS 18, which comes first and has no size.
     func drawnFrame(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) -> CGRect {
         let frames: [CGRect] = descendants(matching: .any).matching(identifier: identifier)
             .allElementsBoundByIndex.map(\.frame)

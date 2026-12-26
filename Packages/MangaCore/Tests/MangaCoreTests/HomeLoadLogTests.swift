@@ -42,17 +42,6 @@ final class HomeLoadLogTests: XCTestCase {
         XCTAssertEqual(HomeLoadLog.address(URL(string: "https://lantern.invalid")!), "lantern.invalid")
     }
 
-    /// A step names its server; the address its request went to stays out.
-    func testAnErrorIsLoggedWithoutTheAddress() throws {
-        let url = try XCTUnwrap(URL(string: "http://kavita.local:5000/api/Plugin/authenticate?apiKey=SECRET"))
-        for domain in [NSURLErrorDomain, NSPOSIXErrorDomain, "kCFErrorDomainCFNetwork"] {
-            let line = HomeLoadLog.describe(NSError(domain: domain, code: -1005, userInfo: [NSURLErrorFailingURLErrorKey: url]))
-            XCTAssertFalse(line.contains("SECRET") || line.contains("kavita.local"), line)
-            XCTAssertTrue(line.contains("-1005"), line)
-        }
-        XCTAssertEqual(HomeLoadLog.describe(MangaError.notFound), "notFound")
-    }
-
     /// The case behind the log: a server answers, one of its feeds fails,
     /// and Home shows the rest with no flag. The log says which feed and why.
     func testAFailedFeedIsLoggedEvenWhenTheServerAnswers() async {

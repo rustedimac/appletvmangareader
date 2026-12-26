@@ -13,8 +13,6 @@ public enum DownloadError: Error, LocalizedError, Equatable, Sendable {
     case bookDidNotParse
     /// The server can't hand out this book as a file.
     case bookNotOffered
-    /// Kavita turned the file down: the account lacks its Download role.
-    case kavitaDownloadNotAllowed
 
     public var errorDescription: String? {
         switch self {
@@ -23,8 +21,6 @@ public enum DownloadError: Error, LocalizedError, Equatable, Sendable {
         case .removed: return "The download was deleted."
         case .bookDidNotParse: return "The book didn't download properly."
         case .bookNotOffered: return "This server doesn't offer this book as a file to download."
-        case .kavitaDownloadNotAllowed:
-            return "Your Kavita account isn't allowed to download files. A Kavita admin can turn on the Download role for your user."
         }
     }
 }
@@ -80,9 +76,8 @@ public struct ChapterDownloader: Sendable {
 
         let missing = pages.filter { saved[$0.index] == nil }
         for (position, page) in missing.enumerated() {
-            // First: a page saved just as the download was deleted made its folder again.
-            try checkStillWanted(key)
             try Task.checkCancellation()
+            try checkStillWanted(key)
             prefetch?(missing[position..<min(missing.count, position + Self.batchSize)].map(\.url))
             let data = try await fetchPage(page.url)
             try Task.checkCancellation()
@@ -100,7 +95,6 @@ public struct ChapterDownloader: Sendable {
             let data = try? Data(contentsOf: folder.appendingPathComponent(page.file))
             if data.flatMap(ImageDecoder.pixelSize(of:)) == nil {
                 saved[index] = nil
-                try checkStillWanted(key)
                 try? store.saveManifest(manifest(chapter, saved), for: key)
                 record(key, saved: saved, pageCount: pages.count)
                 throw DownloadError.pageDidNotDecode(index)
@@ -141,7 +135,6 @@ public struct ChapterDownloader: Sendable {
         try checkStillWanted(key)
         let book = try store.writeBook(data, kind: kind, for: key)
         let manifest = DownloadedChapter(chapter: chapter, pages: [], book: book)
-        try checkStillWanted(key)
         try store.saveManifest(manifest, for: key)
         guard store.localBook(book, key: key) != nil else { throw DownloadError.bookDidNotParse }
         let bytes = store.bytesOnDisk(key)

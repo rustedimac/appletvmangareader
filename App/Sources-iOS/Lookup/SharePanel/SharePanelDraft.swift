@@ -40,32 +40,16 @@ extension LookupSession {
     /// A Share Panel draft for the open bubble, from the page picture the
     /// reader keeps for it. Nil when the page isn't kept any more.
     func sharePanelDraft() -> SharePanelDraft? {
-        guard let selection, let held = picture(of: selection.page) else { return nil }
-        let (source, bubble) = joined(held, page: selection.page, bubble: selection.bubble.box)
-        guard let size = source.pixelSize, size.width > 0, size.height > 0 else { return nil }
-        let region = SharePanelCrop.region(bubble: bubble, pixelWidth: Double(size.width), pixelHeight: Double(size.height))
+        guard let selection, let source = picture(of: selection.page), let size = source.pixelSize,
+              size.width > 0, size.height > 0 else { return nil }
+        let region = SharePanelCrop.region(bubble: selection.bubble.box,
+                                           pixelWidth: Double(size.width), pixelHeight: Double(size.height))
         let px = SharePanelCrop.pixels(region, pixelWidth: size.width, pixelHeight: size.height)
         guard let picture = source.render(CGRect(x: px.x, y: px.y, width: px.width, height: px.height)) else { return nil }
-        return SharePanelDraft(region: region, regionPicture: picture, bubble: bubble,
+        return SharePanelDraft(region: region, regionPicture: picture, bubble: selection.bubble.box,
                                pixelWidth: size.width, pixelHeight: size.height,
                                sentence: selection.bubble.text, word: shareWordLine, source: shareSourceLine,
                                render: { source.render($0) })
-    }
-
-    /// A vertical-reader page with the chapter's pages above and below it
-    /// that are still kept, joined, and the bubble moved onto the joined
-    /// picture. Any other page as it is.
-    private func joined(_ held: Source, page: String, bubble: TextBox) -> (Source, TextBox) {
-        guard case .strip = held, let near = stripNeighbours?(page) else { return (held, bubble) }
-        func strip(_ page: String?) -> Source? {
-            guard let page, let source = picture(of: page), case .strip = source, source.pixelSize != nil else { return nil }
-            return source
-        }
-        let above = strip(near.above), below = strip(near.below)
-        guard above != nil || below != nil, held.pixelSize != nil else { return (held, bubble) }
-        let pages = [above, held, below].compactMap { $0 }
-        let stack = SharePanelStack(sizes: pages.compactMap(\.pixelSize))
-        return (.stack(pages, stack), stack.box(bubble, onPage: above == nil ? 0 : 1))
     }
 
     /// The selected word for the card: dictionary form, reading, first meanings.

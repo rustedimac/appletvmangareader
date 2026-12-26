@@ -20,27 +20,22 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
     public var autoDownloadNew: Bool?
     /// Per-series On/Off, keyed by `SeriesRef.storageKey`.
     public var autoDownloadNewOverrides: [String: Bool]
-    /// The "Download new chapters of your favorites automatically?" sheet
-    /// was shown (first favorite while Auto-Download was off). Nil: not yet.
-    public var autoDownloadOffered: Bool?
 
     public init(removeAfterReading: RemoveAfterReading? = nil,
                 removeAfterReadingOverrides: [String: RemoveAfterReading] = [:],
                 keepNextUnread: Int? = nil, keepNextUnreadOverrides: [String: Int] = [:],
-                autoDownloadNew: Bool? = nil, autoDownloadNewOverrides: [String: Bool] = [:],
-                autoDownloadOffered: Bool? = nil) {
+                autoDownloadNew: Bool? = nil, autoDownloadNewOverrides: [String: Bool] = [:]) {
         self.removeAfterReading = removeAfterReading
         self.removeAfterReadingOverrides = removeAfterReadingOverrides
         self.keepNextUnread = keepNextUnread
         self.keepNextUnreadOverrides = keepNextUnreadOverrides
         self.autoDownloadNew = autoDownloadNew
         self.autoDownloadNewOverrides = autoDownloadNewOverrides
-        self.autoDownloadOffered = autoDownloadOffered
     }
 
     enum CodingKeys: String, CodingKey {
         case removeAfterReading, removeAfterReadingOverrides, keepNextUnread, keepNextUnreadOverrides
-        case autoDownloadNew, autoDownloadNewOverrides, autoDownloadOffered
+        case autoDownloadNew, autoDownloadNewOverrides
     }
 
     /// Tolerant (docs/UPGRADE_SAFETY.md): a value from a newer build reads
@@ -56,7 +51,6 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
             .mapValues(KeepNextUnread.nearest)
         autoDownloadNew = c.tolerant(.autoDownloadNew)
         autoDownloadNewOverrides = c.tolerantDictionary(.autoDownloadNewOverrides)
-        autoDownloadOffered = c.tolerant(.autoDownloadOffered)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -71,13 +65,11 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
         if !autoDownloadNewOverrides.isEmpty {
             try c.encode(autoDownloadNewOverrides, forKey: .autoDownloadNewOverrides)
         }
-        try c.encodeIfPresent(autoDownloadOffered, forKey: .autoDownloadOffered)
     }
 
     public var isEmpty: Bool {
         removeAfterReading == nil && removeAfterReadingOverrides.isEmpty && keepNextUnread == nil
             && keepNextUnreadOverrides.isEmpty && autoDownloadNew == nil && autoDownloadNewOverrides.isEmpty
-            && autoDownloadOffered == nil
     }
 }
 
@@ -161,11 +153,9 @@ public extension AppState {
 public enum DownloadRemoval {
     /// `profile`'s complete downloads that it finished reading long enough
     /// ago for its rule (`rule` gives the series' Remove After Reading).
-    /// None while a reader is open: it may be showing one of them.
-    public static func due(in index: DownloadIndex, profile: UUID, whileReading: Bool = false,
+    public static func due(in index: DownloadIndex, profile: UUID,
                            rule: (SeriesRef) -> RemoveAfterReading, now: Date = Date()) -> [DownloadKey] {
-        guard !whileReading else { return [] }
-        return index.entries(for: profile).filter { entry in
+        index.entries(for: profile).filter { entry in
             rule(entry.key.seriesRef).shouldRemove(entry, finishedAt: entry.finishedAt(profile), now: now)
         }
         .map(\.key).sorted()

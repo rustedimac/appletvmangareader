@@ -12,8 +12,8 @@ import MangaCore
 /// to the reader options when it was opened from them). Held (John,
 /// 2026-12-08; MangaCore `ScrubberHold`): up or down keeps jumping 10
 /// pages, faster after 3 seconds; left or right moves page by page and
-/// after 3 seconds skips 10 pages at a time. Moves play the system's own
-/// focus sound; the app adds no sounds of its own (John, 2026-12-13).
+/// after 3 seconds skips 10 pages at a time. Moving left and right plays
+/// one sound each way (`FocusSounds`).
 ///
 /// Thumbnails come from the same image pipeline as the pages, decoded
 /// small, and only for the part of the strip that's on screen.
@@ -21,14 +21,32 @@ struct PageScrubberView: View {
     let session: ReaderSession
 
     @Environment(\.imagePipeline) private var pipeline
+
+    static let thumbnailHeight: CGFloat = 240
+
+    var body: some View {
+        #if os(tvOS)
+        // Its own hosting controller, for the sound of each move.
+        DirectionalFocusSounds(content: PageScrubberStrip(session: session)
+            .environment(\.imagePipeline, pipeline))
+            .ignoresSafeArea()
+        #else
+        PageScrubberStrip(session: session)
+        #endif
+    }
+}
+
+/// The scrubber's panel (`PageScrubberView`).
+private struct PageScrubberStrip: View {
+    let session: ReaderSession
+
+    @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale
     @FocusState private var focusedPage: Int?
     /// The page the progress bar and label follow (the focused one).
     @State private var shownPage: Int = 0
-    /// Where a 10-page hop is going, until its focus has settled there.
-    @State private var hopTarget: Int?
 
-    static let thumbnailHeight: CGFloat = 240
+    private static let thumbnailHeight = PageScrubberView.thumbnailHeight
 
     private var direction: ReadingDirection { session.settings.direction }
     private var pageCount: Int { session.pageCount }
@@ -38,7 +56,7 @@ struct PageScrubberView: View {
             Spacer(minLength: 0)
             panel
                 .frame(maxWidth: .infinity)
-                .glassChromePanel()
+                .glassChromePanel(fallback: .thickMaterial)
         }
         .ignoresSafeArea()
         .tvFocusSection()
@@ -54,7 +72,7 @@ struct PageScrubberView: View {
     private func holdCatcher(proxy: ScrollViewProxy) -> some View {
         RemoteHoldCatcher(arrows: [.up, .down, .left, .right],
                           holdDelay: { $0 == .up || $0 == .down ? ScrubberHold.holdDelay : ScrubberHold.skipAfter },
-                          isEnabled: { focusedPage != nil || hopTarget != nil },
+                          isEnabled: { focusedPage != nil },
                           onStep: { arrow, held in
                               let vertical = arrow == .up || arrow == .down
                               let step = ScrubberHold.step(vertical: vertical, held: held)
@@ -70,11 +88,11 @@ struct PageScrubberView: View {
             VStack(alignment: .leading, spacing: Space.m) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.l) {
                     Text(PageScrubber.label(page: shownPage, pageCount: pageCount))
-                        .font(AppFont.ui(.headline))
+                        .font(.headline)
                         .monospacedDigit()
                         .accessibilityIdentifier("reader.scrubber.label")
                     Text(session.chapter.title)
-                        .font(AppFont.ui(.callout))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                         .lineLimit(1) // full-text: the reader menu header shows the chapter whole
                     Spacer(minLength: Space.l)
@@ -123,11 +141,7 @@ struct PageScrubberView: View {
                 focus(current, proxy: proxy)
             }
             .onChange(of: focusedPage) { _, page in
-                // The hop scrolls the focused thumbnail away, and the focus
-                // engine may pick another one on the way, even the target's
-                // neighbour: until the hop settles only the target counts.
-                guard let page, hopTarget == nil || page == hopTarget else { return }
-                shownPage = page
+                if let page { shownPage = page }
             }
             #if os(tvOS)
             .background(holdCatcher(proxy: proxy))
@@ -141,8 +155,7 @@ struct PageScrubberView: View {
         let width = PageScrubber.thumbnailWidth(height: Double(Self.thumbnailHeight), size: session.size(ofPage: page))
         return VStack(spacing: Space.xs) {
             Button {
-                // Mid-hop, the page the label names, not the one still focused.
-                session.jump(toPage: hopTarget ?? page)
+                session.jump(toPage: page)
             } label: {
                 ScrubberThumbnail(session: session, page: page, pipeline: pipeline,
                                   targetSize: CGSize(width: width * displayScale,
@@ -164,14 +177,9 @@ struct PageScrubberView: View {
         }
     }
 
-    /// Up and down jump 10 pages. Left and right are the focus engine's,
-    /// and end a hop that is still settling: the page follows focus again.
+    /// Up and down jump 10 pages. Left and right are the focus engine's.
     private func move(_ direction: RemoteMoveDirection, proxy: ScrollViewProxy) {
-        guard direction == .up || direction == .down else {
-            hopTarget = nil
-            if let focusedPage { shownPage = focusedPage }
-            return
-        }
+        guard direction == .up || direction == .down else { return }
         _ = hop(direction, pages: ScrubberHold.skipPages, proxy: proxy)
     }
 
@@ -181,7 +189,7 @@ struct PageScrubberView: View {
     private func hop(_ direction: RemoteMoveDirection, pages: Int, proxy: ScrollViewProxy) -> Bool {
         // `shownPage` is ahead of focus while a hop's focus is on its way
         // (a far thumbnail is scrolled in first), so steps never stall.
-        guard focusedPage != nil || hopTarget != nil else { return false }
+        guard focusedPage != nil else { return false }
         let from = shownPage
         let forward: Bool
         switch direction {
@@ -194,33 +202,21 @@ struct PageScrubberView: View {
         let target = ScrubberHold.target(from: from, by: pages, forward: forward, pageCount: pageCount)
         guard target != from else { return false }
         shownPage = target
-        hopTarget = target
-        withMotion { proxy.scrollTo(target, anchor: .center) }
+        withAnimation { proxy.scrollTo(target, anchor: .center) }
         focus(target, proxy: proxy)
         return true
     }
 
     /// The strip is lazy, so a thumbnail far away may not exist yet: scroll
     /// it in, then focus it on the next turns of the run loop (focus set in
-    /// the same pass a view appears is dropped on tvOS). While an earlier
-    /// hop still scrolls, a try can miss, so it keeps trying for 2 seconds;
-    /// after that the page goes back to where focus is.
+    /// the same pass a view appears is dropped on tvOS).
     private func focus(_ page: Int, proxy: ScrollViewProxy) {
-        for delay in [0.05, 0.25, 0.6, 1, 1.5, 2] {
+        for delay in [0.05, 0.25, 0.6] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                guard shownPage == page else { return }
-                if focusedPage == page {
-                    if delay >= 1, hopTarget == page { hopTarget = nil }
-                    return
-                }
+                guard focusedPage != page, shownPage == page else { return }
                 proxy.scrollTo(page, anchor: .center)
                 focusedPage = page
             }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-            guard hopTarget == page else { return }
-            hopTarget = nil
-            if let focusedPage { shownPage = focusedPage }
         }
     }
 }
@@ -261,12 +257,11 @@ struct ScrubberThumbnail: View {
                     .aspectRatio(contentMode: .fit)
             } else {
                 Text("\(page + 1)")
-                    .font(AppFont.ui(.title3))
+                    .font(.title3)
                     .foregroundStyle(.secondary)
             }
         }
-        .pictureAdjustments(session.shownPicture)
-        .dimmedInDarkMode(session)
+        .pictureAdjustments(session.settings.picture)
         .task(id: session.page(page)?.url) { await load() }
     }
 

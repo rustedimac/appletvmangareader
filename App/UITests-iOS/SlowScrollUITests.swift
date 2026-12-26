@@ -2,9 +2,10 @@ import XCTest
 
 /// Slow drags scroll the series page's chapter list every time (John,
 /// 2026-12-01: on iPhone a slow drag over the chapters only moved the list
-/// about every other time; fast flicks worked). A SwiftUI drag on the
-/// rows swallowed slow vertical drags; the page is a List now and the rows
-/// use the system's swipe actions.
+/// about every other time; fast flicks worked). The chapter rows' swipe for
+/// Download used a SwiftUI drag that swallowed slow vertical drags; it's a
+/// UIKit pan now that steps aside for anything but a leftward swipe
+/// (`ChapterSwipeAction`, ChapterDownloadViews.swift).
 final class SlowScrollUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -72,10 +73,31 @@ final class SlowScrollUITests: XCTestCase {
             if moved < distance * 0.5 {
                 missed.append("round \(round) (\(up ? "up" : "down")): moved \(Int(moved)) of \(Int(distance)) pt")
             }
-            // The reader isn't up (the title can be scrolled out of the List).
-            let page = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page.'"))
-            XCTAssertFalse(page.firstMatch.exists, "A slow drag opened a chapter")
+            XCTAssertTrue(app.buttons["series.title"].exists, "A slow drag opened a chapter")
         }
         XCTAssertTrue(missed.isEmpty, "Slow drags that didn't scroll: \(missed.joined(separator: "; "))")
+    }
+
+    /// A slow leftward swipe on a row still slides it open, and its
+    /// button downloads the chapter.
+    func testSlowLeftSwipeStillDownloads() {
+        let first = chapters.firstMatch
+        XCTAssertTrue(first.waitForExistence(slow: 10), "No chapter rows")
+        guard let target = middleChapter() else { return XCTFail("No chapter row in the middle") }
+        let row = app.buttons[target.id]
+        let chapterID = String(target.id.dropFirst("chapter.".count))
+        let from = row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        let to = row.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: XCUIGestureVelocity(200), thenHoldForDuration: 0.1)
+        let action = app.buttons["chapterSwipe.action"]
+        XCTAssertTrue(action.waitForExistence(slow: 5), "The slow swipe didn't show the row's button")
+        action.tap()
+        let state = app.descendants(matching: .any)["chapterDownload.\(chapterID)"]
+        let done = NSPredicate(format: "value IN %@", ["queued", "downloaded"]) // or downloading…
+        let running = NSPredicate(format: "value BEGINSWITH 'downloading'")
+        let started = NSCompoundPredicate(orPredicateWithSubpredicates: [done, running])
+        expectation(for: started, evaluatedWith: state)
+        waitForExpectations(timeout: 10)
+        XCTAssertTrue(app.buttons["series.title"].exists, "The swipe also opened the chapter")
     }
 }

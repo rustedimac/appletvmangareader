@@ -11,29 +11,6 @@ import XCTest
 /// listings, a dropped connection and a frozen one (`SMBLiveTests` runs
 /// against any share when given one).
 final class SMBTests: XCTestCase {
-    func testAServerThatCantBeReachedIsTriedAgain() async throws {
-        let source = SMBSource(address: try SMBAddress(XCTUnwrap(URL(string: "smb://nas.local/manga"))),
-                               username: "", password: "", connector: { _, _ in throw SMBConnectionLost() })
-        do {
-            _ = try await source.read("a.jpg", range: nil)
-            XCTFail("read from nowhere")
-        } catch { XCTAssertTrue(RetryPolicy.isRetryable(error), "\(error)") }
-    }
-
-    func testAServerThatHangsUpWhileSigningInIsTriedAgain() async throws {
-        struct HangsUp: SMBStream {
-            func send(_ data: Data) async throws { throw SMBConnectionLost() }
-            func receive(exactly count: Int) async throws -> Data { throw SMBConnectionLost() }
-            func close() {}
-        }
-        let source = SMBSource(address: try SMBAddress(XCTUnwrap(URL(string: "smb://nas.local/manga"))),
-                               username: "", password: "", connector: { _, _ in HangsUp() })
-        do {
-            _ = try await source.read("a.jpg", range: nil)
-            XCTFail("read from nowhere")
-        } catch { XCTAssertTrue(RetryPolicy.isRetryable(error), "\(error)") }
-    }
-
     func hex(_ s: String) -> Data {
         var out = Data()
         var chars = Array(s.filter { !$0.isWhitespace })
@@ -245,11 +222,6 @@ final class SMBTests: XCTestCase {
         XCTAssertNoThrow(try SMB2Client.checkSealed(sent: true, received: true))
         XCTAssertNoThrow(try SMB2Client.checkSealed(sent: false, received: false))
         XCTAssertThrowsError(try SMB2Client.checkSealed(sent: true, received: false))
-    }
-
-    func testOnlyAccessDeniedIsARefusal() {
-        XCTAssertTrue(SMB2Client.error(SMB2Client.Status.accessDenied, doing: "listing a folder").isRefusal)
-        XCTAssertFalse(SMB2Client.error(SMB2Client.Status.logonFailure, doing: "signing in").isRefusal)
     }
 
     func testKeyDerivationShape() {

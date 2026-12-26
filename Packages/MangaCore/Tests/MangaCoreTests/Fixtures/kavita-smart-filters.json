@@ -1,4 +1,0 @@
-[{"id":1,"name":"Unread Ongoing","filter":"name=Unread%20Ongoing&stmts=comparison%3D0","entityType":0},
- {"id":2,"name":"People","filter":"stmts=x","entityType":2},
- {"id":3,"name":"Old Server","filter":"stmts=y"},
- {"id":4,"name":"Broken","filter":""}]

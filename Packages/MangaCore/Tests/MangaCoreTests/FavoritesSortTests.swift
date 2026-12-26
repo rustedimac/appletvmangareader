@@ -68,57 +68,20 @@ final class FavoritesSortTests: XCTestCase {
         XCTAssertEqual(order(.unread, ascending: true), "adcb", "unknown still last")
     }
 
-    func testDefaultIsNewlyUpdatedFirst() {
+    func testDefaultIsNewestFavoritedFirst() {
         let (s, p) = makeState()
-        XCTAssertEqual(s.favoritesSort(profile: p), FavoritesSort(key: .latestChapter, ascending: false))
-        XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID).joined(), "dbca")
+        XCTAssertEqual(s.favoritesSort(profile: p), .default)
+        XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID).joined(), "bdac")
     }
 
-    func testSelectingSwitchesAndReversedFlips() {
+    func testSelectingFlipsOrSwitches() {
         let sort = FavoritesSort.default
         XCTAssertEqual(sort.selecting(.title), FavoritesSort(key: .title, ascending: true))
-        XCTAssertEqual(sort.reversed().selecting(.latestChapter), sort.reversed(), "the same key keeps its order")
-        XCTAssertEqual(sort.selecting(.dateFavorited), FavoritesSort(key: .dateFavorited, ascending: false))
+        XCTAssertEqual(sort.selecting(.dateFavorited), FavoritesSort(key: .dateFavorited, ascending: true))
         XCTAssertEqual(sort.selecting(.unread), FavoritesSort(key: .unread, ascending: false))
         XCTAssertEqual(sort.reversed().reversed(), sort)
         XCTAssertEqual(FavoritesSort(key: .title, ascending: true).directionLabel, "A to Z")
         XCTAssertEqual(FavoritesSort(key: .lastRead, ascending: false).directionLabel, "Newest First")
-    }
-
-    /// Random: the seed fixes the order until Shuffle deals again; every
-    /// favorite stays, and there is no direction to flip.
-    func testRandomKeepsItsOrderUntilShuffled() {
-        var (s, p) = makeState()
-        s.shuffleFavorites(profile: p, seed: 11)
-        let sort = s.favoritesSort(profile: p)
-        XCTAssertEqual(sort, FavoritesSort(key: .random, ascending: true, seed: 11))
-        XCTAssertNil(sort.directionLabel)
-        XCTAssertEqual(sort.reversed(), sort, "Random has no direction")
-        let first = s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID)
-        XCTAssertEqual(first.sorted(), ["a", "b", "c", "d"])
-        XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID), first, "same seed, same order")
-        let orders = Set((1...8).map { seed -> [String] in
-            s.shuffleFavorites(profile: p, seed: UInt64(seed) * 7919)
-            return s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID)
-        })
-        XCTAssertGreaterThan(orders.count, 1, "new seeds deal new orders")
-
-        // Picking Random (again) always deals a new order; picking another key leaves it.
-        XCTAssertEqual(FavoritesSort.default.selecting(.random, newSeed: { 5 }), FavoritesSort(key: .random, ascending: true, seed: 5))
-        XCTAssertEqual(sort.selecting(.random, newSeed: { 6 }).seed, 6)
-        XCTAssertEqual(sort.selecting(.title), FavoritesSort(key: .title, ascending: true))
-        XCTAssertNil(FavoritesSort(key: .title, ascending: true, seed: 3).seed, "only Random keeps a seed")
-    }
-
-    /// The seed is saved with the sort, and a sort saved before Random
-    /// (no seed) still reads.
-    func testRandomSortSavesItsSeed() throws {
-        let sort = FavoritesSort(key: .random, ascending: true, seed: 42)
-        XCTAssertEqual(try JSONDecoder().decode(FavoritesSort.self, from: JSONEncoder().encode(sort)), sort)
-        let old = try JSONDecoder().decode(FavoritesSort.self, from: Data(#"{"key":"title","ascending":false}"#.utf8))
-        XCTAssertEqual(old, FavoritesSort(key: .title, ascending: false))
-        let json = String(decoding: try JSONEncoder().encode(old), as: UTF8.self)
-        XCTAssertFalse(json.contains("seed"), "no seed written for other keys")
     }
 
     func testSortIsPerProfile() {
@@ -172,47 +135,5 @@ final class FavoritesSortTests: XCTestCase {
                                       Chapter(id: "3", seriesRef: ref, title: "3", number: 3, pageCount: 1),
                                   ])
         XCTAssertEqual(detail.latestChapterDate, Date(timeIntervalSince1970: 30))
-    }
-
-    func testNewlyAddedSortsByTheServersDate() {
-        var (s, p) = makeState()
-        // Added to the server: C newest, A, D; B unknown.
-        let t = Date(timeIntervalSince1970: 500)
-        s.mutateData(p) { data in
-            for (id, offset) in [("a", 20.0), ("c", 30), ("d", 10)] {
-                let i = data.favorites.firstIndex { $0.series.ref.seriesID == id }!
-                data.favorites[i].series.serverAddedAt = t.addingTimeInterval(offset)
-            }
-        }
-        s.setFavoritesSort(FavoritesSort(key: .serverAdded, ascending: false), profile: p)
-        XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID).joined(), "cadb", "unknown last")
-        s.setFavoritesSort(FavoritesSort(key: .serverAdded, ascending: true), profile: p)
-        XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID).joined(), "dacb", "unknown still last")
-        XCTAssertEqual(FavoritesSortKey.serverAdded.title, "Date Added")
-        XCTAssertEqual(FavoritesSortKey.latestChapter.title, "Last Updated")
-        XCTAssertTrue(FavoritesSortKey.serverAdded.needsServerData)
-    }
-
-    func testDetailAndListingDatesReachTheFavorite() {
-        var (s, p) = makeState()
-        let ref = SeriesRef(serverID: kavita.id, seriesID: "b")
-        var summary = SeriesSummary(ref: ref, title: "beta", coverURL: nil)
-        summary.serverAddedAt = Date(timeIntervalSince1970: 7)
-        let detail = SeriesDetail(summary: summary, synopsis: nil, authors: [], genres: [], status: nil, chapters: [])
-        XCTAssertEqual(detail.serverAddedDate, Date(timeIntervalSince1970: 7), "from the summary when the detail has none")
-        s.updateFavorite(from: detail, profile: p)
-        XCTAssertEqual(s.favorites(profile: p).first { $0.series.ref == ref }?.series.serverAddedAt, Date(timeIntervalSince1970: 7))
-
-        // A favorite whose listing knew its newest chapter sorts by it
-        // before any refresh.
-        var fresh = AppState.initial()
-        fresh.addServer(kavita)
-        let q = fresh.profiles[0].id
-        var listed = SeriesSummary(ref: SeriesRef(serverID: kavita.id, seriesID: "n"), title: "New", coverURL: nil)
-        listed.latestChapterAt = Date(timeIntervalSince1970: 50)
-        fresh.setFavorite(listed, true, profile: q)
-        fresh.setFavorite(SeriesSummary(ref: SeriesRef(serverID: kavita.id, seriesID: "o"), title: "Old", coverURL: nil), true, profile: q)
-        fresh.setFavoritesSort(FavoritesSort(key: .latestChapter, ascending: false), profile: q)
-        XCTAssertEqual(fresh.sorted(fresh.favorites(profile: q), profile: q).map(\.series.ref.seriesID), ["n", "o"])
     }
 }

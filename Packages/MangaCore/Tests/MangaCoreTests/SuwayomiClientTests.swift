@@ -59,14 +59,20 @@ final class SuwayomiClientTests: XCTestCase {
     }
 
     func testCategorySeriesPagedClientSide() async throws {
-        mock.onGraphQL("category(id", body: loadFixture("suwayomi-category-mangas"))
+        mock.onGraphQL("category(id", body: """
+        {"data":{"category":{"mangas":{"nodes":[
+          {"id":3,"title":"Chainsaw Man","thumbnailUrl":"/api/v1/manga/3/thumbnail","unreadCount":2,"inLibrary":true},
+          {"id":1,"title":"Berserk","thumbnailUrl":"/api/v1/manga/1/thumbnail","unreadCount":0,"inLibrary":true},
+          {"id":2,"title":"Akira","thumbnailUrl":null,"unreadCount":0,"inLibrary":false}
+        ]}}}}
+        """)
         let cat = MangaCategory(id: "1", name: "Manga")
         let p1 = try await client.series(in: cat, page: 1, pageSize: 1)
-        XCTAssertEqual(p1.items.map(\.title), ["Lantern Courier"])
+        XCTAssertEqual(p1.items.map(\.title), ["Berserk"])
         XCTAssertTrue(p1.hasMore)
         XCTAssertEqual(p1.items[0].coverURL?.absoluteString, "http://suwayomi.local:4567/api/v1/manga/1/thumbnail")
         let p2 = try await client.series(in: cat, page: 2, pageSize: 1)
-        XCTAssertEqual(p2.items.map(\.title), ["Paper Moon Post"])
+        XCTAssertEqual(p2.items.map(\.title), ["Chainsaw Man"])
         XCTAssertFalse(p2.hasMore)
         let p3 = try await client.series(in: cat, page: 3, pageSize: 1)
         XCTAssertTrue(p3.items.isEmpty)
@@ -75,8 +81,21 @@ final class SuwayomiClientTests: XCTestCase {
     }
 
     func testChapterFeedsDedupeAndFilterUnread() async throws {
-        mock.onGraphQL("LAST_READ_AT", body: loadFixture("suwayomi-chapters-last-read"))
-        mock.onGraphQL("FETCHED_AT", body: loadFixture("suwayomi-chapters-fetched"))
+        mock.onGraphQL("LAST_READ_AT", body: """
+        {"data":{"chapters":{"nodes":[
+          {"lastReadAt":"1732500000","manga":{"id":5,"title":"A"}},
+          {"lastReadAt":"1732400000","manga":{"id":5,"title":"A"}},
+          {"lastReadAt":"0","manga":{"id":6,"title":"Never Read"}},
+          {"lastReadAt":"1732300000","manga":{"id":7,"title":"B"}}
+        ]}}}
+        """)
+        mock.onGraphQL("FETCHED_AT", body: """
+        {"data":{"chapters":{"nodes":[
+          {"lastReadAt":"0","manga":{"id":6,"title":"Fresh"}},
+          {"lastReadAt":"0","manga":{"id":6,"title":"Fresh"}},
+          {"lastReadAt":"0","manga":{"id":8,"title":"Also Fresh"}}
+        ]}}}
+        """)
         let reading = try await client.feed(.continueReading, limit: 10)
         XCTAssertEqual(reading.map(\.title), ["A", "B"])
         let updated = try await client.feed(.recentlyUpdated, limit: 1)
@@ -85,23 +104,15 @@ final class SuwayomiClientTests: XCTestCase {
 
     func testContinueReadingSkipsFinishedSeries() async throws {
         // HOM-10: a series with every chapter read doesn't take a place.
-        mock.onGraphQL("LAST_READ_AT", body: loadFixture("suwayomi-chapters-last-read-counts"))
+        mock.onGraphQL("LAST_READ_AT", body: """
+        {"data":{"chapters":{"nodes":[
+          {"lastReadAt":"1732500000","manga":{"id":5,"title":"Done","unreadCount":0,"chapters":{"totalCount":12}}},
+          {"lastReadAt":"1732400000","manga":{"id":6,"title":"Reading","unreadCount":3,"chapters":{"totalCount":12}}},
+          {"lastReadAt":"1732300000","manga":{"id":7,"title":"No Counts"}}
+        ]}}}
+        """)
         let reading = try await client.feed(.continueReading, limit: 2)
         XCTAssertEqual(reading.map(\.title), ["Reading", "No Counts"])
-    }
-
-    /// Marking a series unread stamps every chapter as just read; those
-    /// aren't being read.
-    func testContinueReadingAsksForStartedChaptersOnly() async throws {
-        mock.onGraphQL("LAST_READ_AT", body: #"{"data":{"chapters":{"nodes":[]}}}"#)
-        mock.onGraphQL("FETCHED_AT", body: #"{"data":{"chapters":{"nodes":[]}}}"#)
-        let started = "not: {isRead: {equalTo: false}, lastPageRead: {equalTo: 0}}"
-        func query(_ order: String) -> String { jsonBody(mock.lastRequest(containing: order))["query"] as? String ?? "" }
-        _ = try await client.feed(.continueReading, limit: 20)
-        XCTAssertTrue(query("LAST_READ_AT").contains(started), query("LAST_READ_AT"))
-        _ = try await client.feed(.recentlyUpdated, limit: 20)
-        XCTAssertTrue(query("FETCHED_AT").contains("inLibrary"))
-        XCTAssertFalse(query("FETCHED_AT").contains("not:"), "new chapters are unread")
     }
 
     func testNewlyAddedQuery() async throws {
@@ -113,21 +124,33 @@ final class SuwayomiClientTests: XCTestCase {
 
     func testSeriesDetailChapterOrder() async throws {
         // sourceOrder ascending is oldest first here; numbers confirm it.
-        mock.onGraphQL("manga(id", body: loadFixture("suwayomi-manga-detail"))
+        mock.onGraphQL("manga(id", body: """
+        {"data":{"manga":{"id":4,"title":"Frieren","description":"Elf.","author":"Yamada","artist":"Abe","genre":["Fantasy"],"status":"ONGOING","thumbnailUrl":"/api/v1/manga/4/thumbnail","unreadCount":1,
+         "chapters":{"nodes":[
+           {"id":12,"name":"Chapter 2","chapterNumber":2,"sourceOrder":2,"isRead":false,"lastPageRead":3,"pageCount":-1,"uploadDate":"1700000000000"},
+           {"id":11,"name":"Chapter 1","chapterNumber":1,"sourceOrder":1,"isRead":true,"lastPageRead":0,"pageCount":18,"uploadDate":"1690000000000"}
+         ]}}}}
+        """)
         let d = try await client.seriesDetail("4")
         XCTAssertEqual(d.chapters.map(\.id), ["11", "12"])
         XCTAssertEqual(d.chapters[1].pageCount, 0) // -1 means "not fetched yet"
         XCTAssertEqual(d.chapters[1].lastPageRead, 3)
         XCTAssertEqual(d.chapters[0].updatedAt, Date(timeIntervalSince1970: 1_690_000_000))
-        XCTAssertEqual(d.chapters[1].addedAt, Date(timeIntervalSince1970: 1_700_500_000), "when Suwayomi found it, in seconds")
-        XCTAssertEqual(d.authors, ["Fixture Author", "Fixture Artist"])
+        XCTAssertEqual(d.authors, ["Yamada", "Abe"])
         XCTAssertEqual(d.status, "Ongoing")
         XCTAssertEqual(d.continueChapter?.id, "12")
     }
 
     func testChaptersCarryScanlatorAndNumber() async throws {
         // Two releases of chapter 1 from different groups, plus a bonus with no number.
-        mock.onGraphQL("manga(id", body: loadFixture("suwayomi-manga-scanlators"))
+        mock.onGraphQL("manga(id", body: """
+        {"data":{"manga":{"id":4,"title":"Fixture Series","description":"Demo.","author":"Fixture Author","artist":"Fixture Artist","genre":["Fantasy"],"status":"ONGOING","thumbnailUrl":"/api/v1/manga/4/thumbnail","unreadCount":1,
+         "chapters":{"nodes":[
+           {"id":21,"name":"Chapter 1","chapterNumber":1,"sourceOrder":1,"scanlator":"Alpha Scans","isRead":false,"lastPageRead":0,"pageCount":18,"uploadDate":"1690000000000"},
+           {"id":22,"name":"Chapter 1","chapterNumber":1,"sourceOrder":2,"scanlator":"Beta Team","isRead":false,"lastPageRead":0,"pageCount":18,"uploadDate":"1690000000000"},
+           {"id":23,"name":"Bonus","chapterNumber":-1,"sourceOrder":3,"scanlator":null,"isRead":false,"lastPageRead":0,"pageCount":-1,"uploadDate":"1690000000000"}
+         ]}}}}
+        """)
         let d = try await client.seriesDetail("4")
         func chapter(_ id: String) -> Chapter? { d.chapters.first { $0.id == id } }
         XCTAssertEqual(chapter("21")?.group, "Alpha Scans")
@@ -158,23 +181,6 @@ final class SuwayomiClientTests: XCTestCase {
         ])
         XCTAssertEqual(pages.map(\.index), [0, 1])
         XCTAssertNil(pages[0].size)
-    }
-
-    /// A tile gets a first page only when Suwayomi has the chapter on disk,
-    /// addressed by `sourceOrder`, not by reading order.
-    func testChapterCoverOnlyForDownloadedChapters() async throws {
-        mock.onGraphQL("manga(id", body: """
-        {"data":{"manga":{"id":4,"title":"Fixture Series","chapters":{"nodes":[
-           {"id":31,"name":"Chapter 1","chapterNumber":1,"sourceOrder":7,"isDownloaded":true},
-           {"id":32,"name":"Chapter 2","chapterNumber":2,"sourceOrder":8,"isDownloaded":false},
-           {"id":33,"name":"Chapter 3","chapterNumber":3,"sourceOrder":9}
-         ]}}}}
-        """)
-        let chapters = try await client.seriesDetail("4").chapters
-        XCTAssertTrue(SuwayomiChapterDTO.fields.contains("isDownloaded"))
-        var covers: [String?] = []
-        for chapter in chapters { covers.append(await client.chapterCoverURL(for: chapter)?.absoluteString) }
-        XCTAssertEqual(covers, ["http://suwayomi.local:4567/api/v1/manga/4/chapter/7/page/0#tile-31", nil, nil])
     }
 
     func testSaveProgressMutation() async throws {
@@ -245,64 +251,6 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(mock.lastRequest(containing: "categories")?.value(forHTTPHeaderField: "Authorization"), "Bearer A2")
     }
 
-    /// Pages and covers renew a login that ran out, like lists do, and sign
-    /// in when nothing has yet. Another host's 401 never does.
-    func testPagesAndCoversRenewTheLogin() async throws {
-        let script = ExpiringTokenTransport(inner: mock)
-        script.needsLogin = true
-        mock.onGraphQL("login(", body: #"{"data":{"login":{"accessToken":"A1","refreshToken":"R1"}}}"#)
-        mock.onGraphQL("refreshToken(", body: #"{"data":{"refreshToken":{"accessToken":"A2"}}}"#)
-        mock.on("GET", "/page/", body: "page")
-        // As the app has it: under a content filter.
-        let server = ContentFilteredServer(base: tokenClient(script), filter: ContentFilter(hiddenGenres: ["Horror"]))
-        let pipeline = ImagePipeline(transport: script, diskDirectory: nil, watchesMemoryPressure: false)
-        let page: @Sendable (Int) async throws -> Data = { n in
-            let url = URL(string: "http://suwayomi.local:4567/api/v1/manga/4/chapter/1/page/\(n)")!
-            return try await pipeline.encodedData(for: url, server: server, high: true)
-        }
-        let first = try await page(0)
-        XCTAssertEqual(first, Data("page".utf8), "signed in for it")
-        script.expired = "Bearer A1"
-        // Several refused at once.
-        async let second = page(1)
-        async let third = page(2)
-        let both = try await [second, third]
-        XCTAssertEqual(both, [Data("page".utf8), Data("page".utf8)])
-        XCTAssertEqual(mock.lastRequest(containing: "/page/1")?.value(forHTTPHeaderField: "Authorization"), "Bearer A2")
-
-        let before = mock.requests.count
-        do {
-            _ = try await pipeline.encodedData(for: XCTUnwrap(URL(string: "https://cdn.example/t.jpg")), server: server, high: true)
-            XCTFail("expected a refusal")
-        } catch { XCTAssertEqual(error as? MangaError, .unauthorized) }
-        XCTAssertEqual(mock.requests.count, before, "no login for another host")  // `script` answers its 401 itself
-    }
-
-    /// A wrong password still reads as a refused login.
-    func testAPageRefusedForAWrongPassword() async throws {
-        let script = ExpiringTokenTransport(inner: mock)
-        script.needsLogin = true
-        mock.onGraphQL("login(", body: #"{"data":null,"errors":[{"message":"Incorrect username or password."}]}"#)
-        let pipeline = ImagePipeline(transport: script, diskDirectory: nil, watchesMemoryPressure: false)
-        do {
-            _ = try await pipeline.encodedData(for: XCTUnwrap(URL(string: "http://suwayomi.local:4567/api/v1/manga/4/thumbnail")),
-                                               server: tokenClient(script), high: true)
-            XCTFail("expected a refusal")
-        } catch { XCTAssertEqual(error as? MangaError, .unauthorized) }
-    }
-
-    /// A renewal that doesn't get through leaves the login it had: another
-    /// request may have just renewed it.
-    func testAFailedRenewalKeepsTheLogin() async throws {
-        let script = ExpiringTokenTransport(inner: mock)
-        mock.onGraphQL("login(", body: #"{"data":{"login":{"accessToken":"A1","refreshToken":"R1"}}}"#)
-        let c = tokenClient(script)
-        try await c.signIn()
-        script.isOffline = true
-        do { try await c.renewToken(); XCTFail("expected an error") } catch { XCTAssertTrue(error is URLError) }
-        XCTAssertEqual(c.authHeaders, ["Authorization": "Bearer A1"])
-    }
-
     func testDetectLoginMode() async {
         mock.onGraphQL("login(", body: #"{"data":{"login":{"accessToken":"A","refreshToken":"R"}}}"#)
         let token = await SuwayomiClient.detectLoginMode(config: config, username: "john", password: "pw", transport: mock)
@@ -353,17 +301,10 @@ final class ExpiringTokenTransport: HTTPTransport, @unchecked Sendable {
     let inner: MockTransport
     var expired: String?
     var asGraphQLError = false
-    /// Refuses pictures asked for without a login.
-    var needsLogin = false
-    var isOffline = false
 
     init(inner: MockTransport) { self.inner = inner }
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        if isOffline { throw URLError(.notConnectedToInternet) }
-        if needsLogin, request.httpMethod == "GET", request.value(forHTTPHeaderField: "Authorization") == nil {
-            return (Data(), HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!)
-        }
         if let expired, request.value(forHTTPHeaderField: "Authorization") == expired {
             if asGraphQLError {
                 let body = #"{"data":null,"errors":[{"message":"suwayomi.tachidesk.server.user.UnauthorizedException: Unauthorized"}]}"#

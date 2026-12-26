@@ -9,8 +9,6 @@ public struct SearchSuggestions: Equatable, Sendable {
         public var name: String
         /// Series by this person among the results.
         public var seriesCount: Int
-        /// What they did on those series, where the servers say.
-        public var roles: Set<MangaCore.Person.Role> = []
     }
 
     public struct Tag: Hashable, Sendable {
@@ -56,16 +54,14 @@ public struct SearchSuggestions: Equatable, Sendable {
 
         // People whose name contains the query, starting with it first, then
         // the one with most series.
-        var counts: [String: (name: String, count: Int, roles: Set<MangaCore.Person.Role>)] = [:]
+        var counts: [String: (name: String, count: Int)] = [:]
         var seenSeries = Set<SeriesRef>()
         for s in series where seenSeries.insert(s.ref).inserted {
             var once = Set<String>()
             for name in s.authors ?? [] where SearchMatch.nameMatches(name, query: q) {
                 let key = SearchMatch.fold(name)
                 guard once.insert(key).inserted else { continue }
-                counts[key, default: (name, 0, [])].count += 1
-                if s.writers?.contains(where: { SearchMatch.fold($0) == key }) == true { counts[key]?.roles.insert(.writer) }
-                if s.artists?.contains(where: { SearchMatch.fold($0) == key }) == true { counts[key]?.roles.insert(.artist) }
+                counts[key, default: (name, 0)].count += 1
             }
         }
         let fq = SearchMatch.fold(q)
@@ -76,7 +72,7 @@ public struct SearchSuggestions: Equatable, Sendable {
                 if a.count != b.count { return a.count > b.count }
                 return a.name.localizedStandardCompare(b.name) == .orderedAscending
             }
-            .prefix(personLimit).map { Person(name: $0.name, seriesCount: $0.count, roles: $0.roles) }
+            .prefix(personLimit).map { Person(name: $0.name, seriesCount: $0.count) }
 
         // Genre and tag names containing the query, each once (aliases of a
         // genre count as that genre), names starting with it first, genres

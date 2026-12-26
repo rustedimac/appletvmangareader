@@ -71,39 +71,6 @@ final class KomgaLiveTests: XCTestCase {
         }
     }
 
-    /// Komga keeps a text EPUB's place by section file. Skipped when every
-    /// text EPUB is too short or has progress already.
-    func testATextBookKeepsItsSection() async throws {
-        let client = try makeClient()
-        var checked = 0
-        for library in try await client.categories() {
-            for item in try await client.series(in: library, page: 1, pageSize: 20).items {
-                func book(_ id: String) async throws -> Chapter? {
-                    try await client.seriesDetail(item.ref.seriesID).chapters.first { $0.id == id }
-                }
-                let detail = try await client.seriesDetail(item.ref.seriesID)
-                for chapter in detail.chapters where chapter.format == .epub && !chapter.isRead && chapter.lastReadAt == nil {
-                    let count = try await client.bookManifest(for: chapter).sectionCount
-                    guard count > 2 else { continue }
-                    try await client.saveProgress(chapter: chapter, libraryID: item.libraryID, page: 1, completed: false)
-                    var after = try await book(chapter.id)
-                    XCTAssertEqual(after?.lastPageRead, 1, chapter.title)
-                    XCTAssertEqual(after?.pageCount, count, chapter.title)
-                    try await client.saveProgress(chapter: chapter, libraryID: item.libraryID, page: count - 1, completed: false)
-                    after = try await book(chapter.id)
-                    XCTAssertEqual(after?.isRead, false, chapter.title)
-                    XCTAssertGreaterThanOrEqual(after?.lastPageRead ?? 0, 1, chapter.title)
-                    try await client.saveProgress(chapter: chapter, libraryID: item.libraryID, page: count - 1, completed: true)
-                    after = try await book(chapter.id)
-                    XCTAssertEqual(after?.isRead, true, chapter.title)
-                    try await client.markUnread(chapters: [chapter])
-                    checked += 1
-                }
-            }
-        }
-        try XCTSkipIf(checked == 0, "no unread text EPUB with three sections")
-    }
-
     /// Every format, text EPUBs included (downloaded and read on device).
     func testEveryFormatOpens() async throws {
         try await LiveServerWalk.run(try makeClient())

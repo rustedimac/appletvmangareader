@@ -7,9 +7,9 @@ final class OPDSUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(tab: String? = nil, extra: [String] = []) -> XCUIApplication {
+    private func launch(tab: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-mockOPDS"] + (tab.map { ["-uiTestingTab", $0] } ?? []) + extra
+        app.launchArguments = ["-uiTesting", "-mockOPDS"] + (tab.map { ["-uiTestingTab", $0] } ?? [])
         app.launch()
         return app
     }
@@ -25,17 +25,6 @@ final class OPDSUITests: XCTestCase {
         let chapters = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.c:'"))
         XCTAssertTrue(chapters.firstMatch.waitForExistence(timeout: 10))
         XCTAssertEqual(chapters.count, count)
-    }
-
-    /// The server changed the book's entry since it was favorited: it's still the favorite.
-    func testAFavoriteBookKeepsItsHeartWhenItsEntryChanges() {
-        let app = launch(tab: "library", extra: ["-mockOPDSFavorite"])
-        func poster(_ title: String) -> XCUIElement {
-            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.b:' AND label BEGINSWITH %@", title)).firstMatch
-        }
-        XCTAssertTrue(poster("Paper Moon Post 1").waitForExistence(timeout: 20), "No books:\n\(app.debugDescription)")
-        XCTAssertTrue(waitUntil(poster("Paper Moon Post 1"), "value CONTAINS 'Favorite'"), "No heart on the favorite")
-        XCTAssertFalse((poster("Lantern Courier 1").value as? String ?? "").contains("Favorite"), "Not a favorite")
     }
 
     func testEditorFindsTheCatalogAndHasNoSyncToggle() {

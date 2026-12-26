@@ -256,10 +256,13 @@ public struct DownloadedChapterName: Equatable, Sendable {
     public var group: String?
     /// The chapter name without the group.
     public var title: String
+    /// The number after "Ch." / "Chapter", when there is one.
+    public var chapterNumber: Double?
 
-    public init(group: String?, title: String) {
+    public init(group: String?, title: String, chapterNumber: Double? = nil) {
         self.group = group
         self.title = title
+        self.chapterNumber = chapterNumber
     }
 
     /// Reads a file or folder name without its extension. The part before
@@ -276,10 +279,17 @@ public struct DownloadedChapterName: Equatable, Sendable {
                 title = rest
             }
         }
+        chapterNumber = Self.number(in: title)
     }
 
     static func looksLikeChapterName(_ s: String) -> Bool {
         s.range(of: #"^\s*(vol\.?\s*\d|ch\.?\s*\d|chapter\s*\d|episode\s*\d|ep\.?\s*\d)"#,
                 options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    static func number(in s: String) -> Double? {
+        guard let r = s.range(of: #"(?:ch\.?|chapter)\s*(\d+(?:\.\d+)?)"#, options: [.regularExpression, .caseInsensitive]) else { return nil }
+        let digits = s[r].drop { !$0.isNumber }
+        return Double(digits)
     }
 }

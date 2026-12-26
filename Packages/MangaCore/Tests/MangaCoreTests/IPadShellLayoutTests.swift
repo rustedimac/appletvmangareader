@@ -17,8 +17,6 @@ final class IPadShellLayoutTests: XCTestCase {
         XCTAssertEqual(IPadShellLayout.columnWidth(available: 1194), 700)
         XCTAssertEqual(IPadShellLayout.columnInset(available: 1194), 247)
         XCTAssertEqual(IPadShellLayout.columnWidth(available: 0), 0)
-        // The Mac's wide series page.
-        XCTAssertEqual(IPadShellLayout.columnInset(available: 1280, columnMax: 1040), 120)
     }
 
     func testColumnIsCenteredWithAtLeast40OnEachSide() {

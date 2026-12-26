@@ -166,19 +166,17 @@ public enum SMILClock {
     public static func seconds(_ value: String) -> TimeInterval? {
         let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !v.isEmpty else { return nil }
-        // "inf" and "nan" are numbers to Swift, and no time to a player.
-        func number(_ text: some StringProtocol) -> Double? {
-            Double(text).flatMap { (0..<1e9).contains($0) ? $0 : nil }
-        }
         if v.contains(":") {
-            let parts = v.split(separator: ":", omittingEmptySubsequences: false).map { number($0) }
-            guard parts.count == 2 || parts.count == 3, !parts.contains(nil) else { return nil }
+            let parts = v.split(separator: ":", omittingEmptySubsequences: false).map { Double($0) }
+            guard parts.count == 2 || parts.count == 3, !parts.contains(where: { $0 == nil || $0! < 0 }) else { return nil }
             return parts.reduce(0) { $0 * 60 + $1! }
         }
         for (suffix, scale) in [("ms", 0.001), ("min", 60.0), ("h", 3600.0), ("s", 1.0)] where v.hasSuffix(suffix) {
-            return number(v.dropLast(suffix.count)).map { $0 * scale }
+            guard let number = Double(v.dropLast(suffix.count)), number >= 0 else { return nil }
+            return number * scale
         }
-        return number(v)
+        guard let number = Double(v), number >= 0 else { return nil }
+        return number
     }
 }
 

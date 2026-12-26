@@ -39,7 +39,7 @@ final class LibraryBrowsingUITests: XCTestCase {
     private func moveFocus(to element: XCUIElement, maxPresses: Int = 40,
                            file: StaticString = #filePath, line: UInt = #line) -> Bool {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) doesn't exist", file: file, line: line)
-        var last: (id: String, frame: CGRect)?
+        var last: CGRect?
         var stuck = 0
         for _ in 0..<maxPresses {
             Thread.sleep(forTimeInterval: 0.3)
@@ -49,12 +49,9 @@ final class LibraryBrowsingUITests: XCTestCase {
             let a = current.frame, b = element.frame
             // A row below the visible part of a List can report a stale
             // frame level with the focused row, so sideways presses go
-            // nowhere. When focus hasn't moved, scroll down instead. Same
-            // poster, not just the same frame: an Apple TV grid centres
-            // each row Up or Down reaches, so a new poster can sit where
-            // the last one was (`GridFocusFollow`).
-            stuck = last?.id == current.identifier && last?.frame == a ? stuck + 1 : 0
-            last = (current.identifier, a)
+            // nowhere. When focus hasn't moved, scroll down instead.
+            stuck = a == last ? stuck + 1 : 0
+            last = a
             // A List row that isn't on screen yet reports an empty frame;
             // keep scrolling down to it.
             if b.width == 0 || b.height == 0 { remote.press(.down) }
@@ -153,18 +150,6 @@ final class LibraryBrowsingUITests: XCTestCase {
         closeOptions()
     }
 
-    /// Sort & View > Sort > Order: switches the picked field's order.
-    private func flipSortOrder() {
-        openOptions()
-        openOptionsTab("sort")
-        let order = app.buttons["libraryOptions.sort.direction"]
-        moveFocus(to: order)
-        let before = order.value as? String ?? ""
-        remote.press(.select)
-        wait(order, "value != '\(before)'")
-        closeOptions()
-    }
-
     /// From the grid, presses right until a letter of the jump bar has
     /// focus, then moves to `letter` and clicks it.
     private func jump(to letter: String) {
@@ -247,7 +232,7 @@ final class LibraryBrowsingUITests: XCTestCase {
     func testSortByTitleDescendingAndRecentlyAdded() {
         launch()
         openKavitaLibrary()
-        flipSortOrder()
+        pickOption("libraryOptions.sort.titleDescending")
         // Z–A: "Zephyr Chronicles 88" comes first.
         let first = app.buttons["poster.88"]
         XCTAssertTrue(first.waitForExistence(timeout: 10))
@@ -258,8 +243,6 @@ final class LibraryBrowsingUITests: XCTestCase {
 
         pickOption("libraryOptions.sort.recentlyAdded")
         XCTAssertTrue(app.buttons["poster.90"].waitForExistence(timeout: 10), "newest first")
-        flipSortOrder()
-        XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 10), "oldest first")
         XCTAssertFalse(app.buttons["library.jump.A"].exists, "no A–Z bar unless sorted by title")
     }
 
@@ -324,8 +307,8 @@ final class LibraryBrowsingUITests: XCTestCase {
         let poster = app.buttons["poster.1"]
         XCTAssertTrue(poster.exists)
         // The grid's left side stays in view. Which end the first series
-        // sits at follows Shelf Direction, so look at the leftmost poster,
-        // not poster 1.
+        // sits at follows Shelf Direction (right to left by default, #354),
+        // so look at the leftmost poster, not poster 1.
         let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
             .map(\.frame).filter { $0.width > 0 }
         let leftmost = posters.min { $0.minX < $1.minX } ?? .zero
@@ -347,20 +330,14 @@ final class LibraryBrowsingUITests: XCTestCase {
         let sortRow = app.buttons["libraryOptions.sort"]
         moveFocus(to: sortRow)
         remote.press(.select)
-        let title = app.buttons["libraryOptions.sort.titleAscending"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["libraryOptions.sort.titleDescending"].exists, "one entry per field")
-        moveFocus(to: title)
+        let zToA = app.buttons["libraryOptions.sort.titleDescending"]
+        XCTAssertTrue(zToA.waitForExistence(timeout: 5))
+        moveFocus(to: zToA)
         remote.press(.select)
-        wait(title, "exists == false")
+        wait(zToA, "exists == false")
         XCTAssertTrue(drawer.exists, "picking a sort keeps the drawer open")
-        wait(sortRow, "value == 'Title'")
-        // Order, right under Sort By, switches the direction in place.
-        let order = app.buttons["libraryOptions.sort.direction"]
-        moveFocus(to: order)
-        remote.press(.select)
-        wait(order, "value == 'Z to A'")
         XCTAssertTrue(app.buttons["poster.88"].waitForExistence(timeout: 10), "the grid re-sorted behind the drawer")
+        wait(sortRow, "value == 'Title Z–A'")
         XCTAssertTrue(app.buttons["libraryOptions.reset"].isEnabled)
 
         // A status filter is a circle that fills; the list stays open.
@@ -433,44 +410,23 @@ final class LibraryBrowsingUITests: XCTestCase {
         openKavitaLibrary()
         let first = app.buttons["poster.1"], second = app.buttons["poster.9"]
         XCTAssertTrue(second.waitForExistence(timeout: 10))
-        // Left to Right by default, though the profile reads right to left
-        // (John, 2026-12-13).
-        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series at the top left by default")
+        // Match Reading by default, and the profile reads right to left
+        // (#354, overlap audit O-21).
+        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "right to left by default, like the reader")
         let standardWidth = first.frame.width
-
-        pickOption("libraryOptions.gridOrder.rightToLeft")
-        XCTAssertTrue(second.waitForExistence(timeout: 10))
-        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series at the top right")
-
-        // Match Reading follows the profile, which reads right to left.
-        pickOption("libraryOptions.gridOrder.automatic")
-        XCTAssertTrue(second.waitForExistence(timeout: 10))
-        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "Match Reading reads right to left here")
 
         pickOption("libraryOptions.gridOrder.leftToRight")
         XCTAssertTrue(second.waitForExistence(timeout: 10))
         XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series at the top left")
 
+        pickOption("libraryOptions.gridOrder.rightToLeft")
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series at the top right")
+
         // Grid is the smallest poster size now (Small became List).
         pickOption("libraryOptions.density.large")
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(first.frame.width, standardWidth * 1.1, "large posters")
-    }
-
-    /// A short last row starts in the first column, not the last
-    /// (John, 2026-12-13). Eleven series never fill a whole number of rows.
-    func testShortLastRowStartsOnTheLeft() {
-        launch(["-demoSeriesCount", "11"])
-        openKavitaLibrary()
-        XCTAssertTrue(app.buttons["poster.11"].waitForExistence(timeout: 10))
-        let frames = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
-            .map(\.frame).filter { $0.height > 0 }
-        let rows = Dictionary(grouping: frames) { Int($0.minY.rounded()) }.sorted { $0.key < $1.key }.map(\.value)
-        XCTAssertGreaterThan(rows.count, 1, "eleven posters in one row: \(frames)")
-        guard let top = rows.first, let last = rows.last else { return }
-        XCTAssertLessThan(last.count, top.count, "the last row isn't short: \(frames)")
-        XCTAssertEqual(last.map(\.minX).min()!, top.map(\.minX).min()!, accuracy: 2,
-                       "the short last row doesn't start in the first column")
     }
 
     // MARK: Shuffle button and List layout
@@ -575,10 +531,11 @@ final class LibraryBrowsingUITests: XCTestCase {
         }
         XCTAssertEqual(leftColumn[0].minY, rightColumn[0].minY, accuracy: 1, "columns start at different heights")
 
-        // Read across, then down, from the left column by default
-        // (John, 2026-12-13).
+        // Read across, then down. Shelf Direction is Match Reading by
+        // default, and the profile reads right to left, so the list starts
+        // in the right column (#354, overlap audit O-21).
         XCTAssertEqual(first.frame.minY, second.frame.minY, accuracy: 1)
-        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series in the left column by default")
+        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "right to left by default, like the reader")
 
         // The A–Z bar keeps its place in the margin.
         let letter = app.buttons["library.jump.M"]
@@ -593,11 +550,11 @@ final class LibraryBrowsingUITests: XCTestCase {
         remote.press(.menu)
         XCTAssertTrue(first.waitForExistence(timeout: 10))
 
-        // Right-to-left grid order starts the list in the right column.
-        pickOption("libraryOptions.gridOrder.rightToLeft")
+        // Left-to-right grid order starts the list at the top left.
+        pickOption("libraryOptions.gridOrder.leftToRight")
         XCTAssertTrue(second.waitForExistence(timeout: 10))
-        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series in the right column")
-        XCTAssertEqual(second.frame.minX, left, accuracy: 2, "left column moved")
+        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series in the left column")
+        XCTAssertEqual(first.frame.minX, left, accuracy: 2, "left column moved")
     }
 
     // MARK: Under the posters
@@ -678,11 +635,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         let resume = app.buttons["series.continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 10))
         // The series page says how far along it is (John, 2026-11-26).
-        // On the detail line with the chapter count: "2 of 4 read (56%)",
-        // chapter 3's six pages counting (John, 2026-12-08).
+        // On the detail line with the chapter count: "2 of 4 read (50%)".
         let meta = app.staticTexts["series.meta"]
         XCTAssertTrue(meta.waitForExistence(timeout: 10))
-        XCTAssertTrue(meta.label.hasSuffix("(56%)"), meta.label)
+        XCTAssertTrue(meta.label.hasSuffix("(50%)"), meta.label)
         moveFocus(to: resume)
         remote.press(.select)
         XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15))
@@ -698,57 +654,13 @@ final class LibraryBrowsingUITests: XCTestCase {
         // The chapter list is current on the first return, not the next
         // one (John, 2026-11-26: it lagged one reader visit behind).
         let chapter3 = app.buttons["chapter.1-3"]
-        // The lazy list builds only the rows near the screen: with the
-        // header as tall as it is now, chapter 3 sits just below the edge
-        // until chapter 2 has focus.
-        if !chapter3.waitForExistence(timeout: 3) { moveFocus(to: app.buttons["chapter.1-2"]) }
         XCTAssertTrue(chapter3.waitForExistence(timeout: 10))
         wait(chapter3, "value == 'read'", timeout: 10)
-        // Chapter 4's row sits below the screen while focus is on Continue,
-        // and the lazy list builds it only once it scrolls near: focus
-        // chapter 3 to bring it in, then go back to Continue.
-        XCTAssertTrue(moveFocus(to: chapter3))
-        let chapter4 = app.buttons["chapter.1-4"]
-        XCTAssertTrue(chapter4.waitForExistence(timeout: 10))
-        XCTAssertEqual(chapter4.value as? String, "unread")
+        XCTAssertEqual(app.buttons["chapter.1-4"].value as? String, "unread")
         wait(meta, "label ENDSWITH '(75%)'")
-        XCTAssertTrue(moveFocus(to: resume))
         remote.press(.menu) // back to the grid
         XCTAssertTrue(poster.waitForExistence(timeout: 10))
         wait(coverPercent, "label == '75%'", timeout: 15)
-    }
-
-    /// John, 2026-12-08: a series never read before got no bar after
-    /// reading its first pages; posters counted finished chapters only.
-    /// Nothing is read at launch here; a few pages of chapter 1 show.
-    func testFirstReadShowsProgressBar() {
-        launch()
-        openKavitaLibrary()
-        toggleShowsPercent()
-        let poster = app.buttons["poster.1"]
-        XCTAssertTrue(poster.waitForExistence(timeout: 10))
-        Thread.sleep(forTimeInterval: 0.5)
-        XCTAssertFalse(coverPercent.exists, "a series never read has no bar")
-        moveFocus(to: poster)
-        remote.press(.select)
-        let start = app.buttons["series.continue"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10))
-        moveFocus(to: start)
-        remote.press(.select)
-        XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15))
-        // Five pages into chapter 1 (right to left: Left turns forward).
-        for _ in 0..<5 {
-            remote.press(.left)
-            Thread.sleep(forTimeInterval: 0.6)
-        }
-        remote.press(.menu) // close the reader
-        let meta = app.staticTexts["series.meta"]
-        XCTAssertTrue(meta.waitForExistence(timeout: 10))
-        wait(meta, "NOT label ENDSWITH '(0%)' AND label ENDSWITH '%)'", timeout: 10)
-        remote.press(.menu) // back to the grid
-        XCTAssertTrue(poster.waitForExistence(timeout: 10))
-        XCTAssertTrue(coverPercent.waitForExistence(timeout: 15), "no bar after reading a series for the first time")
-        XCTAssertNotEqual(coverPercent.label, "0%")
     }
 
     func testLibraryReadingDirectionOpensSeriesThatWay() {
@@ -789,36 +701,6 @@ final class LibraryBrowsingUITests: XCTestCase {
             XCTAssertEqual(app.buttons["homeLayout.down.\(kind)"].frame.maxX, row.frame.maxX, accuracy: 0.5,
                            "\(kind)'s arrows end on the rows' trailing line")
         }
-    }
-
-    /// Home's At a Glance row (HOM-16): one focusable line, at most half
-    /// the Continue Reading card's height, that opens Stats.
-    func testHomeGlanceRow() {
-        launch(["-demoContinueReading", "-demoHistory", "-demoGoals", "-yearInReview"])
-        let glance = app.buttons["home.glance"]
-        XCTAssertTrue(glance.waitForExistence(timeout: 15), "No At a Glance row on Home:\n\(app.debugDescription)")
-        let card = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'continueCard\\\\.[0-9]+'")).firstMatch
-        XCTAssertTrue(card.exists, "No Continue Reading card")
-        XCTAssertLessThanOrEqual(glance.frame.height, card.frame.height / 2, "Taller than half a card")
-        XCTAssertGreaterThan(glance.frame.minY, card.frame.maxY, "Should sit under Continue Reading")
-        // Under the posters' titles too, not just the shorter wide card.
-        let captions = app.descendants(matching: .any)["shelfRow.continueReading"].staticTexts.allElementsBoundByIndex
-        // Cells the lazy row hasn't laid out report an infinite frame.
-        let captionsEnd = captions.map(\.frame).filter { !$0.isInfinite && !$0.isNull }.map(\.maxY).max() ?? 0
-        XCTAssertGreaterThan(glance.frame.minY, captionsEnd, "Over the Continue Reading posters' titles")
-        // In a recap's season the recap sits beside it.
-        let recap = app.buttons["home.recap"]
-        XCTAssertTrue(recap.exists, "No recap beside At a Glance")
-        XCTAssertEqual(recap.frame.midY, glance.frame.midY, accuracy: 2, "The recap is off the glance's line")
-        XCTAssertTrue(moveFocus(to: recap), "The recap never took focus")
-        XCTAssertTrue(moveFocus(to: glance), "At a Glance never took focus")
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "tv-home-glance"
-        shot.lifetime = .keepAlways
-        add(shot)
-        remote.press(.select)
-        XCTAssertTrue(app.descendants(matching: .any)["stats.goals.daily"].waitForExistence(timeout: 10),
-                      "At a Glance didn't open Stats")
     }
 
     func testHideAndReorderHomeRows() {
@@ -874,16 +756,16 @@ final class LibraryBrowsingUITests: XCTestCase {
         selectTab("Home")
         let row = app.staticTexts["shelf.continueReading"]
         XCTAssertTrue(row.waitForExistence(timeout: 15), "Continue Reading never showed")
-        // Continue Reading is the first row, so the first item down from
-        // the tab bar is the series just read: the row's card.
-        let focusedPoster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'continueCard.' AND hasFocus == true")).firstMatch
+        // Continue Reading is the first row, so the first poster down from
+        // the tab bar is the series just read.
+        let focusedPoster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch
         var path: [String] = []
         for _ in 0..<4 where !focusedPoster.exists {
             remote.press(.down)
             Thread.sleep(forTimeInterval: 0.4)
             path.append(focused.exists ? "\(focused.identifier) \(focused.frame)" : "nothing")
         }
-        XCTAssertEqual(focusedPoster.identifier, "continueCard.1",
+        XCTAssertEqual(focusedPoster.identifier, "poster.1",
                        "Down from the tab bar went: \(path). Continue Reading: \(app.element("shelfRow.continueReading").frame)")
         remote.press(.select, forDuration: 1.5)
         // The menu item may come through as a button, a cell or a menu item.
@@ -891,8 +773,7 @@ final class LibraryBrowsingUITests: XCTestCase {
             NSPredicate(format: "identifier == 'poster.menu.removeFromContinueReading' OR label == 'Remove from Continue Reading'")).firstMatch
         XCTAssertTrue(remove.waitForExistence(timeout: 5),
                       "no long-press menu. Focus: \(focusedDescription()). Tree: \(app.debugDescription.prefix(3000))")
-        // The card's menu starts with Open Series.
-        _ = moveFocus(to: remove)
+        // It's the only item, so it has focus.
         remote.press(.select)
         wait(row, "exists == false")
     }
@@ -913,40 +794,6 @@ final class LibraryBrowsingUITests: XCTestCase {
         selectTab("Home")
         // Up to Date is the last row by default.
         scrollDown(until: app.staticTexts["shelf.caughtUp"])
-    }
-
-    /// Series left 70 and 100 days ago get a Pick Up Again row under the
-    /// server rows that come before it; one read 30 days ago isn't in it.
-    /// A poster's menu takes its series out of the row.
-    func testPickUpAgainShowsSeriesLeftSixtyDaysAgo() {
-        launch(["-demoPickUpAgain"])
-        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
-        let shelf = app.staticTexts["shelf.pickUpAgain"]
-        scrollDown(until: shelf)
-        XCTAssertLessThan(shelf.frame.minY, app.staticTexts["shelf.recentlyUpdated"].frame.minY,
-                          "Pick Up Again comes before Recently Updated by default")
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "home-pick-up-again"
-        shot.lifetime = .keepAlways
-        add(shot)
-
-        // Hold > Remove from Pick Up Again: at once, and only that series.
-        let row = app.element("shelfRow.pickUpAgain")
-        let poster = row.buttons["poster.6"]
-        moveFocus(to: poster)
-        remote.press(.select, forDuration: 1.5)
-        let remove = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier == 'poster.menu.removeFromPickUpAgain' OR label == 'Remove from Pick Up Again'")).firstMatch
-        XCTAssertTrue(remove.waitForExistence(timeout: 5),
-                      "no long-press menu. Focus: \(focusedDescription()). Tree: \(app.debugDescription.prefix(3000))")
-        let menu = XCTAttachment(screenshot: app.screenshot())
-        menu.name = "home-pick-up-again-menu"
-        menu.lifetime = .keepAlways
-        add(menu)
-        moveFocus(to: remove)
-        remote.press(.select)
-        wait(poster, "exists == false")
-        XCTAssertTrue(row.buttons["poster.7"].exists, "The other series left too")
     }
 
     func testDownFromAnyPosterInLastRowReachesCustomizeHome() {

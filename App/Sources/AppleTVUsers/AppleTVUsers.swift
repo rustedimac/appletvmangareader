@@ -53,10 +53,7 @@ extension AppModel {
         var removed: [UUID] = []
         update { removed = $0.adopt(directory) }
         let profiles = state.profiles.map(\.id)
-        for id in removed {
-            secrets.removeCredentials(server: id, profiles: profiles)
-            forgetDeviceData(server: id)
-        }
+        for id in removed { secrets.removeCredentials(server: id, profiles: profiles) }
         // Servers this user had before sharing was on join the directory,
         // with the active profile's login as the shared one.
         directory.upsert(state.servers)
@@ -68,9 +65,8 @@ extension AppModel {
         }
         // The visibility levels are one set for every Apple TV user: the
         // shared copy wins; the first user to get here provides it.
-        if let rules = directory.contentRules(with: state.rules) {
+        if let rules = directory.contentRules {
             if state.contentRules != rules { update { $0.setContentRules(rules) } }
-            directory.contentRules = rules
         } else {
             directory.contentRules = state.rules
         }

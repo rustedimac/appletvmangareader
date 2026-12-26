@@ -794,7 +794,7 @@ private struct BlockBuilder {
             preDepth += 1
         case "ul", "ol":
             flush()
-            let start = Int(Int32(attributes["start"] ?? "") ?? 1)
+            let start = Int(attributes["start"] ?? "") ?? 1
             lists.append(ListEntry(ordered: name == "ol", counter: start))
         case "li":
             flush()
@@ -824,7 +824,7 @@ private struct BlockBuilder {
             if tableDepth == 1 {
                 endCell()
                 if tableRow == nil { tableRow = [] }
-                tableCell = OpenCell(isHeader: name == "th", columnSpan: min(1000, max(1, Int(attributes["colspan"] ?? "") ?? 1)),
+                tableCell = OpenCell(isHeader: name == "th", columnSpan: max(1, Int(attributes["colspan"] ?? "") ?? 1),
                                      rowSpan: max(1, Int(attributes["rowspan"] ?? "") ?? 1), runs: [])
             } else if !runs.isEmpty {
                 appendText(" ")

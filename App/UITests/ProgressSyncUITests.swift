@@ -88,28 +88,6 @@ final class ProgressSyncUITests: XCTestCase {
         XCTAssertTrue(app.element("serverEditor.save").exists)
     }
 
-    /// Another profile picked while a sign-in is on its way: the login
-    /// doesn't become theirs.
-    func testALoginStaysWithWhoTypedIt() {
-        launch(["-uiTestingSeed", "profiles", "-uiTestingTab", "settings", "-demoLatency", "8000",
-                "-uiTestingShortcut", "profile:Kid", "-uiTestingShortcutOnReturn"])
-        XCTAssertTrue(app.staticTexts["Who's reading?"].waitForExistence(timeout: 10))
-        select(app.element("profilePicker.Me"))
-        openDemoKavitaEditor()
-        enter("reader", into: app.element("serverEditor.username"))
-        enter("secret", into: app.element("serverEditor.password"))
-        XCTAssertTrue(focus(app.element("serverEditor.save"), maxPresses: 16))
-        remote.press(.select)
-        remote.press(.home)
-        _ = app.wait(for: .runningBackgroundSuspended, timeout: 5)
-        app.activate()
-        XCTAssertTrue(app.element("serverEditor.save").waitForNonExistence(timeout: 15), "Me's form is still open")
-        sleep(9) // Past the sign-in.
-        openDemoKavitaEditor()
-        XCTAssertFalse(app.element("serverEditor.loginFooter").label.contains("Signed in as reader"),
-                       "Kid is signed in with Me's login")
-    }
-
     func testProfileThatDoesNotSyncGetsLocalContinueReading() {
         // Two profiles: "Me" added the demo servers and syncs to Demo
         // Suwayomi; "Kid" keeps Suwayomi progress on the Apple TV.
@@ -153,11 +131,10 @@ final class ProgressSyncUITests: XCTestCase {
                       "Kid's Suwayomi read shows in Continue Reading")
     }
 
-    /// Lines in Continue Reading naming Demo Suwayomi: under a poster
-    /// ("Server · Library") or on the first entry's card (its server line).
+    /// Captions under Continue Reading posters ("Server · Library") naming Demo Suwayomi.
     private var suwayomiContinueReadingCaptions: XCUIElementQuery {
         app.descendants(matching: .any)["shelfRow.continueReading"].staticTexts.matching(NSPredicate(
-            format: "(identifier BEGINSWITH 'poster.place.' OR identifier BEGINSWITH 'poster.server.' OR identifier BEGINSWITH 'continueCard.place.' OR identifier BEGINSWITH 'continueCard.server.') AND label CONTAINS 'Demo Suwayomi'"))
+            format: "(identifier BEGINSWITH 'poster.place.' OR identifier BEGINSWITH 'poster.server.') AND label CONTAINS 'Demo Suwayomi'"))
     }
 
     // MARK: Helpers

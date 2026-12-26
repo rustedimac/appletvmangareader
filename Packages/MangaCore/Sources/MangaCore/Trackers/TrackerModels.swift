@@ -5,9 +5,6 @@ import Foundation
 public enum TrackerService: String, Codable, CaseIterable, Hashable, Sendable, Identifiable {
     case aniList = "anilist"
     case myAnimeList = "myanimelist"
-    case mangaUpdates = "mangaupdates"
-    case kitsu
-    case hardcover
 
     public var id: String { rawValue }
 
@@ -15,41 +12,20 @@ public enum TrackerService: String, Codable, CaseIterable, Hashable, Sendable, I
         switch self {
         case .aniList: return "AniList"
         case .myAnimeList: return "MyAnimeList"
-        case .mangaUpdates: return "MangaUpdates"
-        case .kitsu: return "Kitsu"
-        case .hardcover: return "Hardcover"
         }
     }
-
-    /// Signs in with a user name and password typed in the app; the others
-    /// open their own page.
-    public var signsInWithPassword: Bool { self == .mangaUpdates || self == .kitsu }
-
-    /// What it knows a person by, for the sign-in field.
-    public var userNameLabel: String { self == .kitsu ? "Kitsu email" : "\(displayName) username" }
-
-    /// Signs in by allowing a code on the service's page
-    /// (`HardcoverAuth`), on every platform.
-    public var signsInWithCode: Bool { self == .hardcover }
-
-    /// Tracks books: a link is a book, and finished volumes mark books
-    /// read (`TrackerProgress.Target.books`).
-    public var tracksBooks: Bool { self == .hardcover }
 
     /// The web page of an entry, for "Open on AniList".
     public func pageURL(mediaID: Int) -> URL {
         switch self {
         case .aniList: return URL(string: "https://anilist.co/manga/\(mediaID)")!
         case .myAnimeList: return URL(string: "https://myanimelist.net/manga/\(mediaID)")!
-        case .mangaUpdates: return URL(string: "https://www.mangaupdates.com/series/\(String(mediaID, radix: 36))")!
-        case .kitsu: return URL(string: "https://kitsu.app/manga/\(mediaID)")!
-        case .hardcover: return URL(string: "https://hardcover.app/books/\(mediaID)")!
         }
     }
 }
 
 /// What a tracker keeps for a series on someone's list. The same five
-/// states on every service (AniList's REPEATING is `rereading`, MAL has no
+/// states on both services (AniList's REPEATING is `rereading`, MAL has no
 /// such state and gets `reading`).
 public enum TrackerStatus: String, Codable, CaseIterable, Hashable, Sendable {
     case reading, planning, completed, paused, dropped, rereading
@@ -101,12 +77,6 @@ public struct TrackerMedia: Codable, Hashable, Sendable, Identifiable {
         self.totalChapters = totalChapters
         self.totalVolumes = totalVolumes
     }
-
-    /// Whether one of its titles is this one.
-    func isNamed(_ name: String) -> Bool {
-        let name = SearchMatch.fold(name)
-        return ([title] + alternativeTitles).contains { SearchMatch.fold($0) == name }
-    }
 }
 
 /// A series on the signed-in person's list.
@@ -156,7 +126,7 @@ public struct TrackerAccount: Codable, Hashable, Sendable {
 /// A sign-in, kept in the Keychain only.
 public struct TrackerToken: Codable, Hashable, Sendable {
     public var accessToken: String
-    /// Nil for AniList and MangaUpdates, whose tokens can't be refreshed.
+    /// MyAnimeList only; AniList tokens can't be refreshed.
     public var refreshToken: String?
     public var expiresAt: Date?
 

@@ -175,10 +175,9 @@ final class BookFontLibrary {
     /// back to their own picked typefaces, in that order.
     ///
     /// `quote` sets block quotes in the script's quote face when it has one
-    /// (Korean: Gowun Batang). Bold Text makes everything bold.
+    /// (Korean: Gowun Batang).
     func font(for script: BookScript, settings: BookSettings, size: CGFloat, bold: Bool = false,
               italic: Bool = false, quote: Bool = false) -> UIFont {
-        let bold = bold || settings.boldText
         var primary = resolved(for: script, settings: settings)
         if quote, let face = BookTypeface.quoteTypeface(for: script), isAvailable(face) { primary = face }
         var descriptor = Self.descriptor(primary, size: size, bold: bold)

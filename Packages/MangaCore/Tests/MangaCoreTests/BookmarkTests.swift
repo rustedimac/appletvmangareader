@@ -109,38 +109,6 @@ final class BookmarkTests: XCTestCase {
         XCTAssertTrue(Bookmark(series: one, chapter: chapter("c", number: 1, in: one), page: 0).needsUpload)
     }
 
-    /// A place in a book's text: app-only, so server sync never drops or
-    /// sends it; two in one section are two bookmarks, in text order.
-    func testBookBookmarksStayLocalAndOrderByText() {
-        let one = series("1")
-        let c1 = chapter("c1", number: 1, in: one)
-        var later = Bookmark(series: one, chapter: c1, page: 3)
-        later.bookOffset = 900
-        later.needsUpload = false
-        later.excerpt = "The tide had turned"
-        var earlier = later
-        earlier.bookOffset = 40
-        earlier.excerpt = ""
-        XCTAssertNotEqual(later.id, earlier.id)
-        XCTAssertEqual(later.pageLabel, "“The tide had turned…”")
-        XCTAssertEqual(earlier.pageLabel, "Bookmark")
-
-        var s = AppState.initial()
-        s.addServer(kavita)
-        let a = s.profiles[0].id
-        s.setBookmark(later, true, profile: a)
-        s.setBookmark(earlier, true, profile: a)
-        XCTAssertEqual(s.bookmarks(for: one.ref, profile: a).map(\.bookOffset), [40, 900])
-
-        for granularity in [BookmarkGranularity.page, .chapter] {
-            XCTAssertEqual(BookmarkSync.merge(local: [later], server: [], granularity: granularity).map(\.id), [later.id])
-            XCTAssertFalse(BookmarkSync.shouldSendAddition(of: later, existing: [], granularity: granularity))
-            XCTAssertFalse(BookmarkSync.shouldSendRemoval(of: later, remaining: [], granularity: granularity))
-        }
-        let decoded = try? JSONDecoder().decode(Bookmark.self, from: JSONEncoder().encode(later))
-        XCTAssertEqual(decoded, later)
-    }
-
     // MARK: Merge
 
     func testPageMergeTakesServerAsTruthButKeepsPendingUploads() {

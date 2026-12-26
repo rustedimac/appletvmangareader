@@ -39,14 +39,6 @@ final class WebtoonLayoutTests: XCTestCase {
         XCTAssertEqual(WebtoonGeometry.estimatedAspect(known: [a, b]), 0.6, accuracy: 1e-9)
     }
 
-    func testAPageSizeNoPictureHasCountsAsUnknown() {
-        let broken = PageSize(width: 612, height: 1e30)
-        XCTAssertEqual(WebtoonGeometry.pageHeightPixels(broken, columnPixels: 700, estimate: 0.7), 1000)
-        XCTAssertEqual(WebtoonGeometry.estimatedAspect(known: [broken]), SpreadGeometry.placeholderAspect)
-        let layout = WebtoonLayout(segments: [seg("a", [broken, nil, strip])], columnPixels: 800, breakHeight: 0)
-        XCTAssertEqual(layout.totalHeight, 3 * 1280)
-    }
-
     // MARK: Layout
 
     func testPagesJoinWithNoGapsOrOverlaps() {
@@ -106,33 +98,6 @@ final class WebtoonLayoutTests: XCTestCase {
         let p = layout.readingPosition(topY: 2600, bottomY: 3000)
         XCTAssertEqual(p?.segment, "a")
         XCTAssertEqual(p?.page, 1)
-    }
-
-    func testTheEndIsTheLastImagesBottom() {
-        let layout = WebtoonLayout(segments: [seg("a", [strip, long])], columnPixels: 800, breakHeight: 0)
-        let top = layout.readingPosition(topY: 1280, bottomY: 2360)
-        XCTAssertEqual(top?.page, 1)
-        XCTAssertEqual(top?.atEnd, false, "its top is on screen, not its bottom")
-        XCTAssertEqual(layout.readingPosition(topY: 0, bottomY: 1080)?.atEnd, false)
-        XCTAssertEqual(layout.readingPosition(topY: layout.totalHeight - 1080, bottomY: layout.totalHeight)?.atEnd, true)
-    }
-
-    /// A short banner loaded first, so the rest are guessed as short and all
-    /// of it seems to fit. A page that didn't load gets no other height.
-    func testAGuessedHeightIsNotTheEnd() {
-        let banner = PageSize(width: 800, height: 200)
-        for unknown in [nil, PageSize(width: 0, height: 0)] {
-            let layout = WebtoonLayout(segments: [seg("a", [banner, unknown, unknown])], columnPixels: 800, breakHeight: 0)
-            let guessed = layout.readingPosition(topY: 0, bottomY: 1080)
-            XCTAssertEqual(guessed?.page, 2)
-            XCTAssertEqual(guessed?.atEnd, false)
-            let last = WebtoonItemKind.page(segment: "a", page: 2)
-            XCTAssertEqual(layout.readingPosition(topY: 0, bottomY: 1080, failed: [last])?.atEnd, false, "page 2 may be long")
-            XCTAssertEqual(layout.readingPosition(topY: 0, bottomY: 1080,
-                                                  failed: [last, .page(segment: "a", page: 1)])?.atEnd, true)
-            // Above the screen a guess changes nothing.
-            XCTAssertEqual(layout.readingPosition(topY: 400, bottomY: 1080, failed: [last])?.atEnd, true)
-        }
     }
 
     func testTwoHundredPageChapterOnlyTouchesNearbyItems() {

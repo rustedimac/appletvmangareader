@@ -45,12 +45,6 @@ parental PIN, guest sessions and content filters.
   share, where probing would cost a request per series).
 - Top-level series and loose books form one more library (id `/`), named
   after the server, or **Other** when there are real libraries too.
-- A top-level folder the login may not open is left out; the others show.
-  It's tried again each time the libraries load, so it appears once the
-  login may open it. If none can be opened, the server shows its login
-  error. One that stops opening later stays in the list with its error;
-  Home, Search and the genre list go on without it. With more than 20 top-level folders nothing is opened up front, so
-  such a folder shows as a series that doesn't open.
 - A folder in a library is a **series**. Its chapters, in this order, each
   group in natural name order ("Vol 2" before "Vol 10", extensions ignored):
   1. what sits in subfolders (volumes): archives and other books one folder
@@ -100,10 +94,6 @@ folders of John's library:
 - The chapter number becomes `Chapter.chapterNumber`, which release groups
   match on and trackers fall back to when a title has no number. A special
   has none, so it's never taken for another release of a chapter.
-- The same parser reads every server's chapter titles for trackers, On
-  Deck and the reader's progress strip (`trailingNumber: false`): there a
-  number at the end after other words ("Level 99") isn't a chapter, but a
-  title that is only a number ("12") is.
 - Order inside each group (volumes, loose chapters, extras): chapters with
   a volume number first (a loose `Vol 1.cbz` reads with the volume
   folders), then by volume and chapter number, a special right after the
@@ -140,9 +130,7 @@ re-list the share on every screen.
 - Files on a share are addressed as `mangafolder://<server id>/file?p=<path>&v=<size-mtime>`.
   `URLSessionTransport` hands these to `FolderRoutes`, where each Folder
   client registers itself, so the image pipeline and the archive cache
-  read them like any other URL. A failed read is tried again when the
-  connection was lost, as for any server, and the page says why. The
-  version part changes when the file
+  read them like any other URL. The version part changes when the file
   does, so caches never serve an old copy.
 - CBR/RAR (RAR 4 and RAR 5) and CB7 open through libarchive 3.8.1, vendored
   as the `CArchive` target (BSD licence, readers for RAR, ZIP and 7z only;
@@ -160,12 +148,11 @@ re-list the share on every screen.
   that says so ("This archive uses a password, which isn't supported.").
 - Covers and ComicInfo for RAR and 7z: a file up to 4 MB is read whole.
   A bigger one is read through `ShareReader`, which hands libarchive the
-  file but fetches only the blocks it reads (1 MB at a time, 128 KB for a
-  RAR's ComicInfo, at most 64 MB): a 7z's header at the end of the
-  file and its first page, a RAR's start. The cover stops at the first
-  page. ComicInfo.xml usually comes after every page: a RAR's are skipped
-  (about 500 pages fit in the limit), and so are a 7z's that isn't solid; a
-  solid 7z's or RAR's have to be read, up to the limit.
+  file but fetches only the blocks it reads (1 MB at a time, at most
+  64 MB): a 7z's header at the end of the file and its first page, a
+  RAR's start. The cover stops at the first page; ComicInfo.xml can sit
+  after every page in a solid 7z, so the metadata read may unpack up to
+  the limit.
 
 ## Covers
 
@@ -210,28 +197,9 @@ the age limit. A series without ComicInfo is **unrated**, so the profile's
 **Hide Unrated** setting decides whether it shows: a child's profile with an
 age limit and Hide Unrated on sees only tagged, allowed series.
 
-When reading a series' ComicInfo fails, the ComicInfo or its archive is
-damaged (a damaged page doesn't matter, unless the archive is solid), or a big RAR or 7z reaches the 64 MB limit first (a ComicInfo.xml
-in the series folder avoids that), the series isn't unrated: while a profile
-has genre, tag or age limits, it gets the strictest level the profile uses.
-It shows as usual for everyone else, and the other series aren't affected.
-A failed read is never kept and is tried again at the next check, or after
-an hour when it waited 5 seconds or more without an answer. A damaged file
-is read again at the next launch, one that reached the limit when it
-changes. After six files in a row don't answer, the library's other unread
-files wait for the next check, and count as unread until then.
-
-Everything in a top-level folder the login may not open gets that level too,
-so a series saved from it earlier (Favorites, History) follows the same
-rule. The whole check fails only when the share stops answering, or a
-top-level folder can't be listed for a reason other than access, and with it
-the server's lists for that profile.
-
 The first filter check reads every series' ComicInfo (six at a time) and
 keeps it in Caches (`FolderMetadataStore`, one JSON file per server), keyed
 by the folder's modified date, so later launches only read changed folders.
-It saves after every 50 series, so a check that's cut short goes on from
-there at the next launch.
 
 ## SMB
 
@@ -314,5 +282,6 @@ its bookmark.
 
 ## Not yet
 
+- Opening a file from another app's share sheet straight into the app.
 - Finding servers and shares on the network instead of typing the
   address.

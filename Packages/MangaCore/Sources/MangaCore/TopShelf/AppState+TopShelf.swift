@@ -52,9 +52,10 @@ public extension AppState {
     func continueReading(profile: UUID, limit: Int = 10) -> [ContinueReadingEntry] {
         guard let data = profileData[profile.uuidString] else { return [] }
         let serverIDs = Set(servers(shownTo: profile).map(\.id))
+        let rules = self.rules
         return data.progress.compactMap { key, progress -> ContinueReadingEntry? in
             guard !progress.chapterID.isEmpty, let series = data.recentSeries?[key],
-                  serverIDs.contains(series.ref.serverID), !isUntracked(series) else { return nil }
+                  serverIDs.contains(series.ref.serverID), !rules.isUntracked(series) else { return nil }
             return ContinueReadingEntry(series: series, progress: progress)
         }
         .sorted { $0.progress.updatedAt > $1.progress.updatedAt }

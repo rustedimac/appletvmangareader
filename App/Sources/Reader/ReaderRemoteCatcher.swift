@@ -17,9 +17,7 @@ import UIKit
 ///   reader mode switch), the press falls through to the full-screen cover
 ///   the reader is in, and tvOS dismisses the cover: Back closed the reader
 ///   with its options open. Taken here, the press never reaches the views,
-///   whatever has focus. Also while focus is still on the page behind, for
-///   a moment as the reader opens: that page's navigation took the press,
-///   went back, and the reader went with it.
+///   whatever has focus.
 ///
 /// Put it in the reader's background. While it is in a window it adds
 /// gesture recognizers to that window, so they see the remote whichever
@@ -33,11 +31,10 @@ struct ReaderRemoteCatcher: UIViewRepresentable {
     var onPlayPauseHold: () -> Void
     /// A light tap on the touch surface with no click.
     var onTap: () -> Void = {}
-    /// True while Menu belongs to the reader wherever focus in it is
-    /// (checked when the press starts). False lets the press through to
-    /// the views as usual, unless focus is outside the reader.
+    /// True while Menu belongs to the reader (checked when the press
+    /// starts). False lets the press through to the views as usual.
     var takesMenu: () -> Bool = { false }
-    /// Menu taken: closes the reader's top layer, or the reader.
+    /// Menu pressed while `takesMenu` was true.
     var onMenu: () -> Void = {}
 
     static let holdDuration: TimeInterval = 0.5
@@ -45,7 +42,6 @@ struct ReaderRemoteCatcher: UIViewRepresentable {
     func makeUIView(context: Context) -> CatcherView {
         let view = CatcherView()
         view.coordinator = context.coordinator
-        context.coordinator.view = view
         return view
     }
 
@@ -79,7 +75,6 @@ struct ReaderRemoteCatcher: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var handlers: ReaderRemoteCatcher
-        weak var view: UIView?
         private weak var window: UIWindow?
         private var recognizers: [UIGestureRecognizer] = []
         private weak var menuRecognizer: UIGestureRecognizer?
@@ -127,7 +122,7 @@ struct ReaderRemoteCatcher: UIViewRepresentable {
             tap.delaysTouchesEnded = false
             tap.delegate = self
 
-            // Menu, only while it's the reader's (see `shouldReceive`). When it
+            // Menu, only while `takesMenu` (see `shouldReceive`). When it
             // recognizes, the views get the press cancelled instead of
             // ended (`cancelsTouchesInView`, on by default, covers presses),
             // so a taken press never reaches `onExitCommand` or the cover's
@@ -146,17 +141,6 @@ struct ReaderRemoteCatcher: UIViewRepresentable {
             recognizers.forEach { $0.view?.removeGestureRecognizer($0) }
             recognizers = []
             window = nil
-        }
-
-        /// Focus is behind the reader, or nowhere, and nothing is over it.
-        private var focusIsOutside: Bool {
-            guard let window, let view,
-                  var top = sequence(first: view as UIResponder, next: \.next).lazy.compactMap({ $0 as? UIViewController }).first
-            else { return false }
-            while let parent = top.parent { top = parent }
-            guard top.presentedViewController == nil else { return false }
-            guard let focused = UIFocusSystem.focusSystem(for: window)?.focusedItem else { return true }
-            return !top.contains(focused)
         }
 
         @objc private func held(_ recognizer: UILongPressGestureRecognizer) {
@@ -195,18 +179,9 @@ struct ReaderRemoteCatcher: UIViewRepresentable {
             }
             if press.type == .menu {
                 return gestureRecognizer.allowedPressTypes.contains(NSNumber(value: UIPress.PressType.menu.rawValue))
-                    && (handlers.takesMenu() || focusIsOutside)
+                    && handlers.takesMenu()
             }
             return true
-        }
-
-        /// The system's own Menu recognizers (the page behind, the cover) sit
-        /// deeper than the window and would end first. With focus outside the
-        /// reader they wait. Not inside it: the options' own Menu would then
-        /// act as well.
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
-            gestureRecognizer === menuRecognizer && focusIsOutside
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,

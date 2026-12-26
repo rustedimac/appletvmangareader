@@ -59,8 +59,6 @@ final class VoiceSearch {
     }
 
     private func start(text: @escaping @MainActor (String) -> Void) async {
-        // The microphone takes the audio session: Read Aloud pauses first.
-        BookReadAloud.shared.pause()
         guard await Self.authorize() else {
             problem = .permission
             return
@@ -148,7 +146,12 @@ final class VoiceSearch {
             SFSpeechRecognizer.requestAuthorization { done.resume(returning: $0) }
         }
         guard speech == .authorized else { return false }
-        return await AVAudioApplication.requestRecordPermission()
+        if #available(iOS 17.0, *) {
+            return await AVAudioApplication.requestRecordPermission()
+        }
+        return await withCheckedContinuation { done in
+            AVAudioSession.sharedInstance().requestRecordPermission { done.resume(returning: $0) }
+        }
     }
 }
 

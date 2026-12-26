@@ -118,14 +118,14 @@ struct LibraryOptionsDrawer: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             Text("Sort & View")
-                .font(AppFont.ui(.title3, weight: .bold))
+                .font(.title3.bold())
                 .lineLimit(1) // full-text: fixed label
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("libraryOptions.title")
             Text(options.isEmpty
                  ? "\(category.name) uses your Library Defaults."
                  : "\(category.name) has its own settings. Reset to Default uses your Library Defaults again.")
-                .font(AppFont.ui(.callout))
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("libraryOptions.scope")
@@ -164,7 +164,7 @@ struct LibraryOptionsDrawer: View {
                 Text(options.filter == nil
                      ? "Filters: Library Defaults (\(defaults.filter.limited(to: support).summary))"
                      : "Filters: this library's own")
-                    .font(AppFont.ui(.callout))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true) // full-text: wraps
                     // In line with the row titles below; the button's
@@ -193,15 +193,9 @@ struct LibraryOptionsDrawer: View {
 
     @ViewBuilder
     private var sortPane: some View {
-        let sort = options.sort ?? defaults.sort
         row(.sort, title: "Sort By", value: options.sort?.title ?? "Default (\(defaults.sort.title))")
-        if let order = sort.directionLabel {
-            PanelValueRow(title: "Order", value: order, kind: .toggle) { set(\.sort, sort.reversed) }
-                .focused($focus, equals: "row.sortOrder")
-                .accessibilityIdentifier("libraryOptions.sort.direction")
-        }
         row(.gridOrder, title: "Shelf Direction", value: options.gridOrder?.title ?? "Default (\(defaults.gridOrder.title))")
-        PanelFootnote("Right to left starts each shelf at the top right, like manga.")
+        PanelFootnote("Right to left puts the first series at the top right, the way manga shelves read.")
     }
 
     @ViewBuilder
@@ -217,7 +211,7 @@ struct LibraryOptionsDrawer: View {
         }
         .focused($focus, equals: "row.showsAuthor")
         .accessibilityIdentifier("libraryOptions.showsAuthor")
-        PanelFootnote("The percentage shows on posters you've started. These two switches apply to every library.")
+        PanelFootnote("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title. Both apply to every library.")
         row(.readingStyle, title: "Reading Direction", value: options.readingStyle?.title ?? "My Default")
         PanelFootnote("Series in \(category.name) open this way, unless you change a series' settings in the reader.")
     }
@@ -243,11 +237,9 @@ struct LibraryOptionsDrawer: View {
         switch picker {
         case .sort:
             single(picker, "Sort By",
-                   [PanelChoice(id: "default", title: "Default (\(defaults.sort.summary))")]
-                       + LibrarySort.fields.map { PanelChoice(id: $0.rawValue, title: $0.title) },
-                   selected: options.sort?.field.rawValue ?? "default") { raw in
-                set(\.sort, LibrarySort(rawValue: raw).map { (options.sort ?? defaults.sort).selecting($0) })
-            }
+                   [PanelChoice(id: "default", title: "Default (\(defaults.sort.title))")]
+                       + LibrarySort.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
+                   selected: options.sort?.rawValue ?? "default") { set(\.sort, LibrarySort(rawValue: $0)) }
         case .gridOrder:
             single(picker, "Shelf Direction",
                    [PanelChoice(id: "default", title: "Default (\(defaults.gridOrder.title))")]
@@ -293,7 +285,7 @@ struct LibraryOptionsDrawer: View {
         case .genres:
             if let genreError {
                 VStack(alignment: .leading, spacing: Space.s) {
-                    Text("Couldn't load genres").font(AppFont.ui(.headline))
+                    Text("Couldn't load genres").font(.headline)
                     PanelFootnote(genreError)
                     Button("Try Again") { Task { await loadGenres() } }
                         .focused($focus, equals: "\(key).any")
@@ -406,7 +398,7 @@ struct PanelMultiChoiceList: View {
         let noneOn = !choices.contains { isOn($0.id) }
         VStack(alignment: .leading, spacing: Space.s) {
             Text(title)
-                .font(AppFont.ui(.headline))
+                .font(.headline)
                 .lineLimit(1) // full-text: fixed label
                 .padding(.bottom, Space.xs)
                 .accessibilityAddTraits(.isHeader)
@@ -433,7 +425,7 @@ struct PanelMultiChoiceList: View {
         Button(action: action) {
             HStack(spacing: Space.m) {
                 Image(panelName: on ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row of any-of-many filters
-                    .font(AppFont.ui(.body, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .accessibilityHidden(true)
                 Text(title)
                     .fullTextOnFocus(1)

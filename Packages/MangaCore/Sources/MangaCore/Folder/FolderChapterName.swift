@@ -32,9 +32,6 @@ public struct FolderChapterName: Equatable, Sendable {
     /// The last chapter of a range or list ("08-09화" → 9).
     public var chapterEnd: Double?
     public var isSpecial = false
-    /// With no chapter found: the other numbers outside brackets, one of
-    /// which may be the chapter's ("v2 012 - The Pier").
-    var otherNumbers: [Double] = []
     /// The name with the series title and digit-free tags taken off, or,
     /// when only Latin markers and numbers are left, "Volume 1 · Chapter 3".
     public var title = ""
@@ -45,10 +42,7 @@ public struct FolderChapterName: Equatable, Sendable {
     /// for a special.
     public var releaseNumber: Double? { isSpecial ? nil : chapter }
 
-    /// `trailingNumber: false` reads a server's chapter title: a number at
-    /// the end after other words ("Level 99") isn't the chapter, but a
-    /// title that is only a number ("12") is.
-    public init(_ name: String, seriesTitle: String? = nil, trailingNumber: Bool = true) {
+    public init(_ name: String, seriesTitle: String? = nil) {
         var text = Self.collapse(NaturalSort.droppingTags(name))
         // Copies (mdownloader's "(중복 2)") read like the chapter they copy.
         var copyMark = ""
@@ -80,12 +74,8 @@ public struct FolderChapterName: Equatable, Sendable {
         } else if let m = Self.firstMatch(Self.chapterKanji, in: work), let kanji = m.groups[0],
                   let n = NaturalSort.kanjiNumber(Array(kanji)) {
             chapter = Double(n)
-        } else if !special, !isJustTheTitle, trailingNumber || Self.number(work) != nil,
-                  let m = Self.firstMatch(Self.bareNumber, in: Self.droppingBrackets(work)) {
+        } else if !special, !isJustTheTitle, let m = Self.firstMatch(Self.bareNumber, in: Self.droppingBrackets(work)) {
             setChapter(m.groups[0] ?? "", end: m.groups[1], list: nil, splitsParts: false)
-        }
-        if chapter == nil {
-            otherNumbers = Self.droppingBrackets(work).split { !$0.isNumber && $0 != "." }.compactMap { Self.number(String($0)) }
         }
         // A special keeps a number it's written with ("07화 번외편", the
         // extra of chapter 7) for ordering, but never as a release number.
@@ -141,9 +131,7 @@ public struct FolderChapterName: Equatable, Sendable {
     }
 
     static func number(_ s: String?) -> Double? {
-        // Full-width digits ("第３巻") read as their ASCII digits.
-        let ascii = s?.map { $0.wholeNumberValue.map(String.init) ?? String($0) }.joined()
-        guard let ascii, let d = Double(ascii.trimmingCharacters(in: .whitespaces)), d.isFinite, d >= 0, d < 100_000 else { return nil }
+        guard let s, let d = Double(s.trimmingCharacters(in: .whitespaces)), d.isFinite, d >= 0, d < 100_000 else { return nil }
         return d
     }
 

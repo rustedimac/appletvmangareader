@@ -12,19 +12,8 @@ import MangaCore
 @MainActor
 final class FrameMeter {
     nonisolated static let defaultsKey = "diagnostics.frameMeter"
-    /// Off in App Store installs (their receipt is "receipt"); Xcode,
-    /// device-script and TestFlight ("sandboxReceipt") builds keep it.
-    /// Simulators always keep it: their receipt path also ends in "receipt",
-    /// which hid the meter from UI tests.
-    nonisolated static let isAvailable: Bool = {
-        #if targetEnvironment(simulator)
-        return true
-        #else
-        return Bundle.main.appStoreReceiptURL?.lastPathComponent != "receipt"
-        #endif
-    }()
     static var isEnabled: Bool {
-        isAvailable && (UserDefaults.standard.bool(forKey: defaultsKey) || ProcessInfo.processInfo.arguments.contains("-frameMeter"))
+        UserDefaults.standard.bool(forKey: defaultsKey) || ProcessInfo.processInfo.arguments.contains("-frameMeter")
     }
 
     private(set) var stats = FrameStats()
@@ -44,9 +33,6 @@ final class FrameMeter {
             view.show(stats)
         }
     }
-
-    /// How far the strip moved since the previous frame (jumps in speed).
-    func recordMotion(step: Double) { stats.addMotion(step: step) }
 
     /// The reading position moved to another page while the strip moves:
     /// the next frames show what that change costs.

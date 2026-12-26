@@ -18,15 +18,6 @@ public struct EPUBDetails: Hashable, Sendable {
         case unspecified
         case leftToRight
         case rightToLeft
-
-        /// nil when the book doesn't say.
-        public var readingDirection: ReadingDirection? {
-            switch self {
-            case .unspecified: return nil
-            case .leftToRight: return .leftToRight
-            case .rightToLeft: return .rightToLeft
-            }
-        }
     }
 
     /// `rendition:layout`.
@@ -110,13 +101,6 @@ public struct EPUBDetails: Hashable, Sendable {
         public var title: String
         public var section: Int
         public var anchor: String?
-
-        public init(type: String, title: String, section: Int, anchor: String? = nil) {
-            self.type = type
-            self.title = title
-            self.section = section
-            self.anchor = anchor
-        }
     }
 
     /// One print page number (`<nav epub:type="page-list">`).
@@ -125,12 +109,6 @@ public struct EPUBDetails: Hashable, Sendable {
         public var label: String
         public var section: Int
         public var anchor: String?
-
-        public init(label: String, section: Int, anchor: String? = nil) {
-            self.label = label
-            self.section = section
-            self.anchor = anchor
-        }
     }
 
     /// What the publisher says about access (`schema:*` metadata).
@@ -186,9 +164,6 @@ public struct EPUBDetails: Hashable, Sendable {
 
     /// The IDPF font obfuscation algorithm, which the app can undo.
     public static let fontObfuscation = "http://www.idpf.org/2008/embedding"
-    /// Font obfuscation (IDPF's, and Adobe's older one) only hides fonts;
-    /// the book itself is readable. Anything else is copy protection.
-    static let fontObfuscations: Set<String> = [fontObfuscation, "http://ns.adobe.com/pdf/enc#RC"]
 
     /// Any spine item is a fixed page.
     public var hasFixedPages: Bool { spine.contains { $0.layout == .fixed } }
@@ -198,7 +173,7 @@ public struct EPUBDetails: Hashable, Sendable {
     public var hasNarration: Bool { spine.contains { $0.mediaOverlay != nil } }
     /// The book is protected by something other than font obfuscation
     /// (DRM): the app can't read it.
-    public var hasDRM: Bool { encrypted.values.contains { !Self.fontObfuscations.contains($0) } }
+    public var hasDRM: Bool { encrypted.values.contains { $0 != Self.fontObfuscation } }
 
     /// Sections reached by turning pages, in order.
     public var readingOrder: [Int] { spine.indices.filter { spine[$0].isLinear } }
@@ -208,12 +183,6 @@ public struct EPUBDetails: Hashable, Sendable {
     public var startOfText: Landmark? {
         landmarks.first { $0.type.split(separator: " ").contains("bodymatter") }
             ?? landmarks.first { $0.type == "text" }
-    }
-
-    /// The print page typed into Go to Page: "132", "XIV".
-    public func pageNumber(_ typed: String) -> PageNumber? {
-        let label = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        return pageList.first { $0.label.caseInsensitiveCompare(label) == .orderedSame }
     }
 
     /// The print page a place in the book falls on: the last page number

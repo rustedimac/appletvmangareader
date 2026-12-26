@@ -2,10 +2,8 @@ import SwiftUI
 import MangaCore
 
 /// Share Panel's crop screen (docs/LOOKUP.md, "Share Panel"): the page
-/// around the held bubble, a frame around the bubble with room to spare (or
-/// around its panel, once Vision finds the panel's border), and a handle on
-/// each corner to change it, snapping to panel borders. Drag inside the
-/// frame to move it.
+/// around the held bubble, a frame around the bubble with room to spare, and
+/// a handle on each corner to change it. Drag inside the frame to move it.
 /// Share makes the card (`ShareCard`) and opens the system share sheet.
 struct SharePanelEditor: View {
     let draft: SharePanelDraft
@@ -15,11 +13,6 @@ struct SharePanelEditor: View {
     @State private var crop: TextBox
     /// The crop when a drag began.
     @State private var dragStart: TextBox?
-    /// Panel borders Vision found in the window, framed (`SharePanelCrop.framed`).
-    @State private var borders: [TextBox] = []
-    /// The person moved the frame: a late border search leaves it alone.
-    @State private var touched = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsSentence = true
     @State private var showsWord = false
     @State private var shared: SharedCard?
@@ -79,7 +72,6 @@ struct SharePanelEditor: View {
         }
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("sharePanel.editor")
-        .task { await findPanel() }
         .sheet(item: $shared) { card in
             SharePanelActivity(items: [card.file]) { completed in
                 shared = nil
@@ -150,27 +142,11 @@ struct SharePanelEditor: View {
         }
     }
 
-    /// Looks for drawn panel borders; when one holds the bubble and the
-    /// frame hasn't been moved, the frame moves onto that panel.
-    private func findPanel() async {
-        let picture = draft.regionPicture, region = draft.region
-        let rects = await Task.detached(priority: .userInitiated) {
-            await SharePanelBorders.rectangles(in: picture, region: region)
-        }.value
-        guard !Task.isCancelled else { return }
-        let w = Double(draft.pixelWidth), h = Double(draft.pixelHeight)
-        borders = rects.map { SharePanelCrop.framed($0, region: draft.region, pixelWidth: w, pixelHeight: h) }
-        guard !touched, let panel = SharePanelCrop.panel(around: draft.bubble, among: rects, region: draft.region) else { return }
-        withAnimation(reduceMotion ? nil : .snappy) {
-            crop = SharePanelCrop.framed(panel, region: draft.region, pixelWidth: w, pixelHeight: h).union(draft.bubble)
-        }
-    }
-
     private func moveGesture(_ rect: CGRect) -> some Gesture {
         DragGesture(minimumDistance: 1, coordinateSpace: .named(Self.space))
             .onChanged { value in
                 let start = dragStart ?? crop
-                if dragStart == nil { dragStart = crop; touched = true }
+                if dragStart == nil { dragStart = crop }
                 let r = draft.region
                 let dx = rect.width > 0 ? value.translation.width / rect.width * r.width : 0
                 let dy = rect.height > 0 ? value.translation.height / rect.height * r.height : 0
@@ -193,13 +169,12 @@ struct SharePanelEditor: View {
                     .onChanged { value in
                         // The corner as it was when the drag began, moved by the finger.
                         let start = dragStart ?? crop
-                        if dragStart == nil { dragStart = crop; touched = true }
+                        if dragStart == nil { dragStart = crop }
                         let from = onScreen(start, rect)
                         let origin = CGPoint(x: leading ? from.minX : from.maxX, y: top ? from.minY : from.maxY)
                         let p = onPage(CGPoint(x: origin.x + value.translation.width, y: origin.y + value.translation.height), rect)
                         crop = SharePanelCrop.moving(start, corner: corner, to: p.x, y: p.y, region: draft.region,
-                                                     pixelWidth: Double(draft.pixelWidth), pixelHeight: Double(draft.pixelHeight),
-                                                     borders: borders)
+                                                     pixelWidth: Double(draft.pixelWidth), pixelHeight: Double(draft.pixelHeight))
                     }
                     .onEnded { _ in dragStart = nil }
             )

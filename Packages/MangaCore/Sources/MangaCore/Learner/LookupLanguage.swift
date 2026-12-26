@@ -14,21 +14,13 @@ public enum LookupLanguage {
     /// languages. The app adds whatever `LanguageAvailability` reports.
     public static let knownTargets: [String] = [
         "en", "ar", "zh-Hans", "zh-Hant", "nl", "fr", "de", "hi", "hu", "id", "it", "ko",
-        "mn", "pl", "pt", "ru", "sl", "es", "sv", "th", "tr", "uk", "vi",
+        "pl", "pt", "ru", "sl", "es", "sv", "th", "tr", "uk", "vi",
     ]
 
-    /// The languages with dictionary meanings (each its own download,
-    /// `learner-gloss-<code>`), by their ISO 639-2/B codes: JMdict's own, and
-    /// Korean from the Basic Korean Dictionary (KRDict), whose Korean words
-    /// list their Japanese equivalents (tools/learner-dict/build.py --krdict);
-    /// Chinese, both scripts, from Chinese Wiktionary (`LookupChineseScript`).
+    /// JMdict's meaning languages by their JMdict (ISO 639-2/B) codes.
     public static let jmdictCodes: [String: String] = [
         "en": "eng", "nl": "dut", "fr": "fre", "de": "ger", "hu": "hun",
-        "ru": "rus", "sl": "slv", "es": "spa", "sv": "swe", "ko": "kor",
-        // Through Korean (KRDict): each meaning names the Korean word it came through.
-        "vi": "vie", "th": "tha", "id": "ind", "mn": "mon", "ar": "ara",
-        // Chinese Wiktionary (build.py --zhwikt): one file, shown in the reader's script.
-        "zh-Hans": "zho", "zh-Hant": "zho",
+        "ru": "rus", "sl": "slv", "es": "spa", "sv": "swe",
     ]
 
     /// "de-AT" → "de", "zh-TW" → "zh-Hant", "zh-Hans-CN" → "zh-Hans": the
@@ -60,7 +52,7 @@ public enum LookupLanguage {
         return "en"
     }
 
-    /// The meanings file's code for a language, nil when no dictionary has meanings in it.
+    /// The JMdict code for a language, nil when JMdict has no meanings in it.
     public static func jmdictCode(for language: String) -> String? { jmdictCodes[normalized(language)] }
 
     /// "German", in `locale`'s language.
@@ -91,27 +83,6 @@ public enum LookupLanguage {
     }
 }
 
-/// Chinese meanings come from Chinese Wiktionary, whose pages mix
-/// simplified and traditional characters: the card shows them in the
-/// reader's script, converted on the device (ICU's transforms, no data of
-/// our own). Character by character, so a rare traditional form can come
-/// out as its most common one.
-public enum LookupChineseScript: String, Sendable {
-    case simplified = "zh-Hans", traditional = "zh-Hant"
-
-    /// The script a target language reads, nil for any other language.
-    public init?(target: String) { self.init(rawValue: LookupLanguage.normalized(target)) }
-
-    public func convert(_ text: String) -> String {
-        #if canImport(Darwin)
-        let transform = StringTransform(self == .simplified ? "Traditional-Simplified" : "Simplified-Traditional")
-        return text.applyingTransform(transform, reverse: false) ?? text
-        #else
-        return text
-        #endif
-    }
-}
-
 /// The Look Up panel's words in the target language. English is the base;
 /// the panel is translated into the JMdict meaning languages and a few of
 /// the most used translation targets (`LookupText.languages`). Others show
@@ -126,9 +97,8 @@ public struct LookupText: Sendable, Equatable {
         case kanjiOnReadings, kanjiKunReadings, kanjiWords, kanjiStrokeOrder, replay
         case saveWord, savePhrase, saved, addThisPage
         case inThisSentence, otherMeanings, pickedByGrammar, pickedByTranslation, pickedByModel, anyOfThese
-        case notInDictionary, misreadMended, englishMeanings, noDictionaryInLanguage, viaKorean
-        case koreanMeaningsNotDownloaded, koreanMeaningMissing, koreanBeginner, koreanIntermediate, koreanAdvanced
-        case wordColors, wordColorsJLPT, wordColorsPartOfSpeech, notInDictionaryShort, posNoun, posVerb, posAdjective, posAdverb
+        case notInDictionary, misreadMended, englishMeanings, noDictionaryInLanguage
+        case wordColors, notInDictionaryShort, posNoun, posVerb, posAdjective, posAdverb
         case share, sharePanel, shareText, cancel, shareSentence, shareWord
     }
 
@@ -249,20 +219,7 @@ public struct LookupText: Sendable, Equatable {
     misreadMended | The page was read as %@; its furigana %@ shows this word. | Die Seite wurde als %@ gelesen; die Furigana %@ zeigen dieses Wort. | La page a été lue comme %@ ; ses furigana %@ indiquent ce mot. | La página se leyó como %@; su furigana %@ indica esta palabra. | De pagina werd gelezen als %@; de furigana %@ wijst op dit woord. | Sidan lästes som %@; dess furigana %@ visar det här ordet. | На странице распознано %@; фуригана %@ указывает на это слово. | Az oldalt %@ alakban olvastuk; a furigana (%@) ezt a szót mutatja. | Stran je bila prebrana kot %@; furigana %@ kaže to besedo. | La pagina è stata letta come %@; il furigana %@ indica questa parola. | A página foi lida como %@; o furigana %@ indica esta palavra. | 페이지에서 %@(으)로 읽혔지만, 후리가나 %@에 따라 이 단어로 고쳤습니다. | 页面识别为 %@；注音假名 %@ 表明是这个词。 | 頁面辨識為 %@；注音假名 %@ 表明是這個詞。
     englishMeanings | English meanings | Englische Bedeutungen | Définitions en anglais | Significados en inglés | Engelse betekenissen | Engelska betydelser | Значения на английском | Angol jelentések | Angleški pomeni | Significati in inglese | Significados em inglês | 영어 뜻 | 英文释义 | 英文釋義
     noDictionaryInLanguage | There is no %@ dictionary for Japanese yet, so these meanings are translated on this device from English. | Es gibt noch kein Japanisch-Wörterbuch auf %@, daher werden diese Bedeutungen auf diesem Gerät aus dem Englischen übersetzt. | Il n'existe pas encore de dictionnaire japonais en %@ : ces définitions sont traduites de l'anglais sur cet appareil. | Aún no hay un diccionario japonés en %@, así que estos significados se traducen del inglés en este dispositivo. | Er is nog geen Japans woordenboek in het %@, dus deze betekenissen worden op dit apparaat uit het Engels vertaald. | Det finns ännu ingen japansk ordbok på %@, så betydelserna översätts från engelska på den här enheten. | Японского словаря на языке «%@» пока нет, поэтому значения переведены с английского на этом устройстве. | Még nincs japán szótár %@ nyelven, ezért ezek a jelentések angolból fordítódnak ezen az eszközön. | Japonskega slovarja v jeziku %@ še ni, zato so pomeni prevedeni iz angleščine na tej napravi. | Non esiste ancora un dizionario giapponese in %@, quindi questi significati sono tradotti dall'inglese su questo dispositivo. | Ainda não há um dicionário japonês em %@, então estes significados são traduzidos do inglês neste aparelho. | 아직 일본어-%@ 사전이 없어, 이 뜻은 이 기기에서 영어를 번역한 것입니다. | 目前还没有日语-%@词典，这些释义是在本设备上从英文翻译的。 | 目前還沒有日語-%@字典，這些釋義是在本裝置上從英文翻譯的。
-    viaKorean | via Korean %@ | über Koreanisch %@ | via le coréen %@ | a través del coreano %@ | via het Koreaans %@ | via koreanska %@ | через корейский %@ | koreain keresztül: %@ | prek korejščine %@ | tramite il coreano %@ | via coreano %@ | 한국어 %@ 경유 | 经由韩语 %@ | 經由韓語 %@
-    koreanMeaningsNotDownloaded | Meanings in this language are a separate download. Korean definitions until then. | Bedeutungen in dieser Sprache werden separat geladen. Bis dahin koreanische Erklärungen. | Les définitions dans cette langue sont un téléchargement à part. D'ici là, les définitions en coréen. | Los significados en este idioma se descargan aparte. Hasta entonces, definiciones en coreano. | Betekenissen in deze taal zijn een aparte download. Tot dan Koreaanse uitleg. | Betydelser på det här språket hämtas separat. Till dess koreanska förklaringar. | Значения на этом языке загружаются отдельно. Пока — корейские толкования. | Az ezen a nyelven írt jelentések külön letöltések. Addig koreai magyarázatok. | Pomeni v tem jeziku so ločen prenos. Do takrat korejske razlage. | I significati in questa lingua sono un download a parte. Fino ad allora, definizioni in coreano. | Os significados neste idioma são um download à parte. Até lá, definições em coreano. | 이 언어의 뜻은 따로 내려받아야 합니다. 그때까지는 한국어 뜻풀이를 보여 줍니다. | 该语言的释义需单独下载。在此之前显示韩语释义。 | 該語言的釋義需另外下載。在此之前顯示韓語釋義。
-    koreanMeaningMissing | No meaning in this language for this word; the Korean definition is shown. | Für dieses Wort gibt es keine Bedeutung in dieser Sprache; die koreanische Erklärung wird gezeigt. | Pas de définition dans cette langue pour ce mot ; la définition en coréen est affichée. | No hay significado en este idioma para esta palabra; se muestra la definición en coreano. | Geen betekenis in deze taal voor dit woord; de Koreaanse uitleg staat erbij. | Ingen betydelse på det här språket för ordet; den koreanska förklaringen visas. | Для этого слова нет значения на этом языке; показано корейское толкование. | Ennek a szónak nincs jelentése ezen a nyelven; a koreai magyarázat látható. | Za to besedo ni pomena v tem jeziku; prikazana je korejska razlaga. | Nessun significato in questa lingua per questa parola; è mostrata la definizione in coreano. | Sem significado neste idioma para esta palavra; mostra-se a definição em coreano. | 이 단어는 이 언어의 뜻이 없어 한국어 뜻풀이를 보여 줍니다. | 该词没有此语言的释义，显示韩语释义。 | 該詞沒有此語言的釋義，顯示韓語釋義。
-    koreanBeginner | Beginner | Anfänger | Débutant | Principiante | Beginner | Nybörjare | Начальный | Kezdő | Začetna | Principiante | Iniciante | 초급 | 初级 | 初級
-    koreanIntermediate | Intermediate | Mittelstufe | Intermédiaire | Intermedio | Gevorderd | Mellannivå | Средний | Középhaladó | Srednja | Intermedio | Intermediário | 중급 | 中级 | 中級
-    koreanAdvanced | Advanced | Fortgeschritten | Avancé | Avanzado | Vergevorderd | Avancerad | Продвинутый | Haladó | Napredna | Avanzato | Avançado | 고급 | 高级 | 高級
-    verb | verb | Verb | verbe | verbo | werkwoord | verb | глагол | ige | glagol | verbo | verbo | 동사 | 动词 | 動詞
-    adjective | adjective | Adjektiv | adjectif | adjetivo | bijvoeglijk naamwoord | adjektiv | прилагательное | melléknév | pridevnik | aggettivo | adjetivo | 형용사 | 形容词 | 形容詞
-    bound noun | bound noun | gebundenes Nomen | nom dépendant | sustantivo dependiente | gebonden zelfstandig naamwoord | bundet substantiv | зависимое существительное | kötött főnév | vezani samostalnik | nome dipendente | substantivo dependente | 의존 명사 | 依存名词 | 依存名詞
-    ending | ending | Endung | terminaison | terminación | uitgang | ändelse | окончание | végződés | končnica | desinenza | terminação | 어미 | 词尾 | 詞尾
-    affix | affix | Affix | affixe | afijo | affix | affix | аффикс | toldalék | pripona | affisso | afixo | 접사 | 词缀 | 詞綴
-    wordColors | Word colors | Wortfarben | Couleurs des mots | Colores de palabras | Woordkleuren | Ordfärger | Цвета слов | Szószínek | Barve besed | Colori delle parole | Cores das palavras | 단어 색 | 词语颜色 | 詞語顏色
-    wordColorsJLPT | Word colors: JLPT level | Wortfarben: JLPT-Stufe | Couleurs des mots : niveau JLPT | Colores de palabras: nivel JLPT | Woordkleuren: JLPT-niveau | Ordfärger: JLPT-nivå | Цвета слов: уровень JLPT | Szószínek: JLPT-szint | Barve besed: raven JLPT | Colori delle parole: livello JLPT | Cores das palavras: nível JLPT | 단어 색: JLPT 급수 | 词语颜色：JLPT 级别 | 詞語顏色：JLPT 級別
-    wordColorsPartOfSpeech | Word colors: part of speech | Wortfarben: Wortart | Couleurs des mots : classe grammaticale | Colores de palabras: categoría gramatical | Woordkleuren: woordsoort | Ordfärger: ordklass | Цвета слов: часть речи | Szószínek: szófaj | Barve besed: besedna vrsta | Colori delle parole: parte del discorso | Cores das palavras: classe gramatical | 단어 색: 품사 | 词语颜色：词性 | 詞語顏色：詞性
+    wordColors | Word colors: JLPT level | Wortfarben: JLPT-Stufe | Couleurs des mots : niveau JLPT | Colores de palabras: nivel JLPT | Woordkleuren: JLPT-niveau | Ordfärger: JLPT-nivå | Цвета слов: уровень JLPT | Szószínek: JLPT-szint | Barve besed: raven JLPT | Colori delle parole: livello JLPT | Cores das palavras: nível JLPT | 단어 색: JLPT 급수 | 词语颜色：JLPT 级别 | 詞語顏色：JLPT 級別
     notInDictionaryShort | Not in the dictionary | Nicht im Wörterbuch | Absent du dictionnaire | No está en el diccionario | Niet in het woordenboek | Finns inte i ordboken | Нет в словаре | Nincs a szótárban | Ni v slovarju | Non è nel dizionario | Não está no dicionário | 사전에 없음 | 词典中没有 | 字典中沒有
     posNoun | Noun | Substantiv | Nom | Sustantivo | Zelfstandig naamwoord | Substantiv | Существительное | Főnév | Samostalnik | Sostantivo | Substantivo | 명사 | 名词 | 名詞
     posVerb | Verb | Verb | Verbe | Verbo | Werkwoord | Verb | Глагол | Ige | Glagol | Verbo | Verbo | 동사 | 动词 | 動詞

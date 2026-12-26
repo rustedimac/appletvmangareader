@@ -69,13 +69,10 @@ final class ReaderMenuUITests: XCTestCase {
         menu.expectValue("layout", "Two Pages")
         menu.expectValue("direction", "Right to Left")
         menu.expectValue("firstPageAlone", "On")
-        // Help shows for the focused row only, in the strip at the bottom.
-        XCTAssertFalse(menuItem("firstPageAlone.hint").exists)
-        moveFocus(to: "firstPageAlone")
-        wait(menuItem("help"), "label BEGINSWITH 'If the two halves of a spread'")
+        XCTAssertTrue(menuItem("firstPageAlone.hint").exists)
         XCTAssertFalse(menuItem("shiftPairing").exists)   // folded into Cover on Its Own Page
-        menu.expectValue("background", "Automatic")
-        XCTAssertFalse(menuItem("webtoonWidth").exists)
+        menu.expectValue("background", "Black")
+        XCTAssertFalse(menuItem("webtoonWidth.value").exists)
         XCTAssertEqual(menuItem("position").label, "Page 1 of 6")
         // Rows, not chips: no option of any row is on screen until its row is opened.
         XCTAssertFalse(menuItem("mode.webtoon").exists)
@@ -192,7 +189,7 @@ final class ReaderMenuUITests: XCTestCase {
         expectIndicator("1 / 6")
     }
 
-    func testVerticalModeSwapsRowsAndSetsWidth() {
+    func testVerticalModeSwapsRowsAndStepsWidth() {
         launch()
         openMenu()
         menu.pick("mode.webtoon")
@@ -200,9 +197,13 @@ final class ReaderMenuUITests: XCTestCase {
         XCTAssertTrue(element("reader.webtoon").waitForExistence(timeout: 5))
         wait(menuItem("layout"), "exists == false")
         XCTAssertFalse(menuItem("firstPageAlone").exists)
-        menu.expectValue("webtoonWidth", "60%")
-        menu.pick("webtoonWidth.80")
-        menu.expectValue("webtoonWidth", "80%")
+        XCTAssertEqual(menuItem("webtoonWidth.value").label, "60%")
+        choose("webtoonWidth.increase")
+        wait(menuItem("webtoonWidth.value"), "label == '70%'")
+        remote.press(.select)
+        wait(menuItem("webtoonWidth.value"), "label == '80%'")
+        choose("webtoonWidth.decrease")
+        wait(menuItem("webtoonWidth.value"), "label == '70%'")
         // Back to paged: the paged rows come back with their old values.
         menu.pick("mode.paged")
         menu.expectValue("layout", "Two Pages")
@@ -268,25 +269,6 @@ final class ReaderMenuUITests: XCTestCase {
         expectIndicator("5–6 / 6")
     }
 
-    /// A PDF chapter gets a fourth tab, Search, drawn like the others; it
-    /// holds the search field. Other chapters keep three tabs
-    /// (testSectionTabsLookLikeTheTopBar). Typing isn't driven here: the
-    /// tvOS keyboard is slow in UI tests, so PDFTextTests cover the words.
-    func testPDFHasASearchTab() {
-        launch(["-readerDemoPDF", "1"])
-        openMenu()
-        let ids = ["tab.settings", "tab.chapters", "tab.bookmarks", "tab.search"]
-        assertSectionTabLayout(app, track: "reader.menu.tabs", tabs: ids.map { "reader.menu.\($0)" },
-                               titles: ["Settings", "Chapters", "Bookmarks", "Search"])
-        choose("tab.search")
-        wait(menuItem("tab.search"), "isSelected == true")
-        XCTAssertTrue(element("reader.search.field").waitForExistence(timeout: 5), "No search field")
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "pdf-search-tab"
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
     func testNoPDFChaptersWithoutOutline() {
         launch()
         openMenu()
@@ -296,18 +278,12 @@ final class ReaderMenuUITests: XCTestCase {
     }
 
     /// The Settings tab has two leading lines only (docs/DESIGN_GUIDE.md,
-    /// "Two leading lines"): cards and headings on the drawer's edge, and
-    /// the help strip, captions and the Controls legend on the rows' text
-    /// line, 30 pt in. The help strip stays put whichever row has focus.
+    /// "Two leading lines"): row platters, buttons and headings on the
+    /// drawer's edge, and every caption and the Controls legend on the
+    /// rows' text line, 30 pt in. Measured against rows that aren't
+    /// focused (a focused row grows).
     func testSettingsTabLeadingLines() {
-        for appearance in ["dark", "light"] {
-            checkSettingsTabLeadingLines(appearance)
-            app.terminate()
-        }
-    }
-
-    private func checkSettingsTabLeadingLines(_ appearance: String) {
-        launch(["-uiTestingAppearance", appearance])
+        launch()
         openMenu()
         let edge = menuItem("layout").frame.minX
         let textLine = edge + 30
@@ -315,15 +291,7 @@ final class ReaderMenuUITests: XCTestCase {
         for id in ["direction", "picture", "picture.reset", "makeDefault", "controls"] {
             XCTAssertEqual(menuItem(id).frame.minX, edge, accuracy: 0.5, "\(id) starts on the rows' edge")
         }
-        moveFocus(to: "firstPageAlone")
-        XCTAssertTrue(menuItem("help").waitForExistence(timeout: 5))
-        let help = menuItem("help").frame
-        attach("reader-options-cards-\(appearance)")
-        moveFocus(to: "directionCue")
-        Thread.sleep(forTimeInterval: 0.6)
-        XCTAssertEqual(menuItem("help").frame.minY, help.minY, accuracy: 0.5, "the help text moved")
-        attach("reader-options-page-display-\(appearance)")
-        for id in ["help", "isDefault"] {
+        for id in ["firstPageAlone.hint", "autoScroll.hint", "defaults.hint", "isDefault"] {
             XCTAssertEqual(menuItem(id).frame.minX, textLine, accuracy: 0.5, "\(id) starts on the rows' text line")
             XCTAssertLessThanOrEqual(menuItem(id).frame.maxX, trailing - 30 + 0.5, "\(id) ends inside the rows' text")
         }
@@ -333,13 +301,6 @@ final class ReaderMenuUITests: XCTestCase {
         XCTAssertLessThanOrEqual(legendRow.frame.maxX, trailing - 30 + 0.5, "the Controls legend ends inside the rows' text")
     }
 
-    private func attach(_ name: String) {
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
     func testSetAsDefaultAndReset() {
         launch()
         openMenu()
@@ -347,10 +308,6 @@ final class ReaderMenuUITests: XCTestCase {
         menu.pick("layout.single")
         wait(menuItem("isDefault"), "exists == false")
         choose("makeDefault")
-        // Apple TV asks first (Set as Default above Cancel).
-        let confirm = app.buttons["reader.menu.makeDefault.confirm"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Set as Default didn't ask first")
-        select(confirm, .up)
         wait(menuItem("isDefault"), "exists == true")
         menu.pick("layout.double")
         wait(menuItem("isDefault"), "exists == false")
@@ -426,7 +383,7 @@ final class ReaderMenuUITests: XCTestCase {
     func testGroupsStartClosedAndOpenInPlace() {
         launch(["-readerMenuGroups"])
         openMenu()
-        for id in ["mode", "layout", "direction", "fit", "picture.brightness",
+        for id in ["mode", "layout", "direction", "fit", "picture.brightness.value",
                    "section.display", "section.touch", "picture"] {
             XCTAssertTrue(menuItem(id).exists, "No \(id) on the first screen")
         }

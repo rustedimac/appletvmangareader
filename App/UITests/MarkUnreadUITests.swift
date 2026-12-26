@@ -70,16 +70,6 @@ final class MarkUnreadUITests: XCTestCase {
         return id
     }
 
-    /// `element`, after moving focus down until the lazy chapter list has
-    /// built its row: the series header can push chapter 3 below the screen.
-    private func revealed(_ element: XCUIElement) -> XCUIElement {
-        for _ in 0..<8 where !element.exists {
-            remote.press(.down)
-            usleep(350_000)
-        }
-        return element
-    }
-
     private func chapter(_ series: String, _ n: Int) -> XCUIElement {
         app.buttons["chapter.\(series)-\(n)"]
     }
@@ -151,7 +141,7 @@ final class MarkUnreadUITests: XCTestCase {
         confirm("Mark as Unread")
 
         for n in 1...3 {
-            XCTAssertTrue(waitFor(revealed(chapter(id, n)), "value == 'unread'"), "chapter \(n) still has progress")
+            XCTAssertTrue(waitFor(chapter(id, n), "value == 'unread'"), "chapter \(n) still has progress")
         }
         XCTAssertTrue(waitFor(app.buttons["series.continue"], "label == 'Start Reading'"))
     }
@@ -175,7 +165,7 @@ final class MarkUnreadUITests: XCTestCase {
         remote.press(.select)
         XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10))
         for n in 1...3 {
-            XCTAssertTrue(waitFor(revealed(chapter(id, n)), "value == 'unread'"), "chapter \(n) still has progress")
+            XCTAssertTrue(waitFor(chapter(id, n), "value == 'unread'"), "chapter \(n) still has progress")
         }
     }
 
@@ -194,7 +184,7 @@ final class MarkUnreadUITests: XCTestCase {
 
     func testMarkChapterAsReadFromOptionsButton() {
         let id = openFirstHomeSeries()
-        XCTAssertEqual(revealed(chapter(id, 3)).value as? String, "in progress")
+        XCTAssertEqual(chapter(id, 3).value as? String, "in progress")
         openOptions(id, 3)
         let item = menuItem("chapter.actions.read", "Mark as Read")
         XCTAssertTrue(item.waitForExistence(timeout: 5), "chapter options didn't open. \(screen)")
@@ -225,7 +215,7 @@ final class MarkUnreadUITests: XCTestCase {
         confirm("Mark as Read")
         XCTAssertTrue(waitFor(chapter(id, 1), "value == 'read'"), "chapter 1 should be read again")
         XCTAssertEqual(chapter(id, 2).value as? String, "read")
-        XCTAssertEqual(revealed(chapter(id, 3)).value as? String, "in progress", "the chapter itself is left as it was")
+        XCTAssertEqual(chapter(id, 3).value as? String, "in progress", "the chapter itself is left as it was")
     }
 
     func testMarkSeriesAsReadFromMoreMenu() {
@@ -239,7 +229,7 @@ final class MarkUnreadUITests: XCTestCase {
         select(item)
         confirm("Mark as Read")
         for n in 1...3 {
-            XCTAssertTrue(waitFor(revealed(chapter(id, n)), "value == 'read'"), "chapter \(n) should be read")
+            XCTAssertTrue(waitFor(chapter(id, n), "value == 'read'"), "chapter \(n) should be read")
         }
         XCTAssertTrue(waitFor(app.buttons["series.continue"], "label == 'Read Again'"))
     }

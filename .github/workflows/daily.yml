@@ -8,8 +8,6 @@ name: Daily full run
 #   - iPhone: 4 pieces on GitHub.
 #   - iPads: the iPad layout classes (tools/ios_ipad_ui_tests.txt) on a
 #     13-inch iPad Pro, then an iPad mini, on GitHub.
-#   - Minimum OS: both smoke sets on iOS/tvOS 26.x simulators (the apps'
-#     minimum OS; everything else tests 27.2), where the tvOS pieces run.
 # Each platform builds once and every piece tests that build, so a piece
 # pays only for its simulator. tools/ci_pieces.py splits each suite by the
 # measured class times in tools/ui_test_seconds.json.
@@ -22,13 +20,10 @@ name: Daily full run
 # runs a sample: one class per piece, to check the plumbing.
 on:
   schedule:
-    # Every hour from 17:05 to 03:05 UTC (1 PM ET in summer to 10 PM ET in
-    # winter). The plan job lets the first line that fires at or after 1 PM
-    # in New York go and skips the rest, so one dropped or late cron run
-    # can't cost the day: on 2026-12-21 GitHub never fired either of the
-    # two old lines.
-    - cron: "5 17-23 * * *"
-    - cron: "5 0-3 * * *"
+    # 1 PM in New York is 17:00 UTC in summer and 18:00 UTC in winter; the
+    # plan job runs only the one that is 1 PM there.
+    - cron: "5 17 * * *"
+    - cron: "5 18 * * *"
   workflow_dispatch:
   pull_request:
     paths:
@@ -59,40 +54,15 @@ jobs:
       tvos: ${{ steps.pieces.outputs.tvos }}
       ios: ${{ steps.pieces.outputs.ios }}
     steps:
-      # A scheduled run goes once per New York day, from 1 PM on: the first
-      # schedule line that fires then. It skips when a daily run (scheduled
-      # or by hand, on main) already went today, or one already passed on
-      # this commit (main hasn't changed). GitHub starts scheduled runs
-      # late or not at all, hence the hourly lines.
       - id: when
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          go=true
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            went() {  # did run $1 test anything (its builds didn't skip)?
-              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$1/jobs?per_page=100" \
-                --jq '.jobs[] | select(.name | startswith("Build the")) | .conclusion' | grep -qvx skipped
-            }
-            h=$(TZ=America/New_York date +%-H)
-            since=$(date -u -d "$(TZ=America/New_York date +%Y-%m-%d) 13:00 $(TZ=America/New_York date +%Z)" +%Y-%m-%dT%H:%M:%SZ)
-            if [ "$h" -lt 13 ]; then
-              echo "It's ${h}:00 in New York; the daily run starts from 1 PM."
-              go=false
-            else
-              for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?branch=main&created=%3E%3D$since&per_page=50" \
-                  --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID and (.event == \"schedule\" or .event == \"workflow_dispatch\")) | .id"); do
-                if went "$id"; then echo "Run $id already went today."; go=false; break; fi
-              done
-            fi
-            if [ "$go" = true ]; then
-              for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=20" \
-                  --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID and .event != \"pull_request\") | .id"); do
-                if went "$id"; then echo "Run $id already passed on $GITHUB_SHA; main hasn't changed."; go=false; break; fi
-              done
-            fi
+          h=$(TZ=America/New_York date +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$h" != "13" ]; then
+            echo "It's ${h}:00 in New York; the other schedule line is the 1 PM one."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
           fi
-          echo "go=$go" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         if: steps.when.outputs.go == 'true'
       - id: route
@@ -321,83 +291,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The apps need iOS/tvOS 26 but every other job runs 27.2 simulators, so
-  # this one runs both smoke sets on a 26.x simulator (John 2026-12-06,
-  # docs/CI.md "Minimum OS vs tested OS"). Same builds as the full suites.
-  # On GitHub the 26 runtime is downloaded first; no 26 runtime on the
-  # runner after that = red, with what to install.
-  compat:
-    name: Minimum OS (26) smoke tests, ${{ matrix.platform == 'tvos' && 'Apple TV' || 'iPhone' }}
-    needs: [plan, build]
-    if: needs.plan.outputs.go == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [tvos, ios]
-    runs-on: ${{ fromJSON(needs.plan.outputs.tvos_runs_on) }}
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: daily-${{ matrix.platform }}-products
-          path: ${{ runner.temp }}/dl
-      - name: Select Xcode
-        if: runner.environment == 'github-hosted'
-        run: |
-          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
-          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
-          xcodebuild -version
-          # GitHub's xcode-27 image has no 26.x runtimes (first seen
-          # 2026-12-21, when the daily run ran again): download the newest
-          # 26 one Apple offers. The Mac has its own.
-          plat=${{ matrix.platform == 'tvos' && 'tvOS' || 'iOS' }}
-          if ! xcrun simctl list runtimes | grep -qE "^$plat 26"; then
-            for v in 26.5 26.4 26.3 26.2 26.1 26.0; do
-              echo "Downloading the $plat $v simulator runtime"
-              xcodebuild -downloadPlatform "$plat" -buildVersion "$v" && break
-            done
-          fi
-          xcrun simctl list runtimes | grep -E "OS 26" || true
-      - name: Test
-        env:
-          CI_MAC: ${{ runner.environment == 'self-hosted' && '1' || '' }}
-          CI_SIM_OS: "26"
-          PLATFORM: ${{ matrix.platform }}
-          SAMPLE: ${{ github.event_name == 'pull_request' && '1' || '' }}
-        run: |
-          if [ "$PLATFORM" = "tvos" ]; then
-            kind="Apple TV" target=MangaReaderUITests list=tools/ui_smoke_tests.txt
-          else
-            kind="iPhone" target=MangaReaderiOSUITests list=tools/ios_ui_smoke_tests.txt
-          fi
-          classes=$(grep -vE '^[[:space:]]*(#|$)' "$list")
-          [ -n "$SAMPLE" ] && classes=$(echo "$classes" | head -1)
-          echo "Classes on $kind 26: $(echo $classes)"
-          ONLY=$(for c in $classes; do printf -- "-only-testing:%s/%s " "$target" "$c"; done)
-          P="$RUNNER_TEMP/compat-$PLATFORM/Build/Products"
-          rm -rf "$RUNNER_TEMP/compat-$PLATFORM"; mkdir -p "$P"
-          tar -xzf "$RUNNER_TEMP/dl/products.tgz" -C "$P"
-          tools/ci_run_piece.sh "$PLATFORM" "$kind" "$P" $ONLY
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: daily-compat-${{ matrix.platform }}
-          path: build/*.log
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Clean up the Mac
-        if: always() && runner.environment == 'self-hosted'
-        run: |
-          N=""; rn="${RUNNER_NAME##*-}"; case "$rn" in ""|*[!0-9]*) ;; *) N=" $rn";; esac
-          kind="Apple TV"; [ "${{ matrix.platform }}" = "ios" ] && kind="iPhone"
-          xcrun simctl shutdown "CI $kind 26$N" 2>/dev/null || true
-          python3 tools/mac_slot.py erase-sims "CI $kind 26$N" || true
-          rm -rf build "$RUNNER_TEMP/compat-${{ matrix.platform }}" "$RUNNER_TEMP/dl"
-
   report:
     name: Report main status
-    needs: [plan, build, tvos, ios, compat]
+    needs: [plan, build, tvos, ios]
     if: always() && !cancelled() && needs.plan.outputs.go == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -412,11 +308,11 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/github-script@v9
         env:
-          FAILED: ${{ needs.plan.result != 'success' || needs.build.result != 'success' || needs.tvos.result != 'success' || needs.ios.result != 'success' || needs.compat.result != 'success' }}
+          FAILED: ${{ needs.plan.result != 'success' || needs.build.result != 'success' || needs.tvos.result != 'success' || needs.ios.result != 'success' }}
         with:
           script: |
             await require(`${process.env.GITHUB_WORKSPACE}/tools/ci_main_issue.js`)({ github, context, core }, {
-              groups: ['Build the tvOS app', 'Build the iOS app', 'tvOS full suite', 'iOS full suite, iPhone', 'iOS full suite, iPads', 'Minimum OS (26) smoke tests'],
+              groups: ['Build the tvOS app', 'Build the iOS app', 'tvOS full suite', 'iOS full suite, iPhone', 'iOS full suite, iPads'],
               failed: process.env.FAILED === 'true',
               ran: true,
               what: 'Daily full run',

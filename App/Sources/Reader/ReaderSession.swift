@@ -8,11 +8,6 @@ import MangaCore
 enum ReaderMenuPicker: Hashable {
     case setting(ReaderMenuItem)
     case picture(PictureMenuItem)
-    /// Picture Presets (`PicturePreset`).
-    case picturePreset
-    #if os(iOS)
-    case readAloud(ReadAloudSetting)
-    #endif
 }
 
 enum ReaderOverlay: Equatable {
@@ -47,7 +42,7 @@ protocol WebtoonInputTarget: AnyObject {
 /// Contract for the readers:
 /// - Call `start()` once (ReaderView does this).
 /// - Paged: call `turn(_:)` for remote presses. Webtoon: call
-///   `reportVisiblePage(_:atEnd:)` as the strip scrolls.
+///   `reportVisiblePage(_:)` as the strip scrolls.
 /// - Call `reportSize(_:forPage:)` when an image arrives and its pixel size
 ///   is known. Spreads re-lay out and the current page stays on screen.
 /// - Menu: call `updateSettings(_:)`; it applies live and saves per series.
@@ -84,10 +79,6 @@ final class ReaderSession {
     private(set) var sizes: [Int: PageSize] = [:]
     /// Detected page margins by page index (paged reader, Crop Borders).
     private(set) var crops: [Int: CropInsets] = [:]
-    private(set) var blankSides: [Int: PageSides] = [:]
-    /// 4-koma panel pairs by page index, as crops (`KomaStripDetector`);
-    /// empty for a page that isn't 4-koma.
-    private(set) var komaPairs: [Int: [CropInsets]] = [:]
     private(set) var settings: ReaderSettings
     private(set) var navigator: ReaderNavigator
     private(set) var loadState: LoadState = .loading
@@ -102,9 +93,7 @@ final class ReaderSession {
             if isMenuPresented {
                 hideDirectionCue()
                 if isAutoScrolling { isAutoScrolling = false }
-                // A running timer stops; one paused with Play/Pause stays
-                // paused, ready for the next Play.
-                if isAutoTurning { stopAutoTurn() }
+                stopAutoTurn()
                 hideHUD()
                 if overlay == .menu { note(.openOptions) }
             } else {
@@ -112,7 +101,6 @@ final class ReaderSession {
                 scrubberFromMenu = false
                 menuPicker = nil
                 menuTab = nil
-                showsTextSearch = false
                 note(.closeOptions)
             }
         }
@@ -123,31 +111,9 @@ final class ReaderSession {
     /// The open PDF's outline (`PDFOutlineLoader`), empty while it loads,
     /// for PDFs without one and for everything that isn't a PDF.
     private(set) var pdfOutline: [PDFOutlineEntry] = []
-    /// Search in the open PDF's words (`ReaderTextSearch`), kept while the
-    /// chapter is open.
-    @ObservationIgnored let textSearch = ReaderTextSearch()
-    /// iPhone/iPad: the Pages panel shows search in the PDF instead of the
-    /// strip (its magnifier). Cleared when the panel closes.
-    var showsTextSearch = false
     /// The reader menu row whose choices are open in the drawer, if any.
     /// Menu (Back) closes it before it closes the drawer.
     var menuPicker: ReaderMenuPicker?
-    /// Apple TV: the picture settings of the choice highlighted in an open
-    /// list of picture choices, shown on the page without saving them.
-    var previewedPicture: PictureSettings?
-    /// iPhone and iPad: Hold to Compare is held, so pages show without
-    /// picture changes.
-    var comparesOriginal = false
-
-    /// The picture settings pages are drawn with: none while comparing, a
-    /// previewed choice while its list is open, otherwise the saved ones.
-    /// A preview left behind when the list closes (Menu, a pick, the
-    /// options closing) is ignored, so the page shows the saved value.
-    var shownPicture: PictureSettings {
-        if comparesOriginal { return .default }
-        if let previewedPicture, isMenuPresented, menuPicker != nil { return previewedPicture }
-        return settings.picture
-    }
     /// What shows while `isMenuPresented` is true. Resets to the menu when
     /// it closes, so every way of opening the menu opens the menu.
     private(set) var overlay: ReaderOverlay = .menu
@@ -179,12 +145,6 @@ final class ReaderSession {
     /// countdown ring (`ReaderPageTimerBadge`). Nil while it isn't running;
     /// paused while the page is zoomed in.
     private(set) var autoTurnCountdown: PageTurnCountdown?
-    /// Paged reader: the page-turn timer as Play/Pause paused it, frozen
-    /// where it was (John, 2026-12-13). The next Play resumes from there; a
-    /// page turned by hand meanwhile drops it, so Play starts afresh.
-    private(set) var pausedAutoTurn: PageTurnCountdown?
-    /// The ring to draw: running, or held by Play/Pause.
-    var pageTimerRing: PageTurnCountdown? { autoTurnCountdown ?? pausedAutoTurn }
     /// The page number and reading info are showing (a tap on the touch
     /// surface). They stay up through page turns, swipes and zoom until the
     /// next tap or Menu (John, 2026-11-30); opening the options hides them.
@@ -220,19 +180,6 @@ final class ReaderSession {
     /// Paged reader: pages of this chapter whose image didn't load after
     /// the automatic retries, with a short reason. Turning pages still works.
     private(set) var pageFailures: [Int: String] = [:]
-    /// Paged reader: a page's image has drawn, or failed, since the chapter
-    /// opened.
-    private(set) var pageSettled = false
-    /// Something real is on screen: the page's image (paged reader), the
-    /// chapter (other readers), an end card or why the chapter can't open.
-    /// The On Deck zoom's picture lifts then (`OnDeckZoom`).
-    var showsFirstPage: Bool {
-        switch loadState {
-        case .loading: false
-        case .failed: true
-        case .loaded: settings.mode != .paged || pageSettled || edge != nil
-        }
-    }
     /// Bumped per page by `retryVisibleFailedPages`; page views reload on a change.
     private(set) var pageRetryTokens: [Int: Int] = [:]
     /// The "Page turn" timing marker (docs/MEASURING.md).
@@ -245,11 +192,6 @@ final class ReaderSession {
     var pageJump: PageJump?
 
     @ObservationIgnored let model: AppModel
-    /// Who opened the reader.
-    @ObservationIgnored private let profile: UUID
-    /// Their profile is still the active one. Once it isn't, nothing more
-    /// is saved: a page can still move while the reader goes away.
-    var belongsToActiveProfile: Bool { model.activeProfile.id == profile }
     #if os(iOS)
     /// A hold just opened the page menu: the finger's release isn't a tap.
     @ObservationIgnored var holdConsumesRelease = false
@@ -273,8 +215,9 @@ final class ReaderSession {
                                        tapY: location.y * Double(drag.size.height), dragPoints: drag.points,
                                        secondsSinceDrag: Date().timeIntervalSince(drag.endedAt))
     }
-    /// The tap-zone overlay is showing (iOS). A tap on the page then only
-    /// puts the zones away; swipes and the bars' buttons still work.
+    /// The tap-zone overlay is showing (iOS). The reader lays a catcher
+    /// over the page, under the bars, while it is: a tap on the page only
+    /// puts the zones away, and the bars' buttons still work.
     var tapZonesShowing = false
     /// Japanese Look Up for this reader (docs/LOOKUP.md). iPhone and iPad only.
     /// A language picked in its panel is saved here, as soon as the panel
@@ -283,11 +226,11 @@ final class ReaderSession {
     @ObservationIgnored private(set) lazy var lookup: LookupSession = {
         let lookup = LookupSession(isGuest: model.isGuest)
         lookup.languageSetting = settings.lookUpLanguage
-        lookup.pageLanguage = settings.lookUpPageLanguage
         lookup.onChooseLanguage = { [weak self] language in self?.chooseLookUpLanguage(language) }
         // Word List (docs/WORD_LIST.md): a page's identity is its image
         // address; saved words remember the chapter and page it is.
         lookup.wordSource = { [weak self] page in self?.wordListSource(page) }
+        WordListModel.shared.bind(model)
         return lookup
     }()
 
@@ -326,16 +269,12 @@ final class ReaderSession {
     @ObservationIgnored var dwell = PageDwell()
     @ObservationIgnored var paceAnchor: PaceAnchor?
     @ObservationIgnored var paceNeedsSave = false
-    /// The page the last `load` was asked to open at (nil resumes), so Try
-    /// Again (`retry`) opens the chapter there.
-    @ObservationIgnored private var requestedPage: Int?
+    @ObservationIgnored private let initialPage: Int?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var lastSaved: SavedProgress?
     /// Last position written to local state.
     @ObservationIgnored private var lastLocal: SavedProgress?
-    /// Which chapters this time in the reader has counted as finished.
-    @ObservationIgnored let visit = ReadingVisit()
     /// Where each chapter was left during this session, by chapter id.
     @ObservationIgnored private var visitedPages: [String: Int] = [:]
     @ObservationIgnored private var started = false
@@ -375,7 +314,6 @@ final class ReaderSession {
          start: Chapter, startPage: Int? = nil, tutorial: ReadingMode? = nil,
          pipeline: (any ImageLoading)? = nil, thumbnailSize: CGSize = .zero) {
         self.model = model
-        self.profile = model.activeProfile.id
         self.server = server
         // Lists like Recently Updated and Continue Reading don't say a
         // series' format; the chapter does. Fill it in so PDFs open left to
@@ -393,7 +331,7 @@ final class ReaderSession {
         self.releaseGroup = inRelease ? ReleaseGroups.resolved(choice, in: chapters).group : nil
         self.chapters = list.isEmpty ? [start] : list
         self.chapter = start
-        self.requestedPage = startPage
+        self.initialPage = startPage
         self.tutorial = tutorial.map { ReaderTutorial.Progress(mode: $0) }
         let settings = tutorial.map(TutorialSample.settings(for:)) ?? model.readerSettings(for: series)
         self.settings = settings
@@ -416,8 +354,6 @@ final class ReaderSession {
             }
             self.preloader = preloader
         }
-        seriesHasKoma = ReaderHintTracker.app?.knowsKoma(series.ref.storageKey) == true
-        model.openReaders.add(self)
     }
 
     // MARK: Derived state
@@ -431,12 +367,10 @@ final class ReaderSession {
 
     func reportPageFailure(_ message: String, forPage page: Int) {
         pageFailures[page] = message
-        if !pageSettled { pageSettled = true }
     }
 
     func reportPageLoaded(_ page: Int) {
         if pageFailures[page] != nil { pageFailures[page] = nil }
-        if !pageSettled { pageSettled = true }
         turnTiming.shown(page)
         openTiming.shown(page)
     }
@@ -490,77 +424,6 @@ final class ReaderSession {
         edge == .end ? nextChapterInList : previousChapterInList
     }
 
-    /// The series reading moves on to after the last chapter (or after the
-    /// list's number of chapters), when the reader plays a list
-    /// (`ReaderUpNext`).
-    @ObservationIgnored var upNext: ReaderUpNext? {
-        didSet { upNextStart = chapterIndex }
-    }
-    /// The chapter the list opened this series at (index in reading
-    /// order): chapters are counted from it for `ListMoveOn`.
-    @ObservationIgnored private var upNextStart: Int?
-
-    /// Whether the list moves on to its next series after the chapter at
-    /// `index`: after the last chapter, or after every `moveOnAfter`
-    /// chapters read from where the list opened the series.
-    func movesOnToNextSeries(after index: Int) -> Bool {
-        guard let upNext else { return false }
-        if index + 1 >= chapters.count { return true }
-        guard let start = upNextStart else { return false }
-        return ListMoveOn.movesOn(after: index, start: start, chapters: upNext.moveOnAfter)
-    }
-
-    /// The series after this one in the list being played, once the
-    /// chapter open is where the list moves on: the end card names it and
-    /// turning past the card opens it.
-    var upNextSeries: SeriesSummary? {
-        guard let index = chapterIndex else { return nil }
-        return upNextSeries(after: index)
-    }
-
-    /// `upNextSeries` after the chapter at `index` (the webtoon strip asks
-    /// for each chapter break).
-    func upNextSeries(after index: Int) -> SeriesSummary? {
-        guard let upNext, movesOnToNextSeries(after: index) else { return nil }
-        return upNext.next()
-    }
-
-    /// Where the list moves on before the series' last chapter: the
-    /// chapter after this one, which Keep Reading opens instead of the next
-    /// series. Nil at the last chapter or anywhere else.
-    var keepReadingChapter: Chapter? {
-        guard let next = nextChapterInList, upNextSeries != nil else { return nil }
-        return next
-    }
-
-    /// Something to turn onto past this edge: a chapter, or after the last
-    /// one the list's next series.
-    func canLeave(across edge: ChapterEdge) -> Bool {
-        chapter(across: edge) != nil || (edge == .end && upNextSeries != nil)
-    }
-
-    /// Closes this series (saving where reading got to) and opens the
-    /// list's next one at its Continue chapter. `index`: the chapter the
-    /// webtoon break follows, else the chapter open.
-    @discardableResult
-    func openUpNext(after index: Int? = nil) -> Bool {
-        guard let upNext,
-              let next = index.map({ upNextSeries(after: $0) }) ?? upNextSeries else { return false }
-        // Moving on finishes the chapter, as in `load`.
-        if index == nil || index == chapterIndex { navigator.finishStrip() }
-        close()
-        upNext.open(next)
-        return true
-    }
-
-    /// The end card's Keep Reading, where the list would move on before
-    /// the series' last chapter: stays in this series and opens its next
-    /// chapter. The list offers the next series again after as many more.
-    func keepReading() async {
-        guard let next = keepReadingChapter else { return }
-        await load(chapter: next, startPage: 0)
-    }
-
     func size(ofPage index: Int) -> PageSize? { sizes[index] }
 
     func page(_ index: Int) -> PageDescriptor? {
@@ -573,26 +436,17 @@ final class ReaderSession {
         guard !started else { return }
         started = true
         if !isTutorial { model.noteReading(series) }
-        await load(chapter: chapter, startPage: requestedPage)
+        await load(chapter: chapter, startPage: initialPage)
     }
 
     /// Opens a chapter. `startPage` nil resumes saved progress (or page 0 if
     /// the chapter is read). Pass `Int.max` to open on the last page.
     func load(chapter: Chapter, startPage: Int? = nil) async {
-        // Vertical reader: moving on from the last image finishes the chapter.
-        if chapter.id == nextChapterInList?.id { navigator.finishStrip() }
         flushProgress()
         loadTask?.cancel()
         // The first chapter's open is timed from init (the tap).
         if !openTiming.isTiming { openTiming.begin() }
         self.chapter = chapter
-        #if os(iOS)
-        // Another chapter or a manga opens: what Read Aloud was reading is
-        // done (its Live Activity goes).
-        BookReadAloud.shared.readerOpened(self)
-        lookup.readAloudPDF = nil
-        #endif
-        requestedPage = startPage
         isAutoScrolling = false
         stopAutoTurn()
         loadState = .loading
@@ -600,14 +454,11 @@ final class ReaderSession {
         pages = []
         sizes = [:]
         crops = [:]
-        blankSides = [:]
-        komaPairs = [:]
         pageFailures = [:]
         navigator = ReaderNavigator(pageCount: 0, settings: layoutSettings)
         lastSaved = nil
         lastLocal = nil
         pdfOutline = []
-        textSearch.reset()
         let prefetched = preloader?.pageList(for: chapter.id)
         openTiming.mark("load")
         let task = Task { [server] in
@@ -632,7 +483,6 @@ final class ReaderSession {
                     try await policy.run(timingEachAttempt: !isPDF) { _ in try await server.pages(for: chapter) }
                 }
                 try Task.checkCancellation()
-                guard !loaded.isEmpty else { throw DownloadError.noPages }
                 self.openTiming.mark("fetched")
                 self.apply(pages: loaded, chapter: chapter, startPage: startPage)
             } catch is CancellationError {
@@ -647,7 +497,7 @@ final class ReaderSession {
     }
 
     func retry() async {
-        await load(chapter: chapter, startPage: requestedPage)
+        await load(chapter: chapter, startPage: initialPage)
     }
 
     private func noteDownload(received: Int64, expected: Int64?, chapter: Chapter) {
@@ -674,9 +524,6 @@ final class ReaderSession {
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
         loadOutline(chapter: chapter, pages: ordered)
-        #if os(iOS)
-        loadReadAloud(chapter: chapter)
-        #endif
         notePaceAfterMove()
         if ReaderHUDPolicy.pinned { showHUD() }
         showDirectionCueOnOpen()
@@ -714,48 +561,30 @@ final class ReaderSession {
     /// Webtoon reader: makes `chapter` current using pages the strip has
     /// already loaded, without a loading state, when the reader scrolls
     /// across a chapter boundary. Saves progress for the chapter it leaves.
-    /// `atEnd`: as in `reportVisiblePage`.
-    func adopt(chapter: Chapter, pages loaded: [PageDescriptor], sizes known: [Int: PageSize], page: Int, atEnd: Bool) {
+    func adopt(chapter: Chapter, pages loaded: [PageDescriptor], sizes known: [Int: PageSize], page: Int) {
         guard chapter.id != self.chapter.id else { return }
         flushProgress()
         loadTask?.cancel()
         self.chapter = chapter
-        #if os(iOS)
-        BookReadAloud.shared.readerOpened(self)
-        lookup.readAloudPDF = nil
-        loadReadAloud(chapter: chapter)
-        #endif
         let ordered = loaded.sorted { $0.index < $1.index }
         pages = ordered
         sizes = known
         crops = [:]
-        blankSides = [:]
-        komaPairs = [:]
         pageFailures = [:]
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: page)
-        // Before the first save: scrolled back up into, a read chapter isn't being read again.
-        if atEnd { navigator.finishStrip() }
         clearPageReturn()
         lastSaved = nil
         lastLocal = nil
-        pdfOutline = []
-        textSearch.reset()
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
-        loadOutline(chapter: chapter, pages: ordered)
         progressChanged()
     }
 
     /// Moves to the next chapter in reading order. Returns false at the end.
     @discardableResult
     func nextChapter() async -> Bool {
-        // After the last chapter of a series in a list Start Reading
-        // opened: on to the list's next series (John, 2026-12-15).
-        guard let next = nextChapterInList else { return openUpNext() }
-        // After the list's number of chapters (John, 2026-12-21): on to
-        // the next series too; the card's Keep Reading stays.
-        if upNextSeries != nil, openUpNext() { return true }
+        guard let next = nextChapterInList else { return false }
         await load(chapter: next, startPage: 0)
         return true
     }
@@ -811,25 +640,6 @@ final class ReaderSession {
         isMenuPresented = true
     }
 
-    // MARK: PDF text search
-
-    /// A PDF chapter is open, so its words can be searched (scanned PDFs
-    /// say they have none once read).
-    var canSearchText: Bool { chapter.format == .pdf && !isTutorial && loadState == .loaded && pageCount > 0 }
-
-    /// Searches the open PDF (`ReaderTextSearch`). A hit's section is its
-    /// page index: `jump(toPage:)` opens it.
-    func searchText(_ query: String) {
-        guard canSearchText else { return }
-        textSearch.search(query, chapter: chapter, pages: pages, server: server)
-    }
-
-    /// "Page 12", or with the PDF's own chapter: "The Storm · Page 12".
-    func textSearchHeading(_ hit: BookSearchHit) -> String {
-        let chapter = hasOutline ? PDFOutlineNav.current(in: outlineStops, page: hit.section)?.title : nil
-        return ReaderTextSearch.heading(page: hit.section, chapter: chapter)
-    }
-
     func jumpChapter(forward: Bool) {
         hideDirectionCue()
         guard let target = forward ? nextChapterInList : previousChapterInList else { return }
@@ -842,31 +652,16 @@ final class ReaderSession {
     /// the first press past an edge shows the transition card, the second
     /// opens the next (or previous) chapter.
     @discardableResult
-    func turn(_ direction: ScreenDirection, stepsKoma: Bool = true) -> PageTurnResult {
+    func turn(_ direction: ScreenDirection) -> PageTurnResult {
         hideDirectionCue()
         guard loadState == .loaded, !pageTurnsLocked else { return .none }
-        // A tap or key on a 4-koma page moves to its next panel pair first.
-        if stepsKoma, komaStep?(direction) == true {
-            // A step is a turn for the page timer and a held key.
-            restartAutoTurnInterval()
-            return .moved
-        }
         let result = navigator.turn(direction)
         handle(result)
         return result
     }
 
-    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked, !stepKoma(forward: true) else { return }; handle(navigator.forward()) }
-    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked, !stepKoma(forward: false) else { return }; handle(navigator.backward()) }
-
-    /// The page timer (and anything else that reads on) steps through a
-    /// 4-koma page's pairs before the page turns.
-    func stepKoma(forward: Bool) -> Bool {
-        let side: ScreenDirection = forward == (settings.direction == .leftToRight) ? .right : .left
-        guard komaStep?(side) == true else { return false }
-        restartAutoTurnInterval()
-        return true
-    }
+    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.forward()) }
+    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.backward()) }
 
     private func handle(_ result: PageTurnResult) {
         switch result {
@@ -875,11 +670,9 @@ final class ReaderSession {
             notePageTurnForReturn()
             note(.turnPage)
             progressChanged()
-            // Turned by hand while paused: the timer is off until Play.
-            pausedAutoTurn = nil
             restartAutoTurnInterval()
         case .leaveChapter(let edge):
-            guard canLeave(across: edge) else { return }
+            guard chapter(across: edge) != nil else { return }
             Task {
                 if edge == .end { await nextChapter() } else { await previousChapter() }
             }
@@ -888,22 +681,17 @@ final class ReaderSession {
         }
     }
 
-    /// Webtoon reader: the page now at the top of the screen, and whether
-    /// the chapter's end is on it (`WebtoonLayout.readingPosition`).
-    func reportVisiblePage(_ page: Int, atEnd: Bool) {
-        guard loadState == .loaded, page != navigator.currentPage || navigator.edge != nil
-                || (atEnd && !navigator.stripFinished) else { return }
+    /// Webtoon reader: the page now at the top of the screen.
+    func reportVisiblePage(_ page: Int) {
+        guard loadState == .loaded, page != navigator.currentPage || navigator.edge != nil else { return }
         // Scrolling on, not the strip settling where a jump landed.
         if abs(page - navigator.currentPage) == 1 { notePageTurnForReturn() }
         navigator.go(toPage: page)
-        if atEnd { navigator.finishStrip() }
         progressChanged()
     }
 
     /// Jumps the paged reader to a page.
     func go(toPage page: Int) {
-        // A jump while Play/Pause holds the timer: off until Play.
-        if page != currentPage { pausedAutoTurn = nil }
         navigator.go(toPage: page)
         progressChanged()
     }
@@ -940,82 +728,11 @@ final class ReaderSession {
 
     func crop(ofPage index: Int) -> CropInsets? { crops[index] }
 
-    /// The page's blank (paper) sides, once detected: the paged swipe joins
-    /// pages edge to edge only where art meets art (`PageSwipe.joins`).
-    func blankSides(ofPage index: Int) -> PageSides? { blankSides[index] }
-
-    /// Margins are found for Crop Borders, and on touch screens always, for
-    /// the swipe's blank sides.
-    var detectsMargins: Bool {
-        #if os(iOS)
-        true
-        #else
-        settings.cropBorders
-        #endif
-    }
-
-    /// Records a page's detected margins. The crop only changes layout
-    /// while Crop Borders is on.
-    func reportMargins(_ margins: PageMargins, forPage page: Int) {
-        guard pages.indices.contains(page) else { return }
-        if crops[page] != margins.crop { crops[page] = margins.crop }
-        if blankSides[page] != margins.blank { blankSides[page] = margins.blank }
-    }
-
-    /// Panel by Panel (John, 2026-12-19): 4-koma pages are read two panels
-    /// at a time in the paged reader, on every device and in every page
-    /// layout: such a page shows on its own, as a wide one does.
-    var detectsKoma: Bool { komaIsOn && settings.mode == .paged && !isTutorial }
-    var komaIsOn: Bool { settings.fourKoma != .off }
-    /// 4-koma pages were found in this series, now or before on this
-    /// device, or its server tags it 4-Koma (`FourKoma.isTag`).
-    private(set) var seriesHasKoma = false
-    @ObservationIgnored private var seriesHasKomaTag = false
-    func noteSeriesTags(_ names: [String]) {
-        guard FourKoma.isTag(names) else { return }
-        seriesHasKomaTag = true
-        seriesHasKoma = true
-    }
-    /// The options lead with Panel by Panel: also in a series with its own
-    /// choice, so one turned off can be turned on again.
-    var offersKoma: Bool {
-        settings.mode == .paged && !isTutorial
-            && (seriesHasKoma || settings.fourKoma != model.libraryDefaultReaderSettings(for: series).fourKoma)
-    }
-    /// "Panel by panel" shows over the page (`ReaderKomaPill`).
-    private(set) var isKomaPillShown = false
-    /// A 4-koma page just zoomed to its first panels. The first time in a
-    /// series, a pill says so for 4 seconds; a 4-Koma tag means it's no
-    /// surprise, so none then (John, 2026-12-23).
-    func noteKomaZoomed() {
-        guard ReaderHintTracker.app?.takeKomaHint(for: series.ref.storageKey) == true, !seriesHasKomaTag else { return }
-        isKomaPillShown = true
-        Task { [weak self] in
-            // UI tests get longer, as Undo does (`UndoCenter.duration`).
-            try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-uiTesting") ? 20 : 4))
-            self?.isKomaPillShown = false
-        }
-    }
-    /// The paged reader's step to the next or previous pair on a 4-koma
-    /// page, or (iOS) its slide to the other half of a split wide page;
-    /// false when there's none that way and the page turns at once.
-    @ObservationIgnored var komaStep: ((ScreenDirection) -> Bool)?
-
-    func komaPairs(ofPage index: Int) -> [CropInsets]? { komaPairs[index] }
-
-    /// Records a page's panel pairs, found for `direction`; a page with
-    /// none stays whole. Pairs found before the direction changed are turned around.
-    func reportKomaPairs(_ pairs: [CropInsets], forPage page: Int, direction: ReadingDirection) {
-        let pairs = direction == settings.direction ? pairs : KomaStripDetector.flipped(pairs)
-        guard pages.indices.contains(page), komaPairs[page] != pairs else { return }
-        komaPairs[page] = pairs
-        guard !pairs.isEmpty else { return }
-        seriesHasKoma = true
-        showKomaPagesAlone()
-    }
-
-    private func showKomaPagesAlone() {
-        navigator.setAlonePages(detectsKoma ? Set(komaPairs.filter { !$0.value.isEmpty }.keys) : [])
+    /// Records a page's detected margins. Only changes layout while Crop
+    /// Borders is on.
+    func reportCrop(_ crop: CropInsets, forPage page: Int) {
+        guard pages.indices.contains(page), crops[page] != crop else { return }
+        crops[page] = crop
     }
 
     // MARK: Settings
@@ -1026,28 +743,19 @@ final class ReaderSession {
         guard newSettings != settings else { return }
         let old = settings
         settings = newSettings
-        // Panel views are kept in reading order; the visible page isn't
-        // detected again, so turn them around here.
-        if old.direction != newSettings.direction { komaPairs = komaPairs.mapValues(KomaStripDetector.flipped) }
-        // The vertical reader has no page timer: a paused one would linger.
-        if newSettings.mode != .paged { stopAutoTurn() }
         navigator.updateSettings(layoutSettings)
-        showKomaPagesAlone()
         guard !isTutorial else { return }
         model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
     }
 
-    /// Sets the auto-scroll / page-turn speed. Only named steps are used
-    /// (`WebtoonAutoScroll.steps`). The options' steppers save it for the
-    /// profile; a swipe, click or key while auto-scrolling (`save: false`)
-    /// changes it for this reading only, so a stray touch never becomes
-    /// the speed every later chapter starts at.
-    func setAutoScrollLevel(_ level: Int, save: Bool = true) {
+    /// Sets the auto-scroll / page-turn speed and saves it for the profile.
+    /// Only named steps are used (`WebtoonAutoScroll.steps`).
+    func setAutoScrollLevel(_ level: Int) {
         let level = WebtoonAutoScroll.nearestStep(level)
         guard level != autoScrollLevel else { return }
         autoScrollLevel = level
         restartAutoTurnInterval()
-        if save { model.setAutoScrollLevel(level) }
+        model.setAutoScrollLevel(level)
         note(.changeSpeed)
     }
 
@@ -1084,16 +792,12 @@ final class ReaderSession {
         let now = CACurrentMediaTime()
         guard now - lastPlayToggle > 0.3 else { return }
         lastPlayToggle = now
-        #if os(iOS)
-        // Only one of them turns the pages.
-        if BookReadAloud.shared.isPlaying(chapter: chapter, series: series.ref) { BookReadAloud.shared.pause() }
-        #endif
         if settings.mode == .webtoon {
             // While annotating the strip holds still (`pageTurnsLocked`).
             guard !pageTurnsLocked else { return }
             webtoonInput?.toggleAutoScroll()
         } else if isAutoTurning {
-            pauseAutoTurn()
+            stopAutoTurn()
         } else {
             startAutoTurn()
         }
@@ -1104,42 +808,20 @@ final class ReaderSession {
     /// transition card), when the options open, or on Play/Pause. Any page
     /// turn starts a fresh interval; zooming in pauses it.
     func startAutoTurn() {
-        guard settings.mode == .paged, loadState == .loaded, !isAutoTurning, !pageTurnsLocked,
-              edge == nil || autoTurnCarriesOn else { return }
+        guard settings.mode == .paged, loadState == .loaded, edge == nil, !isAutoTurning, !pageTurnsLocked else { return }
         isAutoTurning = true
-        var countdown: PageTurnCountdown
-        if var held = pausedAutoTurn {
-            // Play after Pause: on from where the ring stopped.
-            held.changeDuration(edge == nil ? WebtoonAutoScroll.secondsPerPage(autoScrollLevel) : Self.finishedCardHold)
-            if !isZoomed { held.resume(at: Self.clock) }
-            countdown = held
-        } else {
-            countdown = PageTurnCountdown(duration: edge == nil ? WebtoonAutoScroll.secondsPerPage(autoScrollLevel)
-                                                                : Self.finishedCardHold,
+        var countdown = PageTurnCountdown(duration: WebtoonAutoScroll.secondsPerPage(autoScrollLevel),
                                           now: Self.clock)
-            if isZoomed { countdown.pause(at: Self.clock) }
-        }
-        pausedAutoTurn = nil
+        if isZoomed { countdown.pause(at: Self.clock) }
         autoTurnCountdown = countdown
         note(.startPlay)
         scheduleAutoTurn()
     }
 
-    /// Play/Pause while the timer runs: it stops turning and the ring holds
-    /// where it is until the next Play.
-    func pauseAutoTurn() {
-        guard isAutoTurning, var countdown = autoTurnCountdown else { return stopAutoTurn() }
-        countdown.pause(at: Self.clock)
-        stopAutoTurn()
-        pausedAutoTurn = countdown
-    }
-
-    /// Stops the timer altogether; the next Play starts a fresh interval.
     func stopAutoTurn() {
         autoTurnTask?.cancel()
         autoTurnTask = nil
         autoTurnCountdown = nil
-        pausedAutoTurn = nil
         if isAutoTurning {
             isAutoTurning = false
             note(.stopPlay)
@@ -1160,21 +842,8 @@ final class ReaderSession {
         autoTurnTask = Task { [weak self] in
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             guard !Task.isCancelled, let self, self.isAutoTurning else { return }
-            if self.edge == .end {
-                // The chapter-finished card has had its moment: on into
-                // the next chapter, still playing.
-                guard self.autoTurnCarriesOn else { return self.stopAutoTurn() }
-                await self.nextChapter()
-                if self.loadState == .loaded, !self.isMenuPresented { self.startAutoTurn() }
-                return
-            }
             self.forward()
-            if self.edge == .end, self.autoTurnCarriesOn {
-                // Hold on the chapter-finished card while its ring plays,
-                // then a moment more (John, 2026-12-13).
-                self.autoTurnCountdown?.restart(at: Self.clock, duration: Self.finishedCardHold)
-                self.scheduleAutoTurn()
-            } else if self.edge != nil {
+            if self.edge != nil {
                 self.stopAutoTurn()
             } else if self.autoTurnCountdown?.isDue(at: Self.clock) == true {
                 // The turn didn't move (nothing restarted the interval).
@@ -1183,26 +852,12 @@ final class ReaderSession {
         }
     }
 
-    /// How long the page timer stays on the chapter-finished card before
-    /// it opens the next chapter: the ring's motion (1.3 s), time to take in
-    /// the card, then a second more (John, 2026-12-13: "2~3 seconds until
-    /// the chapter finished animation finishes playing then additional
-    /// second afterward").
-    static let finishedCardHold: Double = 3.5
-
-    /// The page timer goes on past the end of this chapter: there is a next
-    /// one. After the last chapter it stops on the series-finished card.
-    /// Past the end card into the next chapter. Not where a list moves on
-    /// to its next series: the timer stops there, as at a series' end.
-    private var autoTurnCarriesOn: Bool { edge == .end && chapter(across: .end) != nil && upNextSeries == nil }
-
     /// A page turned or the speed changed while the timer runs: a full
     /// interval from now at the current speed.
     private func restartAutoTurnInterval() {
         guard isAutoTurning, autoTurnCountdown != nil else { return }
         autoTurnCountdown?.restart(at: Self.clock,
-                                   duration: edge == .end ? Self.finishedCardHold
-                                                          : WebtoonAutoScroll.secondsPerPage(autoScrollLevel))
+                                   duration: WebtoonAutoScroll.secondsPerPage(autoScrollLevel))
         if isZoomed { autoTurnCountdown?.pause(at: Self.clock) }
         scheduleAutoTurn()
     }
@@ -1222,17 +877,6 @@ final class ReaderSession {
             try? await Task.sleep(for: .seconds(HoldFlip.pageNumberLinger))
             guard !Task.isCancelled else { return }
             self?.isHoldFlipping = false
-        }
-    }
-
-    /// Select on the Siri Remote: on the end card where a list moves on
-    /// before the series' last chapter, keeps reading this series;
-    /// anywhere else shows or hides the bars.
-    func selectPressed() {
-        if edge == .end, keepReadingChapter != nil, !isMenuPresented {
-            Task { await keepReading() }
-        } else {
-            toggleHUD()
         }
     }
 
@@ -1340,23 +984,11 @@ final class ReaderSession {
         }
     }
 
-    #if targetEnvironment(macCatalyst)
-    /// The window is in the Two Pages space.
-    var windowAsksTwoPages = false {
-        didSet { if windowAsksTwoPages != oldValue { navigator.updateSettings(layoutSettings) } }
-    }
-    #endif
-
     /// `settings` as the navigator pairs pages with them.
     var layoutSettings: ReaderSettings {
         var s = settings
-        #if targetEnvironment(macCatalyst)
-        // Two pages, asked for by the setting or the space, only while they fit.
-        if s.layout == .double || windowAsksTwoPages { s.layout = .automatic }
-        #endif
         s.layout = ReaderTouch.effectiveLayout(s.layout, portrait: isPortrait)
-        s.webtoonWidth = ReaderTouch.effectiveWebtoonWidth(s.webtoonWidth, portrait: isPortrait,
-                                                           foldsWide: FoldLine.current?.isVertical == true)
+        s.webtoonWidth = ReaderTouch.effectiveWebtoonWidth(s.webtoonWidth, portrait: isPortrait)
         return s
     }
 
@@ -1393,19 +1025,6 @@ final class ReaderSession {
     /// only it can carry out.
     @ObservationIgnored weak var webtoonInput: WebtoonInputTarget?
 
-    #if os(iOS)
-    /// The page reader's zoom, while it's on screen (true zooms in, false
-    /// out), for a controller's A and for B and Esc.
-    @ObservationIgnored var zoomPage: ((_ zoomIn: Bool) -> Void)?
-    #if targetEnvironment(macCatalyst)
-    /// The page reader's zoom, for the menus.
-    @ObservationIgnored var zoomTo: ((MacReader.Zoom) -> Void)?
-    #endif
-    /// Shows or hides the reader's bars, where iPhone and iPad show the page
-    /// number (a controller's View / Share button).
-    @ObservationIgnored var toggleChrome: (() -> Void)?
-    #endif
-
     /// A game controller button (see `GamepadMapping`).
     func handleController(_ button: GamepadButton) {
         hideDirectionCue()
@@ -1435,26 +1054,7 @@ final class ReaderSession {
         case .toggleBookmark:
             toggleBookmark()
         case .toggleHUD:
-            #if os(iOS)
-            toggleChrome?()
-            #else
             toggleHUD()
-            #endif
-        case .click:
-            // A on iPhone and iPad: the remote's click (Apple TV gets that
-            // from the focus engine, so never sends this).
-            #if os(iOS)
-            if retryVisibleFailedPages() { return }
-            if isZoomed { zoomPage?(false) } else { _ = clickTakesReturnOffer() }
-            #else
-            break
-            #endif
-        case .zoomIn:
-            #if os(iOS)
-            zoomPage?(true)
-            #else
-            break
-            #endif
         }
     }
 
@@ -1468,7 +1068,7 @@ final class ReaderSession {
     // MARK: Progress
 
     private var pendingProgress: SavedProgress? {
-        guard loadState == .loaded, pageCount > 0, belongsToActiveProfile else { return nil }
+        guard loadState == .loaded, pageCount > 0 else { return nil }
         return SavedProgress(chapterID: chapter.id,
                              page: min(navigator.progressPage, pageCount - 1),
                              completed: navigator.isChapterComplete)
@@ -1476,8 +1076,6 @@ final class ReaderSession {
 
     /// Saves the position locally right away and schedules the server push.
     private func progressChanged() {
-        // Read back to a 4-koma page that waited (`ReaderNavigator.setAlonePages`).
-        if detectsKoma { showKomaPagesAlone() }
         preloader?.moved(to: navigator.currentPage)
         notePaceAfterMove()
         if stripIsMoving {
@@ -1496,19 +1094,6 @@ final class ReaderSession {
         model.notePageShown(chapter: chapter, series: series, page: progress.page)
     }
 
-    /// The vertical strip moved by `points` (Webtoon Distance). A point is
-    /// about 0.17 mm on iPhone and iPad and about 0.6 mm on a living-room
-    /// TV, so the distance is roughly what the eye followed.
-    func noteScrolled(points: CGFloat) {
-        guard !isTutorial, belongsToActiveProfile else { return }
-        #if os(tvOS)
-        let metresPerPoint = 0.0006
-        #else
-        let metresPerPoint = 0.00017
-        #endif
-        model.noteScrolled(metres: Double(points) * metresPerPoint)
-    }
-
     /// Whether a save that's due should wait for the strip to rest.
     private func saveWaitsForStrip() -> Bool {
         guard stripIsMoving else { return false }
@@ -1525,8 +1110,7 @@ final class ReaderSession {
         visitedPages[progress.chapterID] = progress.page
         guard progress != lastLocal else { return }
         lastLocal = progress
-        model.recordLocalProgress(chapter: chapter, series: series, page: progress.page, completed: progress.completed,
-                                  visit: visit)
+        model.recordLocalProgress(chapter: chapter, series: series, page: progress.page, completed: progress.completed)
     }
 
     private func scheduleSave() {
@@ -1559,45 +1143,28 @@ final class ReaderSession {
         let series = self.series
         let model = self.model
         model.startRecordingProgress(chapter: chapter, series: series,
-                                     page: progress.page, completed: progress.completed, visit: visit,
-                                     quietly: !progress.completed)
+                                     page: progress.page, completed: progress.completed)
     }
 
-    @ObservationIgnored private(set) var refreshedOnClose = false
+    @ObservationIgnored private var refreshedOnClose = false
 
     /// Call when the reader closes. Posters of the series pick up the new
     /// progress once the save lands.
     func close() {
-        model.openReaders.remove(self)
         flushProgress()
-        #if os(iOS)
-        BookReadAloud.shared.readerClosed(self)
-        #endif
-        if !isTutorial { model.stopReadingClock(for: chapter.seriesRef) }
-        model.showQuietChanges()
+        if !isTutorial { model.stopReadingClock() }
         loadTask?.cancel()
         preloader?.stop()
         stopAutoTurn()
-        isAutoScrolling = false
         holdFlipTask?.cancel()
         returnOfferTask?.cancel()
         directionCueTask?.cancel()
-        textSearch.reset()
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose, !isTutorial {
             refreshedOnClose = true
             noteOnDeck()
             model.refreshSeriesProgress(series.ref)
         }
-    }
-
-    /// Whether closing now leaves the series On Deck: the chapter loaded and
-    /// this isn't the end of the last chapter (`noteOnDeck`). The swipe to
-    /// close asks before it moves the reader, so the reader can close into
-    /// the bar instead of sliding off (`OnDeckZoom`).
-    var goesOnDeckOnClose: Bool {
-        guard !isTutorial, let progress = pendingProgress else { return false }
-        return OnDeckRule.keeps(chapterFinished: progress.completed, isLastChapter: nextChapterInList == nil)
     }
 
     /// Leaves the series On Deck (iPhone and iPad) unless the reader closed
@@ -1609,5 +1176,3 @@ final class ReaderSession {
                                page: progress.page, pageCount: pageCount)
     }
 }
-
-extension ReaderSession: OpenReader {}

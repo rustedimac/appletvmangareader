@@ -21,10 +21,6 @@ struct SeriesList: View {
     /// Lets the library move focus to a row (A–Z jump).
     var focus: FocusState<SeriesRef?>.Binding? = nil
     var onShow: (Int) -> Void = { _ in }
-    #if os(iOS)
-    @Environment(\.openSeriesSwipe) private var openSwipe
-    @Environment(\.seriesSelection) private var selection
-    #endif
 
     var body: some View {
         #if os(tvOS)
@@ -48,8 +44,12 @@ struct SeriesList: View {
         #else
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
-                row(item)
-                    .cardRow(last: index == series.count - 1, separatorLeading: SeriesListRow.coverWidth + Space.m)
+                // `cardRow` insets the row (John 2026-11-30: a second inset
+                // here pushed the covers and counts in by twice the margin,
+                // off the separator line).
+                SeriesListRow(series: item, showsServer: showsServer)
+                    .cardRow(first: index == 0, last: index == series.count - 1,
+                             separatorLeading: SeriesListRow.coverWidth + Space.m)
                     .id(item.ref)
                     .onAppear { onShow(index) }
             }
@@ -58,33 +58,7 @@ struct SeriesList: View {
         .accessibilityIdentifier("series.list")
         #endif
     }
-
-    #if os(iOS)
-    /// Where the page allows it, a swipe left favorites the series, or
-    /// unfavorites it (John, 2026-12-24). None while selecting: a slide
-    /// picks series then.
-    @ViewBuilder
-    private func row(_ item: SeriesSummary) -> some View {
-        let row = SeriesListRow(series: item, showsServer: showsServer)
-        if let openSwipe {
-            let favorite = model.isFavorite(item.ref)
-            row.rowSwipe(favorite ? "Unfavorite" : "Favorite", symbol: favorite ? "heart.slash" : "heart",
-                         identifier: "poster.swipe.favorite", enabled: selection?.isActive != true,
-                         id: "\(item.id)", openRow: openSwipe, edge: .trailing) { model.toggleFavorite(item) }
-        } else {
-            row
-        }
-    }
-    #endif
 }
-
-#if os(iOS)
-extension EnvironmentValues {
-    /// The list row a short swipe left open; nil where rows don't swipe
-    /// (Collection: a swipe turns its pages).
-    @Entry var openSeriesSwipe: Binding<String?>?
-}
-#endif
 
 #if os(tvOS)
 /// The Apple TV list: two equal columns across the 1,760 pt safe width.
@@ -103,18 +77,17 @@ enum SeriesListMetrics {
 /// One series in the List layout.
 struct SeriesListRow: View {
     @Environment(AppModel.self) private var model
-    #if os(tvOS)
-    @Environment(\.openSeriesFromPoster) private var openSeries
-    #endif
     let series: SeriesSummary
     var showsServer = false
     /// Lets the library move focus to this row (A–Z jump).
     var focus: FocusState<SeriesRef?>.Binding? = nil
-    #if os(iOS)
-    /// The Library list's selection; nil where the page offers no Select.
-    @Environment(\.seriesSelection) private var selection
-    @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
+    #if os(tvOS)
+    @State private var markError: String?
+    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
+    @State private var confirmsSeriesUnread = false
     #endif
+    /// Asks for a new list's name (Add to List > New List).
+    @State private var listPrompt: ListNamePrompt?
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
     /// height (the two text lines need 72), so every row is the same.
@@ -133,17 +106,6 @@ struct SeriesListRow: View {
     }
 
     #if os(tvOS)
-    /// A link to the series, or a button where a link can't reach the
-    /// stack (Search's `TVSearchField`), as `SeriesPoster` does.
-    @ViewBuilder
-    private func opener<Content: View>(@ViewBuilder label: () -> Content) -> some View {
-        if let openSeries {
-            Button(action: { openSeries(series) }, label: label)
-        } else {
-            NavigationLink(value: series, label: label)
-        }
-    }
-
     /// A focus platter like a settings row: cover, title over the detail
     /// line, and the unread count or finished check at the trailing end.
     /// Both text lines are always there (an empty detail keeps its line),
@@ -153,13 +115,13 @@ struct SeriesListRow: View {
         let badges = PosterBadges(series: badgeSeries, caption: style)
         let blurred = model.isBlurred(series)
         let detail = tvDetail(badges)
-        return opener {
+        return NavigationLink(value: series) {
             HStack(spacing: Space.m) {
                 // No title card on a cover this small (it showed "…"); the
                 // title is right beside it.
                 PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
                         .fullTextOnFocus(1)
@@ -185,7 +147,30 @@ struct SeriesListRow: View {
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
         // Play/Pause opens the reader, Select the series page.
         .playOpensReader(series)
-        .seriesMenu(series, title: [series.title])
+        .contextMenu {
+            CollectionMenuItems(series: series, prompt: $listPrompt)
+            Button {
+                confirmsSeriesUnread = true
+            } label: {
+                Label("Mark Series as Unread", panelImage: "circle")
+            }
+            .accessibilityIdentifier("poster.menu.seriesUnread")
+        }
+        .listNamePrompt($listPrompt)
+        .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(markError ?? "")
+        }
+        .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
+            Task {
+                do {
+                    try await model.markSeriesUnread(series.ref)
+                } catch {
+                    markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                }
+            }
+        })
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
@@ -210,16 +195,11 @@ struct SeriesListRow: View {
         let blurred = model.isBlurred(series)
         return NavigationLink(value: series) {
             HStack(spacing: Space.m) {
-                // While selecting, the checkbox leads the row (John,
-                // 2026-12-14).
-                if let selection, selection.isActive {
-                    SelectionCheckbox(isSelected: selection.isSelected(series.id), onCover: false)
-                }
                 // No title card on a cover this small (it showed "…"); the
                 // title is right beside it.
                 PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
                         .foregroundStyle(.primary)
@@ -239,12 +219,6 @@ struct SeriesListRow: View {
                     }
                 }
                 Spacer(minLength: Space.s)
-                if showsFavoriteMark {
-                    Image(panelName: "heart.fill")
-                        .textStyle(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                }
                 trailing(badges.corner)
             }
             .padding(.vertical, RowCardMetrics.verticalInset)
@@ -253,21 +227,18 @@ struct SeriesListRow: View {
         .buttonStyle(.plain)
         .accessibilityLabel(serverName.map { "\(series.title), \($0)" } ?? series.title)
         // Same as the poster: a Blurred cover says so (content levels).
-        .accessibilityValue([showsFavoriteMark ? "Favorite" : "", model.blurNote(series), badges.accessibilityValue]
+        .accessibilityValue([model.blurNote(series), badges.accessibilityValue]
             .filter { !$0.isEmpty }.joined(separator: ", "))
-        .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
-        // The shared series menu, titled with the whole title and detail line.
-        .seriesMenu(series, title: [series.title, detail(badges)], select: selection?.menuSelect(series))
-        // While selecting, a tap picks the series (`selectable`).
-        .selectable(in: selection, item: series, label: serverName.map { "\(series.title), \($0)" } ?? series.title,
-                    identifier: "poster.\(series.ref.seriesID)")
+        .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+        // The whole title and detail line, then Favorite, Add to List and,
+        // on a list's page, Remove from List.
+        .contextMenu {
+            FullTextSection(series.title, detail(badges))
+            CollectionMenuItems(series: series, prompt: $listPrompt)
+        }
+        .listNamePrompt($listPrompt)
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
-    }
-
-    /// The poster's heart, by the same rules.
-    private var showsFavoriteMark: Bool {
-        !hidesFavoriteMark && model.browsePreferences.showsFavoriteMark && model.isFavorite(series.ref)
     }
 
     private func detail(_ badges: PosterBadges) -> String? {
@@ -308,8 +279,7 @@ struct SeriesListRow: View {
     /// Same as the poster: current progress, guests without the owner's.
     private var badgeSeries: SeriesSummary {
         let counted = series.withCount(model.seriesCounts.count(for: series.ref))
-        return model.withCurrentProgress(model.hidesServerProgress(counted.ref.serverID)
-                                       ? GuestSession.withoutServerProgress(counted) : counted)
+        return model.withCurrentProgress(model.isGuest ? GuestSession.withoutServerProgress(counted) : counted)
     }
 
     private func requestCountIfNeeded(_ style: PosterCaption) {

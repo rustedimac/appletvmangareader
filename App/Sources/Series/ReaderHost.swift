@@ -12,69 +12,6 @@ struct ReaderRoute: Identifiable {
     let start: Chapter
     /// Page to open at (a bookmark). Nil resumes saved progress.
     var startPage: Int? = nil
-    /// A book bookmark's place in section `startPage` (`Bookmark.bookOffset`).
-    var startBookOffset: Int? = nil
-    /// The series' genres and tags, when the caller has them (Panel by Panel).
-    var tags: [String]? = nil
-    var continues = false
-}
-
-/// Something that opens a reader (`readerCover`).
-protocol OpensReader: Identifiable {
-    /// The series it reads; nil when it opens something else.
-    var readerSeries: SeriesRef? { get }
-    /// Who it opens for, when that isn't who reads now.
-    var readerProfile: UUID? { get }
-    /// Continues the series, not a chapter somebody picked: on the Mac a
-    /// window that has it open only comes forward, wherever it has got to.
-    var continues: Bool { get }
-}
-
-extension OpensReader {
-    var readerProfile: UUID? { nil }
-}
-
-extension ReaderRoute: OpensReader {
-    var readerSeries: SeriesRef? { series.ref }
-}
-
-extension View {
-    /// Opens `reader` for `item`: full screen over this page, or on the Mac
-    /// in the series' own window (docs/MAC.md, "Reading windows").
-    func readerCover<Item: OpensReader, Reader: View>(item: Binding<Item?>, onDismiss: (() -> Void)? = nil,
-                                                      @ViewBuilder reader: @escaping (Item) -> Reader) -> some View {
-        #if targetEnvironment(macCatalyst)
-        modifier(MacReaderOpener(item: item, onDismiss: onDismiss, reader: reader))
-        #else
-        fullScreenCover(item: item, onDismiss: onDismiss, content: reader)
-        #endif
-    }
-}
-
-extension EnvironmentValues {
-    /// The Mac: the reader has a window of its own, whose buttons close it.
-    @Entry var readerIsInWindow = false
-    /// The Mac: a window too narrow for two bars has one, along the bottom.
-    @Entry var readerBarIsSmall = false
-}
-
-/// `dismiss` for the readers and what leads to them. On the Mac it closes the
-/// reading window through its scene: `dismiss` does nothing while that's the
-/// app's only window.
-@MainActor @propertyWrapper
-struct ReaderDismiss: DynamicProperty {
-    @Environment(\.dismiss) private var dismiss
-    #if targetEnvironment(macCatalyst)
-    @Environment(\.readerIsInWindow) private var isInWindow
-    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
-    #endif
-
-    var wrappedValue: () -> Void {
-        #if targetEnvironment(macCatalyst)
-        if isInWindow, let window { return { window.closeWindow() } }
-        #endif
-        return { dismiss() }
-    }
 }
 
 /// Presents the reader full screen from series detail.
@@ -82,35 +19,67 @@ struct ReaderHost: View {
     let route: ReaderRoute
 
     var body: some View {
-        ReaderView(series: route.series, chapters: route.chapters, start: route.start, startPage: route.startPage,
-                   startBookOffset: route.startBookOffset, seriesTags: route.tags)
-            .opened(from: route.id)
-            // The reader draws its bars in the page's scheme
-            // (`readerChrome`); it needs the app's look for Automatic.
-            .readerKnowsAppLook()
-    }
-}
-
-extension EnvironmentValues {
-    /// Who opened the cover this is in (`opened(from:)`), or who a link's
-    /// cover is for (`DeepLinkRoute.profile`).
-    @Entry var openedBy: UUID? = nil
-}
-
-/// Keeps who opened a cover, by its route's id.
-private struct OpenedBy: ViewModifier {
-    let route: UUID
-    @Environment(AppModel.self) private var model
-    @Environment(\.openedBy) private var outer
-
-    func body(content: Content) -> some View {
-        content.environment(\.openedBy, outer ?? model.opener(of: route))
+        ReaderView(series: route.series, chapters: route.chapters, start: route.start, startPage: route.startPage)
+            // The reader keeps its own page colors and dark menus, also on
+            // iPhone and iPad in light mode (ReaderDarkAppearance).
+            .readerDarkAppearance()
     }
 }
 
 extension View {
-    /// For a cover that can show a reader. When the profile changes, SwiftUI
-    /// builds the cover's content once more as it goes away with the tabs;
-    /// by then someone else is active, and that reader mustn't open.
-    func opened(from route: UUID) -> some View { modifier(OpenedBy(route: route)) }
+    /// Dark for a reader presented full screen, without touching the
+    /// screens behind it.
+    ///
+    /// iPhone and iPad: `.preferredColorScheme(.dark)` here flipped the
+    /// screen behind the cover (series page, Home) to dark for 135 to
+    /// 255 ms in Light mode as the cover started to present, then back:
+    /// the "blink" when opening a chapter (John, 2026-12-04; recorded on
+    /// iOS 27.2). The SwiftUI content gets the dark scheme from the
+    /// environment instead, and the cover's own view controller is dark
+    /// for UIKit (menus, popovers and sheets the reader presents), so
+    /// nothing outside the cover changes.
+    ///
+    /// tvOS is dark everywhere, so it keeps the preference.
+    func readerDarkAppearance() -> some View {
+        #if os(iOS)
+        environment(\.colorScheme, .dark)
+            .background(DarkPresentationAnchor().frame(width: 0, height: 0).accessibilityHidden(true))
+        #else
+        preferredColorScheme(.dark)
+        #endif
+    }
 }
+
+#if os(iOS)
+/// Sets `overrideUserInterfaceStyle = .dark` on the view controller that
+/// presents this view (the full-screen cover's), once it's in a window.
+private struct DarkPresentationAnchor: UIViewRepresentable {
+    func makeUIView(context: Context) -> AnchorView { AnchorView() }
+    func updateUIView(_ uiView: AnchorView, context: Context) {}
+
+    final class AnchorView: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil, let presented = presentedController else { return }
+            if presented.overrideUserInterfaceStyle != .dark {
+                presented.overrideUserInterfaceStyle = .dark
+            }
+        }
+
+        /// The cover's own controller: the first controller up the
+        /// responder chain, then its parents to the top. Only a presented
+        /// one, never the window's root, so the screens behind stay as
+        /// they are. SwiftUI sheets and popovers the reader opens don't
+        /// take this override; each sets `.preferredColorScheme(.dark)`
+        /// on its own content (Reader Options, Look Up).
+        private var presentedController: UIViewController? {
+            var responder: UIResponder? = next
+            while let r = responder, !(r is UIViewController) { responder = r.next }
+            guard var vc = responder as? UIViewController else { return nil }
+            while let parent = vc.parent { vc = parent }
+            guard vc.presentingViewController != nil, vc !== window?.rootViewController else { return nil }
+            return vc
+        }
+    }
+}
+#endif

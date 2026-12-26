@@ -17,11 +17,11 @@ final class BookTypographyUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
         app.launch()
-        XCTAssertTrue(element("book.page").waitForExistence(slow: 20), "The book didn't load")
+        XCTAssertTrue(element("book.page").waitForExistence(timeout: 20), "The book didn't load")
         let options = app.buttons["reader.chrome.options"]
-        XCTAssertTrue(options.waitForExistence(slow: 10), "No options button")
+        XCTAssertTrue(options.waitForExistence(timeout: 10), "No options button")
         options.tap()
-        XCTAssertTrue(element("book.menu").waitForExistence(slow: 5), "Options didn't open")
+        XCTAssertTrue(element("book.menu").waitForExistence(timeout: 5), "Options didn't open")
         sleep(1)
     }
 
@@ -40,7 +40,7 @@ final class BookTypographyUITests: XCTestCase {
     private func expectValue(_ row: String, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value),
                                             object: app.buttons["book.menu.\(row)"])
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
                        "\(row) is \(String(describing: app.buttons["book.menu.\(row)"].value)), not \(value)",
                        file: file, line: line)
     }
@@ -74,7 +74,6 @@ final class BookTypographyUITests: XCTestCase {
             body()
         }
         XCUIDevice.shared.orientation = .portrait
-        sleep(1) // a tap placed while the screen still turns lands outside it
     }
 
     /// English book: Latin fonts, text colors only where they read well,
@@ -98,171 +97,6 @@ final class BookTypographyUITests: XCTestCase {
 
     /// A Japanese book (no declared language) reads as Japanese: the Font
     /// row lists Japanese faces, and the Latin pick is kept apart.
-    /// Book Direction Automatic follows a Japanese book that declares
-    /// right-to-left pages: a tap on the left turns forward.
-    func testJapaneseBookAutomaticDirection() {
-        open(["-readerBookJapanese"])
-        expectValue("direction", "Default: Left to Right")
-        pick("direction", "Automatic")
-        eachOrientation { shot("book-direction-options") }
-        // A tap outside closes the options without turning.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.25)).tap()
-        XCTAssertTrue(element("book.menu").waitForNonExistence(timeout: 5), "Options didn't close")
-        let page = element("book.page")
-        XCTAssertEqual(page.value as? String, "1.1")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
-        // Forward is the next page, or the next chapter when the first
-        // one fits on one page at this size.
-        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1.2' OR value BEGINSWITH '2.'"),
-                                               object: page)
-        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8), .completed,
-                       "A left tap didn't turn forward: \(String(describing: page.value))")
-    }
-
-    /// A chapter file that doesn't name its encoding is read as UTF-8.
-    func testAChapterThatNamesNoEncodingReadsRight() {
-        app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-readerBookJapanese", "-readerBookNoCharset"]
-        app.launch()
-        XCTAssertTrue(element("book.page").waitForExistence(slow: 20), "The book didn't load")
-        let line = app.descendants(matching: .any).matching(NSPredicate(
-            format: "identifier BEGINSWITH 'book.block.' AND label CONTAINS '吾輩は猫である'")).firstMatch
-        XCTAssertTrue(line.waitForExistence(slow: 10), "The page's letters are garbled:\n\(app.debugDescription)")
-    }
-
-    /// Character and Word Spacing (John, 2026-12-14): both under Line
-    /// Spacing in Layout, applied to the page while the options are open.
-    /// In dark mode, for the pictures.
-    func testTextSpacing() {
-        open(["-uiTestingAppearance", "dark"])
-        pick("theme", "Dark")
-        pick("characterSpacing", "Wide")
-        pick("wordSpacing", "Wider")
-        eachOrientation { shot("book-spacing-options") }
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.3)).tap()
-        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element("book.menu"))
-        XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5), .completed, "Options didn't close")
-        sleep(1)
-        eachOrientation { shot("book-spacing-page") }
-    }
-
-    private func closeOptions() {
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.3)).tap()
-        XCTAssertTrue(element("book.menu").waitForNonExistence(timeout: 5), "Options didn't close")
-        sleep(1)
-    }
-
-    /// Bold Text, Publisher Styles, Margins, First-line Indent, Hyphenation
-    /// and the Gray and Black themes for this series, on a book with a
-    /// stylesheet of its own: the pictures show it applied and dropped.
-    func testBookStyleForThisSeries() {
-        open(["-readerBookStyled"])
-        expectValue("publisherStyles", "Default: On")
-        closeOptions()
-        shot("book-style-publisher")
-        app.buttons["reader.chrome.options"].tap()
-        XCTAssertTrue(element("book.menu").waitForExistence(timeout: 5), "Options didn't open")
-        pick("publisherStyles", "Off")
-        pick("theme", "Gray")
-        pick("margins", "Wide")
-        pick("firstLineIndent", "On")
-        pick("hyphenation", "Off")
-        eachOrientation { shot("book-style-options") }
-        closeOptions()
-        eachOrientation { shot("book-style-gray-wide-indent") }
-        app.buttons["reader.chrome.options"].tap()
-        XCTAssertTrue(element("book.menu").waitForExistence(timeout: 5), "Options didn't open")
-        pick("boldText", "On")
-        pick("publisherStyles", "Default: On")
-        pick("theme", "Black")
-        pick("margins", "Narrow")
-        closeOptions()
-        eachOrientation { shot("book-style-black-narrow-bold") }
-    }
-
-    /// Publisher Styles off keeps a vertical Japanese book vertical, with
-    /// its furigana; there's no Hyphenation row for it.
-    func testVerticalBookWithoutPublisherStyles() {
-        open(["-readerBookJapanese", "-readerBookVertical"])
-        pick("publisherStyles", "Off")
-        pick("firstLineIndent", "On")
-        pick("margins", "Wide")
-        XCTAssertFalse(app.buttons["book.menu.hyphenation"].exists)
-        closeOptions()
-        eachOrientation { shot("book-style-vertical") }
-    }
-
-    /// Settings > Default Reader Settings > Books: the defaults for the
-    /// same rows. A fixed theme takes Light and Dark Theme away.
-    func testBookStyleDefaults() {
-        for appearance in ["light", "dark"] {
-            app = XCUIApplication()
-            app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "settings", "-uiTestingAppearance", appearance]
-            app.launch()
-            let row = app.buttons["settings.readerDefaults"]
-            XCTAssertTrue(row.waitForExistence(timeout: 20), "No Default Reader Settings row")
-            row.tap()
-            element("readerDefaults.books").tap()
-            let last = element("readerDefaults.bookHyphenation")
-            for _ in 0..<8 where !last.isHittable { app.swipeUp(velocity: .slow) }
-            XCTAssertTrue(last.isHittable, "No Books section")
-            eachOrientation { shot("book-style-defaults-\(appearance)") }
-        }
-        let theme = element("readerDefaults.bookTheme")
-        // At least once: a row half under the top bar counts as hittable,
-        // but a tap on it lands on the bar.
-        app.swipeDown(velocity: .slow)
-        for _ in 0..<3 where !theme.isHittable { app.swipeDown(velocity: .slow) }
-        XCTAssertTrue(element("readerDefaults.bookDarkTheme").exists)
-        theme.tap()
-        app.buttons["Gray"].firstMatch.tap()
-        XCTAssertTrue(element("readerDefaults.bookDarkTheme").waitForNonExistence(timeout: 5))
-    }
-
-    /// Default Reader Settings' four pages, and a PDF default that leaves
-    /// manga's alone.
-    func testPDFDefaultIsItsOwn() {
-        for appearance in ["light", "dark"] {
-            app = XCUIApplication()
-            app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "settings", "-uiTestingAppearance", appearance]
-            app.launch()
-            let row = app.buttons["settings.readerDefaults"]
-            XCTAssertTrue(row.waitForExistence(timeout: 20), "No Default Reader Settings row")
-            row.tap()
-            XCTAssertTrue(element("readerDefaults.pdf").waitForExistence(timeout: 5))
-            eachOrientation { shot("defaults-hub-\(appearance)") }
-            for page in ["allReaders", "manga", "books", "pdf"] {
-                element("readerDefaults.\(page)").tap()
-                sleep(1)
-                eachOrientation { shot("defaults-\(page)-\(appearance)") }
-                if page != "pdf" { app.navigationBars.buttons.element(boundBy: 0).tap() }
-            }
-        }
-        let direction = element("readerDefaults.direction")
-        XCTAssertTrue(direction.label.contains("Left to Right") || (direction.value as? String)?.contains("Left to Right") == true,
-                      "PDFs start left to right: \(direction.label)")
-        XCTAssertFalse(element("readerDefaults.fourKoma").exists)
-        let background = element("readerDefaults.background")
-        for _ in 0..<4 where !background.isHittable { app.swipeUp(velocity: .slow) }
-        background.tap()
-        app.buttons["White"].firstMatch.tap()
-        sleep(1)
-        shot("defaults-pdf-white")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        element("readerDefaults.manga").tap()
-        for _ in 0..<4 where !background.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertFalse(background.label.contains("White") || (background.value as? String)?.contains("White") == true,
-                       "Manga's background followed the PDF default")
-    }
-
-    /// Japanese runs words together, so there's no Word Spacing row;
-    /// Character Spacing is still there.
-    func testJapaneseBookHasNoWordSpacing() {
-        open(["-readerBookJapanese"])
-        pick("characterSpacing", "Wider")
-        XCTAssertFalse(app.buttons["book.menu.wordSpacing"].exists)
-    }
-
     func testJapaneseBookGetsJapaneseFonts() {
         open(["-readerBookJapanese"])
         expectValue("language", "Automatic")

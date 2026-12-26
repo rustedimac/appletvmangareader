@@ -26,6 +26,28 @@ final class RandomOrderTests: XCTestCase {
         XCTAssertEqual(after.filter { before.contains($0) }, before)
     }
 
+    func testLoadPagesThroughTheCategoryThenShuffles() async throws {
+        let all = series(45)
+        var requested: [Int] = []
+        let result = try await RandomOrder.load(seed: 9, pageSize: 20) { page, size in
+            requested.append(page)
+            return RandomOrder.page(page, of: all, pageSize: size)
+        }
+        XCTAssertEqual(requested, [1, 2, 3])
+        XCTAssertFalse(result.truncated)
+        XCTAssertEqual(result.series.map(\.ref), RandomOrder.shuffled(all, seed: 9).map(\.ref))
+    }
+
+    func testLoadStopsAtTheLimit() async throws {
+        let all = series(100)
+        let result = try await RandomOrder.load(seed: 1, maxItems: 30, pageSize: 20) { page, size in
+            RandomOrder.page(page, of: all, pageSize: size)
+        }
+        XCTAssertTrue(result.truncated)
+        XCTAssertEqual(result.series.count, 30)
+        XCTAssertEqual(Set(result.series.map(\.ref)), Set(all.prefix(30).map(\.ref)))
+    }
+
     func testLocalPaging() {
         let items = Array(1...25)
         XCTAssertEqual(RandomOrder.page(1, of: items, pageSize: 10).items, Array(1...10))

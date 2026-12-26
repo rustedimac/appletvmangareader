@@ -26,10 +26,6 @@ by hand) goes through this, so at most 4 run at once (see SLOTS), first come fir
       The only way to delete simulators: deletes each one unless a queued or
       running job needs it, it's booted, or it's protected (the maintainer's
       own, GameScanner's, the CI/UI-test ones). Exit 1 if any was kept.
-  python3 tools/mac_slot.py quiet-sims <UDID>...
-      Turns off the wallpaper and photo-analysis services of booted iPhone
-      and iPad test simulators (see QUIET_LABELS). `run` does this itself for
-      every --sim; the CI jobs on GitHub's runners call it after a boot.
   python3 tools/mac_slot.py erase-sims [--days N] <name>...
       For the CI runners' own simulators ("CI ..." names only): erases each
       named simulator (xcrun simctl erase) when its last erase was N days
@@ -87,7 +83,6 @@ import shutil
 import signal
 import subprocess
 import sys
-import threading
 import time
 
 HOME = os.path.expanduser("~")
@@ -134,27 +129,7 @@ def alive(pid):
 
 
 class Queue:
-    # Stop signals wait until the lock is free again. `run`'s handler opens
-    # the queue itself, and flock on a second open file waits for the first
-    # one, even in the same process: a waiting job stopped in the middle of
-    # a poll held the line for everyone for 5 minutes on 2026-12-22.
-    STOP = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
-
     def __enter__(self):
-        self.mask = signal.pthread_sigmask(signal.SIG_BLOCK, self.STOP)
-        try:
-            return self._open()
-        except BaseException:
-            signal.pthread_sigmask(signal.SIG_SETMASK, self.mask)
-            raise
-
-    def __exit__(self, *a):
-        try:
-            self._close()
-        finally:
-            signal.pthread_sigmask(signal.SIG_SETMASK, self.mask)
-
-    def _open(self):
         os.makedirs(DIR, exist_ok=True)
         self.f = open(LOCK, "a+")
         fcntl.flock(self.f, fcntl.LOCK_EX)
@@ -167,7 +142,7 @@ class Queue:
         self.q["jobs"] = [j for j in self.q["jobs"] if alive(j["pid"])]
         return self
 
-    def _close(self):
+    def __exit__(self, *a):
         tmp = STATE + ".tmp"
         with open(tmp, "w") as s:
             json.dump(self.q, s, indent=1)
@@ -307,10 +282,9 @@ def sim_info():
 
 
 # Never deleted by delete-sim: the maintainer's own simulators, GameScanner's,
-# the standing CI / UI-test ones (docs/CI.md) and the "checklist ..." ones the
-# maintainer's nightly checklist run drives.
+# and the standing CI / UI-test ones (docs/CI.md).
 KEEP_UDIDS = ("07BBADF0", "4EBA8AC3", "05B57BD2", "A53651BB")
-KEEP_NAMES = re.compile(r"gamescanner|john|^CI |^checklist |^Apple TV$|^LT |^ann-|^iPhone 18 Pro|^iPhone 17$|^iPad mini \(A1[0-9] Pro\)$|^iPad mini \(A20 Pro\)$", re.I)
+KEEP_NAMES = re.compile(r"gamescanner|john|^CI |^Apple TV$|^LT |^ann-|^iPhone 18 Pro|^iPhone 17$|^iPad mini \(A1[0-9] Pro\)$|^iPad mini \(A20 Pro\)$", re.I)
 
 
 SIM_DEVICES = os.path.join(HOME, "Library", "Developer", "CoreSimulator", "Devices")
@@ -502,19 +476,6 @@ def overlaps(a, b):
     return any(x == y or x.startswith(y + os.sep) or y.startswith(x + os.sep) for x in a for y in b)
 
 
-def held_back(job, everyone):
-    """What a running job has that this one needs (None when it may start).
-    Two jobs on one simulator end each other: the first to finish shuts it
-    down under the other (jobs 7850 and 7852, 2026-12-22)."""
-    for j in everyone:
-        if j.get("started"):
-            if overlaps(job.get("dds", []), j.get("dds", [])):
-                return "DerivedData"
-            if set(job.get("sims", [])) & set(j.get("sims", [])):
-                return "simulator"
-    return None
-
-
 def sim_runtime(udid):
     try:
         out = subprocess.run(["xcrun", "simctl", "list", "devices", "-j"],
@@ -583,74 +544,6 @@ def shutdown(sims):
         subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
 
 
-# Services an iPhone or iPad test simulator doesn't need. PosterBoard starts
-# about 17 wallpaper extensions at every boot: 80 seconds of CPU and up to
-# 2.8 GB of memory on a 24 GB Mac (John, 2026-12-22). The setting stays with
-# the simulator until it is erased, so the next boot never starts them.
-# Widgets (chronod) stay on: the app has its own.
-QUIET_LABELS = ("com.apple.PosterBoard", "com.apple.photoanalysisd", "com.apple.mediaanalysisd")
-
-
-def quiet_wanted(udids, devices, on_mac):
-    """(booted, waiting): which of udids to turn QUIET_LABELS off in now, and
-    which aren't booted yet. devices: `simctl list devices -j`'s "devices".
-    Only iOS ones, and on the maintainer's Mac never his own or GameScanner's."""
-    booted, waiting = [], []
-    for runtime, sims in devices.items():
-        for x in sims:
-            udid, name = x["udid"].upper(), x["name"]
-            kept = udid.startswith(KEEP_UDIDS) or (KEEP_NAMES.search(name) and not re.match("CI |checklist ", name))
-            if udid in udids and ".iOS-" in runtime and not (on_mac and kept):
-                (booted if x.get("state") == "Booted" else waiting).append(udid)
-    return booted, waiting
-
-
-def quiet_one(udid):
-    """Turn QUIET_LABELS off in one booted simulator. False while it's too
-    early in its boot to take the setting."""
-    def launchctl(verb, label):
-        return subprocess.run(["xcrun", "simctl", "spawn", udid, "launchctl", verb, "user/foreground/" + label],
-                              capture_output=True, timeout=60).returncode
-    if any(launchctl("disable", label) for label in QUIET_LABELS):
-        return False
-    for label in QUIET_LABELS:
-        launchctl("bootout", label)  # fails when it isn't running: fine
-    return True
-
-
-def quiet_sims(sims, stop=None):
-    """Turn QUIET_LABELS off in each simulator. With stop (an Event), keep
-    looking until each has booted or stop is set. Never fails a job: one that
-    refuses 24 times (2 minutes) stays as it was."""
-    left, tries = {u.upper() for u in sims}, 24
-    while left and tries:
-        try:
-            out = subprocess.run(["xcrun", "simctl", "list", "devices", "-j"], capture_output=True, text=True, timeout=60)
-            booted, waiting = quiet_wanted(left, json.loads(out.stdout)["devices"], os.path.isdir(DIR))
-            early = [u for u in booted if not quiet_one(u)]
-            left = set(waiting + early)
-            tries -= bool(early)
-        except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
-            tries -= 1
-        if not stop or stop.wait(5):
-            return
-
-
-# Only a thread's launch has this argument; one the maintainer opens doesn't.
-THREAD_SIM_APP = r"^/[^ ]*/Simulator\.app/Contents/MacOS/Simulator .*-CurrentDeviceUDID"
-
-
-def quit_leftover_simulator_app(jobs):
-    """Quit a Simulator app a thread left open. It adds a window for every
-    simulator that boots, CI's too, and keeps it after shutdown (about 70 on
-    John's screen, 2026-12-22). Quitting shuts down every booted simulator, so
-    only with no test running and all of them off. KILL, since that one had
-    stopped responding. Call it holding the queue."""
-    if (not any(j.get("started") and lane(j) == "test" for j in jobs)
-            and {state for _, state in sim_info().values()} == {"Shutdown"}):
-        subprocess.run(["pkill", "-KILL", "-f", THREAD_SIM_APP])
-
-
 # A throwaway --dd is deleted when the run ends, so it must be a DerivedData
 # folder and nothing else: `--dd .` or `--dd ~` would have removed a checkout
 # or the home folder (audit 2026-12-06).
@@ -714,21 +607,14 @@ def run(argv, kind="test"):
     with Queue() as q:
         ticket = q.q["next"]
         q.q["next"] += 1
-        me = {"ticket": ticket, "pid": os.getpid(), "cwd": os.getcwd(),
-              "cmd": " ".join(cmd), "queued": time.time(), "started": None, "v": 2, "lane": kind, "dds": dds,
-              "sims": [u.upper() for u in sims]}
-        q.q["jobs"].append(me)
-
-    child = []  # the running command, once it has a slot
-    ended = threading.Event()
+        q.q["jobs"].append({"ticket": ticket, "pid": os.getpid(), "cwd": os.getcwd(),
+                            "cmd": " ".join(cmd), "queued": time.time(), "started": None, "v": 2, "lane": kind, "dds": dds,
+                            "sims": [u.upper() for u in sims]})
 
     def leave(*_):
-        if child:  # a job stopped in the line has booted nothing, and another may be using them
-            shutdown(sims)
-            child.clear()  # a signal leaves twice, and by then the next job may have them
+        shutdown(sims)
         with Queue() as q:
             q.q["jobs"] = [j for j in q.q["jobs"] if j["ticket"] != ticket]
-            quit_leftover_simulator_app(q.q["jobs"])
         shared = os.path.join(HOME, "Developer", "Agentic", "_derived")
         if dd and os.path.isdir(dd) and not os.path.realpath(dd).startswith(os.path.realpath(shared)):
             # Keep it while any other queued or running job names it.
@@ -744,24 +630,6 @@ def run(argv, kind="test"):
                 shutil.rmtree(dd, ignore_errors=True)
 
     def on_signal(sig, _):
-        # Stop the command first (xcodebuild under hang_guard, in this
-        # process group), so it can't keep driving the simulator after the
-        # job is gone. On 2026-12-21 a cancelled runner job left its
-        # xcodebuild running with no slot, a third booted simulator past
-        # the limit of 2, about 5 GB of memory more.
-        signal.signal(sig, signal.SIG_IGN)
-        try:
-            os.killpg(os.getpgrp(), sig)
-        except OSError:
-            pass
-        if child:
-            try:
-                child[0].wait(20)
-            except subprocess.TimeoutExpired:
-                try:
-                    child[0].kill()
-                except OSError:
-                    pass
         leave()
         sys.exit(128 + sig)
 
@@ -773,6 +641,8 @@ def run(argv, kind="test"):
     while True:
         with Queue() as q:
             everyone = q.q["jobs"]
+            # DerivedData in use by a running job in either lane.
+            busy = [d for j in everyone if j.get("started") for d in j.get("dds", [])]
             jobs = sorted((j for j in everyone if lane(j) == kind), key=lambda j: j["ticket"])
             running = [j for j in jobs if j.get("started")]
             # Re-read the limit every pass, so a change to _ci/slots applies
@@ -780,20 +650,19 @@ def run(argv, kind="test"):
             # (no "v") hold an older limit in memory and start on their own
             # terms; don't let them block the line for everyone behind.
             limit = _build_slots() if kind == "build" else _slots()
-            # A waiter held back by what a running job (in either lane) uses
-            # doesn't block the line.
+            # A waiter held back by a busy DerivedData doesn't block the line.
             ahead = [j for j in jobs if not j.get("started") and j["ticket"] < ticket and j.get("v")
-                     and not held_back(j, everyone)]
+                     and not overlaps(j.get("dds", []), busy)]
             ok_disk = free_gb() >= MIN_FREE_GB
-            held = held_back(me, everyone)
-            if len(running) < limit and not ahead and ok_disk and not held:
+            dd_free = not overlaps(dds, busy)
+            if len(running) < limit and not ahead and ok_disk and dd_free:
                 for j in q.q["jobs"]:
                     if j["ticket"] == ticket:
                         j["started"] = time.time()
                 break
         if time.time() - told > 300:
             why = ("disk below %.0f GB" % MIN_FREE_GB if not ok_disk else
-                   f"its {held} is in use by a running job" if held else
+                   "its DerivedData is in use by a running job" if not dd_free else
                    f"{len(running)} running, {len(ahead)} ahead")
             print(f"mac_slot: #{ticket} waiting ({why})", file=sys.stderr, flush=True)
             told = time.time()
@@ -809,12 +678,8 @@ def run(argv, kind="test"):
             return 3
     print(f"mac_slot: #{ticket} running", file=sys.stderr, flush=True)
     try:
-        child.append(subprocess.Popen(cmd))
-        if sims:
-            threading.Thread(target=quiet_sims, args=(sims, ended), daemon=True).start()
-        code = child[0].wait()
+        code = subprocess.call(cmd)
     finally:
-        ended.set()
         leave()
     return code
 
@@ -844,7 +709,6 @@ AC_FULL_EVERY_S = 3600                                                  # the ho
 AC_LOW_DISK_EVERY_S = 900                                               # low-disk passes, at most this often
 AC_TICK_S = 300                                                         # launchd interval
 AC_CHECKOUT_QUIET_S = float(os.environ.get("MAC_CLEAN_CHECKOUT_QUIET_H", "24")) * 3600  # finished checkout untouched
-AC_ORPHAN_IDLE_S = float(os.environ.get("MAC_CLEAN_ORPHAN_IDLE_D", "3")) * 86400       # build cache with no PR, untouched
 AC_CI_ERASE_GAP_S = 6 * 3600                                            # erase a CI sim at most this often
 AC_CI_ERASE_MIN_GB = 3.0                                                # only CI sims bigger than this
 AC_DEVSUPPORT_AGE_S = 14 * 86400                                        # older device support copies
@@ -1059,8 +923,7 @@ def clone_info(path):
 def work_areas():
     """Thread work folders: one level under _threads, _wt, _dd, _tmp and
     _derived, plus the _pr<N>-ci folders, in ~/Developer/Agentic and on the
-    external drive. A "pr611" run folder inside one of them (a review thread's
-    pile of runs) counts on its own. Never GameScanner's."""
+    external drive. Never GameScanner's."""
     out = []
     for root in work_roots():
         for sub in ("_threads", "_wt", "_dd", "_tmp", "_derived"):
@@ -1075,7 +938,6 @@ def work_areas():
                 if sub == "_derived" and AC_SHARED_DD.match(e.name):
                     continue
                 out.append(e.path)
-                out += pr_run_folders(e.path)
         try:
             for e in sorted(os.scandir(root), key=lambda e: e.name):
                 if e.is_dir(follow_symlinks=False) and re.match(r"_pr\d+", e.name, re.I):
@@ -1083,18 +945,6 @@ def work_areas():
         except OSError:
             pass
     return [a for a in out if "gamescanner" not in a.lower()]
-
-
-def pr_run_folders(area):
-    """Folders right inside a work folder that carry their own PR number
-    (review2-ci/pr611). Not checkouts: those are judged by their branch."""
-    try:
-        return sorted(e.path for e in os.scandir(area)
-                      if e.is_dir(follow_symlinks=False) and PR_IN_NAME.search(e.name)
-                      and not e.name.endswith(".xcresult")
-                      and not os.path.exists(os.path.join(e.path, ".git")))
-    except OSError:
-        return []
 
 
 def moved_shared_dd(now):
@@ -1150,7 +1000,7 @@ def area_state(area, prs, now, claims=None):
     """Is the work in this folder finished? PRs come from a claim
     (`mac_slot.py auto-clean --claim`), a "pr123" in the folder name, and the
     branches of the clones inside it."""
-    states, quiet, no_pr = [], True, None
+    states, quiet = [], True
     for n in (claims or {}).get(area, []):
         states.append(("#%d" % n, prs.number(AC_REPO, n)))
     for n in pr_numbers(os.path.basename(area)):
@@ -1176,7 +1026,7 @@ def area_state(area, prs, now, claims=None):
         if found is None:
             states.append(("branch " + branch, None))
         elif not found:
-            no_pr = no_pr or branch
+            return "unknown", "branch %s has no pull request yet" % branch
         else:
             states += [("#%d" % n, s) for n, s in sorted(found.items())]
     seen, uniq = set(), []
@@ -1184,10 +1034,7 @@ def area_state(area, prs, now, claims=None):
         if l not in seen:
             seen.add(l)
             uniq.append((l, s))
-    verdict = judge(uniq, quiet)
-    if no_pr and (not uniq or verdict[0] == "finished"):
-        return "unknown", "branch %s has no pull request yet" % no_pr
-    return verdict
+    return judge(uniq, quiet)
 
 
 def looks_like_derived_data(path):
@@ -1200,11 +1047,10 @@ def looks_like_derived_data(path):
 
 def build_output(area):
     """What a rebuild recreates inside a work folder: DerivedData folders and
-    .xcresult bundles, down three levels. Never a checkout, logs or pictures,
-    nor a run folder that work_areas() lists on its own."""
+    .xcresult bundles, down three levels. Never a checkout, logs or pictures."""
     if looks_like_derived_data(area):
         return [area]
-    found, stack, own = [], [(area, 0)], set(pr_run_folders(area))
+    found, stack = [], [(area, 0)]
     while stack:
         p, d = stack.pop()
         try:
@@ -1212,7 +1058,7 @@ def build_output(area):
         except OSError:
             continue
         for e in entries:
-            if not e.is_dir(follow_symlinks=False) or e.path in own:
+            if not e.is_dir(follow_symlinks=False):
                 continue
             if e.name.endswith(".xcresult"):
                 found.append(e.path)
@@ -1223,21 +1069,6 @@ def build_output(area):
             elif d + 1 < 3:
                 stack.append((e.path, d + 1))
     return sorted(found)
-
-
-def cleanable(area, verdict, why, now):
-    """[(path, why)] of the build output that may go. Finished work: all of
-    it. Work with no pull request at all: only build caches (DerivedData) that
-    nothing touched for days, since the next build makes them again; its
-    results stay. Open work, another repository's, or a pull request GitHub
-    couldn't tell us about: nothing."""
-    if verdict == "finished":
-        return [(p, why) for p in build_output(area)]
-    if verdict != "unknown" or "no pull request" not in why:
-        return []
-    return [(p, "build cache unused for %g days; %s" % (AC_ORPHAN_IDLE_S / 86400, why))
-            for p in build_output(area)
-            if not p.endswith(".xcresult") and now - newest_mtime(p, cap=200_000) >= AC_ORPHAN_IDLE_S]
 
 
 def area_udids(area):
@@ -1484,13 +1315,13 @@ def ac_clean(dry, why_now=""):
     state = {}
     for a in areas:
         state[a] = area_state(a, prs, now, claims)
-        parent = state.get(os.path.dirname(a))
-        if parent and parent[0] == "open":
-            state[a] = parent  # a run folder inside open work is part of it
 
-    # 1. Build output of finished work, and build caches nobody uses any more.
+    # 1. Build output of finished work.
     for a in areas:
-        for path, why in cleanable(a, *state[a], now):
+        verdict, why = state[a]
+        if verdict != "finished":
+            continue
+        for path in build_output(a):
             real = os.path.realpath(path)
             reason = None
             if os.path.islink(path) or not any(real.startswith(os.path.realpath(r) + os.sep) for r in work_roots()):
@@ -1835,7 +1666,7 @@ def ac_self_test():
     assert judge([("#1", "MERGED"), ("#2", None)])[0] == "unknown"
     assert judge([("#1", "MERGED")], quiet=False)[0] == "open"
     for name in ("John's iPhone", "GameScanner iPad", "CI Apple TV 3", "Apple TV", "iPhone 18 Pro Max", "iPhone 17",
-                 "iPad mini (A20 Pro)", "checklist iPad mini"):
+                 "iPad mini (A20 Pro)"):
         assert KEEP_NAMES.search(name), name
     for name in ("PR292v3 Apple TV", "switch-rows iPhone", "vpinch iPad mini"):
         assert not KEEP_NAMES.search(name), name
@@ -1870,20 +1701,6 @@ def ac_self_test():
         assert area_state(os.path.join(t, "pr299"), prs, time.time())[0] == "open"
         mk("mystery", "dd", "Build")
         assert area_state(os.path.join(t, "mystery"), prs, time.time())[0] == "unknown"
-        # Work with no pull request loses only its build cache, once it's old.
-        now, mystery = time.time(), os.path.join(t, "mystery")
-        mk("mystery", "a.xcresult"); mk("mystery", "pr292-run", "dd", "Build"); mk("mystery", "pr292-run", "dd", "Logs")
-        mk("mystery", "dd", "Logs")
-        dd, later = os.path.join(mystery, "dd"), now + AC_ORPHAN_IDLE_S + 60
-        assert build_output(mystery) == [os.path.join(mystery, "a.xcresult"), dd], build_output(mystery)
-        none = judge([])
-        assert cleanable(mystery, *none, now) == [] and [p for p, _ in cleanable(mystery, *none, later)] == [dd]
-        for v in (("open", "#1 is open"), judge([("#1", None)]), ("unknown", "holds a checkout of another repository (o/r)")):
-            assert cleanable(mystery, *v, later) == [], v
-        # A run folder with its own PR number is judged by that PR.
-        run = os.path.join(mystery, "pr292-run")
-        assert pr_run_folders(mystery) == [run] and area_state(run, prs, now) == ("finished", "#292 merged")
-        assert cleanable(run, *area_state(run, prs, now), now) == [(os.path.join(run, "dd"), "#292 merged")]
         old = time.time() - 7200
         os.utime(os.path.join(area, "dd"), (old, old))
         assert newest_mtime(os.path.join(area, "dd")) > old  # children are newer
@@ -2004,103 +1821,15 @@ def moved_sim_self_test():
     return 0
 
 
-def signal_self_test():
-    """A job stopped while it holds the queue lock leaves the line, and the
-    line stays open. `alarm` ends a child that locks itself out."""
-    import tempfile
-    global DIR, STATE, LOCK
-    keep = DIR, STATE, LOCK
-    with tempfile.TemporaryDirectory() as t:
-        DIR, STATE, LOCK = t, os.path.join(t, "queue.json"), os.path.join(t, "queue.lock")
-        try:
-            for sig in Queue.STOP:
-                pid = os.fork()
-                if pid == 0:
-                    signal.signal(signal.SIGALRM, signal.SIG_DFL)
-                    signal.alarm(10)
-
-                    def stop(*_):
-                        with Queue() as q:
-                            q.q["jobs"] = []
-                        os._exit(7)
-                    signal.signal(sig, stop)
-                    with Queue() as q:
-                        q.q["jobs"].append({"ticket": 1, "pid": os.getpid()})
-                        os.kill(os.getpid(), sig)
-                        time.sleep(0.05)
-                    os._exit(1)  # the signal got lost
-                code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
-                if code != 7:
-                    print(f"FAIL {signal.Signals(sig).name} while holding the queue: exit {code}"
-                          " (-14: it locked itself out)")
-                    return 1
-                with open(STATE) as f:
-                    if json.load(f)["jobs"]:
-                        print(f"FAIL {signal.Signals(sig).name}: the stopped job stayed in the line")
-                        return 1
-        finally:
-            DIR, STATE, LOCK = keep
-    print("queue signal self-test passed")
-    return 0
-
-
-def held_back_self_test():
-    on = {"started": 1, "dds": ["/d/a"], "sims": ["A", "B"]}
-    for job, want in (({"dds": ["/d/b"], "sims": ["B"]}, "simulator"), ({"dds": ["/d/a/x"], "sims": ["C"]}, "DerivedData"),
-                      ({"dds": ["/d/b"], "sims": ["C"]}, None), ({}, None)):
-        if held_back(job, [on, job]) != want or held_back(job, [dict(on, started=None), job]):
-            print(f"FAIL held_back({job}): {held_back(job, [on, job])}")
-            return 1
-    print("busy simulator self-test passed")
-    return 0
-
-
-def simulator_app_self_test():
-    from unittest import mock
-    off, on, test = {"A": ("a", "Shutdown")}, {"A": ("a", "Booted")}, {"started": 1, "lane": "test"}
-    for sims, jobs, quits in ((off, [], True), (off, [dict(test, started=None)], True),
-                              (off, [test], False), (on, [], False), ({}, [], False)):  # {}: simctl failed
-        with mock.patch(f"{__name__}.sim_info", return_value=sims), mock.patch("subprocess.run") as ran:
-            quit_leftover_simulator_app(jobs)
-        if ran.called != quits:
-            print(f"FAIL Simulator app quit={ran.called} with {sims}, {jobs}")
-            return 1
-    app = "/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app/Contents/MacOS/Simulator"
-    if not re.search(THREAD_SIM_APP, app + " -CurrentDeviceUDID X") or re.search(THREAD_SIM_APP, app):
-        print("FAIL Simulator app: must match a thread's launch only")
-        return 1
-    print("leftover Simulator app self-test passed")
-    return 0
-
-
-def quiet_self_test():
-    ios, tv = "com.apple.CoreSimulator.SimRuntime.iOS-27-2", "com.apple.CoreSimulator.SimRuntime.tvOS-27-2"
-    dev = lambda u, name, state="Booted": {"udid": u, "name": name, "state": state}
-    devices = {ios: [dev("A1", "CI iPhone"), dev("A2", "CI iPad mini", "Shutdown"), dev("A3", "GameScanner iPhone"),
-                     dev("07BBADF0-1", "iPhone 17 Pro"), dev("A4", "another job's"), dev("A5", "iPhone 18 Pro")], tv: [dev("B1", "CI Apple TV")]}
-    mine = {"A1", "A2", "A3", "07BBADF0-1", "A5", "B1"}
-    # GitHub's runners have only stock simulators, so none is kept there.
-    for on_mac, want in ((True, ["A1"]), (False, ["A1", "A3", "07BBADF0-1", "A5"])):
-        got = quiet_wanted(mine, devices, on_mac)
-        if got != (want, ["A2"]):
-            print(f"FAIL quiet_wanted on_mac={on_mac}: {got}")
-            return 1
-    print("quiet simulators self-test passed")
-    return 0
-
-
 def main():
     if len(sys.argv) == 2 and sys.argv[1] == "self-test":
         # Runs on Linux in CI's UI lint job: a broken mac_slot.py would
         # otherwise merge and then fail every Mac job.
-        return dd_self_test() or moved_sim_self_test() or signal_self_test() or held_back_self_test() or simulator_app_self_test() or quiet_self_test() or ac_self_test()
+        return dd_self_test() or moved_sim_self_test() or ac_self_test()
     if len(sys.argv) == 3 and sys.argv[1] == "in-use":
         return in_use(sys.argv[2])
     if len(sys.argv) >= 3 and sys.argv[1] == "delete-sim":
         return delete_sims(sys.argv[2:])
-    if len(sys.argv) >= 3 and sys.argv[1] == "quiet-sims":
-        quiet_sims(sys.argv[2:])
-        return 0
     if len(sys.argv) >= 3 and sys.argv[1] == "erase-sims":
         return erase_sims(sys.argv[2:])
     if len(sys.argv) == 3 and sys.argv[1] == "where" and sys.argv[2] in WHERE_KINDS:

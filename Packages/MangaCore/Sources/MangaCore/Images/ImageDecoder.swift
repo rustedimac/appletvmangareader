@@ -75,18 +75,6 @@ enum ImageDecoder {
     }
 }
 
-extension CGImage {
-    func jpegData() -> Data? {
-        let out = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(out as CFMutableData, "public.jpeg" as CFString, 1, nil) else {
-            return nil
-        }
-        CGImageDestinationAddImage(destination, self, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return out as Data
-    }
-}
-
 /// A page a server sent as a PDF instead of a picture (Codex sends PDF
 /// books' pages this way whatever is asked for). Its first page is drawn
 /// with CoreGraphics, the same way `LocalPDFRenderer` draws downloaded PDFs.

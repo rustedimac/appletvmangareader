@@ -24,14 +24,13 @@ import MangaCore
 /// takes two-finger gestures.
 struct PageSwipeRecognizer: UIGestureRecognizerRepresentable {
     struct Value {
-        /// Since the finger touched down, in window points.
+        /// Since the finger touched down, in window points (the reader
+        /// itself moves during a swipe down to close).
         var translation: CGSize
         /// Where the finger touched down, in the modified view's space.
         var startLocation: CGPoint
         /// Points per second, from the last few moves.
         var velocity: CGSize
-        /// The system took the drag away (a call, Control Center).
-        var isCancelled: Bool
     }
 
     var isEnabled: Bool
@@ -67,7 +66,7 @@ struct PageSwipeRecognizer: UIGestureRecognizerRepresentable {
         let translation = recognizer.translation
         let value = Value(translation: translation,
                           startLocation: CGPoint(x: local.x - translation.width, y: local.y - translation.height),
-                          velocity: recognizer.velocity, isCancelled: recognizer.state == .cancelled)
+                          velocity: recognizer.velocity)
         switch recognizer.state {
         case .began, .changed: changed(value)
         case .ended, .cancelled: ended(value)
@@ -183,8 +182,6 @@ final class SwipeSettler {
 
     /// Sliding or paused mid-slide.
     var isActive: Bool { spring != nil }
-    /// Points per second now (0 at rest).
-    var velocity: Double { spring?.velocity ?? 0 }
 
     func start(_ spring: SwipeSpring, pending: ScreenDirection?, from: PageNeighbor?,
                frame: @escaping (CGFloat) -> Void, rest: @escaping () -> Void) {

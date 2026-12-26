@@ -118,14 +118,6 @@ final class OfflineHomeUITests: XCTestCase {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
                                              object: element("shelf.recentlyUpdated"))
         XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 15 * ciSlow), .completed, "The servers' rows stayed")
-        // Library flags the servers as soon as the note shows, not after a
-        // recheck (John 2026-12-21).
-        let inBar = app.tabBars.buttons["Library"]
-        (inBar.exists ? inBar : app.buttons.matching(NSPredicate(format: "label == 'Library'")).firstMatch).tap()
-        let row = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(row.waitForExistence(slow: 10), "No Demo Kavita row in Library:\n\(app.debugDescription)")
-        XCTAssertTrue((row.value as? String)?.hasPrefix("Can't connect") == true,
-                      "The row doesn't flag the server: \(row.value ?? "nil")")
     }
 
     /// The series' Keep Next Chapters Downloaded: picking 3 downloads the next three
@@ -135,7 +127,7 @@ final class OfflineHomeUITests: XCTestCase {
         XCTAssertTrue(posters.firstMatch.waitForExistence(slow: 15))
         posters.firstMatch.tap()
         XCTAssertTrue(app.buttons["series.download"].waitForExistence(slow: 10))
-        app.openDownloadSettings()
+        app.buttons["series.download"].tap()
         let keep = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
         XCTAssertTrue(keep.waitForExistence(slow: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(keep).contains("Default (Off)"), shown(keep))
@@ -155,12 +147,12 @@ final class OfflineHomeUITests: XCTestCase {
         let first3 = controls.allElementsBoundByIndex.prefix(3)
         XCTAssertTrue(first3.allSatisfy { ($0.value as? String) == "downloaded" })
 
-        app.openDownloadSettings()
+        app.buttons["series.download"].tap()
         let kept = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
         XCTAssertTrue(kept.waitForExistence(slow: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(kept).contains("3"), shown(kept))
         menuItem("series.download.keepNextUnread.reset", "Reset Keep Next Chapters Downloaded").tap()
-        app.openDownloadSettings()
+        app.buttons["series.download"].tap()
         let reset = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
         XCTAssertTrue(reset.waitForExistence(slow: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(reset).contains("Default (Off)"), shown(reset))

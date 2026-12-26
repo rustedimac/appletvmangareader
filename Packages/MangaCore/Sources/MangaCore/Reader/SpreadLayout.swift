@@ -94,10 +94,9 @@ public struct SpreadLayout: Hashable, Sendable {
         spreads = result
     }
 
-    /// `alone`: pages shown on their own like wide ones (4-koma pages).
-    public init(sizes: [PageSize?], alone: Set<Int> = [], firstPageAlone: Bool, shift: Bool) {
+    public init(sizes: [PageSize?], firstPageAlone: Bool, shift: Bool) {
         self.init(pageCount: sizes.count,
-                  isWide: { alone.contains($0) || sizes[$0]?.isWide ?? false },
+                  isWide: { sizes[$0]?.isWide ?? false },
                   firstPageAlone: firstPageAlone,
                   shift: shift)
     }

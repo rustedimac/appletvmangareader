@@ -88,22 +88,15 @@ public struct LookupSense: Codable, Sendable, Equatable {
     public var misc: [String]?
     public var fields: [String]?
     public var info: [String]?
-    /// A dictionary's own explanation of the meaning (KRDict's, in the
-    /// meaning's language), shown under it.
-    public var explanations: [String]?
-    /// The Korean word a meaning came through ("via Korean"), for languages
-    /// JMdict lacks.
-    public var via: String?
 
     public init(partsOfSpeech: [String], glosses: [String], misc: [String]? = nil,
-                fields: [String]? = nil, info: [String]? = nil, explanations: [String]? = nil, via: String? = nil) {
+                fields: [String]? = nil, info: [String]? = nil) {
         self.partsOfSpeech = partsOfSpeech; self.glosses = glosses
         self.misc = misc; self.fields = fields; self.info = info
-        self.explanations = explanations; self.via = via
     }
 
     enum CodingKeys: String, CodingKey {
-        case partsOfSpeech = "p", glosses = "g", misc = "m", fields = "f", info = "i", explanations = "e", via = "v"
+        case partsOfSpeech = "p", glosses = "g", misc = "m", fields = "f", info = "i"
     }
 }
 
@@ -145,28 +138,10 @@ public struct KanjiInfo: Codable, Sendable, Equatable {
     /// Japanese school grade (1–6, 8 = secondary school).
     public var grade: Int?
     public var strokes: Int?
-    /// KANJIDIC2's meanings in other languages, by ISO 639-1 code ("fr",
-    /// "es", "pt"): only for some kanji, mostly the ones taught in school.
-    public var otherMeanings: [String: [String]]?
 
-    public init(literal: String, meanings: [String], on: [String], kun: [String], grade: Int? = nil, strokes: Int? = nil,
-                otherMeanings: [String: [String]]? = nil) {
+    public init(literal: String, meanings: [String], on: [String], kun: [String], grade: Int? = nil, strokes: Int? = nil) {
         self.literal = literal; self.meanings = meanings; self.on = on; self.kun = kun
-        self.grade = grade; self.strokes = strokes; self.otherMeanings = otherMeanings
-    }
-
-    enum CodingKeys: String, CodingKey { case literal, meanings, on, kun, grade, strokes, otherMeanings = "m" }
-
-    /// Whether KANJIDIC2 has this kanji's meanings in `language` ("fr-CA" counts as "fr").
-    public func hasMeanings(in language: String) -> Bool {
-        let code = LookupLanguage.normalized(language)
-        return code == "en" || !(otherMeanings?[code] ?? []).isEmpty
-    }
-
-    /// The meanings in `language` when KANJIDIC2 has them, else English.
-    public func meanings(in language: String) -> [String] {
-        let own = otherMeanings?[LookupLanguage.normalized(language)] ?? []
-        return own.isEmpty ? meanings : own
+        self.grade = grade; self.strokes = strokes
     }
 }
 

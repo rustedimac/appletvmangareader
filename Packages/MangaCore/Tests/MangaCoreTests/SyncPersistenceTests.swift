@@ -20,10 +20,6 @@ final class SyncPersistenceTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: old.path))
         XCTAssertTrue(p.loadLedger().zonePrepared)
 
-        // One saved without the newer fields still loads.
-        try Data(#"{"zonePrepared":true,"synced":{}}"#.utf8).write(to: new)
-        XCTAssertTrue(p.loadLedger().zonePrepared)
-
         // Same place for both (tvOS): saving never removes the ledger itself.
         let same = DefaultSyncPersistence(keyValue: InMemoryKeyValueStore(), ledgerURL: new, oldLedgerURL: new)
         same.saveLedger(ledger)

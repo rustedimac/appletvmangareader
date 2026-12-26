@@ -215,8 +215,8 @@ final class BookBenchController: UIViewController {
 
     private func makeEngine() -> BookBenchEngine? {
         switch BookBench.engineName {
-        case "native": return BookBenchNativeEngine(textKit2: false)
-        case "textkit2": return BookBenchNativeEngine(textKit2: true)
+        case "native": return BookBenchNativeEngine()
+        case "textkit2": return BookBenchTextKit2Engine()
         #if os(iOS)
         case "webkit": return BookBenchWebKitEngine()
         #endif

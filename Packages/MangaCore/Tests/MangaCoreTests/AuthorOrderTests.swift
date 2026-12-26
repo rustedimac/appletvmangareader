@@ -28,18 +28,42 @@ final class AuthorOrderTests: XCTestCase {
         let sorted = AuthorOrder.sorted(list).map(\.title)
         // Ada, then Bryn's two by title (case ignored), then no author by title.
         XCTAssertEqual(sorted, ["Beta Tale", "Gamma Tale", "Zeta Tale", "Alpha Tale", "Delta Tale", "Echo Tale"])
-        XCTAssertEqual(AuthorOrder.sorted(list, ascending: false).prefix(3).map(\.title).last, "Beta Tale", "Bryn before Ada")
-        XCTAssertEqual(Set(AuthorOrder.sorted(list, ascending: false).suffix(3).map(\.title)),
-                       ["Alpha Tale", "Delta Tale", "Echo Tale"], "no author still last")
     }
 
     func testArrayLibrarySortUsesAuthorOrder() {
         let list = [series(1, "B", ["Yu Ren"]), series(2, "A", ["Ana Lis"])]
         XCTAssertEqual(list.sorted(by: .authorAscending).map(\.title), ["A", "B"])
-        XCTAssertEqual(list.sorted(by: .authorDescending).map(\.title), ["B", "A"])
         XCTAssertTrue(LibrarySort.authorAscending.isLocalOrder)
         XCTAssertFalse(LibrarySort.authorAscending.isTitleOrder)
-        XCTAssertEqual(LibrarySort.authorAscending.title, "Author")
+        XCTAssertEqual(LibrarySort.authorAscending.title, "Author A–Z")
+    }
+
+    func testLoadPagesFillsAuthorsThenSorts() async throws {
+        let all = [series(1, "A", nil), series(2, "B", ["Ana Lis"]), series(3, "C", nil)]
+        var fetched: [Int] = []
+        let result = try await AuthorOrder.load(pageSize: 2) { page, size in
+            fetched.append(page)
+            let start = (page - 1) * size
+            let items = Array(all[start..<min(all.count, start + size)])
+            return Paged(items: items, hasMore: start + size < all.count)
+        } fill: { list in
+            list.map { s in
+                var s = s
+                if s.ref.seriesID == "3" { s.authors = ["Aaron Bel"] }
+                return s
+            }
+        }
+        XCTAssertEqual(fetched, [1, 2])
+        XCTAssertEqual(result.series.map(\.title), ["C", "B", "A"])
+        XCTAssertFalse(result.truncated)
+    }
+
+    func testFailedFillStillSortsWhatIsKnown() async throws {
+        struct Boom: Error {}
+        let result = try await AuthorOrder.load { _, _ in
+            Paged(items: [self.series(1, "A", nil), self.series(2, "B", ["Ana Lis"])], hasMore: false)
+        } fill: { _ in throw Boom() }
+        XCTAssertEqual(result.series.map(\.title), ["B", "A"])
     }
 
     func testAuthorLine() {
@@ -85,7 +109,11 @@ final class AuthorOrderTests: XCTestCase {
     // MARK: Servers
 
     func testKavitaCountReadsChapterWriters() throws {
-        let json = loadFixture("kavita-volumes-writers")
+        let json = #"""
+        [{"id":1,"minNumber":1,"chapters":[{"id":10,"minNumber":1,"pages":20,"writers":[{"name":"Ana Lis"},{"name":"Yu Ren"}]},
+                                           {"id":11,"minNumber":2,"pages":20,"writers":[{"name":"ana lis"}]}]},
+         {"id":2,"minNumber":2,"chapters":[{"id":12,"minNumber":3,"pages":20}]}]
+        """#
         let volumes = try JSONDecoder().decode([KavitaVolumeDTO].self, from: Data(json.utf8))
         XCTAssertEqual(KavitaClient.writers(volumes), ["Ana Lis", "Yu Ren"])
         XCTAssertEqual(KavitaClient.writers([]), [])
@@ -139,5 +167,17 @@ final class AuthorOrderTests: XCTestCase {
         XCTAssertEqual(SampleLibraryServer.authors(for: 13), [])
         XCTAssertEqual(SampleLibraryServer.authors(for: 1).count, 1)
         XCTAssertNotEqual(SampleLibraryServer.authors(for: 1), ["Demo Author"])
+    }
+
+    /// A feed whose next link points back at itself repeats the same page:
+    /// loading stops after a page with nothing new instead of looping.
+    func testWholeCategoryStopsWhenAPageRepeats() async throws {
+        var calls = 0
+        let result = try await WholeCategory.load(maxItems: 500, pageSize: 2) { _, _ in
+            calls += 1
+            return Paged(items: [self.series(1, "A", nil), self.series(2, "B", nil)], hasMore: true)
+        }
+        XCTAssertEqual(result.series.map(\.title), ["A", "B"])
+        XCTAssertEqual(calls, 2)
     }
 }

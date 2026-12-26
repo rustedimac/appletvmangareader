@@ -4,12 +4,10 @@ import Foundation
 
 /// Buttons of a game controller (Xbox, PlayStation, MFi, and small
 /// reading controllers such as the 8BitDo Micro) that the reader listens to
-/// directly. On Apple TV the d-pad, A and B are left to tvOS, which turns
-/// them into arrow, select and Menu presses for the focus engine, so they
-/// already work everywhere a Siri Remote does. iPhone and iPad have no
-/// focus engine: there the d-pad and B arrive as keys (`GamepadKeys`) and
-/// A as `buttonA` / `buttonAHeld`. In the reader the d-pad only navigates
-/// (docs/READER_CONTROLS.md).
+/// directly. The d-pad, A and B are left to tvOS, which turns them into
+/// arrow, select and Menu presses for the focus engine, so they already
+/// work everywhere a Siri Remote does. In the reader the d-pad only
+/// navigates (docs/READER_CONTROLS.md).
 public enum GamepadButton: String, CaseIterable, Sendable {
     case leftShoulder
     case rightShoulder
@@ -21,10 +19,6 @@ public enum GamepadButton: String, CaseIterable, Sendable {
     case menu
     /// The small "view" / "share" / "select" button.
     case options
-    /// A, let go before the hold time (iPhone and iPad): the remote's click.
-    case buttonA
-    /// A, held for the hold time (iPhone and iPad): the remote's held Select.
-    case buttonAHeld
 }
 
 /// What a reader does in response to input that isn't a plain remote press.
@@ -43,10 +37,6 @@ public enum ReaderInputAction: Equatable, Sendable {
     case toggleBookmark
     /// Show or hide the page number and the other reading info.
     case toggleHUD
-    /// The remote's click: retry a page that didn't load, otherwise zoom out.
-    case click
-    /// The remote's held Select: zoom the page in (page reader).
-    case zoomIn
 }
 
 /// Which controller button does what in the reader. Kept out of the UI so
@@ -60,7 +50,6 @@ public enum ReaderInputAction: Equatable, Sendable {
 ///   the page reader.
 /// - L1 / R1 (LB / RB) open the previous / next chapter.
 /// - View / Share shows or hides the page number.
-/// - A is the remote's click; held, it zooms in (page reader).
 /// - L2 / R2 do nothing for now.
 /// - Either stick scrolls the vertical reader smoothly (`GamepadStick`).
 public enum GamepadMapping {
@@ -78,8 +67,6 @@ public enum GamepadMapping {
         case .leftShoulder: return .jumpChapter(forward: false)
         case .rightShoulder: return .jumpChapter(forward: true)
         case .options: return .toggleHUD
-        case .buttonA: return .click
-        case .buttonAHeld: return mode == .paged ? .zoomIn : nil
         case .leftTrigger, .rightTrigger: return nil
         }
     }

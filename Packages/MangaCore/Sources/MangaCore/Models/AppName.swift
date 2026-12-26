@@ -6,8 +6,7 @@ import Foundation
 /// and with "Reader" it takes no space: "ato。Reader". Spoken (VoiceOver,
 /// Siri answers) it is "Ato Reader", so the full stop is never read out.
 /// The Home Screen name and the Siri synonyms live in project.yml
-/// (`CFBundleDisplayName`, `CFBundleName`, `CFBundleSpokenName`,
-/// `INAlternativeAppNames`).
+/// (`CFBundleDisplayName`, `CFBundleSpokenName`, `INAlternativeAppNames`).
 public enum AppName {
     /// "ato。Reader": every place the app shows its name in text.
     public static let written = "ato。Reader"

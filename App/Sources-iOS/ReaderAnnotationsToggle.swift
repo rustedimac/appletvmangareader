@@ -27,15 +27,16 @@ struct ReaderAnnotationsToggle: View {
             annotations.setShowsAnnotations(!shown)
         } label: {
             Image(panelName: shown ? "pencil.tip.crop.circle" : "pencil.slash")
-                .font(AppFont.ui(.body, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .foregroundStyle(.white)
                 .frame(width: Self.diameter, height: Self.diameter)
-                // Dark glass: readable over white paper and over black pages,
-                // on the reader bars' plate.
-                .readerPlate(in: Circle())
-                .glassChrome(in: Circle())
+                // Dark glass: readable over white paper and over black pages.
+                .background(.ultraThinMaterial, in: Circle())
+                .background(Color.black.opacity(0.25), in: Circle())
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.2), lineWidth: 0.5))
                 .environment(\.colorScheme, .dark)
+                .opacity(0.85)
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
         }

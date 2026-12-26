@@ -40,7 +40,10 @@ final class KavitaCollectionsTests: XCTestCase {
     }
 
     func testReadingLists() async throws {
-        mock.on("POST", "api/ReadingList/lists", body: loadFixture("kavita-reading-lists"))
+        mock.on("POST", "api/ReadingList/lists", body: """
+        [{"id":3,"title":"Summer Arc","summary":"  ","promoted":true,"itemCount":12,"ageRating":0},
+         {"id":4,"title":"","promoted":false,"itemCount":1}]
+        """)
         let lists = try await client().collections(.readingList)
         XCTAssertEqual(lists.map(\.title), ["Summer Arc", "Untitled"])
         XCTAssertEqual(lists.first?.kind, .readingList)
@@ -49,7 +52,7 @@ final class KavitaCollectionsTests: XCTestCase {
         XCTAssertEqual(lists.first?.caption, "12 items · Promoted")
         XCTAssertEqual(lists.last?.caption, "1 item")
         XCTAssertEqual(lists.first?.coverURL?.absoluteString,
-                       "http://kavita.local:5000/api/Image/readinglist-cover?readingListId=3")
+                       "http://kavita.local:5000/api/Image/readinglist-cover?apiKey=KEY&readingListId=3")
         let url = try XCTUnwrap(mock.lastRequest(containing: "ReadingList/lists")?.url?.absoluteString)
         XCTAssertTrue(url.contains("includePromoted=true"), url)
         XCTAssertTrue(url.contains("pageSize=0"), url) // 0 = everything
@@ -57,19 +60,26 @@ final class KavitaCollectionsTests: XCTestCase {
     }
 
     func testCollections() async throws {
-        mock.on("GET", "api/Collection", body: loadFixture("kavita-collections"))
+        mock.on("GET", "api/Collection", body: """
+        [{"id":7,"title":"Sea Stories","summary":"Boats.","promoted":false,"itemCount":5,"owner":"john","source":0}]
+        """)
         let tags = try await client().collections(.collection)
         XCTAssertEqual(tags.count, 1)
         XCTAssertEqual(tags[0].title, "Sea Stories")
         XCTAssertEqual(tags[0].summary, "Boats.")
         XCTAssertEqual(tags[0].caption, "5 series")
         XCTAssertEqual(tags[0].coverURL?.absoluteString,
-                       "http://kavita.local:5000/api/Image/collection-cover?collectionTagId=7")
+                       "http://kavita.local:5000/api/Image/collection-cover?apiKey=KEY&collectionTagId=7")
         XCTAssertTrue(mock.lastRequest(containing: "api/Collection")?.url?.absoluteString.contains("ownedOnly=false") == true)
     }
 
     func testSmartFiltersKeepOnlySeriesFilters() async throws {
-        mock.on("GET", "api/filter", body: loadFixture("kavita-smart-filters"))
+        mock.on("GET", "api/filter", body: """
+        [{"id":1,"name":"Unread Ongoing","filter":"name=Unread%20Ongoing&stmts=comparison%3D0","entityType":0},
+         {"id":2,"name":"People","filter":"stmts=x","entityType":2},
+         {"id":3,"name":"Old Server","filter":"stmts=y"},
+         {"id":4,"name":"Broken","filter":""}]
+        """)
         let filters = try await client().collections(.smartFilter)
         XCTAssertEqual(filters.map(\.title), ["Unread Ongoing", "Old Server"])
         XCTAssertEqual(filters.first?.payload, "name=Unread%20Ongoing&stmts=comparison%3D0")
@@ -77,7 +87,10 @@ final class KavitaCollectionsTests: XCTestCase {
     }
 
     func testSeriesInCollectionPagesOnTheServer() async throws {
-        mock.on("GET", "api/Series/series-by-collection", body: loadFixture("kavita-collection-series"))
+        mock.on("GET", "api/Series/series-by-collection", body: """
+        [{"id":5,"name":"Harbor Lights","pages":40,"pagesRead":0,"libraryId":1},
+         {"id":6,"name":"Second Harbor","pages":10,"pagesRead":0,"libraryId":9}]
+        """)
         let collection = ServerCollection(serverID: config.id, kind: .collection, collectionID: "7", title: "Sea")
         let page = try await client().series(in: collection, page: 2, pageSize: 2)
         XCTAssertEqual(page.items.map(\.title), ["Harbor Lights", "Second Harbor"])
@@ -89,7 +102,10 @@ final class KavitaCollectionsTests: XCTestCase {
     }
 
     func testScopedCollectionLoadsWholeAndNarrows() async throws {
-        mock.on("GET", "api/Series/series-by-collection", body: loadFixture("kavita-collection-series-hidden-library"))
+        mock.on("GET", "api/Series/series-by-collection", body: """
+        [{"id":5,"name":"Harbor Lights","pages":40,"pagesRead":0,"libraryId":1},
+         {"id":6,"name":"Hidden Library Series","pages":10,"pagesRead":0,"libraryId":9}]
+        """)
         let collection = ServerCollection(serverID: config.id, kind: .collection, collectionID: "7", title: "Sea")
         let scoped = client(scope: ["1"])
         let first = try await scoped.series(in: collection, page: 1, pageSize: 1)
@@ -104,7 +120,9 @@ final class KavitaCollectionsTests: XCTestCase {
     }
 
     func testScopedAndSmartFilterAddsALibraryStatement() async throws {
-        mock.on("POST", "api/filter/decode", body: loadFixture("kavita-filter-decoded-and"))
+        mock.on("POST", "api/filter/decode", body: """
+        {"statements":[{"comparison":0,"field":20,"value":"0"}],"combination":1,"limitTo":0}
+        """)
         mock.on("POST", "api/Series/all-v2", body: "[]")
         let filter = ServerCollection(serverID: config.id, kind: .smartFilter, collectionID: "1", title: "Unread", payload: "x")
         _ = try await client(scope: ["3", "1"]).series(in: filter, page: 2, pageSize: 10)
@@ -117,8 +135,12 @@ final class KavitaCollectionsTests: XCTestCase {
     }
 
     func testScopedOrSmartFilterLoadsWholeAndNarrows() async throws {
-        mock.on("POST", "api/filter/decode", body: loadFixture("kavita-filter-decoded-or"))
-        mock.on("POST", "api/Series/all-v2", body: loadFixture("kavita-filter-series-two-libraries"))
+        mock.on("POST", "api/filter/decode", body: """
+        {"statements":[{"comparison":0,"field":20,"value":"0"},{"comparison":0,"field":2,"value":"1"}],"combination":0}
+        """)
+        mock.on("POST", "api/Series/all-v2", body: """
+        [{"id":5,"name":"Harbor Lights","libraryId":1},{"id":6,"name":"Elsewhere","libraryId":9}]
+        """)
         let filter = ServerCollection(serverID: config.id, kind: .smartFilter, collectionID: "1", title: "Or", payload: "x")
         let page = try await client(scope: ["1"]).series(in: filter, page: 1, pageSize: 10)
         XCTAssertEqual(page.items.map(\.title), ["Harbor Lights"])
@@ -130,7 +152,11 @@ final class KavitaCollectionsTests: XCTestCase {
     }
 
     func testSmartFilterDecodesThenSendsTheFilterUnchanged() async throws {
-        mock.on("POST", "api/filter/decode", body: loadFixture("kavita-filter-decoded-sorted"))
+        mock.on("POST", "api/filter/decode", body: """
+        {"id":0,"name":"Unread Ongoing","statements":[{"comparison":0,"field":20,"value":"0"},
+         {"comparison":5,"field":2,"value":"0"}],"combination":0,"sortOptions":{"sortField":1,"isAscending":true},
+         "limitTo":0,"entityType":0}
+        """)
         mock.on("POST", "api/Series/all-v2", body: #"[{"id":8,"name":"Lantern Road","pages":30,"pagesRead":0,"libraryId":2}]"#)
         let filter = ServerCollection(serverID: config.id, kind: .smartFilter, collectionID: "1", title: "Unread",
                                       payload: "name=Unread%20Ongoing&stmts=x")
@@ -155,7 +181,15 @@ final class KavitaCollectionsTests: XCTestCase {
     }
 
     func testReadingListEntriesInOrder() async throws {
-        mock.on("GET", "api/ReadingList/items", body: loadFixture("kavita-reading-list-items"))
+        mock.on("GET", "api/ReadingList/items", body: """
+        [{"id":21,"order":1,"chapterId":102,"seriesId":5,"seriesName":"Harbor Lights","seriesFormat":1,
+          "pagesRead":3,"pagesTotal":20,"chapterNumber":"2","volumeId":50,"libraryId":1,"title":"",
+          "chapter":{"id":102,"range":"2","titleName":"The Pier","pages":20}},
+         {"id":20,"order":0,"chapterId":101,"seriesId":5,"seriesName":"Harbor Lights","seriesFormat":1,
+          "pagesRead":18,"pagesTotal":18,"volumeId":50,"libraryId":1,"title":"Volume 1"},
+         {"id":22,"order":2,"chapterId":300,"seriesId":9,"seriesName":"Elsewhere","pagesRead":0,"pagesTotal":5,
+          "libraryId":4,"title":"Chapter 1"}]
+        """)
         let list = ServerCollection(serverID: config.id, kind: .readingList, collectionID: "3", title: "Arc")
         let entries = try await client(scope: ["1"]).readingListEntries(list)
         XCTAssertEqual(entries.map(\.itemID), ["20", "21"]) // list order; library 4 not picked
@@ -166,7 +200,7 @@ final class KavitaCollectionsTests: XCTestCase {
         XCTAssertEqual(entries[1].progress ?? 0, 0.15, accuracy: 0.001)
         XCTAssertTrue(entries[0].isRead)
         XCTAssertEqual(entries[1].coverURL?.absoluteString,
-                       "http://kavita.local:5000/api/Image/chapter-cover?chapterId=102")
+                       "http://kavita.local:5000/api/Image/chapter-cover?apiKey=KEY&chapterId=102")
         XCTAssertTrue(mock.lastRequest(containing: "items")?.url?.absoluteString.contains("readingListId=3") == true)
         XCTAssertEqual(ReadingListEntry.resumeEntry(in: entries)?.itemID, "21")
         XCTAssertEqual(ReadingListEntry.resumeLabel(in: entries), "Continue")

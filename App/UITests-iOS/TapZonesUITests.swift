@@ -20,12 +20,11 @@ final class TapZonesUITests: XCTestCase {
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
-    /// Drags the options panel until all of `target` is on screen (iOS 27.2 can
-    /// refuse `swipeUp()` on the options: "visible frame is empty"). A sliver
-    /// at the bottom counts as hittable, but a tap there closes the sheet.
+    /// Drags the options panel until `target` is on screen (iOS 27.2 can
+    /// refuse `swipeUp()` on the options: "visible frame is empty").
     private func revealInOptions(_ target: XCUIElement, tries: Int = 10) {
         let panel = element("reader.options.panel").firstMatch
-        for _ in 0..<tries where !(target.exists && target.isHittable && target.frame.maxY < window.frame.maxY - 34) {
+        for _ in 0..<tries where !(target.exists && target.isHittable) {
             let from = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
             let to = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             from.press(forDuration: 0.05, thenDragTo: to)
@@ -142,167 +141,14 @@ final class TapZonesUITests: XCTestCase {
         let row = element("reader.menu.tapZones")
         revealInOptions(row)
         row.tap()
-        let kindle = element("tapZones.layout.kindle")
-        XCTAssertTrue(kindle.waitForExistence(slow: 5), "No Tap Zones page:\n\(app.debugDescription)")
+        let kindle = app.buttons["Kindle"].firstMatch
+        XCTAssertTrue(kindle.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
         kindle.tap()
-        // Once the options close, the overlay shows the new zones over the
-        // whole page.
-        closeOptions()
-        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+        // Picking a layout closes the options by itself (John, 2026-11-30),
+        // and the overlay shows the new zones over the whole page.
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Tap Zones didn't close the options")
         XCTAssertTrue(overlay.waitForExistence(slow: 5), "No overlay after changing the layout")
         XCTAssertEqual(element("reader.tapZones.area.0").label, "Menu")
-    }
-
-    /// Taps a choice on the Tap Zones page, first scrolling the choices
-    /// under the pinned diagram until it's in view (the iPhone's
-    /// half-height options sheet shows only the first rows).
-    private func tapChoice(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
-        let target = element(id)
-        // The choices sit between the preview and the bottom of the options
-        // panel (or the screen in Settings), above the home indicator. Drag
-        // only there, and tap only once the whole choice is in view: a sliver
-        // at the edge counts as hittable, but the tap lands below the sheet
-        // and closes it.
-        let panel = element("reader.options.panel").firstMatch
-        let area = (panel.exists ? panel : window).frame
-        let top = max(element("tapZones.preview.note").frame.maxY, element("tapZones.diagram").frame.maxY) + 8
-        let bottom = min(area.maxY, window.frame.maxY - 34)
-        let origin = window.coordinate(withNormalizedOffset: .zero)
-        func drag(_ from: CGPoint, _ to: CGPoint) {
-            origin.withOffset(CGVector(dx: from.x, dy: from.y))
-                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: to.x, dy: to.y)),
-                       withVelocity: .slow, thenHoldForDuration: 0.1)
-        }
-        let high = top + (bottom - top) * 0.25, low = top + (bottom - top) * 0.75
-        for _ in 0..<6 {
-            let frame = target.frame
-            if frame.maxY > bottom {
-                drag(CGPoint(x: area.midX, y: low), CGPoint(x: area.midX, y: high))
-            } else if frame.minY < top {
-                drag(CGPoint(x: area.midX, y: high), CGPoint(x: area.midX, y: low))
-            } else if frame.maxX > area.maxX {
-                // A layout card past the right edge: slide the cards along.
-                drag(CGPoint(x: area.maxX - 40, y: frame.midY), CGPoint(x: area.minX + 60, y: frame.midY))
-            } else {
-                break
-            }
-        }
-        XCTAssertTrue(target.isHittable, "\(id) isn't on screen:\n\(app.debugDescription)", file: file, line: line)
-        target.tap()
-    }
-
-    private func labels(_ count: Int) -> [String] {
-        (0..<count).map { element("tapZones.diagram.area.\($0)").label }
-    }
-
-    private func shoot(_ name: String) {
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
-    /// The Tap Zones page (John, 2026-12-21): one diagram that follows
-    /// Preview as, the layout cards and Invert at once; the line under
-    /// Preview as stays one line, so nothing below it moves; this series'
-    /// line offers Use Default once it has its own zones.
-    func testEditorDiagramFollowsTheChoices() {
-        launch(["-readerTapZones", "lShape"])
-        element("reader.chrome.options").tap()
-        XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
-        let row = element("reader.menu.tapZones")
-        revealInOptions(row)
-        XCTAssertEqual(row.value as? String, "L-Shape")
-        row.tap()
-        XCTAssertTrue(element("tapZones.diagram").waitForExistence(slow: 5), "No Tap Zones page:\n\(app.debugDescription)")
-
-        // The demo reads right to left, so the preview starts mirrored.
-        XCTAssertEqual(labels(5), ["Previous", "Next", "Menu", "Previous", "Next"])
-        let kindle = element("tapZones.layout.kindle")
-        let cardTop = kindle.frame.minY
-        shoot("Tap Zones page, right to left")
-        element("tapZones.preview.leftToRight").tap()
-        sleep(1)
-        XCTAssertEqual(labels(5), ["Previous", "Previous", "Menu", "Next", "Next"])
-        element("tapZones.preview.vertical").tap()
-        sleep(1)
-        XCTAssertEqual(labels(5), ["Previous", "Previous", "Menu", "Next", "Next"])
-        XCTAssertEqual(kindle.frame.minY, cardTop, accuracy: 0.5, "The note under Preview as moved the layout cards")
-        element("tapZones.preview.rightToLeft").tap()
-
-        // Kindle: the top third is Menu; Invert redraws at once.
-        kindle.tap()
-        sleep(1)
-        XCTAssertEqual(element("tapZones.diagram.area.0").label, "Menu")
-        XCTAssertEqual(element("tapZones.series").label, "This series uses its own tap zones.")
-        tapChoice("tapZones.invert.vertical")
-        sleep(1)
-        XCTAssertNotEqual(element("tapZones.diagram.area.0").label, "Menu", "Invert didn't redraw the diagram")
-        shoot("Tap Zones page, Kindle inverted")
-        // Edge is the same mirrored left to right: Horizontal greys out.
-        tapChoice("tapZones.layout.edge")
-        XCTAssertFalse(element("tapZones.invert.horizontal").isEnabled, "Horizontal should be greyed out for Edge")
-        // Disabled: nothing to invert.
-        tapChoice("tapZones.layout.disabled")
-        XCTAssertTrue(element("tapZones.invert.none").waitForNonExistence(timeout: 3), "Invert should go for Disabled")
-        tapChoice("tapZones.useDefault")
-        XCTAssertEqual(element("tapZones.series").label, "This series follows Default Reader Settings.")
-    }
-
-    /// Settings > Default Reader Settings > All Readers > Tap Zones: the page sets the
-    /// default, with its diagram beside the choices on iPad. Screenshots in
-    /// Light and Dark, upright and sideways, for a look.
-    func testEditorInSettings() {
-        for appearance in ["light", "dark"] {
-            app = XCUIApplication()
-            app.launchArguments = ["-uiTesting", "-uiTestingAppearance", appearance]
-            app.launch()
-            let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
-            XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
-            tab.tap()
-            let readerDefaults = element("settings.readerDefaults")
-            XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
-            readerDefaults.tap()
-            element("readerDefaults.allReaders").tap()
-            let row = element("readerDefaults.tapZones")
-            for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp() }
-            XCTAssertTrue(row.exists, "No Tap Zones row:\n\(app.debugDescription)")
-            XCTAssertFalse(element("readerDefaults.tapZoneInvert").exists, "Invert has its own row again")
-            row.tap()
-            XCTAssertTrue(element("tapZones.diagram").waitForExistence(slow: 5), "No Tap Zones page:\n\(app.debugDescription)")
-            XCTAssertFalse(element("tapZones.series").exists, "The default has no series line")
-            element("tapZones.layout.lShape").tap()
-            for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
-                XCUIDevice.shared.orientation = orientation
-                sleep(1)
-                XCTAssertTrue(element("tapZones.layout.kindle").isHittable, "Layout cards out of reach")
-                shoot("Tap Zones in Settings, \(appearance), \(orientation == .portrait ? "portrait" : "landscape")")
-            }
-            XCUIDevice.shared.orientation = .portrait
-            app.terminate()
-        }
-    }
-
-    /// The zones draw under the bars, which stay on top and clear (John,
-    /// 2026-12-21). Screenshots in Light and Dark for a look.
-    func testOverlaySitsUnderTheBars() {
-        for appearance in ["light", "dark"] {
-            launch(["-tapZoneOverlay", "-readerTapZones", "lShape", "-uiTestingAppearance", appearance])
-            XCTAssertTrue(element("reader.tapZones.overlay").waitForExistence(slow: 5), "No tap zone overlay")
-            let close = element("reader.chrome.close")
-            XCTAssertTrue(close.waitForExistence(slow: 5), "No bars at first open")
-            XCTAssertTrue(close.isHittable, "The overlay covers the bars")
-            for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
-                XCUIDevice.shared.orientation = orientation
-                sleep(1)
-                let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-                shot.name = "Tap zones, \(appearance), \(orientation == .portrait ? "portrait" : "landscape")"
-                shot.lifetime = .keepAlways
-                add(shot)
-            }
-            XCUIDevice.shared.orientation = .portrait
-            app.terminate()
-        }
     }
 
     /// A tap while the zones show only puts them away, at once: on a Next
@@ -322,15 +168,6 @@ final class TapZonesUITests: XCTestCase {
         sleep(1)
         point(0.5, 0.78).tap()
         expectPage("2 / 6")
-    }
-
-    /// The zones don't hold a swipe back: down still closes the reader
-    /// (John, 2026-12-23).
-    func testSwipeDownClosesWhileTheOverlayShows() {
-        launch(["-tapZoneOverlay", "-readerDemoCover"])
-        XCTAssertTrue(element("reader.tapZones.overlay").waitForExistence(slow: 5), "No tap zone overlay at first open")
-        point(0.5, 0.35).press(forDuration: 0.05, thenDragTo: point(0.5, 0.85))
-        XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 5 * ciSlow), "The swipe down didn't close the reader")
     }
 
     /// The zones show at the first reader open after each launch, not
@@ -357,31 +194,76 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertTrue(overlay.waitForExistence(timeout: 5), "No tap zone overlay after a relaunch")
     }
 
-    /// The Tap Zones row's value names Invert, and the page's Invert
-    /// greys out what would change nothing: Vertical and Both with Right
-    /// and Left, Horizontal and Both with Edge; a layout change drops a
-    /// direction it can't mirror; there's no "Default" layout (John,
-    /// 2026-12-02).
-    func testInvertGreysOutWhatChangesNothing() {
-        launch(["-readerTapZones", "rightAndLeft", "-readerTapZoneInvert", "both"])
+    func testInvertRowShowsInOptions() {
+        launch(["-readerTapZones", "lShape"])
         element("reader.chrome.options").tap()
         XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
-        let row = element("reader.menu.tapZones")
+        let row = element("reader.menu.tapZoneInvert")
         revealInOptions(row)
-        // Saved Both with Right and Left mirrors only left and right.
-        XCTAssertEqual(row.value as? String, "Right and Left, Inverted")
+        XCTAssertTrue(row.exists, "No Invert Tap Zones row:\n\(app.debugDescription)")
+        XCTAssertEqual(app.buttons["reader.menu.tapZoneInvert"].value as? String, "None")
         row.tap()
-        let horizontal = element("tapZones.invert.horizontal")
-        XCTAssertTrue(horizontal.waitForExistence(slow: 5), "No Tap Zones page:\n\(app.debugDescription)")
-        XCTAssertTrue(horizontal.isSelected, "Both should read as Horizontal with Right and Left")
-        XCTAssertFalse(element("tapZones.invert.vertical").isEnabled, "Vertical does nothing with Right and Left")
-        XCTAssertFalse(element("tapZones.invert.both").isEnabled, "Both is Horizontal with Right and Left")
-        XCTAssertFalse(element("tapZones.layout.default").exists, "Default is the same as Right and Left")
-        tapChoice("tapZones.invert.horizontal")
-        tapChoice("tapZones.layout.edge")
-        XCTAssertTrue(element("tapZones.invert.none").isSelected, "Edge should drop Horizontal")
-        XCTAssertTrue(element("tapZones.invert.vertical").isEnabled)
-        XCTAssertFalse(horizontal.isEnabled, "Horizontal does nothing with Edge")
-        XCTAssertFalse(element("tapZones.invert.both").isEnabled, "Both is Vertical with Edge")
+        let both = app.buttons["Both"].firstMatch
+        XCTAssertTrue(both.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
+        both.tap()
+        // Picking closes the options so the zones show on the page; the row
+        // has the new value when they open again.
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Invert didn't close the options")
+        if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open again")
+        revealInOptions(row)
+        XCTAssertEqual(app.buttons["reader.menu.tapZoneInvert"].value as? String, "Both")
+    }
+
+    /// No "Default" layout, and Invert Tap Zones greys out what would
+    /// change nothing: Vertical and Both with Right and Left, Horizontal
+    /// and Both with Edge; a layout change drops a direction it can't
+    /// mirror (John, 2026-12-02).
+    func testInvertGreysOutWhatChangesNothing() {
+        launch(["-readerTapZones", "rightAndLeft", "-readerTapZoneInvert", "both"])
+        func openRow(_ id: String) -> XCUIElement {
+            if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
+            element("reader.chrome.options").tap()
+            XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
+            sleep(1)
+            let row = app.buttons[id]
+            // Drag the panel: iOS 27.2 can refuse swipeUp() on the options.
+            let panel = element("reader.options.panel").firstMatch
+            for _ in 0..<8 where !(row.exists && row.isHittable) {
+                panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                    .press(forDuration: 0.05, thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+            }
+            XCTAssertTrue(row.isHittable, "\(id) isn't on screen:\n\(app.debugDescription)")
+            return row
+        }
+        // Saved Both with Right and Left reads as Horizontal.
+        let invert = openRow("reader.menu.tapZoneInvert")
+        XCTAssertEqual(invert.value as? String, "Horizontal")
+        invert.tap()
+        let horizontal = app.buttons["Horizontal"].firstMatch
+        XCTAssertTrue(horizontal.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertTrue(horizontal.isEnabled)
+        XCTAssertFalse(app.buttons["Vertical"].firstMatch.isEnabled, "Vertical does nothing with Right and Left")
+        XCTAssertFalse(app.buttons["Both"].firstMatch.isEnabled, "Both is Horizontal with Right and Left")
+        horizontal.tap()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Invert didn't close the options")
+
+        // Tap Zones: no Default; Edge drops Horizontal.
+        let zones = openRow("reader.menu.tapZones")
+        zones.tap()
+        let edge = app.buttons["Edge"].firstMatch
+        XCTAssertTrue(edge.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertFalse(app.buttons["Default"].exists, "Default is the same as Right and Left")
+        edge.tap()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Tap Zones didn't close the options")
+        let again = openRow("reader.menu.tapZoneInvert")
+        XCTAssertEqual(again.value as? String, "None")
+        again.tap()
+        let vertical = app.buttons["Vertical"].firstMatch
+        XCTAssertTrue(vertical.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertTrue(vertical.isEnabled)
+        XCTAssertFalse(app.buttons["Horizontal"].firstMatch.isEnabled, "Horizontal does nothing with Edge")
+        XCTAssertFalse(app.buttons["Both"].firstMatch.isEnabled, "Both is Vertical with Edge")
     }
 }

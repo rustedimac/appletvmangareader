@@ -56,8 +56,7 @@ struct ProfileEditorView: View {
                                 .opacity(s == symbol ? 1 : 0.5)
                         }
                         .buttonStyle(ProfileTileButtonStyle())
-                        .accessibilityLabel(ProfileAvatars.name(s))
-                        .accessibilityAddTraits(s == symbol ? .isSelected : [])
+                        .accessibilityLabel(s)
                     }
                 }
                 }
@@ -73,13 +72,12 @@ struct ProfileEditorView: View {
                                 .frame(width: 72, height: 72)
                                 .overlay {
                                     if i == colorIndex {
-                                        Image(panelName: "checkmark").font(AppFont.ui(.title3, weight: .bold)).foregroundStyle(.white)
+                                        Image(panelName: "checkmark").font(.title3.bold()).foregroundStyle(.white)
                                     }
                                 }
                         }
                         .buttonStyle(ProfileTileButtonStyle())
-                        .accessibilityLabel(ProfileColors.names[i])
-                        .accessibilityAddTraits(i == colorIndex ? .isSelected : [])
+                        .accessibilityLabel("Color \(i + 1)")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -104,7 +102,6 @@ struct ProfileEditorView: View {
                             .accessibilityIdentifier("profileEditor.delete")
                         }
                     }
-                    .readableButtons()
                 }
             }
             // Room for focused tiles to grow without clipping.
@@ -133,7 +130,7 @@ struct ProfileEditorView: View {
                                 .opacity(s == symbol ? 1 : 0.5)
                         }
                         .buttonStyle(ProfileTileButtonStyle())
-                        .accessibilityLabel(ProfileAvatars.name(s))
+                        .accessibilityLabel(s)
                         .accessibilityAddTraits(s == symbol ? .isSelected : [])
                     }
                 }
@@ -149,12 +146,12 @@ struct ProfileEditorView: View {
                                 .frame(width: Size.minTarget, height: Size.minTarget)
                                 .overlay {
                                     if i == colorIndex {
-                                        Image(panelName: "checkmark").font(AppFont.ui(.body, weight: .bold)).foregroundStyle(.white)
+                                        Image(panelName: "checkmark").font(.body.bold()).foregroundStyle(.white)
                                     }
                                 }
                         }
                         .buttonStyle(ProfileTileButtonStyle())
-                        .accessibilityLabel(ProfileColors.names[i])
+                        .accessibilityLabel("Color \(i + 1)")
                         .accessibilityAddTraits(i == colorIndex ? .isSelected : [])
                     }
                 }

@@ -7,13 +7,14 @@ value on the right, a chevron opening the choices), and buttons side by
 side must never have different heights because one label wraps. See
 docs/DESIGN_GUIDE.md, "Value rows outside a form". Rules for App/Sources:
 
-1. The radio glyph pair `"checkmark.circle.fill" : "circle"` only on a line
-   marked `// option-chip-ok: <reason>` (a full-width checklist row, for
-   example). A setting in a menu or settings page uses `PanelValueRow`,
+1. `OptionButton(` (a radio chip) only in the files allowed below. A
+   setting in a menu or settings page uses `PanelValueRow`,
    `SettingsPicker` or a `Toggle`; sections use `SectionTabBar`.
-2. `PanelChoiceList` and `SettingsValueRow` (inside every
-   `PanelValueRow` and `SettingsPicker`) keep `lineLimit(1)` on their labels
-   (or `rowLines()`: one line except at iPhone's accessibility text sizes),
+2. The radio glyph pair `"checkmark.circle.fill" : "circle"` only inside
+   `OptionButton` itself or on a line marked `// option-chip-ok: <reason>`
+   (a full-width checklist row, for example).
+3. `OptionButton`, `PanelChoiceList` and `SettingsValueRow` (inside every
+   `PanelValueRow` and `SettingsPicker`) keep `lineLimit(1)` on their labels,
    so a label never wraps to a second
    line and grows its platter.
 
@@ -27,9 +28,12 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "App" / "Sources"
+# The Favorites sort toggle sits beside the grid, like a toolbar.
+CHIP_ALLOWED = {"Collection/FavoritesSection.swift"}
 GLYPH = re.compile(r'"checkmark\.circle\.fill"\s*:\s*"circle"')
 # Components whose labels must stay on one line, and the file they live in.
 ONE_LINE = {
+    "Reader/Menu/ReaderMenu.swift": ["struct OptionButton"],
     "Shared/Design/PanelRows.swift": ["struct PanelChoiceList"],
     "Shared/Design/SettingsPicker.swift": ["struct SettingsValueRow"],
 }
@@ -57,9 +61,14 @@ def body_of(text: str, marker: str) -> str:
 for path in sorted(ROOT.rglob("*.swift")):
     rel = path.relative_to(ROOT).as_posix()
     text = path.read_text(encoding="utf-8")
+    option_button = body_of(text, "struct OptionButton")
     for n, line in enumerate(text.splitlines(), 1):
         code = line.split("//")[0] if not line.lstrip().startswith("///") else ""
-        if GLYPH.search(code) and "option-chip-ok:" not in line:
+        if "OptionButton(" in code and rel not in CHIP_ALLOWED:
+            errors.append(f"App/Sources/{rel}:{n}: OptionButton chips are only for the Favorites sort; use "
+                          "PanelValueRow / SettingsPicker for a setting or SectionTabBar for sections "
+                          "(docs/DESIGN_GUIDE.md, \"Value rows outside a form\")")
+        if GLYPH.search(code) and "option-chip-ok:" not in line and line.strip() not in option_button:
             errors.append(f"App/Sources/{rel}:{n}: radio-chip glyphs; draw the setting as a value row "
                           "(or mark a full-width checklist row with // option-chip-ok: <reason>)")
 
@@ -73,8 +82,8 @@ for rel, markers in ONE_LINE.items():
         body = body_of(text, marker)
         if not body:
             errors.append(f"App/Sources/{rel}: no {marker}")
-        elif "lineLimit(1)" not in body and "rowLines()" not in body:
-            errors.append(f"App/Sources/{rel}: {marker} must keep lineLimit(1) or rowLines() on its labels so side-by-side "
+        elif "lineLimit(1)" not in body:
+            errors.append(f"App/Sources/{rel}: {marker} must keep lineLimit(1) on its labels so side-by-side "
                           "platters share one height")
 
 if errors:

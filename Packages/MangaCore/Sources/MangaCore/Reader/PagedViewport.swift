@@ -20,14 +20,10 @@ public struct Extent: Hashable, Sendable {
 public struct SpreadCanvas: Hashable, Sendable {
     public var frames: [PageFrame]
     public var size: Extent
-    /// The pages meet at the canvas's middle (`SpreadFold`), so what zoom
-    /// and pan work over reaches equally far to both sides of it.
-    public var meetsAtMiddle: Bool
 
-    public init(frames: [PageFrame], size: Extent, meetsAtMiddle: Bool = false) {
+    public init(frames: [PageFrame], size: Extent) {
         self.frames = frames
         self.size = size
-        self.meetsAtMiddle = meetsAtMiddle
     }
 
     /// The pages' own bounds within the canvas: the canvas without the
@@ -37,76 +33,19 @@ public struct SpreadCanvas: Hashable, Sendable {
     /// no frames.
     public var contentOrigin: (x: Double, y: Double) {
         guard !frames.isEmpty else { return (0, 0) }
-        let x = frames.map(\.x).min() ?? 0
-        let maxX = frames.map { $0.x + $0.width }.max() ?? 0
-        return (meetsAtMiddle ? min(x, size.width - maxX) : x, frames.map(\.y).min() ?? 0)
+        return (frames.map(\.x).min() ?? 0, frames.map(\.y).min() ?? 0)
     }
 
     public var content: Extent {
         guard !frames.isEmpty else { return size }
         let o = contentOrigin
-        let maxX = meetsAtMiddle ? size.width - o.x : frames.map { $0.x + $0.width }.max() ?? 0
+        let maxX = frames.map { $0.x + $0.width }.max() ?? 0
         let maxY = frames.map { $0.y + $0.height }.max() ?? 0
         return Extent(width: max(0, maxX - o.x), height: max(0, maxY - o.y))
     }
 }
 
-/// A fold down the middle of the screen that a two-page spread meets at,
-/// one page on each half, like a printed book (iPhone Duo held open wide).
-public struct SpreadFold: Hashable, Sendable {
-    /// Clear space between the two pages, in points: 0 while the screen is
-    /// flat, a little while it's bent so no art slides into the bend.
-    public var gap: Double
-    /// The half a page shown alone sits on.
-    public var loneSide: ScreenDirection
-
-    public init(gap: Double = 0, loneSide: ScreenDirection) {
-        self.gap = gap
-        self.loneSide = loneSide
-    }
-
-    /// The half a page shown alone belongs on, as in a printed book: the
-    /// first page is a front page (the right half read left to right, the
-    /// left half read right to left), any other opens its spread.
-    public static func loneSide(page: Int, direction: ReadingDirection) -> ScreenDirection {
-        (page == 0) == (direction == .leftToRight) ? .right : .left
-    }
-}
-
 public extension SpreadGeometry {
-    /// Frames for one or two upright pages on a screen with a fold: each is
-    /// sized to its own half, at one common height, and its inner edge is on
-    /// the fold (half the gap away while there is one).
-    static func canvas(for sizes: [PageSize?], in width: Double, _ height: Double,
-                       fit: PageFit, scale: Double = 1, fold: SpreadFold) -> SpreadCanvas {
-        guard (1...2).contains(sizes.count), width > 0, height > 0 else {
-            return canvas(for: sizes, in: width, height, fit: fit, scale: scale)
-        }
-        let scale = max(1, scale)
-        let snap = { (v: Double, rule: FloatingPointRoundingRule) in (v * scale).rounded(rule) / scale }
-        let gap = snap(max(0, fold.gap) / 2, .toNearestOrAwayFromZero)
-        let half = snap(width / 2, .down) - gap
-        let aspects = sizes.map(aspect)
-        let halfFit = half / (aspects.max() ?? 1)
-        let h: Double = switch fit {
-        case .screen: snap(min(height, halfFit), .down)
-        case .width: snap(halfFit, .down)
-        case .height: snap(height, .down)
-        }
-        let widths = aspects.map { a in
-            let w = snap(a * h, .toNearestOrAwayFromZero)
-            return fit == .height ? w : min(w, half)
-        }
-        let size = Extent(width: max(width, 2 * ((widths.max() ?? 0) + gap)), height: max(height, h))
-        let middle = snap(size.width / 2, .down)
-        let y = snap((size.height - h) / 2, .down)
-        let onLeft = sizes.count == 2 ? [true, false] : [fold.loneSide == .left]
-        let frames = zip(widths, onLeft).map { w, left in
-            PageFrame(x: left ? middle - gap - w : middle + gap, y: y, width: w, height: h)
-        }
-        return SpreadCanvas(frames: frames, size: size, meetsAtMiddle: true)
-    }
-
     /// Frames for pages in screen order under a fit mode. Like
     /// `frames(for:in:_:scale:)`, pages share one height, touch with no
     /// gap, and are snapped to device pixels. A spread smaller than the

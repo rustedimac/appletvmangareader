@@ -26,7 +26,7 @@ struct StatsDayView: View {
                     #if os(tvOS)
                     // tvOS pushed pages have no navigation title.
                     Text(title)
-                        .font(AppFont.ui(.title3, weight: .bold))
+                        .font(.title3.bold())
                         .lineLimit(1) // full-text: fixed label
                         .accessibilityIdentifier("stats.day.title")
                     #endif
@@ -34,7 +34,7 @@ struct StatsDayView: View {
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .lineLimit(2) // full-text: fixed label
-                        .padding(.horizontal, platformValue(tv: 0, touch: RowCardMetrics.inset)) // margin-ok: lines up with the row text, like RowCardHeader
+                        .padding(.horizontal, platformValue(tv: 0, touch: RowCardMetrics.inset)) // margin-ok: lines up with the row text inside the card, like RowCardHeader
                         .accessibilityIdentifier("stats.day.totals")
                 }
                 if reading.series.isEmpty {
@@ -53,9 +53,9 @@ struct StatsDayView: View {
             .padding(.top, platformValue(tv: Space.l, touch: Space.s))
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             .backScrollsToTop()
-            .readableButtons()
         }
-        .statsPageMargins()
+        .screenMargins()
+        .groupedPageBackground()
         .browseBar(title, titled: true)
         .accessibilityIdentifier("stats.day")
     }
@@ -110,60 +110,39 @@ struct StatsSeriesRow: View {
     let series: SeriesSummary
     let detail: String
     let trailing: String
-    /// How much of the series is read (0...1), as a bar under the text,
-    /// as wide on every row.
-    var progress: Double?
     let identifier: String
-    /// Hide Titles is on (`StatsSection.hidesTitles`): no cover and no
-    /// title, the numbers stay.
-    var hidesTitle = StatsSection.hidesTitles
     let open: () -> Void
-
-    private var title: String { hidesTitle ? "Title hidden" : series.title }
 
     var body: some View {
         Button(action: open) {
             HStack(spacing: Space.m) {
-                PosterImage(url: hidesTitle ? nil : series.coverURL,
-                            server: model.client(for: series.ref), title: hidesTitle ? "" : series.title,
-                            blurred: model.isBlurred(series))
+                PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title)
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    ValueRowStack {
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text(title)
-                                .foregroundStyle(hidesTitle ? Color.secondary : Color.primary)
-                                .fullTextOnFocus(HistoryMetrics.textLines)
-                            Text(detail)
-                                .font(AppFont.ui(.callout))
-                                .foregroundStyle(.secondary)
-                                .fullTextOnFocus(HistoryMetrics.textLines)
-                        }
-                        .layoutPriority(1)
-                        Spacer(minLength: Space.s)
-                        Text(trailing)
-                            .font(AppFont.ui(.callout))
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                            .lineLimit(1) // full-text: fixed label
-                            .fixedSize()
-                    }
-                    if let progress {
-                        TitleProgressBar(fraction: progress)
-                            .accessibilityHidden(true) // the detail says it
-                    }
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(series.title).fullTextOnFocus(HistoryMetrics.textLines)
+                    Text(detail)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fullTextOnFocus(HistoryMetrics.textLines)
                 }
+                .layoutPriority(1)
+                Spacer(minLength: Space.s)
+                Text(trailing)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1) // full-text: fixed label
+                    .fixedSize()
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, platformValue(tv: 0, touch: Space.xs))
         }
         .listRowButtonStyle()
         .accessibilityIdentifier(identifier)
-        .accessibilityValue(hidesTitle ? "" : model.blurNote(series))
         // Apple TV: Play/Pause opens the reader, Select the series page.
         .playOpensReader(series)
-        .fullTextMenu(title, detail)
+        .fullTextMenu(series.title, detail)
     }
 }

@@ -78,42 +78,6 @@ extension AppModel {
         }
     }
 
-    // MARK: Whole category (Random and Author order)
-
-    /// The category's series in title order, for the sorts no server can
-    /// page through (Random, Author). Kept for an hour
-    /// (`WholeCategory.lifetime`) for each login, content filter and
-    /// library filter, so going back to the library or switching between
-    /// the two sorts doesn't load it again. With
-    /// `authors`, authors the listing left out are filled in too.
-    /// `progress` gets the series loaded so far, then nil while authors
-    /// are looked up.
-    func wholeCategory(_ server: ServerConfig, _ category: MangaCategory, filter: LibraryFilter, authors: Bool,
-                       progress: @MainActor (Int?) -> Void) async throws -> WholeCategoryList {
-        let key = "\(clientKey(for: server))|\(credentialRevision)|\(category.id)|\(filter.key)"
-        let client = client(for: server)
-        return try await WholeCategory.list(
-            // Reading changes what a progress filter (Unread, In Progress)
-            // matches, so that list loads fresh each time.
-            cached: filter.readProgress == .any ? wholeCategories[key] : nil,
-            // A content filter re-checks hidden series every few minutes
-            // (a series newly tagged adult on the server); so does this list.
-            lifetime: contentFilter(for: server.id).isActive ? ContentFilteredServer.gateLifetime : WholeCategory.lifetime,
-            authors: authors,
-            parallel: client.loadsPagesInParallel ? WholeCategory.parallelPages : 1,
-            fetch: { page, size in
-                try await client.series(in: category, page: page, pageSize: size, sort: .titleAscending, filter: filter)
-            },
-            fill: { try await client.withAuthors($0, in: category) },
-            progress: progress,
-            save: { whole in
-                guard filter.readProgress == .any else { return }
-                // shortcut: keeps up to 4 libraries' lists (each up to 50,000 series), then starts over; evict the oldest if people switch among more.
-                if wholeCategories[key] == nil, wholeCategories.count >= 4 { wholeCategories.removeAll() }
-                wholeCategories[key] = whole
-            })
-    }
-
     // MARK: Reader settings by library
 
     /// The series' own reader settings, else its library's style on top of
@@ -140,23 +104,8 @@ extension AppModel {
         state.filterContinueReading(series, profile: activeProfile.id)
     }
 
-    /// Also Pick Up Again's remove (`row` names it in the Undo notice): one
-    /// removal keeps a series out of both rows until it's read again.
-    func removeFromContinueReading(_ ref: SeriesRef, row: HomeRowKind = .continueReading) {
-        let profile = activeProfile.id
-        let old = browsePreferences.dismissedContinueReading[ref.storageKey]
+    func removeFromContinueReading(_ ref: SeriesRef) {
         updateBrowse { $0.dismissFromContinueReading(ref, at: Date()) }
-        offerUndo("Removed from \(row.title)") { [weak self] in
-            self?.update { $0.updateBrowse(profile: profile) { $0.dismissedContinueReading[ref.storageKey] = old } }
-        }
-    }
-
-    // MARK: Pick Up Again
-
-    /// Home's Pick Up Again row: started, not read for 60 days, not
-    /// finished. Local like Favorites, so only what may show on Home.
-    var pickUpAgainSeries: [SeriesSummary] {
-        state.pickUpAgain(profile: activeProfile.id, gates: contentGates)
     }
 
     // MARK: Up to Date
@@ -167,8 +116,7 @@ extension AppModel {
     }
 
     /// Called whenever series detail loads, with the summary the user
-    /// navigated with, and after reading or marking. Saves only when the Up
-    /// to Date row changes.
+    /// navigated with. Saves only when the Up to Date row changes.
     func noteSeriesDetail(_ detail: SeriesDetail, summary: SeriesSummary) {
         var count = SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format ?? summary.format)
         count.authors = detail.authors
@@ -185,7 +133,7 @@ extension AppModel {
     /// Drops Up to Date series that Home's feeds show with new chapters.
     func pruneCaughtUp(seenIn feeds: [SeriesSummary]) {
         var prefs = browsePreferences
-        guard prefs.pruneCaughtUp(seenIn: feeds, listingIsOwn: { syncsProgress(to: $0.serverID) }) else { return }
+        guard prefs.pruneCaughtUp(seenIn: feeds) else { return }
         let caughtUp = prefs.caughtUp
         updateBrowse { $0.caughtUp = caughtUp }
     }

@@ -14,28 +14,14 @@ enum ProfileColors {
         Color(red: 0.45, green: 0.48, blue: 0.53), // slate
     ]
 
-    /// What VoiceOver calls them, in the palette's order.
-    static let names = ["Red", "Blue", "Green", "Amber", "Purple", "Teal", "Pink", "Slate"]
-
     static func color(_ index: Int) -> Color {
         let n = palette.count
         return palette[((index % n) + n) % n]
     }
 }
 
-extension ProfileAvatars {
-    /// What VoiceOver calls an avatar: "Star" for "star.fill".
-    static func name(_ symbol: String) -> String {
-        ["face.smiling": "Smiling Face", "pawprint.fill": "Paw Print", "gamecontroller.fill": "Game Controller"][symbol]
-            ?? symbol.prefix { $0 != "." }.capitalized
-    }
-}
-
 /// A rounded-square avatar with the profile's symbol on its color.
 struct ProfileAvatarView: View {
-    /// The corner radius as a share of the side.
-    static let cornerFraction: CGFloat = 0.18
-
     let symbol: String
     let colorIndex: Int
     var size: CGFloat = 200
@@ -53,7 +39,7 @@ struct ProfileAvatarView: View {
     }
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * Self.cornerFraction, style: .continuous)
+        RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
             .fill(ProfileColors.color(colorIndex).gradient)
             .frame(width: size, height: size)
             .overlay {

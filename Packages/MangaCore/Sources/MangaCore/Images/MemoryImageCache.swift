@@ -77,15 +77,6 @@ final class MemoryImageCache: @unchecked Sendable {
         }
     }
 
-    func removeAll(forKeysStarting prefix: String) {
-        lock.withLock {
-            for (key, entry) in entries where key.hasPrefix(prefix) {
-                entries[key] = nil
-                totalCost -= entry.cost
-            }
-        }
-    }
-
     func trim(to limit: Int) {
         lock.withLock { trimLocked(to: limit) }
     }

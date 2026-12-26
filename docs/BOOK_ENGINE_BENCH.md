@@ -10,8 +10,8 @@ in a build made with the `BOOK_BENCH` condition and never ships.
 
 | Engine | What it is | Platforms |
 |---|---|---|
-| `native` | Our HTML parser, TextKit 1 pagination, the page drawn as a picture (`BookTextKit1Columns`, `BookPageCanvasView`) | iPhone, iPad, Apple TV |
-| `textkit2` | Apple TV's reader: the same parser, attributed text and drawn page, paginated with TextKit 2 (`BookTextKit2Columns`). The results below are from its first version, which showed each column in a read-only text view | iPhone, iPad, Apple TV |
+| `native` | Today's reader: our HTML parser, TextKit 1 pagination, the page drawn as a picture (`BookLayoutEngine`, `BookPageCanvasView`) | iPhone, iPad, Apple TV |
+| `textkit2` | Real text: the same parser and attributed text, paginated with TextKit 2 and shown in one read-only text view per column (selectable on iPhone and iPad) | iPhone, iPad, Apple TV |
 | `webkit` | A minimal web reader: the chapter's own XHTML in a `WKWebView`, paged with CSS columns, the book's scripts off, its stylesheets and fonts on | iPhone, iPad (tvOS has no WebKit) |
 
 All three use the same column width, margins, text size and line height.
@@ -126,10 +126,8 @@ TV.** WebKit opens and re-lays out long chapters 4 to 6 times faster than
 TextKit 2 and 15 to 20 times faster than today's drawn page, and already
 does vertical Japanese and furigana. Apple TV has no WebKit; there TextKit 2
 is 6 to 8 times faster than today on long chapters and uses less memory.
-iPhone and iPad read with WebKit and Apple TV with TextKit 2
-(BOOKS-AND-PDF.md, "Book engine"). WebKit counts fewer pages
-than the drawn page for the same text (likely line height), vertical
-books page across, and energy use isn't measured.
+Open items for the engine PRs: WebKit page counts (likely line height),
+paging vertical books along the right axis, and an energy check.
 
 ## Results: simulators, 2026-12-05
 

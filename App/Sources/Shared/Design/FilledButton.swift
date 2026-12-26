@@ -14,10 +14,6 @@ extension View {
     func filledButtonStyle() -> some View {
         #if os(tvOS)
         self
-        #elseif targetEnvironment(macCatalyst)
-        // The system's turns grey in a window behind another, and its white
-        // label with it couldn't be read.
-        buttonStyle(MacFilledButtonStyle())
         #else
         buttonStyle(.borderedProminent) // color-ok: the one place the style is set
             .tint(AppColor.tintFill)
@@ -25,18 +21,3 @@ extension View {
         #endif
     }
 }
-
-#if targetEnvironment(macCatalyst)
-private struct MacFilledButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, Space.l)
-            .padding(.vertical, Space.s)
-            .foregroundStyle(AppColor.onTintFill)
-            .background(AppColor.tintFill.opacity(configuration.isPressed ? 0.8 : 1), in: Capsule())
-            .opacity(isEnabled ? 1 : 0.4)
-    }
-}
-#endif

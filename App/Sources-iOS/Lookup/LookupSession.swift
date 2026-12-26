@@ -40,9 +40,6 @@ final class LookupSession {
             let all = candidates
             return all.indices.contains(candidate) ? all[candidate] : all.first
         }
-
-        /// A Korean bubble (`LookupSession.selectKorean`).
-        var isKorean: Bool { LookupSession.isKorean(bubble.text) }
     }
 
     enum Translation: Equatable {
@@ -75,28 +72,8 @@ final class LookupSession {
     /// address). Without VoiceOver nothing is read ahead: a hold reads the
     /// part of the page under the finger (`read(at:)`).
     private(set) var texts: [String: PageText] = [:]
-    /// A PDF chapter's highlights by page address, where their lines are
-    /// on the page (`PDFTextSelection.marks`); the page draws them.
-    var pdfMarks: [String: [PDFHighlightMark]] = [:]
-    /// The open PDF's words for Read Aloud, once its file is whole on the
-    /// device.
-    var readAloudPDF: PDFReadAloud?
-    /// What Read Aloud says, by page address, as `pdfMarks`.
-    var spokenMarks: [String: [PDFSpokenMark]] = [:]
     private(set) var selection: Selection?
-    private(set) var card: LookupCard? {
-        didSet {
-            // A language picked before its meanings file existed (Korean, say):
-            // the first card that needs them starts the download, once a launch.
-            if card?.meaningSource == .englishNotDownloaded, !isGuest {
-                if card?.isKorean == true {
-                    korean.downloadOnce(meanings: KoreanDictionaryRelease.packCode(for: target))
-                } else if let code = LookupLanguage.jmdictCode(for: target) {
-                    model.downloadGlossesOnce(code)
-                }
-            }
-        }
-    }
+    private(set) var card: LookupCard?
     /// The tapped bubble's frame on screen, so the page can move clear of the sheet.
     var selectionFrame: CGRect?
     /// The bubble a finger is holding, before the hold opens Look Up: the
@@ -110,20 +87,6 @@ final class LookupSession {
     private(set) var pressStart = 0.0
     /// The panel is open without a selection: the dictionary isn't on this device yet.
     private(set) var needsDictionary = false
-    /// The same, for a Korean bubble: the Korean dictionary isn't here yet.
-    private(set) var needsKoreanDictionary = false
-    /// The series' Page Language (`ReaderSettings.lookUpPageLanguage`): how
-    /// a held page is read. A change forgets what was read in the other
-    /// language, so the next hold reads again.
-    var pageLanguage = LookUpPageLanguage.automatic {
-        didSet {
-            guard pageLanguage != oldValue else { return }
-            texts = [:]
-            readAreas = [:]
-            refinement?.task?.cancel()
-            refinement = nil
-        }
-    }
     var translation: Translation = .none
     /// Bumped to ask the panel's translation task to run.
     private(set) var translationRequest = 0
@@ -176,11 +139,6 @@ final class LookupSession {
     /// place: the word is still saved, without a page to open.
     @ObservationIgnored var wordSource: ((String) -> LookupPageSource?)?
 
-    /// The pages above and below a vertical-reader page in its chapter, by
-    /// image address (set by the strip): Share Panel joins them to the held
-    /// page so a crop can cross the seams.
-    @ObservationIgnored var stripNeighbours: ((String) -> (above: String?, below: String?))?
-
     /// The page a Word List entry was last saved from, while the panel
     /// shows it (`show(_:)`): saving again keeps that page.
     @ObservationIgnored var savedAppearance: WordAppearance?
@@ -201,7 +159,7 @@ final class LookupSession {
 
     /// A word chip's JLPT level (its best entry's), for its colour.
     func jlptLevel(_ token: LookupToken) -> Int? {
-        guard let entry = token.match?.entry.id, token.match?.korean == nil else { return nil }
+        guard let entry = token.match?.entry.id else { return nil }
         return model.finder?.dictionary.jlpt(entry)
     }
 
@@ -227,16 +185,11 @@ final class LookupSession {
 
     /// The language results are shown in (`LookupLanguage.resolve`).
     var target: String { LookupLanguage.resolve(languageSetting) }
-    /// The open bubble's language, for its voice and its translation.
-    var speechLanguage: String { selection?.isKorean == true ? "ko-KR" : LookupVoices.japanese }
-    var sourceLanguage: Locale.Language { Locale.Language(identifier: selection?.isKorean == true ? "ko" : "ja") }
     /// The panel's own words in `target`.
     var text: LookupText { LookupText(target) }
 
     @ObservationIgnored private let model: LookupModel
-    @ObservationIgnored private let korean = KoreanLookupModel.shared
-    /// Guests never download, so their cards translate on the device instead.
-    @ObservationIgnored let isGuest: Bool
+    @ObservationIgnored private let isGuest: Bool
     @ObservationIgnored private var speech: AVSpeechSynthesizer?
     /// Where each page overlay sits on screen, for hit-testing a hold.
     @ObservationIgnored private var placements: [String: Placement] = [:]
@@ -255,7 +208,7 @@ final class LookupSession {
         LookupVoices.preload()
     }
 
-    var isPanelPresented: Bool { selection != nil || needsDictionary || needsKoreanDictionary }
+    var isPanelPresented: Bool { selection != nil || needsDictionary }
 
     /// The selected word's character range in the bubble's text.
     var selectedRange: Range<Int>? { selection?.token?.range }
@@ -268,15 +221,11 @@ final class LookupSession {
         case image(CGImage)
         /// A vertical-reader page, kept as tiles (`WebtoonPageImage`).
         case strip(WebtoonPageImage)
-        /// Vertical-reader pages joined top to bottom, so Share Panel can
-        /// crop across the seam between them.
-        indirect case stack([Source], SharePanelStack)
 
         var pixelSize: (width: Int, height: Int)? {
             switch self {
             case .image(let image): return (image.width, image.height)
             case .strip(let image): return WebtoonLookup.pixelSize(of: image)
-            case .stack(_, let stack): return (stack.width, stack.height)
             }
         }
 
@@ -285,34 +234,7 @@ final class LookupSession {
             case .image(let image):
                 return rect == CGRect(x: 0, y: 0, width: image.width, height: image.height) ? image : image.cropping(to: rect)
             case .strip(let image): return WebtoonLookup.render(image, rect: rect)
-            case .stack(let pages, let stack): return Self.render(pages, stack, rect: rect)
             }
-        }
-
-        /// The part of joined pages in `rect` (pixels of the joined picture,
-        /// top-left origin), each page drawn at the joined width.
-        private static func render(_ pages: [Source], _ stack: SharePanelStack, rect: CGRect) -> CGImage? {
-            let width = Int(rect.width.rounded(.up)), height = Int(rect.height.rounded(.up))
-            guard width > 0, height > 0, stack.width > 0,
-                  let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                          space: CGColorSpaceCreateDeviceRGB(),
-                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
-            context.setFillColor(CGColor(gray: 1, alpha: 1))
-            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-            context.interpolationQuality = .high
-            for (page, part) in zip(pages, stack.parts) {
-                let top = CGFloat(part.top), bottom = top + CGFloat(part.height)
-                let y0 = max(top, rect.minY), y1 = min(bottom, rect.maxY)
-                guard y1 > y0, let size = page.pixelSize, size.width > 0 else { continue }
-                // The page's own pixels for that band.
-                let scale = CGFloat(size.width) / CGFloat(stack.width)
-                let band = CGRect(x: rect.minX * scale, y: (y0 - top) * scale, width: rect.width * scale, height: (y1 - y0) * scale)
-                    .integral.intersection(CGRect(x: 0, y: 0, width: size.width, height: size.height))
-                guard !band.isEmpty, let image = page.render(band) else { continue }
-                // Core Graphics puts the origin at the bottom-left.
-                context.draw(image, in: CGRect(x: 0, y: CGFloat(height) - (y1 - rect.minY), width: rect.width, height: y1 - y0))
-            }
-            return context.makeImage()
         }
     }
 
@@ -365,7 +287,7 @@ final class LookupSession {
               let size = source.pixelSize else { return }
         let render: @Sendable (CGRect) -> CGImage? = { source.render($0) }
         guard let text = try? await model.recognizer(guest: isGuest)
-            .text(identity: page, pixelWidth: size.width, pixelHeight: size.height, language: pageLanguage, render: render),
+            .text(identity: page, pixelWidth: size.width, pixelHeight: size.height, render: render),
               !Task.isCancelled else { return }
         texts[page] = text
     }
@@ -392,8 +314,7 @@ final class LookupSession {
             do {
                 // One read per area: a cut-off bubble's area is read again
                 // anyway, so only the last read gets a second, furigana-free pass.
-                read = try await recognizer.heldText(in: rect, pixelWidth: size.width, pixelHeight: size.height,
-                                                     language: pageLanguage, render: render)
+                read = try await recognizer.heldText(in: rect, pixelWidth: size.width, pixelHeight: size.height, render: render)
             } catch {
                 Self.log.debug("read: recognition failed: \(String(describing: error), privacy: .public)")
                 return nil
@@ -586,7 +507,7 @@ final class LookupSession {
     /// nearest character counts. True when the card changed.
     @discardableResult
     func drag(to spot: Spot) -> Bool {
-        guard var current = selection, !current.isKorean, current.page == spot.page, let finder = model.finder,
+        guard var current = selection, current.page == spot.page, let finder = model.finder,
               let finger = current.bubble.characterIndex(atX: spot.x, y: spot.y) else { return false }
         let anchor = dragAnchor ?? current.token?.range ?? finger..<(finger + 1)
         dragAnchor = anchor
@@ -628,11 +549,6 @@ final class LookupSession {
     func select(page: String, bubble: PageTextBubble, x: Double, y: Double, frame: CGRect?) {
         model.checkForUpdateIfDue()
         if holdsTouch, !isPanelPresented { openedUnderFinger = true }
-        if Self.isKorean(bubble.text) {
-            selectKorean(page: page, bubble: bubble, x: x, y: y, frame: frame)
-            return
-        }
-        needsKoreanDictionary = false
         guard let finder = model.finder else {
             needsDictionary = true
             return
@@ -659,52 +575,10 @@ final class LookupSession {
         let tokens = finder.segment(text, furigana: bubble.furigana ?? [])
         var next = Selection(page: page, bubble: bubble, tokens: tokens, furigana: WordFinder.furigana(tokens))
         next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
-        if LookupModelPick.isOn { OnDeviceSensePicker.prewarm() }
+        if LookupModelPick.isOn, #available(iOS 26, *) { OnDeviceSensePicker.prewarm() }
         if contextTranslations[text] == nil, !LookupTranslation.isSimulator { translating.insert(text) }
         apply(next)
         translateForContext(text)
-    }
-
-    /// Text Look Up reads as Korean: Hangul and no kana or kanji.
-    nonisolated static func isKorean(_ text: String) -> Bool {
-        KoreanText.hasHangul(text) && !JapaneseText.hasJapanese(text)
-    }
-
-    /// The bubble a Korean hold opened on while the Korean dictionary was
-    /// still downloading: it opens when the dictionary lands.
-    @ObservationIgnored private var pendingKorean: Hit?
-    /// A Korean Word List entry waiting for the Korean dictionary.
-    @ObservationIgnored private var pendingKoreanEntry: WordListEntry?
-
-    /// A Korean bubble: its words (`KoreanWordFinder.tokens`) and the card
-    /// of the one under the finger. No furigana, sentence translation into
-    /// English or model picks: those are for Japanese.
-    private func selectKorean(page: String, bubble: PageTextBubble, x: Double, y: Double, frame: CGRect?) {
-        needsDictionary = false
-        guard let finder = korean.finder else {
-            needsKoreanDictionary = true
-            // The prompt shows the size; nothing downloads until Download is tapped.
-            pendingKorean = Hit(page: page, bubble: bubble, x: x, y: y, frame: frame ?? .zero)
-            return
-        }
-        needsKoreanDictionary = false
-        selectionFrame = frame
-        if selection?.page == page, selection?.bubble == bubble, var current = selection {
-            if let index = Self.tokenIndex(in: current.tokens, bubble: bubble, x: x, y: y) {
-                current.tokenIndex = index
-                current.candidate = 0
-                apply(current)
-            }
-            return
-        }
-        stopSpeaking()
-        translation = .none
-        meaningTranslation = .none
-        let tokens = finder.tokens(bubble.text)
-        var next = Selection(page: page, bubble: bubble, tokens: tokens, furigana: tokens.map { RubySpan(text: $0.surface) })
-        next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord)
-            ?? tokens.firstIndex(where: \.isUnknownJapanese)
-        apply(next)
     }
 
     /// Opens the panel on a Word List entry (docs/WORD_LIST.md): a word's
@@ -716,7 +590,6 @@ final class LookupSession {
         translation = .none
         meaningTranslation = .none
         savedAppearance = entry.latest
-        if entry.language == "ko" { showKorean(entry); return }
         guard let finder = model.finder else {
             needsDictionary = true
             return
@@ -749,69 +622,6 @@ final class LookupSession {
         translateForContext(next.bubble.text)
     }
 
-    /// A Korean Word List entry: the word inside the sentence it was saved
-    /// from (or alone), or a phrase with its words. Without the Korean
-    /// dictionary the panel shows its download prompt and opens the entry
-    /// when it lands.
-    private func showKorean(_ entry: WordListEntry) {
-        needsDictionary = false
-        let sentence = entry.latest?.sentence ?? ""
-        guard let finder = korean.finder else {
-            needsKoreanDictionary = true
-            pendingKoreanEntry = entry
-            return
-        }
-        needsKoreanDictionary = false
-        pendingKoreanEntry = nil
-        selectionFrame = nil
-        var next: Selection?
-        if entry.kind == .word {
-            for text in [sentence, entry.text] where !text.isEmpty {
-                let tokens = finder.tokens(text)
-                for (index, token) in tokens.enumerated() {
-                    let candidates = token.match.map { [$0] + token.alternatives } ?? []
-                    guard let found = candidates.firstIndex(where: { $0.korean?.entry.id == entry.entryID }) else { continue }
-                    var selection = Self.selection(text: text, tokens: tokens, key: entry.id, korean: true)
-                    selection.tokenIndex = index
-                    selection.candidate = found
-                    next = selection
-                    break
-                }
-                if next != nil { break }
-            }
-        } else if let saved = entry.translation, !saved.isEmpty {
-            translation = .done(saved)
-        }
-        if next == nil {
-            let tokens = finder.tokens(entry.text)
-            var alone = Self.selection(text: entry.text, tokens: tokens, key: entry.id, korean: true)
-            alone.tokenIndex = tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
-            next = alone
-        }
-        guard let next else { return }
-        apply(next)
-    }
-
-    /// Opens the panel on text picked in a book (a hold on its text): its
-    /// words, the first one picked, as a Word List phrase shows.
-    func show(text: String) {
-        stopSpeaking()
-        translation = .none
-        meaningTranslation = .none
-        savedAppearance = nil
-        guard let finder = model.finder else {
-            needsDictionary = true
-            return
-        }
-        needsDictionary = false
-        selectionFrame = nil
-        let tokens = finder.segment(text)
-        var next = Self.selection(text: text, tokens: tokens, key: "book")
-        next.tokenIndex = tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
-        apply(next)
-        translateForContext(text)
-    }
-
     /// The saved word inside `text`: the token whose entries hold its
     /// dictionary entry (or, without one, its written form), that entry picked.
     private static func selection(of entry: WordListEntry, in text: String, finder: WordFinder) -> Selection? {
@@ -835,13 +645,12 @@ final class LookupSession {
     }
 
     /// A selection on text that isn't on a page on screen (a Word List
-    /// entry, book text): one line, no boxes.
-    private static func selection(text: String, tokens: [LookupToken], key: String, korean: Bool = false) -> Selection {
+    /// entry): one line, no boxes.
+    private static func selection(text: String, tokens: [LookupToken], key: String) -> Selection {
         let box = TextBox(x: 0, y: 0, width: 0, height: 0)
         let line = PageTextLine(text: text, box: box, characterBoxes: Array(repeating: nil, count: text.count), isVertical: false)
-        // Korean has no furigana: each word as written.
         return Selection(page: "wordList|\(key)", bubble: PageTextBubble(id: 0, lines: [line], box: box),
-                         tokens: tokens, furigana: korean ? tokens.map { RubySpan(text: $0.surface) } : WordFinder.furigana(tokens))
+                         tokens: tokens, furigana: WordFinder.furigana(tokens))
     }
 
     /// Translates the bubble into English in the background, once per text,
@@ -888,7 +697,7 @@ final class LookupSession {
                 guard !Task.isCancelled else { return }
                 let key = Self.modelKey(word)
                 guard !modelDone.contains(key) else { continue }
-                guard let plan = modelPlan(word), let token = word.token else {
+                guard #available(iOS 26, *), let plan = modelPlan(word), let token = word.token else {
                     modelDone.insert(key)
                     continue
                 }
@@ -964,12 +773,6 @@ final class LookupSession {
     /// The selected word's card, with meanings in the target language when
     /// the dictionary has them (`LookupModel.glosses(for:)`).
     func refreshCard() {
-        if let match = selection?.match?.korean {
-            meaningsSettling = false
-            let code = KoreanDictionaryRelease.packCode(for: target)
-            card = LookupCard(korean: match, language: target, glosses: code.flatMap { korean.glosses(for: $0) })
-            return
-        }
         guard var selection, selection.match != nil, let finder = model.finder else { card = nil; return }
         let key = Self.modelKey(selection)
         if !revealed.contains(key) {
@@ -1015,7 +818,7 @@ final class LookupSession {
         let picked = modelPicks[Self.modelKey(selection)]
         card = LookupCard(match: match, dictionary: finder.dictionary,
                           meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) },
-                          script: LookupChineseScript(target: target), usage: selection.token?.usage,
+                          usage: selection.token?.usage,
                           translation: contextTranslations[selection.bubble.text],
                           modelSense: picked?.candidate == selection.candidate ? picked?.sense : nil)
     }
@@ -1028,13 +831,14 @@ final class LookupSession {
     /// The translation or the model is still working on this word.
     private func isSettling(_ selection: Selection) -> Bool {
         if translating.contains(selection.bubble.text) { return true }
-        guard modelPlan(selection) != nil else { return false }
+        guard #available(iOS 26, *), modelPlan(selection) != nil else { return false }
         return !modelDone.contains(Self.modelKey(selection))
     }
 
     /// What Apple's on-device model is asked for a word (iOS 26, Apple
     /// Intelligence on, `LookupModelPick` on): the entries the sentence
     /// can't choose between and their meanings. Nil when there's nothing to ask.
+    @available(iOS 26, *)
     private func modelPlan(_ selection: Selection) -> (options: [ModelPick.Option], group: [Int])? {
         guard LookupModelPick.isOn, OnDeviceSensePicker.isAvailable, let token = selection.token else { return nil }
         let matches = selection.candidates
@@ -1054,7 +858,7 @@ final class LookupSession {
            let better = TranslationMatch.betterCandidate(selection.candidates, translation: english) {
             candidate = better
         }
-        if let picked = modelPicks[Self.modelKey(selection)],
+        if let picked = modelPicks[Self.modelKey(selection)], #available(iOS 26, *),
            let plan = modelPlan(selection), plan.group.contains(candidate), selection.candidates.indices.contains(picked.candidate) {
             candidate = picked.candidate
         }
@@ -1073,14 +877,14 @@ final class LookupSession {
     /// listed together on the card (John, 2026-12-03: "it can just show all
     /// 3"). Empty when one stands alone.
     var sameReading: [SameReading] {
-        guard let selection, !selection.isKorean, let finder = model.finder else { return [] }
+        guard let selection, let finder = model.finder else { return [] }
         let candidates = selection.candidates
         let english = contextTranslations[selection.bubble.text]
         let glosses = LookupLanguage.jmdictCode(for: target).flatMap { model.glosses(for: $0) }
         return LookupCandidates.undecided(candidates, usage: selection.token?.usage, translation: english).map { i in
             let m = candidates[i]
             let card = LookupCard(match: m, dictionary: finder.dictionary, meaningLanguage: LookupLanguage.jmdictCode(for: target) ?? "",
-                                  glosses: glosses, script: LookupChineseScript(target: target))
+                                  glosses: glosses)
             return SameReading(candidate: i, word: card.word, meaning: card.senses.first?.glosses.prefix(3).joined(separator: "; ") ?? "")
         }
     }
@@ -1088,16 +892,6 @@ final class LookupSession {
     /// The dictionary arrived while the panel was asking for it.
     func dictionaryBecameReady() {
         if needsDictionary, model.isReady { needsDictionary = false }
-    }
-
-    /// The Korean dictionary arrived while the panel was asking for it: open
-    /// the bubble that asked.
-    func koreanDictionaryBecameReady() {
-        guard needsKoreanDictionary, korean.isReady else { return }
-        if let entry = pendingKoreanEntry { show(entry); return }
-        guard let pending = pendingKorean else { return }
-        pendingKorean = nil
-        select(page: pending.page, bubble: pending.bubble, x: pending.x, y: pending.y, frame: pending.frame)
     }
 
     func dismiss() {
@@ -1111,9 +905,6 @@ final class LookupSession {
         card = nil
         selectionFrame = nil
         needsDictionary = false
-        needsKoreanDictionary = false
-        pendingKorean = nil
-        pendingKoreanEntry = nil
         pressing = nil
         dragAnchor = nil
         openedUnderFinger = false
@@ -1191,12 +982,9 @@ final class LookupSession {
     /// A Japanese voice is installed (it is on every device by default; a person can remove it).
     /// Never blocks: until the voices are read (in the background) it
     /// assumes the Japanese voice every device comes with.
-    static var canSpeak: Bool { canSpeak(LookupVoices.japanese) }
-
-    /// The same for any language Look Up speaks ("ko-KR").
-    static func canSpeak(_ language: String) -> Bool {
+    static var canSpeak: Bool {
         guard LookupVoices.installedIfLoaded != nil else { LookupVoices.preload(); return true }
-        return LookupVoices.voice(for: language) != nil
+        return LookupVoices.voice(for: LookupVoices.japanese) != nil
     }
 }
 

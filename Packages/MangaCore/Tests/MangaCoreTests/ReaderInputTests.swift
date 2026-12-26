@@ -27,14 +27,6 @@ final class GamepadMappingTests: XCTestCase {
         XCTAssertEqual(GamepadMapping.action(for: .options, mode: .paged), .toggleHUD)
     }
 
-    func testAIsTheClickAndHoldingItZoomsTheAppleTVWay() {
-        for mode in ReadingMode.allCases {
-            XCTAssertEqual(GamepadMapping.action(for: .buttonA, mode: mode), .click)
-        }
-        XCTAssertEqual(GamepadMapping.action(for: .buttonAHeld, mode: .paged), .zoomIn)
-        XCTAssertNil(GamepadMapping.action(for: .buttonAHeld, mode: .webtoon))
-    }
-
     func testOnlyTheMenuButtonWorksWhileTheOptionsAreOpen() {
         for button in GamepadButton.allCases {
             let action = GamepadMapping.action(for: button, mode: .webtoon, menuOpen: true)

@@ -74,13 +74,12 @@ public enum HalfPageZoom {
 
     /// The view that shows `region` as large as fits the screen, centered on
     /// it (or as near as the content's edges allow).
-    public static func viewport(for region: ZoomRegion, canvas: Extent, screen: Extent,
-                                range: ClosedRange<Double> = zoomRange) -> PagedViewport {
+    public static func viewport(for region: ZoomRegion, canvas: Extent, screen: Extent) -> PagedViewport {
         guard region.width > 0, region.height > 0, screen.width > 0, screen.height > 0 else {
             return PagedViewport()
         }
         let fit = min(screen.width / region.width, screen.height / region.height)
-        let zoom = min(range.upperBound, max(range.lowerBound, fit))
+        let zoom = min(zoomRange.upperBound, max(zoomRange.lowerBound, fit))
         var v = PagedViewport(zoom: zoom)
         let t = v.travel(canvas: canvas, screen: screen)
         func position(_ mid: Double, _ travel: Double, _ screenLen: Double) -> Double {

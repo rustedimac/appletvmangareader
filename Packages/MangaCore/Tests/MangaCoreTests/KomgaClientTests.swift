@@ -114,13 +114,6 @@ final class KomgaClientTests: XCTestCase {
         XCTAssertEqual(library["value"] as? String, manga)
     }
 
-    func testSortsBothWays() {
-        XCTAssertEqual(KomgaClient.sortQuery(.titleDescending), "metadata.titleSort,desc")
-        XCTAssertEqual(KomgaClient.sortQuery(.recentlyAdded), "createdDate,desc")
-        XCTAssertEqual(KomgaClient.sortQuery(.oldestUpdated), "lastModifiedDate,asc")
-        XCTAssertEqual(KomgaClient.sortQuery(.oldestRead), "metadata.titleSort,asc")
-    }
-
     func testSecondPageAsksForPageOne() async throws {
         mock.on("POST", "api/v1/series/list", body: loadFixture("komga-series-list"))
         _ = try await client().series(in: MangaCategory(id: manga, name: "Manga"), page: 3, pageSize: 20)
@@ -205,7 +198,6 @@ final class KomgaClientTests: XCTestCase {
         XCTAssertEqual(detail.genres, ["Adventure", "Fantasy"])
         XCTAssertEqual(detail.authors, ["Aiko Example", "Ren Sample"])
         XCTAssertEqual(detail.status, "Ongoing")
-        XCTAssertEqual(detail.releaseYear, 1998)
 
         XCTAssertEqual(detail.chapters.map(\.title), ["The First Delivery", "Lantern Courier v02"])
         XCTAssertEqual(detail.chapters.map(\.id), [bookID, "0SB719FFDC3VM"])
@@ -238,51 +230,6 @@ final class KomgaClientTests: XCTestCase {
         XCTAssertEqual(chapters[0].lastPageRead, 0)
     }
 
-    /// Komga numbers volumes too; a volume has no chapter number, as on the
-    /// other servers. An issue of a second volume is a chapter.
-    func testAWholeVolumeSendsNoChapterToTrackers() throws {
-        func book(_ id: String, _ name: String, _ title: String, _ number: Int, read: Bool = true) -> String {
-            """
-            {"id":"\(id)","seriesId":"s","name":"\(name)","metadata":{"title":"\(title)","numberSort":\(number)},
-             "media":{"pagesCount":180}\(read ? #","readProgress":{"page":180,"completed":true}"# : "")}
-            """
-        }
-        let json = "[" + [book("a", "Lantern Courier v05", "Lantern Courier v05", 5),
-                          book("b", "Lantern Courier v06", "The Long Pier", 6),
-                          book("c", "Lantern Courier c041", "The Storm", 41, read: false),
-                          book("d", "Lantern Courier v2 042", "Lantern Courier v2 042", 42, read: false),
-                          book("e", "One-shot", "One-shot", 43, read: false)].joined(separator: ",") + "]"
-        let books = try HTTPClient.decode([KomgaBookDTO].self, from: Data(json.utf8))
-        let chapters = KomgaClient.chapters(from: books, seriesRef: SeriesRef(serverID: config.id, seriesID: "s"))
-        XCTAssertEqual(chapters.map(\.chapterNumber), [5, 6, 41, 42, 43])
-        XCTAssertEqual(chapters.map(\.isWholeVolume), [true, true, false, false, false])
-        XCTAssertEqual(TrackerProgress.target(finished: chapters), .init(volumes: 6), "also where the title has no number")
-        XCTAssertEqual(TrackerProgress.books(finished: chapters), [5, 6])
-
-        // The chapter's number may stand elsewhere than at the end.
-        let odd = try HTTPClient.decode([KomgaBookDTO].self, from: Data(("[" + [
-            book("a", "Lantern Courier v2 012 - The Pier", "Lantern Courier v2 012 - The Pier", 12),
-            book("b", "Lantern Courier 013 (v2)", "Lantern Courier 013 (v2)", 13),
-            book("c", "Lantern Courier v03 (2019) (Digital)", "Lantern Courier v03 (2019) (Digital)", 3),
-            book("d", "Lantern Courier v1 001 - The Quay", "Lantern Courier v1 001 - The Quay", 1),
-            book("e", "Lantern Courier Vol. 4: 100 Keys", "Lantern Courier Vol. 4: 100 Keys", 4)].joined(separator: ",") + "]").utf8))
-        let oddChapters = KomgaClient.chapters(from: odd, seriesRef: SeriesRef(serverID: config.id, seriesID: "s"))
-        XCTAssertEqual(oddChapters.map { "\(Int($0.chapterNumber ?? 0)) \($0.isWholeVolume ?? false)" }.sorted(), ["1 false", "12 false", "13 false", "3 true", "4 true"],
-                       "a number beside the volume's is the chapter's, unless Komga's is the volume's")
-        XCTAssertEqual(TrackerProgress.target(finished: oddChapters), .init(chapters: 13, volumes: 4))
-        XCTAssertEqual(TrackerProgress.books(finished: oddChapters), [3, 4], "an issue finishes no volume")
-
-        // A number in the series title is no chapter.
-        let area = [book("a", "Area 51 v05", "Area 51 v05", 5), book("b", "Area 51 012", "Area 51 012", 12, read: false)]
-            .map { $0.replacingOccurrences(of: #""seriesId":"s""#, with: #""seriesId":"s","seriesTitle":"Area 51""#) }
-        let edition = area.map { $0.replacingOccurrences(of: #""seriesTitle":"Area 51""#, with: #""seriesTitle":"Area 51: Complete Edition""#) }
-        for books in [area, edition] {
-            let titled = try HTTPClient.decode([KomgaBookDTO].self, from: Data("[\(books.joined(separator: ","))]".utf8))
-            XCTAssertEqual(KomgaClient.chapters(from: titled, seriesRef: SeriesRef(serverID: config.id, seriesID: "s")).map(\.isWholeVolume),
-                           [true, false])
-        }
-    }
-
     func testPagesHaveSizesAndOneBasedURLs() async throws {
         mock.on("GET", "api/v1/books/\(bookID)/pages", body: loadFixture("komga-book-pages"))
         let chapter = Chapter(id: bookID, seriesRef: SeriesRef(serverID: config.id, seriesID: seriesID),
@@ -311,85 +258,6 @@ final class KomgaClientTests: XCTestCase {
         let done = jsonBody(mock.lastRequest(containing: "read-progress"))
         XCTAssertEqual(done["completed"] as? Bool, true)
         XCTAssertNil(done["page"])
-    }
-
-    /// Komga marks a book read when it's sent the last page.
-    func testALastPageLeftUnfinishedStaysUnread() async throws {
-        mock.on("PATCH", "read-progress", status: 204, body: "")
-        let ref = SeriesRef(serverID: config.id, seriesID: seriesID)
-        func book(_ pages: Int) -> Chapter { Chapter(id: bookID, seriesRef: ref, title: "x", number: 1, pageCount: pages) }
-        try await client().saveProgress(chapter: book(6), libraryID: manga, page: 5, completed: false)
-        XCTAssertEqual(jsonBody(mock.lastRequest(containing: "read-progress"))["page"] as? Int, 5)
-        try await client().saveProgress(chapter: book(6), libraryID: manga, page: 3, completed: false)
-        XCTAssertEqual(jsonBody(mock.lastRequest(containing: "read-progress"))["page"] as? Int, 4)
-        // Komga didn't say how long it is.
-        try await client().saveProgress(chapter: book(0), libraryID: manga, page: 3, completed: false)
-        XCTAssertEqual(jsonBody(mock.lastRequest(containing: "read-progress"))["page"] as? Int, 4)
-    }
-
-    /// One page: there is no place Komga could keep as unfinished.
-    func testAnUnfinishedBookOfOnePageSendsNothing() async throws {
-        mock.on("PATCH", "read-progress", status: 204, body: "")
-        let chapter = Chapter(id: bookID, seriesRef: SeriesRef(serverID: config.id, seriesID: seriesID),
-                              title: "x", number: 1, pageCount: 1)
-        try await client().saveProgress(chapter: chapter, libraryID: manga, page: 0, completed: false)
-        XCTAssertNil(mock.lastRequest(containing: "read-progress"))
-        try await client().saveProgress(chapter: chapter, libraryID: manga, page: 0, completed: true)
-        XCTAssertEqual(jsonBody(mock.lastRequest(containing: "read-progress"))["completed"] as? Bool, true)
-    }
-
-    /// Komga refuses page numbers for a text EPUB: its place is a section's
-    /// file. Positions as Komga 1.30.3 lists them.
-    func testATextBookIsSavedAndReadBySection() async throws {
-        func positions(c3 total: Double) -> String {
-            let places = [("O/c1.xhtml", 0.2), ("O/c1.xhtml", 0.4), ("O/c 2 & é.xhtml", 0.6), ("O/c3.xhtml", total), ("O/c4.xhtml", 1)]
-                .map { #"{"href":"\#($0.0)","type":"application/xhtml+xml","locations":{"progression":0.0,"totalProgression":\#($0.1)}}"# }
-            return #"{"total":5,"positions":[\#(places.joined(separator: ","))]}"#
-        }
-        let chapter = Chapter(id: bookID, seriesRef: SeriesRef(serverID: config.id, seriesID: seriesID),
-                              title: "x", number: 1, pageCount: 50, format: .epub)
-        func save(_ section: Int, completed: Bool = false) async throws -> String? {
-            try await client().saveProgress(chapter: chapter, libraryID: manga, page: section, completed: completed)
-            let locator = jsonBody(mock.lastRequest(containing: "/progression"))["locator"] as? [String: Any]
-            return locator?["href"] as? String
-        }
-        mock.on("PUT", "/progression", status: 204, body: "")
-        mock.on("PATCH", "read-progress", status: 204, body: "")
-        mock.on("GET", "/positions", body: positions(c3: 0.8))
-        var href = try await save(1)
-        XCTAssertEqual(href, "O/c 2 & é.xhtml")
-        XCTAssertNil(mock.lastRequest(containing: "read-progress"))
-        // Komga answers 406 to application/json here.
-        XCTAssertNil(mock.lastRequest(containing: "/positions")?.value(forHTTPHeaderField: "Accept"))
-        href = try await save(2)
-        XCTAssertEqual(href, "O/c3.xhtml")
-        _ = try await save(2, completed: true)
-        XCTAssertEqual(jsonBody(mock.lastRequest(containing: "read-progress"))["completed"] as? Bool, true)
-
-        // Komga calls the book read from 99% on, which two short last
-        // sections both are here.
-        href = try await save(3)
-        XCTAssertEqual(href, "O/c3.xhtml")
-        mock = MockTransport()
-        mock.on("PUT", "/progression", status: 204, body: "")
-        mock.on("GET", "/positions", body: positions(c3: 0.995))
-        href = try await save(3)
-        XCTAssertEqual(href, "O/c 2 & é.xhtml")
-        href = try await save(2)
-        XCTAssertEqual(href, "O/c 2 & é.xhtml")
-
-        // Reading it back, with the address escaped or not; an unknown one
-        // is half read, without the list's page 31.
-        for (saved, count) in [("O/c 2 & é.xhtml", 4), ("O/c%202%20%26%20%C3%A9.xhtml", 4), ("O/gone.xhtml", 50)] {
-            mock = MockTransport()
-            mock.on("GET", "/positions", body: positions(c3: 0.8))
-            mock.on("GET", "/progression", body: #"{"modified":"2026-12-24T00:18:01Z","device":{"id":"d","name":"n"},"locator":{"href":"\#(saved)","locations":{"progression":0.2}}}"#)
-            mock.on("GET", "api/v1/series/\(seriesID)", body: #"{"id":"\#(seriesID)","name":"S","libraryId":"\#(manga)"}"#)
-            mock.on("POST", "api/v1/books/list", body: #"{"content":[{"id":"\#(bookID)","seriesId":"\#(seriesID)","name":"B","media":{"mediaProfile":"EPUB","pagesCount":50},"readProgress":{"page":31,"completed":false}}]}"#)
-            let read = try await client().seriesDetail(seriesID).chapters.first
-            XCTAssertEqual(read?.lastPageRead, 1, saved)
-            XCTAssertEqual(read?.pageCount, count, saved)
-        }
     }
 
     func testMarkUnreadDeletesReadProgress() async throws {

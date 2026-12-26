@@ -46,7 +46,7 @@ struct OfflineHomeSection: View {
             } icon: {
                 Image(panelName: "wifi.slash")
             }
-            .font(AppFont.ui(.footnote))
+            .font(.footnote)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)

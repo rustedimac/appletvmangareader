@@ -13,13 +13,13 @@ final class BookReaderUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(_ extra: [String] = [], opensAt first: String = "1.1") {
+    private func launch() {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"]
         app.launch()
         XCTAssertTrue(element("book.reader").waitForExistence(timeout: 15))
         XCTAssertTrue(page.waitForExistence(timeout: 15))
-        expectPage(first)
+        expectPage("1.1")
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
@@ -84,15 +84,6 @@ final class BookReaderUITests: XCTestCase {
         expectPage("1.1")
     }
 
-    /// Time left at a fixed 30 s a screen (`-readerPace 30`): this
-    /// chapter and the whole book on the position line.
-    func testPositionLineShowsTimeLeft() {
-        launch(["-readerPace", "30"])
-        let line = app.staticTexts["book.position"]
-        wait(line, "label CONTAINS ' min left'")
-        XCTAssertTrue(line.label.contains(" in book"), line.label)
-    }
-
     func testCrossesSectionsAndChapters() {
         launch()
         // Walk to section 2.
@@ -119,23 +110,6 @@ final class BookReaderUITests: XCTestCase {
         XCTAssertTrue(page.label.contains("White Rabbit, trotting"), page.label)
     }
 
-    /// A section that doesn't load is asked for again: the press that needs
-    /// it says so, and a later press turns into it.
-    func testSectionThatDidNotLoadIsAskedForAgain() {
-        // The second section fails 12 times: ahead of time as the book opens
-        // and at each turn inside section 1, then for the presses past
-        // section 1's last page.
-        launch(["-readerPageFaults", "book.1=fail12"])
-        var told = false
-        for _ in 0..<20 where !pageValue.hasPrefix("2.") {
-            remote.press(.right)
-            Thread.sleep(forTimeInterval: 0.4)
-            if element("reader.notice").exists { told = true }
-        }
-        expectPage("2.1")
-        XCTAssertTrue(told, "Nothing said the section didn't load")
-    }
-
     func testSettingsApplyLive() {
         launch()
         openMenu()
@@ -145,16 +119,9 @@ final class BookReaderUITests: XCTestCase {
         wait(size, "label != '\(start)'")
 
         let menu = MenuRowDriver(app: app, prefix: "book.menu")
-        // Automatic by default, with its Light and Dark Theme rows under it;
-        // a fixed theme takes the rows away.
-        menu.expectValue("theme", "Default: Automatic")
-        menu.expectValue("lightTheme", "Light")
-        menu.expectValue("darkTheme", "Dark")
         menu.pick("theme.sepia")
         menu.expectValue("theme", "Sepia")
-        XCTAssertTrue(element("book.menu.lightTheme").waitForNonExistence(timeout: 5))
 
-        XCTAssertEqual(element("book.menu.dimPictures").value as? String, "Off")
         // Text color is kept per theme; Sepia offers dark inks only.
         menu.pick("color.brown")
         menu.expectValue("color", "Brown")
@@ -165,19 +132,8 @@ final class BookReaderUITests: XCTestCase {
         menu.pick("font.georgia")
         menu.expectValue("font", "Georgia")
 
-        // Automatic by default: two on the TV's wide screen.
-        menu.expectValue("columns", "Automatic")
         menu.pick("columns.1")
         menu.expectValue("columns", "One")
-
-        // Character and Word Spacing sit under Line Spacing, Normal until
-        // picked (John, 2026-12-14).
-        menu.expectValue("characterSpacing", "Normal")
-        menu.pick("characterSpacing.wide")
-        menu.expectValue("characterSpacing", "Wide")
-        menu.expectValue("wordSpacing", "Normal")
-        menu.pick("wordSpacing.wider")
-        menu.expectValue("wordSpacing", "Wider")
 
         // Menu goes back from an open list first, then closes the drawer.
         menu.press("font")
@@ -188,60 +144,6 @@ final class BookReaderUITests: XCTestCase {
         remote.press(.menu)
         wait(element("book.menu"), "exists == false")
         expectPage("1.1")
-        remote.press(.right)
-        expectPage("1.2")
-    }
-
-    /// Bold Text, Margins, First-line Indent, Hyphenation, Publisher Styles
-    /// and the Gray and Black themes for this series; Default goes back.
-    func testBookStyleForThisSeries() {
-        launch()
-        openMenu()
-        let menu = MenuRowDriver(app: app, prefix: "book.menu")
-        menu.expectValue("boldText", "Default: Off")
-        menu.pick("boldText.on")
-        menu.expectValue("publisherStyles", "Default: On")
-        menu.pick("publisherStyles.off")
-        menu.pick("theme.gray")
-        menu.expectValue("theme", "Gray")
-        shot("book-style-gray-options")
-        menu.pick("margins.wide")
-        menu.pick("firstLineIndent.on")
-        menu.pick("hyphenation.off")
-        shot("book-style-layout-options")
-        remote.press(.menu)
-        wait(element("book.menu"), "exists == false")
-        shot("book-style-gray-wide-bold")
-        openMenu()
-        menu.pick("boldText.default")
-        menu.expectValue("boldText", "Default: Off")
-        menu.pick("theme.black")
-        menu.pick("margins.narrow")
-        remote.press(.menu)
-        wait(element("book.menu"), "exists == false")
-        shot("book-style-black-narrow")
-    }
-
-    /// Direction for this series: Right to Left turns forward with Left;
-    /// Default goes back to Left to Right.
-    func testRightToLeftTurnsWithLeft() {
-        launch()
-        openMenu()
-        let menu = MenuRowDriver(app: app, prefix: "book.menu")
-        menu.expectValue("direction", "Default: Left to Right")
-        menu.pick("direction.rightToLeft")
-        menu.expectValue("direction", "Right to Left")
-        remote.press(.menu)
-        wait(element("book.menu"), "exists == false")
-        remote.press(.left)
-        expectPage("1.2")
-        remote.press(.right)
-        expectPage("1.1")
-        openMenu()
-        menu.pick("direction.default")
-        menu.expectValue("direction", "Default: Left to Right")
-        remote.press(.menu)
-        wait(element("book.menu"), "exists == false")
         remote.press(.right)
         expectPage("1.2")
     }
@@ -257,23 +159,6 @@ final class BookReaderUITests: XCTestCase {
         wait(element("book.menu"), "exists == false")
         expectPage("3.1")
         XCTAssertTrue(page.label.contains("queer-looking party"), page.label)
-    }
-
-    /// A book with landmarks and a page list opens at the start of its
-    /// text, shows the printed page, and lists Cover in Contents.
-    func testPrintPagesAndLandmarks() {
-        launch(["-readerBookPrintPages"], opensAt: "2.1")
-        wait(element("book.position"), "label BEGINSWITH 'p. 7 · '")
-        shot("book-print-page")
-        remote.press(.down)
-        XCTAssertTrue(element("book.toc.Start of Text").waitForExistence(timeout: 5), "No Start of Text in Contents")
-        Thread.sleep(forTimeInterval: 1)
-        shot("book-landmarks")
-        moveFocus(to: "book.toc.Cover")
-        remote.press(.select)
-        wait(element("book.menu"), "exists == false")
-        expectPage("1.1")
-        wait(element("book.position"), "label BEGINSWITH 'p. iii · '")
     }
 
     func testDownOpensContentsOnTheCurrentChapter() {
@@ -296,161 +181,17 @@ final class BookReaderUITests: XCTestCase {
         wait(element("book.menu"), "exists == false")
     }
 
-    /// Settings / Contents / Bookmarks / Search are tabs like the top bar, not radio
-    /// options. Search shows its field.
+    /// Settings / Contents are tabs like the top bar, not radio options.
     func testSectionTabsLookLikeTheTopBar() {
         launch()
         openMenu()
-        let ids = ["book.menu.tab.settings", "book.menu.tab.contents", "book.menu.tab.bookmarks", "book.menu.tab.search"]
-        assertSectionTabLayout(app, track: "book.menu.tabs", tabs: ids,
-                               titles: ["Settings", "Contents", "Bookmarks", "Search"])
+        let ids = ["book.menu.tab.settings", "book.menu.tab.contents"]
+        assertSectionTabLayout(app, track: "book.menu.tabs", tabs: ids, titles: ["Settings", "Contents"])
         XCTAssertTrue(element("book.menu.tab.settings").isSelected)
         moveFocus(to: "book.menu.tab.contents")
         remote.press(.select)
         wait(element("book.menu.tab.contents"), "isSelected == true")
         XCTAssertFalse(element("book.menu.tab.settings").isSelected)
-        moveFocus(to: "book.menu.tab.search")
-        remote.press(.select)
-        wait(element("book.menu.tab.search"), "isSelected == true")
-        XCTAssertTrue(element("book.search.field").waitForExistence(timeout: 5), "No search field")
-    }
-
-    /// BOK-30: a click of Up bookmarks the page on screen (a place in the
-    /// text), a bigger text size keeps it on screen, the Bookmarks tab
-    /// lists it and opens it, and Up again removes it.
-    func testUpBookmarksThePlaceInTheText() {
-        launch()
-        remote.press(.right)
-        expectPage("1.2")
-        let ribbon = element("reader.bookmarked")
-        XCTAssertFalse(ribbon.exists)
-        remote.press(.up)
-        XCTAssertTrue(ribbon.waitForExistence(timeout: 5), "Up didn't bookmark the page")
-        XCTAssertTrue(element("reader.notice").label.contains("Press Up again to remove"),
-                      element("reader.notice").label)
-
-        // Bigger text: the pages are cut again, the bookmarked text stays on screen.
-        openMenu()
-        remote.press(.select)
-        remote.press(.menu)
-        wait(element("book.menu"), "exists == false")
-        XCTAssertTrue(ribbon.waitForExistence(timeout: 5), "The bookmarked text left the screen")
-        let marked = pageValue
-        remote.press(.right)
-        wait(ribbon, "exists == false")
-
-        // The Bookmarks tab lists it with the page's first words and opens it.
-        openMenu()
-        moveFocus(to: "book.menu.tab.bookmarks")
-        remote.press(.select)
-        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'book.bookmark.'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "The bookmark isn't listed")
-        XCTAssertTrue(row.label.contains("…"), row.label)
-        remote.press(.down)
-        wait(row, "hasFocus == true")
-        remote.press(.select)
-        wait(element("book.menu"), "exists == false")
-        expectPage(marked)
-        XCTAssertTrue(ribbon.waitForExistence(timeout: 5))
-
-        remote.press(.up)
-        wait(ribbon, "exists == false")
-    }
-
-    // MARK: Highlights (BOK-34)
-
-    private var hint: XCUIElement { element("book.highlight.hint") }
-    private var hintValue: String { (hint.value as? String) ?? "" }
-
-    private func waitHint(changedFrom old: String, file: StaticString = #filePath, line: UInt = #line) {
-        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", old), object: hint)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed, "The mark stayed on \(old)",
-                       file: file, line: line)
-    }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
-    /// BOK-34: a click of Select marks the page's first sentence; Right
-    /// moves to the next, Down takes in one more and Up lets it go; Select
-    /// highlights it and opens its panel, where a colour applies at once;
-    /// Back closes it. Select on the same words opens it again, and Remove
-    /// takes it away. Back while marking drops the mark, never the book.
-    func testSelectHighlightsSentences() {
-        launch()
-        remote.press(.right)
-        expectPage("1.2")
-        remote.press(.select)
-        XCTAssertTrue(hint.waitForExistence(timeout: 5), "Select didn't mark a sentence")
-        let first = hintValue
-        XCTAssertFalse(first.isEmpty)
-        remote.press(.menu)
-        wait(hint, "exists == false")
-        XCTAssertTrue(page.exists, "Back closed the book")
-
-        remote.press(.select)
-        XCTAssertTrue(hint.waitForExistence(timeout: 5))
-        remote.press(.right)
-        waitHint(changedFrom: first)
-        let second = hintValue
-        remote.press(.down)
-        waitHint(changedFrom: second)
-        XCTAssertTrue(hintValue.hasPrefix(second) && hintValue.count > second.count, hintValue)
-        shot("highlight-pick")
-        remote.press(.up)
-        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", second), object: hint)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed, "Up didn't let the last sentence go")
-        expectPage("1.2")
-
-        // Select highlights it in yellow (the first colour) and opens its panel.
-        remote.press(.select)
-        let panel = element("book.highlight")
-        XCTAssertTrue(panel.waitForExistence(timeout: 5), "No highlight panel")
-        XCTAssertFalse(hint.exists)
-        XCTAssertTrue(element("book.highlight.text").label.contains(String(second.prefix(20))),
-                      element("book.highlight.text").label)
-        let yellow = element("book.highlight.color.yellow"), green = element("book.highlight.color.green")
-        wait(yellow, "hasFocus == true")
-        XCTAssertTrue(yellow.isSelected)
-        remote.press(.down)
-        wait(green, "hasFocus == true")
-        remote.press(.select)
-        wait(green, "isSelected == true")
-        shot("highlight-panel")
-        remote.press(.menu)
-        wait(panel, "exists == false")
-        expectPage("1.2")
-        shot("highlight-page")
-
-        // The same words open the same highlight, still green; Remove takes it.
-        remote.press(.select)
-        XCTAssertTrue(hint.waitForExistence(timeout: 5))
-        remote.press(.right)
-        waitHint(changedFrom: first)
-        remote.press(.select)
-        XCTAssertTrue(panel.waitForExistence(timeout: 5))
-        wait(green, "isSelected == true")
-        moveFocus(to: "book.highlight.remove")
-        remote.press(.select)
-        wait(panel, "exists == false")
-        expectPage("1.2")
-    }
-
-    /// BOK-34 in Dark: the mark and the panel read on the dark page.
-    func testHighlightPickInDark() {
-        launch(["-uiTestingAppearance", "dark"])
-        remote.press(.right)
-        expectPage("1.2")
-        remote.press(.select)
-        XCTAssertTrue(hint.waitForExistence(timeout: 5))
-        remote.press(.down)
-        shot("highlight-pick-dark")
-        remote.press(.select)
-        XCTAssertTrue(element("book.highlight").waitForExistence(timeout: 5))
-        shot("highlight-panel-dark")
     }
 }
+

@@ -64,14 +64,14 @@ extension Color {
     }
 }
 
-/// What stands in for a cover that is missing or still loading: a flat
-/// soft grey card (no gradient, per the Ato look), lighter than the page
-/// in Dark and clearly darker than it in Light (Apple TV's light page is
-/// 0.90 white), with the title in the middle. Symbols drawn on it use
-/// `text` too.
+/// What stands in for a cover that is missing or still loading: a soft
+/// grey card, lighter than the page in Dark and clearly darker than it in
+/// Light (Apple TV's light page is about 0.90 white),
+/// with the title in the middle. Symbols drawn on it use `text` too.
 enum PosterPlaceholder {
-    static let fill = Color(light: UIColor(white: 0.81, alpha: 1), dark: UIColor(white: 0.22, alpha: 1))
-    /// 6.8:1 on the light card and 6.7:1 on the dark one.
+    static let top = Color(light: UIColor(white: 0.84, alpha: 1), dark: UIColor(white: 0.28, alpha: 1))
+    static let bottom = Color(light: UIColor(white: 0.78, alpha: 1), dark: UIColor(white: 0.16, alpha: 1))
+    /// At least 6.5:1 on the light card and 5.5:1 on the dark one.
     static let text = Color(light: UIColor(white: 0.0, alpha: 0.7), dark: UIColor(white: 1.0, alpha: 0.7))
 }
 
@@ -101,29 +101,34 @@ private struct AppAppearanceModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // Text with no font of its own reads in Pretendard body; smaller
-            // text (captions, badges, form footers) sets its own TextStyle
-            // font (`SettingsFooter`).
-            .font(AppFont.ui(.body))
             #if os(tvOS)
-            .background { AppColor.background.ignoresSafeArea() }
-            #else
-            // The violet tint, set here and on the window: the catalog's
-            // global AccentColor never reached the iPhone/iPad app (buttons,
-            // tabs and menus drew system blue, seen in every screenshot
-            // through 2026-12-21).
-            .tint(Color("AccentColor"))
+            .background { PinnedPageGround(appearance: appearance) }
             #endif
             .background(WindowStyleSetter(style: appearance.interfaceStyle))
     }
 }
 
 #if os(tvOS)
-extension View {
-    /// An opaque page ground for a full-screen cover, which tvOS draws with
-    /// no background of its own: the same brand ground as the app's root.
-    func tvCoverGround() -> some View {
-        font(AppFont.ui(.body)).background { AppColor.background.ignoresSafeArea() }
+/// Apple TV draws the ground behind every app itself, light or dark with
+/// the Apple TV's own setting, and a window's style doesn't change it: with
+/// Light picked on a Dark Apple TV the page stayed dark under black text
+/// (seen 2026-12-04). So a pinned Light or Dark draws its own ground behind
+/// the whole app; Automatic keeps the system's. Light is a little darker
+/// than the system's row plates (0.94 white) and lighter than the app's
+/// own cards (0.85), so both keep an edge; the launch color matches it.
+private extension Color {
+    static let pinnedLightGround = Color(white: 0.90)
+}
+
+private struct PinnedPageGround: View {
+    let appearance: AppAppearance
+
+    var body: some View {
+        switch appearance {
+        case .automatic: EmptyView()
+        case .light: Color.pinnedLightGround.ignoresSafeArea()
+        case .dark: Color(white: 0.11).ignoresSafeArea()
+        }
     }
 }
 #endif
@@ -153,15 +158,6 @@ private struct WindowStyleSetter: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            #if os(iOS)
-            // UIKit's menus, alerts and system sheets take the window's tint.
-            window?.tintColor = UIColor(named: "AccentColor")
-            #endif
-            #if targetEnvironment(macCatalyst)
-            // Every page names itself, so the title bar doesn't (docs/MAC.md).
-            window?.windowScene?.titlebar?.titleVisibility = .hidden
-            window?.windowScene?.titlebar?.toolbar = nil
-            #endif
             apply()
         }
 

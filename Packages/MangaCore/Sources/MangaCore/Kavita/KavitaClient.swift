@@ -11,8 +11,7 @@ import FoundationNetworking
 /// per user, and a new login would sign their web browser out). Servers
 /// that predate `x-api-key` answer 401; the client then exchanges the key
 /// for a JWT through `api/Plugin/authenticate` and uses that from then on.
-/// Image requests carry the key as a query parameter, which Kavita accepts;
-/// `authorize(_:)` adds it, so image addresses can be saved.
+/// Image URLs carry the key as a query parameter, which Kavita accepts.
 public final class KavitaClient: MangaServer, @unchecked Sendable {
     public let config: ServerConfig
     let apiKey: String
@@ -20,8 +19,6 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// Library ids to show; nil shows every library.
     public let categoryScope: Set<String>?
     private let tokenCache = TokenCache()
-    /// Each library's type, by library id (`ServerReadingStyle.kavita`).
-    let libraryTypes = KavitaLibraryTypes()
     /// Where PDF chapters are downloaded and drawn (`pdfPages(for:)`).
     var archives: LocalArchiveCache = .shared
 
@@ -99,11 +96,8 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
 
     func authed() async throws -> HTTPClient {
         guard !apiKey.isEmpty else { throw MangaError.missingCredential }
-        // Names this app and device in Kavita's reading history.
-        let identity = Self.identity?.headers ?? [:]
         guard await tokenCache.usesJWT else {
-            return HTTPClient(baseURL: config.baseURL, transport: transport,
-                              defaultHeaders: identity.merging(["x-api-key": apiKey]) { $1 })
+            return HTTPClient(baseURL: config.baseURL, transport: transport, defaultHeaders: ["x-api-key": apiKey])
         }
         let token: String
         if let cached = await tokenCache.token {
@@ -114,7 +108,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             token = fresh
         }
         return HTTPClient(baseURL: config.baseURL, transport: transport,
-                          defaultHeaders: identity.merging(["Authorization": "Bearer \(token)"]) { $1 })
+                          defaultHeaders: ["Authorization": "Bearer \(token)"])
     }
 
     /// Runs a call. On 401 with the key header, falls back to a JWT once
@@ -147,7 +141,6 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
 
     public func categories() async throws -> [MangaCategory] {
         let libraries: [KavitaLibraryDTO] = try await withAuth { try await $0.get("api/Library/libraries") }
-        libraryTypes.store(libraries)
         return libraries.enumerated()
             .map { index, lib in MangaCategory(id: String(lib.id), name: lib.name, order: index) }
             .filter { categoryScope?.contains($0.id) ?? true }
@@ -160,7 +153,6 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] {
         let libraries = scopedLibraryIDs
         if libraries?.isEmpty == true { return [] }
-        await loadLibraryTypes()
         switch feed {
         case .continueReading:
             // On Deck filters by one library (0 = all). With several picked,
@@ -172,9 +164,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                                   query: ["pageNumber": "1", "pageSize": String(fetch), "libraryId": String(single)],
                                   body: EmptyBody())
             }
-            let zone = Self.serverZone(items)
-            return Array(items.map { summary($0, feedDate: Self.readDate($0.latestReadDate, zone: zone)) }
-                .scoped(to: categoryScope).prefix(limit))
+            return Array(items.map { summary($0, feedDate: $0.latestReadDate) }.scoped(to: categoryScope).prefix(limit))
         case .newlyAdded:
             var filter = KavitaFilterV2()
             if let libraries { filter.statements = [KavitaFilterV2.libraries(libraries)] }
@@ -193,7 +183,6 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                 var s = SeriesSummary(ref: ref($0.seriesId), title: $0.seriesName ?? "Untitled",
                                       coverURL: coverURL(seriesID: $0.seriesId), libraryID: $0.libraryId.map(String.init))
                 s.feedDate = Self.realDate($0.created)
-                s.serverReadingStyle = readingStyle(libraryID: $0.libraryId)
                 return s
             }
             return Array(all.scoped(to: categoryScope).prefix(limit))
@@ -207,36 +196,21 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     public func search(_ query: String) async throws -> [SeriesSummary] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, scopedLibraryIDs?.isEmpty != true else { return [] }
-        await loadLibraryTypes()
         let group: KavitaSearchResultGroupDTO = try await withAuth {
             try await $0.get("api/Search/search", query: ["queryString": trimmed, "includeChapterAndFiles": "false"])
         }
         // Kavita's search has no library filter.
         let titles = (group.series ?? []).map {
-            var s = SeriesSummary(ref: ref($0.seriesId), title: $0.name, coverURL: coverURL(seriesID: $0.seriesId),
-                                  libraryID: $0.libraryId.map(String.init), format: ContentFormat(kavitaFormat: $0.format))
-            s.serverReadingStyle = readingStyle(libraryID: $0.libraryId)
-            return s
+            SeriesSummary(ref: ref($0.seriesId), title: $0.name, coverURL: coverURL(seriesID: $0.seriesId),
+                          libraryID: $0.libraryId.map(String.init), format: ContentFormat(kavitaFormat: $0.format))
         }
         let people = (group.persons ?? []).map(\.id)
         let genres = (group.genres ?? []).filter { SearchMatch.genreMatches($0.label, query: trimmed) }.map(\.id)
         let tags = (group.tags ?? []).filter { SearchMatch.genreMatches($0.label, query: trimmed) }.map(\.id)
         let F = KavitaFilterV2.Field.self
-        // Writers and pencillers apart, so `writer:` and `artist:` can
-        // tell them apart (the matched names stand in for the full lists).
-        async let byWriters = seriesMatching(people.isEmpty ? [] : [(F.writers, people)])
-        async let byArtists = seriesMatching(people.isEmpty ? [] : [(F.penciller, people)])
+        async let byPeople = seriesMatching(people.isEmpty ? [] : [(F.writers, people), (F.penciller, people)])
         async let byGenre = seriesMatching([(F.genres, genres), (KavitaFilterV2.Field.tags, tags)].filter { !$0.1.isEmpty })
-        let writers = try await byWriters, artists = try await byArtists
-        let names = (group.persons ?? []).map(\.label)
-        let wrote = Set(writers.map(\.ref)), drew = Set(artists.map(\.ref))
-        return SearchMatch.merge(titles, writers, artists, try await byGenre).map { series in
-            guard wrote.contains(series.ref) || drew.contains(series.ref) else { return series }
-            var s = series
-            s.writers = wrote.contains(s.ref) ? names : []
-            s.artists = drew.contains(s.ref) ? names : []
-            return s
-        }.scoped(to: categoryScope)
+        return SearchMatch.merge(titles, try await byPeople, try await byGenre).scoped(to: categoryScope)
     }
 
     /// Up to `searchPageSize` series matching any of the statements (field
@@ -289,15 +263,10 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                                         seriesFormat: ContentFormat(kavitaFormat: series.format))
             )
             // Kavita sends 0001-01-01 for "never".
-            detail.latestChapterAt = Self.realDate(series.lastChapterAddedUtc) ?? Self.realDate(series.lastChapterAdded)
-            if let artists = metadata?.pencillers?.map(\.name), !artists.isEmpty {
-                detail.writers = detail.authors
-                detail.artists = artists
-            }
+            detail.latestChapterAt = Self.realDate(series.lastChapterAddedUtc ?? series.lastChapterAdded)
             detail.webLinks = Self.webLinks(metadata?.webLinks)
             detail.tags = metadata?.tags?.map(\.title)
             detail.language = metadata?.language
-            detail.releaseYear = metadata?.releaseYear
             detail.ageRating = metadata?.ageRating.flatMap(AgeRating.init(rawValue:))
             if let library = series.libraryName, !library.isEmpty {
                 detail.placement = SeriesPlacement(categories: [library])
@@ -346,11 +315,6 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         return out
     }
 
-    /// Kavita draws a cover for every chapter, PDFs and EPUBs too.
-    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
-        Int(chapter.id).flatMap { chapterCoverURL($0) }
-    }
-
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         if chapter.format == .pdf { return try await pdfPages(for: chapter) }
         let dimensions: [KavitaFileDimensionDTO]? = try? await withAuth {
@@ -395,16 +359,11 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// Kavita works out the volume, series and library from the chapter, so
     /// only the chapter id and page matter; the rest is sent when known.
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
-        try await postProgress(chapter: chapter, libraryID: libraryID, page: page, completed: completed, scroll: nil)
-    }
-
-    func postProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool, scroll: String?) async throws {
         guard let chapterID = Int(chapter.id) else { throw MangaError.notFound }
         let body = KavitaProgressDTO(volumeId: chapter.volumeID.flatMap(Int.init) ?? 0, chapterId: chapterID,
                                      pageNum: completed ? max(chapter.pageCount, page + 1) : max(0, page),
                                      seriesId: Int(chapter.seriesRef.seriesID) ?? 0,
-                                     libraryId: libraryID.flatMap(Int.init) ?? 0,
-                                     bookScrollId: scroll)
+                                     libraryId: libraryID.flatMap(Int.init) ?? 0)
         try await withAuth { try await $0.postIgnoringResponse("api/Reader/progress", body: body) }
     }
 
@@ -441,32 +400,8 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         try await withAuth { try await $0.postIgnoringResponse("api/Reader/mark-unread", body: KavitaMarkSeriesDTO(seriesId: id)) }
     }
 
-    /// Adds the key the way Kavita takes it (`?apiKey=`, first) as the
-    /// request is made, and only for this server's own addresses. The
-    /// addresses hold no key: they're saved with favorites and lists and go
-    /// into backups.
     public func authorize(_ request: URLRequest) -> URLRequest {
-        guard !apiKey.isEmpty, let url = request.url.map(currentAddress(ofCover:)), config.isOwnAddress(url),
-              var parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              // A book's pictures come with an image-only key of their own.
-              parts.queryItems?.contains(where: { $0.name.lowercased() == "apikey" }) != true else { return request }
-        parts.percentEncodedQuery = ["apiKey=" + HTTPClient.escape(apiKey), parts.percentEncodedQuery]
-            .compactMap { $0 }.joined(separator: "&")
-        var request = request
-        request.url = parts.url ?? url
-        return request
-    }
-
-    /// A cover saved before this server's address was edited, at the
-    /// address in use now. Any other address as it is.
-    private func currentAddress(ofCover url: URL) -> URL {
-        let text = url.absoluteString
-        guard let path = text.range(of: "/api/Image/", options: .caseInsensitive),
-              !config.addresses.contains(where: {
-                  ServerAddressRouter.trimmed($0.absoluteString) == text[..<path.lowerBound]
-              }) else { return url }
-        let base = ServerAddressRouter.trimmed(ServerAddressRouter.shared.currentAddress(for: config).absoluteString)
-        return URL(string: base + text[path.lowerBound...]) ?? url
+        request // API key is already in image URLs.
     }
 
     // MARK: Helpers
@@ -479,42 +414,10 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             return max(0, pages - read)
         }()
         let title = (dto.localizedName?.isEmpty == false ? dto.localizedName : nil) ?? dto.name
-        var s = SeriesSummary(ref: ref(dto.id), title: title, coverURL: coverURL(seriesID: dto.id),
-                              unreadCount: unread, libraryID: dto.libraryId.map(String.init),
-                              pageCount: dto.pages, pagesRead: dto.pagesRead,
-                              format: ContentFormat(kavitaFormat: dto.format))
-        s.serverAddedAt = Self.realDate(dto.created)
-        s.latestChapterAt = Self.realDate(dto.lastChapterAdded)
-        s.serverReadingStyle = readingStyle(libraryID: dto.libraryId)
-        return s
-    }
-
-    /// How a series in this library reads, from the library's type.
-    func readingStyle(libraryID: Int?) -> LibraryReadingStyle? {
-        ServerReadingStyle.kavita(libraryType: libraryID.flatMap { libraryTypes.type(of: $0) })
-    }
-
-    /// A saved summary, or one listed before the library types were known:
-    /// looks its library's type up.
-    public func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? {
-        if let style = series.serverReadingStyle { return style }
-        guard let id = series.libraryID.flatMap(Int.init) else { return nil }
-        await loadLibraryTypes()
-        return readingStyle(libraryID: id)
-    }
-
-    /// Fetches the library types once per client, for listings made before
-    /// the libraries were (Home, Search). A failure isn't retried by every
-    /// listing: the types stay unknown and those series start in the
-    /// default direction until the client is made again or the libraries
-    /// are listed.
-    func loadLibraryTypes() async {
-        guard !libraryTypes.isLoaded else { return }
-        if let libraries: [KavitaLibraryDTO] = try? await withAuth({ try await $0.get("api/Library/libraries") }) {
-            libraryTypes.store(libraries)
-        } else if !Task.isCancelled {
-            libraryTypes.store([])
-        }
+        return SeriesSummary(ref: ref(dto.id), title: title, coverURL: coverURL(seriesID: dto.id),
+                             unreadCount: unread, libraryID: dto.libraryId.map(String.init),
+                             pageCount: dto.pages, pagesRead: dto.pagesRead,
+                             format: ContentFormat(kavitaFormat: dto.format))
     }
 
     /// `summary(_:)` with the date that orders a Home feed.
@@ -525,11 +428,12 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     }
 
     func coverURL(seriesID: Int) -> URL? {
-        try? anonymous.url("api/Image/series-cover", query: ["seriesId": String(seriesID)])
+        try? anonymous.url("api/Image/series-cover", query: ["seriesId": String(seriesID), "apiKey": apiKey])
     }
 
     func pageURL(chapterID: String, page: Int) throws -> URL {
-        try anonymous.url("api/Reader/image", query: ["chapterId": chapterID, "page": String(page), "extractPdf": "true"])
+        try anonymous.url("api/Reader/image", query: ["chapterId": chapterID, "page": String(page),
+                                                      "apiKey": apiKey, "extractPdf": "true"])
     }
 
     /// Flattens Kavita volumes into one reading-ordered chapter list:
@@ -583,9 +487,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                     // which `realDate` drops).
                     lastReadAt: realDate(dto.lastReadingProgressUtc),
                     group: dto.releaseGroup,
-                    chapterNumber: releaseNumber(dto),
-                    volume: volumeNumber(dto, volume: volume, volumeRank: rank.0),
-                    addedAt: realDate(dto.createdUtc) ?? realDate(dto.created)
+                    chapterNumber: releaseNumber(dto)
                 ))
             }
         }
@@ -600,54 +502,15 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         return n
     }
 
-    /// The chapter's volume: the number of the numbered volume it's in.
-    /// Nil for loose chapters and specials (Kavita's sentinel volumes).
-    static func volumeNumber(_ dto: KavitaChapterDTO, volume: KavitaVolumeDTO, volumeRank: Int) -> Double? {
-        guard volumeRank == 0, dto.isSpecial != true, let n = volume.minNumber, n >= 0 else { return nil }
-        return n
-    }
-
     /// What a chapter is called on disk or in its metadata, for ordering
     /// chapters Kavita gives the same sort number (e.g. specials).
     static func chapterSortName(_ dto: KavitaChapterDTO) -> String {
         [dto.range, dto.title, dto.titleName].compactMap { $0 }.first { !$0.isEmpty } ?? ""
     }
 
-    /// The series' `latestReadDate`: the server's clock time with no zone,
-    /// read in `zone` (`serverZone`). One with a zone is taken as sent.
-    static func readDate(_ text: String?, zone: TimeZone) -> Date? {
-        text.flatMap { DateParsing.parse($0, naiveZone: zone) }
-    }
-
-    /// The server's time zone, wherever this device is. Kavita doesn't name
-    /// it, but sends each series' `lastChapterAdded` in its clock and again
-    /// in UTC: each pair is the server's offset on that date. The first zone
-    /// (this device's, then every known one) that matches every pair is
-    /// used, so its daylight-saving rules convert each read time; zones that
-    /// agree on all the dates convert the same. With no pair, this device's.
-    /// shortcut: pairs only from one season can't tell a zone with daylight
-    /// saving from one without; a wrong guess is an hour off in the other
-    /// season for reads outside the app (reads here order by the app's own
-    /// time, `HomeSource.localReadDates`).
-    static func serverZone(_ items: [KavitaSeriesDTO]) -> TimeZone {
-        let seen = items.compactMap { item -> (at: Date, offset: Int)? in
-            guard let local = realDate(item.lastChapterAdded), let utc = realDate(item.lastChapterAddedUtc) else { return nil }
-            let offset = local.timeIntervalSince(utc)
-            // No time zone is a day from UTC: a broken date.
-            guard abs(offset) < 86_400 else { return nil }
-            return (utc, Int((offset / 900).rounded()) * 900)
-        }
-        guard let newest = seen.max(by: { $0.at < $1.at }) else { return .current }
-        func fits(_ zone: TimeZone) -> Bool { seen.allSatisfy { zone.secondsFromGMT(for: $0.at) == $0.offset } }
-        if fits(.current) { return .current }
-        let named = TimeZone.knownTimeZoneIdentifiers.lazy.compactMap(TimeZone.init(identifier:))
-        return named.first(where: fits) ?? TimeZone(secondsFromGMT: newest.offset) ?? .current
-    }
-
-    /// Kavita sends `0001-01-01T00:00:00` for "never"; one past the year
-    /// 4000 is a broken number.
+    /// Kavita sends `0001-01-01T00:00:00` for "never".
     static func realDate(_ date: Date?) -> Date? {
-        guard let date, date.timeIntervalSince1970 > 86_400, date < .distantFuture else { return nil }
+        guard let date, date.timeIntervalSince1970 > 86_400 else { return nil }
         return date
     }
 

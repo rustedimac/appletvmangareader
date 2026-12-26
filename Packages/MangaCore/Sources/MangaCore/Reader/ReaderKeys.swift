@@ -28,8 +28,7 @@ public enum ReaderKeyAction: Hashable, Sendable {
     case scroll(forward: Bool)
     /// Vertical reader: the next or previous page's top to the top.
     case jumpPage(forward: Bool)
-    /// Close what's open (Look Up, the options), zoom out, stop auto-scroll
-    /// or the page timer, otherwise close the reader.
+    /// Close the options if they are open, otherwise the reader.
     case back
 }
 
@@ -90,12 +89,13 @@ public enum ReaderKeyMapping {
     }
 }
 
-/// A game controller's d-pad and B as reader keys, for iPhone and iPad
+/// A game controller's d-pad, A and B as reader keys, for iPhone and iPad
 /// (Apple TV turns them into remote presses by itself). The d-pad is the
-/// arrow keys, so it follows the same rules; B goes back like Escape, as
-/// Menu does on Apple TV. A is the remote's click (`GamepadButton.buttonA`),
-/// as on Apple TV.
+/// arrow keys, so it follows the same rules; A goes forward like Enter,
+/// which makes a small controller a one-button page turner; B goes back
+/// like Escape.
 public enum GamepadKeys {
+    public static let buttonA = ReaderKey.enter
     public static let buttonB = ReaderKey.escape
 
     /// The arrow key for a d-pad position (-1...1 on each axis, up and

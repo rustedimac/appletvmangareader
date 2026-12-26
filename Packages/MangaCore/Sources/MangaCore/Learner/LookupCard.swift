@@ -8,17 +8,9 @@ public struct LookupCard: Sendable, Equatable {
         public var glosses: [String]
         /// Usage notes ("usually written in kana", "colloquial").
         public var notes: [String]
-        /// The dictionary's explanation, shown under the meaning.
-        public var explanations: [String] = []
-        /// The Korean word the meaning came through, for "via Korean".
-        public var via: String?
-        /// A Korean word's definition in Korean (KRDict).
-        public var definition: String? = nil
-        /// A Korean word's example phrases (KRDict).
-        public var examples: [String] = []
     }
 
-    public struct Pitch: Codable, Hashable, Sendable {
+    public struct Pitch: Sendable, Equatable {
         public var morae: [String]
         /// High (true) / low per mora.
         public var pattern: [Bool]
@@ -46,12 +38,6 @@ public struct LookupCard: Sendable, Equatable {
     /// The meanings that likely fit the sentence, shown first under "In
     /// this sentence" with the others folded below (never hidden).
     public var pick: SensePick? = nil
-    /// A word on a Korean page (`init(korean:)`).
-    public var isKorean = false
-    /// A Korean word's hanja (學校) or a loanword's source.
-    public var origin: String? = nil
-    /// A Korean word's KRDict level.
-    public var koreanLevel: KoreanLevel? = nil
 
     public struct SensePick: Sendable, Equatable {
         public enum Source: Sendable, Equatable {
@@ -105,12 +91,11 @@ public extension LookupCard {
     ///   - meaningLanguage: the target's JMdict code ("ger"); "eng" for
     ///     English; empty when JMdict has no meanings in the target language.
     ///   - glosses: that language's meanings, when downloaded.
-    ///   - script: for Chinese, the reader's script (`LookupChineseScript`).
     ///   - usage: how the word is used in its sentence (LookupToken.usage).
     ///   - translation: the bubble translated into English on the device, when there is one.
     ///   - modelSense: the sense Apple's on-device model picked for this entry (ModelPick).
     init(match: WordMatch, dictionary: LookupDictionary, meaningLanguage: String = "eng", glosses: LookupGlossDictionary? = nil,
-         script: LookupChineseScript? = nil, usage: WordUsage? = nil, translation: String? = nil, modelSense: Int? = nil) {
+         usage: WordUsage? = nil, translation: String? = nil, modelSense: Int? = nil) {
         let entry = match.entry
         let word: String
         if entry.kanji.contains(where: { $0.text == match.lemma }) { word = match.lemma }
@@ -146,8 +131,7 @@ public extension LookupCard {
             meaningSource = .englishNoLanguage
         default:
             if let glosses {
-                if var own = glosses.senses(entry.id), !own.isEmpty {
-                    if let script { own = Self.converted(own, to: script) }
+                if let own = glosses.senses(entry.id), !own.isEmpty {
                     senses = Self.senses(own)
                     shownSenses = own
                     meaningSource = .target
@@ -176,24 +160,10 @@ public extension LookupCard {
         return SenseFit.fittingSenses(senses, usage: usage).map { SensePick(senses: $0, source: .grammar) }
     }
 
-    /// Chinese meanings in one script; "貓" and "猫" were two ways of
-    /// writing one meaning, so the second is left out once they match.
-    static func converted(_ senses: [LookupSense], to script: LookupChineseScript) -> [LookupSense] {
-        var seen = Set<[String]>()
-        return senses.compactMap { sense in
-            var sense = sense
-            var glosses: [String] = []
-            for gloss in sense.glosses.map(script.convert) where !glosses.contains(gloss) { glosses.append(gloss) }
-            sense.glosses = glosses
-            return seen.insert(glosses).inserted ? sense : nil
-        }
-    }
-
     private static func senses(_ senses: [LookupSense]) -> [Sense] {
         senses.map {
             Sense(partsOfSpeech: PartOfSpeechNames.names(for: $0.partsOfSpeech), glosses: $0.glosses,
-                  notes: PartOfSpeechNames.notes(misc: $0.misc ?? [], fields: $0.fields ?? []) + ($0.info ?? []),
-                  explanations: $0.explanations ?? [], via: $0.via)
+                  notes: PartOfSpeechNames.notes(misc: $0.misc ?? [], fields: $0.fields ?? []) + ($0.info ?? []))
         }
     }
 }

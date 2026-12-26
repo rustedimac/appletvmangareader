@@ -9,8 +9,6 @@ import Foundation
 /// - A page turn (the timer's own or a remote press) restarts it, so every
 ///   page gets the whole interval.
 /// - Zooming in pauses it where it is; zooming out resumes from there.
-/// - Play/Pause pauses it the same way; the next Play resumes from there
-///   (John, 2026-12-13), unless the page was turned by hand meanwhile.
 public struct PageTurnCountdown: Equatable, Sendable {
     /// Seconds from a full ring to the page turn.
     public private(set) var duration: Double
@@ -52,14 +50,6 @@ public struct PageTurnCountdown: Equatable, Sendable {
         if let newDuration { duration = max(newDuration, 0.1) }
         startedAt = now
         pausedElapsed = nil
-    }
-
-    /// A new speed while paused: the ring keeps its place (the same share
-    /// of the interval), so Play carries on from what it showed.
-    public mutating func changeDuration(_ newDuration: Double) {
-        let fraction = isPaused ? (pausedElapsed ?? 0) / duration : nil
-        duration = max(newDuration, 0.1)
-        if let fraction { pausedElapsed = fraction * duration }
     }
 
     public mutating func pause(at now: Double) {

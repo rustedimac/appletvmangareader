@@ -104,10 +104,6 @@ final class ReaderBackUITests: XCTestCase {
         openOptions()
         menu.pick("layout.single")
         menu.press("makeDefault")
-        // Apple TV asks first.
-        let confirm = app.buttons["reader.menu.makeDefault.confirm"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Set as Default didn't ask first")
-        select(confirm, .up)
         wait(element("reader.menu.isDefault"), "exists == true")
         Thread.sleep(forTimeInterval: 0.5)
         backClosesOptions("paged")

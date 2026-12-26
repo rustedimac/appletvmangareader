@@ -99,19 +99,18 @@ struct PanelChoiceList: View {
     var footnote: String? = nil
     /// A symbol above the title (settings pages pass the row's symbol).
     var systemImage: String? = nil
-    var titleFont = AppFont.ui(.headline)
     let pick: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             if let systemImage {
                 Image(panelName: systemImage)
-                    .font(AppFont.ui(.title2))
+                    .font(.title2)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
             Text(title)
-                .font(titleFont)
+                .font(.headline)
                 .lineLimit(1) // full-text: fixed label
                 .padding(.bottom, Space.xs)
                 .accessibilityAddTraits(.isHeader)
@@ -128,7 +127,7 @@ struct PanelChoiceList: View {
                         Spacer(minLength: 0)
                         if isSelected {
                             Image(panelName: "checkmark")
-                                .font(AppFont.ui(.body, weight: .semibold))
+                                .font(.body.weight(.semibold))
                                 .accessibilityHidden(true)
                         }
                     }
@@ -186,19 +185,10 @@ struct ChoicePanelSurface<Content: View>: View {
                 .padding(.trailing, Layout.safeSide)
                 .padding(.vertical, Layout.safeTop)
         }
-        .readableButtons()
         .frame(width: ChoicePanelMetrics.width)
         .frame(maxHeight: .infinity, alignment: .top)
-        .glassChromePanel()
-        // The panel's shadow on the rows it covers, drawn as a gradient: a
-        // `.shadow` here is worked out again from the whole panel on every
-        // frame a row's focus animates.
-        .background(alignment: .leading) {
-            LinearGradient(colors: [.clear, .black.opacity(0.2)], startPoint: .leading, endPoint: .trailing)
-                .frame(width: Space.l)
-                .offset(x: -Space.l)
-                .ignoresSafeArea()
-        }
+        .glassChromePanel(fallback: .regularMaterial)
+        .shadow(color: .black.opacity(0.4), radius: Space.l)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("choicePanel")
     }
@@ -262,55 +252,6 @@ struct PanelFootnote: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.leading, leading)
             .padding(.trailing, RowMetrics.textLeading)
-    }
-}
-
-#if os(iOS)
-/// iPhone and iPad: an open group of rows outside a form (the reader
-/// options' Page Display, Taps and Zoom, Annotations, Picture). The group's
-/// header has a Panel icon on the edge and its title on the text line; the
-/// rows and their help text start on that text line too, beside a thin rail
-/// under the header's icon, so it's clear where the group ends (John,
-/// 2026-12-15). Values still end on the rows' trailing line. Forms don't
-/// need it: their cards already hold each group. Apple TV draws a card
-/// instead (`SettingsCard`). See docs/DESIGN_GUIDE.md, "Two leading lines".
-enum SettingsGroupMetrics {
-    /// The header icon's frame, on the edge.
-    static let iconWidth: CGFloat = 22
-    /// Where the header's title, the rows' titles and their help text start.
-    static let textLeading: CGFloat = iconWidth + Space.s
-    static let railWidth: CGFloat = 2
-}
-
-/// The rows of an open group: on the group's text line with the rail
-/// beside them.
-struct SettingsGroupRows<Content: View>: View {
-    @ViewBuilder let content: Content
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.s) { content }
-            .padding(.leading, SettingsGroupMetrics.textLeading)
-            .background(alignment: .leading) {
-                Rectangle()
-                    .fill(Color(uiColor: contrast == .increased ? .opaqueSeparator : .separator))
-                    .frame(width: SettingsGroupMetrics.railWidth)
-                    .padding(.leading, (SettingsGroupMetrics.iconWidth - SettingsGroupMetrics.railWidth) / 2)
-                    .accessibilityHidden(true)
-            }
-    }
-}
-#endif
-
-extension View {
-    /// iPhone and iPad: help text hugs the row it explains, 4 pt under it
-    /// and 14 pt above the next row (rows are `Space.s` apart).
-    func helpTextSpacing() -> some View {
-        #if os(iOS)
-        padding(.top, 4 - Space.s).padding(.bottom, 14 - Space.s)
-        #else
-        self
-        #endif
     }
 }
 

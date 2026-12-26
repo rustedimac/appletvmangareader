@@ -95,57 +95,6 @@ final class KeepNextUnreadTests: XCTestCase {
         XCTAssertFalse(KeepNextUnread.applies(KeepNextUnreadChoice(value: 0, isOverride: true, profileDefault: 5), hasDownloads: true))
     }
 
-    /// Every downloaded chapter read in one sitting: Remove After Reading
-    /// empties the series, and the profile default must still keep it.
-    func testRemoveAfterReadingKeepsTheSeriesInKeepNext() throws {
-        var state = AppState()
-        state.setKeepNextUnreadDefault(3, profile: alice)
-        state.setRemoveAfterReadingDefault(.afterFinishing, profile: alice)
-        let other = SeriesRef(serverID: server, seriesID: "99")
-        state.setKeepNextUnread(0, for: other, profile: alice)
-        var index = DownloadIndex()
-        let d = detail(read: 0, total: 6)
-        let otherChapter = Chapter(id: "o1", seriesRef: other, title: "One", number: 1, pageCount: 20, lastPageRead: 19, isRead: true)
-        index.enqueue(Array(d.chapters[0..<3]), seriesTitle: "Lantern", owner: alice)
-        index.enqueue([otherChapter], seriesTitle: "Other", owner: alice)
-        let keys = d.chapters[0..<3].map(DownloadKey.init) + [DownloadKey(otherChapter)]
-        for key in keys { index.setState(.complete, for: key) }
-        index.markFinished(keys, by: alice, at: Date(timeIntervalSinceNow: -60))
-
-        let due = DownloadRemoval.due(in: index, profile: alice,
-                                      rule: { state.removeAfterReading(for: $0, profile: alice).value })
-        XCTAssertEqual(due, keys.sorted())
-        index.removeRead(due, owner: alice) { state.keepNextUnread(for: $0, profile: alice).value > 0 }
-        XCTAssertTrue(index.entries(for: alice).isEmpty)
-        // No download left, yet the series still takes part and tops up.
-        XCTAssertTrue(index.keepsNext(ref, for: alice))
-        XCTAssertTrue(KeepNextUnread.applies(state.keepNextUnread(for: ref, profile: alice),
-                                             hasDownloads: index.keepsNext(ref, for: alice)))
-        XCTAssertEqual(KeepNextUnread.chaptersToQueue(detail(read: 3, total: 6), count: 3, index: index, profile: alice).map(\.id),
-                       ["c4", "c5", "c6"])
-        // Keep Next Off for the other series, and another profile: not kept.
-        XCTAssertEqual(index.keptForKeepNext(alice), [ref])
-        XCTAssertFalse(index.keepsNext(ref, for: bob))
-        // It survives a relaunch.
-        let loaded = try JSONDecoder.downloads.decode(DownloadIndex.self, from: JSONEncoder.downloads.encode(index))
-        XCTAssertTrue(loaded.keepsNext(ref, for: alice))
-
-        // Deleted by hand, the series leaves Keep Next.
-        index.enqueue([d.chapters[3]], seriesTitle: "Lantern", owner: alice)
-        index.remove([DownloadKey(d.chapters[3])], owner: alice)
-        XCTAssertFalse(index.keepsNext(ref, for: alice))
-        // So do a removed server or profile, and Delete All.
-        index.removeRead(due, owner: alice) { _ in true }
-        index.removeServer(server)
-        XCTAssertEqual(index.keptForKeepNext(alice), [])
-        index.removeRead(due, owner: alice) { _ in true }
-        index.removeOwner(alice)
-        XCTAssertEqual(index.keptForKeepNext(alice), [])
-        index.removeRead(due, owner: alice) { _ in true }
-        index.removeAll()
-        XCTAssertEqual(index.keptForKeepNext(alice), [])
-    }
-
     // MARK: Sync trigger
 
     func testSyncsOnceWhenTheNetworkComesBack() {

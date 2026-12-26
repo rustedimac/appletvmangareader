@@ -232,16 +232,16 @@ extension KavitaClient {
 
     func readingListCoverURL(_ id: Int) -> URL? {
         try? HTTPClient(baseURL: config.baseURL, transport: transport)
-            .url("api/Image/readinglist-cover", query: ["readingListId": String(id)])
+            .url("api/Image/readinglist-cover", query: ["readingListId": String(id), "apiKey": apiKey])
     }
 
     func collectionCoverURL(_ id: Int) -> URL? {
         try? HTTPClient(baseURL: config.baseURL, transport: transport)
-            .url("api/Image/collection-cover", query: ["collectionTagId": String(id)])
+            .url("api/Image/collection-cover", query: ["collectionTagId": String(id), "apiKey": apiKey])
     }
 
     func chapterCoverURL(_ id: Int) -> URL? {
         try? HTTPClient(baseURL: config.baseURL, transport: transport)
-            .url("api/Image/chapter-cover", query: ["chapterId": String(id)])
+            .url("api/Image/chapter-cover", query: ["chapterId": String(id), "apiKey": apiKey])
     }
 }

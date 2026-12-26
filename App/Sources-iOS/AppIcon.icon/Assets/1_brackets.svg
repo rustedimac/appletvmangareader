@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<defs>
- <radialGradient id="bracket_seamless" cx="18" cy="18" r="110" gradientUnits="userSpaceOnUse" spreadMethod="pad"><stop offset="0.0" stop-color="#FFC078" stop-opacity="1"/><stop offset="0.15" stop-color="#FFAC70" stop-opacity="1"/><stop offset="0.31" stop-color="#E78AA5" stop-opacity="1"/><stop offset="0.49" stop-color="#C363BE" stop-opacity="1"/><stop offset="0.67" stop-color="#913BA8" stop-opacity="0.96"/><stop offset="0.78" stop-color="#752D93" stop-opacity="0.76"/><stop offset="0.9" stop-color="#672184" stop-opacity="0.3"/><stop offset="1.0" stop-color="#672184" stop-opacity="0"/></radialGradient><linearGradient id="ato_period_gradient" x1="0" y1="15" x2="0" y2="87" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFC979"/><stop offset="0.38" stop-color="#FFB45E"/><stop offset="0.70" stop-color="#FF942A"/><stop offset="1" stop-color="#FC7909"/></linearGradient></defs>
-<g transform="translate(-24 -19)"><g id="opening_bracket" transform="translate(160 155) scale(2.3)"><path d="M 0 125 V 38 A 38 38 0 0 1 38 0 H 125 V 21.739130 H 38 A 16.260870 16.260870 0 0 0 21.739130 38 V 125 Z" fill="url(#bracket_seamless)"/></g>
-<g id="closing_bracket" transform="translate(624.5 619.5) scale(2.3) rotate(180 62.5 62.5)"><path d="M 0 125 V 38 A 38 38 0 0 1 38 0 H 125 V 21.739130 H 38 A 16.260870 16.260870 0 0 0 21.739130 38 V 125 Z" fill="url(#bracket_seamless)"/></g></g>
-</svg>

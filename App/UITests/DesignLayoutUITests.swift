@@ -38,12 +38,7 @@ final class DesignLayoutUITests: XCTestCase {
         back(app, to: "settings.manageProfiles")
 
         select(app.element("settings.readerDefaults"))
-        for (page, row) in [("allReaders", "zoomScale"), ("manga", "mode"), ("pdf", "mode"), ("books", "bookDirection")] {
-            select(app.element("readerDefaults.\(page)"))
-            XCTAssertTrue(app.element("readerDefaults.\(row)").waitForExistence(timeout: 5))
-            audit(app, "settings-reader-defaults-\(page)")
-            back(app, to: "readerDefaults.\(page)")
-        }
+        XCTAssertTrue(app.element("readerDefaults.mode").waitForExistence(timeout: 5))
         audit(app, "settings-reader-defaults")
         back(app, to: "settings.readerDefaults")
 
@@ -59,31 +54,27 @@ final class DesignLayoutUITests: XCTestCase {
         audit(app, "settings-controls")
         back(app, to: "settings.controls")
 
-        // Settings order: Content & PIN, Customize Home, Library Defaults,
-        // Remote and Controller, servers, Add Server, history and stats rows,
-        // iCloud. The page outgrew 16 presses down then up, so each step goes
-        // the way its row is.
-        select(app.element("settings.libraryDefaults"), .up)
+        select(app.element("settings.libraryDefaults"))
         XCTAssertTrue(pageTitle(app, is: "Library Defaults"))
         audit(app, "settings-library-defaults")
         back(app, to: "settings.libraryDefaults")
 
-        select(app.element("settings.content"), .up)
+        select(app.element("settings.content"))
         XCTAssertTrue(pageTitle(app, is: "Content & PIN"))
         audit(app, "settings-content")
         back(app, to: "settings.content")
 
-        select(app.element("settings.icloud"), .down, maxPresses: 30)
-        XCTAssertTrue(pageTitle(app, is: "Cloud Sync and Backup"))
+        select(app.element("settings.icloud"))
+        XCTAssertTrue(pageTitle(app, is: "iCloud Sync and Backup"))
         audit(app, "settings-icloud")
         back(app, to: "settings.icloud")
 
-        select(app.element("settings.addServer"), .up, maxPresses: 30)
+        select(app.element("settings.addServer"))
         XCTAssertTrue(app.element("serverEditor.address").waitForExistence(timeout: 5))
         audit(app, "settings-add-server")
         back(app, to: "settings.addServer")
 
-        select(app.element("settings.server.Test Kavita"), .up)
+        select(app.element("settings.server.Test Kavita"))
         // No login yet, so Kavita offers username and password sign-in.
         XCTAssertTrue(app.element("serverEditor.username").waitForExistence(timeout: 5))
         audit(app, "settings-edit-server")
@@ -108,31 +99,8 @@ final class DesignLayoutUITests: XCTestCase {
     func testSettingsTitleNeverOverlapsRows() {
         let app = XCUIApplication.launched(tab: "settings")
         select(app.element("settings.readerDefaults"))
-        select(app.element("readerDefaults.manga"))
         checkTitleBesideForm(app, "settings-reader-defaults",
-                             first: app.element("readerDefaults.mode"), last: app.element("readerDefaults.webtoonScrollStep"))
-    }
-
-    /// Default Reader Settings: the focused row's help sits under the page
-    /// title, beside the rows, and the title stays put whether or not the
-    /// row has any.
-    func testReaderDefaultsHelpSitsUnderTheTitle() {
-        let app = XCUIApplication.launched(tab: "settings", extra: ["-uiTestingAppearance", "light"])
-        select(app.element("settings.readerDefaults"))
-        select(app.element("readerDefaults.manga"))
-        focus(app.element("readerDefaults.mode"))
-        let title = app.element("settingsPage.title")
-        let help = app.element("settingsPage.help")
-        XCTAssertFalse(help.exists, "Reading Mode has no help")
-        audit(app, "settings-reader-defaults-light")
-        let before = title.frame
-
-        focus(app.element("readerDefaults.firstPageAlone"))
-        XCTAssertTrue(help.waitForExistence(timeout: 5), "No help for Cover on Its Own Page")
-        audit(app, "settings-reader-defaults-light-help")
-        XCTAssertEqual(title.frame, before, "The title moved when help appeared")
-        XCTAssertGreaterThan(help.frame.minY, title.frame.maxY, "Help isn't under the title")
-        XCTAssertLessThanOrEqual(help.frame.maxX, app.element("settingsPage.form").frame.minX, "Help runs into the rows")
+                             first: app.element("readerDefaults.mode"), last: app.element("readerDefaults.reset"))
     }
 
     /// Settings > Remote and Controller on every tab: the section tabs sit
@@ -212,7 +180,7 @@ final class DesignLayoutUITests: XCTestCase {
         XCTAssertTrue(app.element("welcome.start").waitForExistence(timeout: 10))
         audit(app, "welcome")
         checkTitleBesideForm(app, "welcome",
-                             first: app.element("welcome.start"), last: app.element("welcome.restore"))
+                             first: app.element("welcome.collection.comics"), last: app.element("welcome.restore"))
     }
 
     func testServerEditorTitleNeverOverlapsRows() {
@@ -250,7 +218,7 @@ final class DesignLayoutUITests: XCTestCase {
         XCTAssertTrue(title.exists, "\(name) has no settings page title", file: file, line: line)
 
         for step in ["top", "bottom", "back-to-top"] {
-            // 30: the Manga page has about 20 rows.
+            // 30: Default Reader Settings has 21 rows above Reset since #149 (Page Tone, Noise Reduction).
             if step == "bottom" { focus(last, maxPresses: 30) }
             if step == "back-to-top" { focus(first, .up, maxPresses: 30) }
             Thread.sleep(forTimeInterval: 0.8)
@@ -270,8 +238,7 @@ final class DesignLayoutUITests: XCTestCase {
     func testSettingsValueSitsNextToChevron() {
         let app = XCUIApplication.launched(tab: "settings")
         select(app.element("settings.readerDefaults"))
-        select(app.element("readerDefaults.manga"))
-        let rows = ["readerDefaults.mode", "readerDefaults.direction", "readerDefaults.layout"]
+        let rows = ["readerDefaults.mode", "readerDefaults.direction", "readerDefaults.background"]
         XCTAssertTrue(app.element(rows[0]).waitForExistence(timeout: 5))
 
         // Chevron ends on rows without focus; a focused row grows (about 3 %

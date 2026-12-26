@@ -172,11 +172,6 @@ struct FolderItemID: Hashable, Sendable {
     }
 
     var rawValue: String { (isFile ? "f:" : "d:") + path }
-
-    /// The top-level folder it's in; nil at the top level.
-    var topFolder: FolderItemID? {
-        path.contains("/") ? FolderItemID(path: String(path.prefix { $0 != "/" }), isFile: false) : nil
-    }
 }
 
 /// The library id of the share's root (its loose series and books).
@@ -197,8 +192,6 @@ public enum FolderURL {
     enum Target: Equatable {
         case file(String)
         case cover(String)
-        /// A chapter's first page (`chapterCover`), with the file's version.
-        case chapterCover(String, version: String?)
     }
 
     static func file(server: UUID, path: String, version: String?) -> URL {
@@ -207,12 +200,6 @@ public enum FolderURL {
 
     static func cover(server: UUID, seriesID: String, version: String?) -> URL {
         make(server: server, kind: "cover", key: "s", value: seriesID, version: version)
-    }
-
-    /// The first page of a chapter (a picture folder or a book file), for
-    /// its tile in a series page's chapter grid.
-    static func chapterCover(server: UUID, chapterID: String, version: String?) -> URL {
-        make(server: server, kind: "chapter", key: "c", value: chapterID, version: version)
     }
 
     static func make(server: UUID, kind: String, key: String, value: String, version: String?) -> URL {
@@ -232,7 +219,6 @@ public enum FolderURL {
         switch c.path {
         case "/file": return value("p").map { (server, .file($0)) }
         case "/cover": return value("s").map { (server, .cover($0)) }
-        case "/chapter": return value("c").map { (server, .chapterCover($0, version: value("v"))) }
         default: return nil
         }
     }
@@ -277,9 +263,8 @@ public final class FolderRoutes: @unchecked Sendable {
     }
 
     /// The answer to a `mangafolder://` request, as an HTTP response: 200
-    /// with the bytes, 401 for a rejected login, 404 for a missing file. Any
-    /// other failure is thrown, so a lost connection is tried again.
-    public func respond(to request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    /// with the bytes, 401 for a rejected login, 404 for anything else.
+    public func respond(to request: URLRequest) async -> (Data, HTTPURLResponse) {
         let url = request.url ?? URL(string: "\(FolderURL.scheme)://invalid")!
         func reply(_ status: Int, _ data: Data = Data()) -> (Data, HTTPURLResponse) {
             (data, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
@@ -289,7 +274,7 @@ public final class FolderRoutes: @unchecked Sendable {
             return reply(200, try await handler(url))
         } catch MangaError.unauthorized {
             return reply(401)
-        } catch MangaError.notFound {
+        } catch {
             return reply(404)
         }
     }

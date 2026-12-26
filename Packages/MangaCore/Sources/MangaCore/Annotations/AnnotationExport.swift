@@ -61,7 +61,7 @@ public enum AnnotationExport {
         return Extent(width: (picture.width * scale).rounded(), height: (picture.height * scale).rounded())
     }
 
-    static func clean(_ title: String) -> String {
+    private static func clean(_ title: String) -> String {
         let banned = CharacterSet(charactersIn: "/\\:").union(.controlCharacters).union(.newlines)
         let replaced = String(String.UnicodeScalarView(title.unicodeScalars.map { banned.contains($0) ? " " : $0 }))
         return replaced.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
