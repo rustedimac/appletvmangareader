@@ -1700,6 +1700,10 @@ struct SeriesDetailContent: View {
     private func deleteBook(_ chapter: Chapter) {
         do {
             if try model.deleteBook(chapter) {
+                #if targetEnvironment(macCatalyst)
+                // Beside the covers the page is the covers': it stays.
+                if let panel { return panel.selection.clear() }
+                #endif
                 dismiss()
             } else {
                 Task { await load() }

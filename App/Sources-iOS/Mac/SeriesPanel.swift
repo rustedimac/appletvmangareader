@@ -117,7 +117,7 @@ private struct SeveralSeriesPanel: View {
     let series: [SeriesSummary]
 
     var body: some View {
-        let unread = series.compactMap { model.current($0).unreadChapterCount }.reduce(0, +)
+        let unread = series.map { model.current($0).unreadChapterCount }
         let unfavorites = series.allSatisfy { model.isFavorite($0.ref) }
         VStack(spacing: Space.s) {
             ZStack {
@@ -135,7 +135,8 @@ private struct SeveralSeriesPanel: View {
             .accessibilityHidden(true)
             Text("\(series.count) series").font(AppFont.title(.title2, for: "series"))
                 .accessibilityIdentifier("beside.several")
-            Text("\(unread) unread chapters").foregroundStyle(.secondary)
+            // Only a whole count: some servers give it once a cover was on screen.
+            Text(unread.contains(nil) ? " " : "\(unread.compactMap { $0 }.reduce(0, +)) unread chapters").foregroundStyle(.secondary)
             VStack(spacing: Space.s) {
                 button("Mark as Read", "checkmark.circle") { page.mark(series, read: true, model) }
                 button(unfavorites ? "Remove from Favorites" : "Add to Favorites", unfavorites ? "heart.slash" : "heart") {
