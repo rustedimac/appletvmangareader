@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: DesignAuditShotsUITests/testHomeSide DesignAuditShotsUITests/testControlsSide DesignAuditShotsUITests/testOptionsSide
+Commit: 30fbb6067853f2506ce75d349d65e6c626246208
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51936603632
+Tests passed: yes
