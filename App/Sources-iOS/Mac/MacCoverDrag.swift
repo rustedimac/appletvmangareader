@@ -86,6 +86,7 @@ extension AppModel {
             setFavorites(new, true)
             offerUndo("Added \(new.count == 1 ? "" : "\(new.count) ")to Favorites") { [weak self] in
                 self?.update { state in for item in new { state.setFavorite(item, false, profile: profile) } }
+                for item in new { self?.forgetAutoDownload(item.ref) }
             }
         case .list(let id):
             guard let list = readingList(id), !list.isSmart else { return }

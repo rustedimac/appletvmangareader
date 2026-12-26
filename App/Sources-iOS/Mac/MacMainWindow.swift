@@ -131,8 +131,9 @@ struct MacMainView<Page: View>: View {
         .onChange(of: ShortcutRouter.shared.collectionRequest) { _, request in
             if let request { open(request.section) }
         }
-        // A server with several libraries opens on one of them.
-        .onChange(of: settled, initial: true) { _, settled in if settled != place { place = settled } }
+        // A server with several libraries opens on one of them. Both: a click
+        // on the open library's server changes only the first.
+        .onChange(of: [place, settled], initial: true) { _, now in if now[0] != now[1] { place = now[1] } }
         // The list open was deleted: on to the next one.
         .onChange(of: model.readingLists.map(\.id)) { old, new in
             guard case .list(let id) = place, !new.contains(id) else { return }

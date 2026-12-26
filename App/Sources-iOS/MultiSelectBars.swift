@@ -361,7 +361,7 @@ extension AppModel {
     }
 
     /// Adds the series a list doesn't hold yet. Never removes any.
-    func addSeries(_ series: [SeriesSummary], toList id: UUID) {
+    func addSeries(_ series: [SeriesSummary], toList id: UUID, offersFavorites: Bool = true) {
         let profile = activeProfile.id
         guard let list = readingList(id) else { return }
         let adding = series.filter { !list.contains($0.ref) }
@@ -370,7 +370,7 @@ extension AppModel {
             for item in adding { state.setSeries(item, inReadingList: id, true, profile: profile) }
         }
         Haptics.stateChanged()
-        offerFavoritesIfDue(adding)
+        if offersFavorites { offerFavoritesIfDue(adding) }
     }
 
     /// Queues `choice` of a series from its page, as the series page's own

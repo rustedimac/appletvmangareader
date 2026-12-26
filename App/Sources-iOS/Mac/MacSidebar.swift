@@ -11,13 +11,25 @@ final class MacLists {
     var naming: UUID?
     /// One of a list's own pages to open on it (Edit Rules, Reorder).
     var asked: (list: UUID, page: any Hashable)?
+    /// In a list just made: "Also Add to Favorites?" waits for its name.
+    @ObservationIgnored private var added: [SeriesSummary] = []
 
     /// "New List", with `series` in it. `offersUndo`: they were dropped.
     func make(with series: [SeriesSummary] = [], offersUndo: Bool = false, _ model: AppModel) {
         guard let list = model.createList(named: "New List") else { return }
-        if !series.isEmpty { model.addSeries(series, toList: list.id) }
+        if !series.isEmpty { model.addSeries(series, toList: list.id, offersFavorites: false) }
+        added = series
         if offersUndo { model.offerUndo("Made a list") { [weak model] in model?.deleteList(list.id) } }
         naming = list.id
+    }
+
+    /// `name`: nil when it stays.
+    func named(_ list: UUID, _ name: String?, _ model: AppModel) {
+        if let name { model.renameList(list, to: name) }
+        guard naming == list else { return } // another one's turn already
+        naming = nil
+        if model.readingList(list)?.items.isEmpty == false { model.offerFavoritesIfDue(added) }
+        added = []
     }
 }
 
@@ -132,7 +144,7 @@ struct MacSidebar: View {
     private func serverRows(_ server: ServerConfig) -> some View {
         let libraries = model.macLibraries(server)
         let isOpen = opened.contains(server.id)
-        let issue = model.serverIssue(for: server) ?? model.libraryNames.issue(of: server.id)
+        let issue = model.serverIssue(for: server) ?? model.serverHealth.visibleIssue(model.libraryNames.issue(of: server.id), for: server.id)
         MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen && libraries.count > 1),
                       count: model.libraryStats(for: server)?.totalSeries, issue: issue,
                       isOpen: libraries.count > 1 ? isOpen : nil) {
@@ -141,7 +153,8 @@ struct MacSidebar: View {
         .help(issue.map { "\($0.title). \($0.message)" } ?? server.name)
         .tag(server.macPlace)
         .accessibilityIdentifier("mac.sidebar.\(server.name)")
-        .task(id: model.libraryStatsTaskID(for: server)) { await model.loadMacLibraries(server) }
+        // Again when it's back.
+        .task(id: "\(model.libraryStatsTaskID(for: server))#\(model.serverHealth.isConfirmedDown(server.id))") { await model.loadMacLibraries(server) }
         if isOpen, libraries.count > 1 {
             ForEach(libraries, id: \.id) { library in
                 let own = MacPlace.library(server.id, library.id)
@@ -241,10 +254,7 @@ private struct MacListRow: View {
         MacDropRow(takes: .list(isSmart: list.isSmart), drop: { model.dropCovers($0, on: list.macPlace) }) {
             MacSidebarRow(title: list.name, image: list.isSmart ? "line.3.horizontal.decrease.circle" : "checklist",
                           isSelected: isSelected, count: count == 0 && model.smartListIsCounting(list.id) ? nil : count, isLit: $0,
-                          naming: isNaming ? { name in
-                              MacLists.shared.naming = nil
-                              if let name { model.renameList(list.id, to: name) }
-                          } : nil)
+                          naming: isNaming ? { MacLists.shared.named(list.id, $0, model) } : nil)
         }
             .help(list.name)
             .simultaneousGesture(TapGesture(count: 2).onEnded { MacLists.shared.naming = list.id })
@@ -291,6 +301,7 @@ struct MacNameField: View {
             }
             .onSubmit { finish(text) }
             .onChange(of: isFocused) { _, now in if !now { finish(text) } }
+            .onDisappear { finish(text) } // another list's name is typed now
             .accessibilityIdentifier("mac.sidebar.name")
     }
 
@@ -332,12 +343,20 @@ extension AppModel {
 
     func loadMacLibraries(_ server: ServerConfig) async {
         let key = contentKey(for: server)
-        do {
-            let list = try await client(for: server).categories().sorted { ($0.order, $0.name) < ($1.order, $1.name) }
-            libraryNames.keep(list, of: server.id, key: key)
-            refreshLibraryStats(for: server, categories: list)
-        } catch {
-            if !Task.isCancelled { libraryNames.failed(server.id, ServerIssue(error: error)) }
+        // Until it answers or counts as down (`ServerHealth`).
+        while true {
+            do {
+                let list = try await client(for: server).categories().sorted { ($0.order, $0.name) < ($1.order, $1.name) }
+                libraryNames.keep(list, of: server.id, key: key)
+                noteServerAnswered(server.id)
+                return refreshLibraryStats(for: server, categories: list)
+            } catch {
+                guard !Task.isCancelled else { return }
+                let issue = ServerIssue(error: error)
+                libraryNames.failed(server.id, issue)
+                guard case .recheck(let delay) = serverHealth.noteFailure(server.id, issue: issue, at: Date()) else { return }
+                try? await Task.sleep(for: .seconds(delay))
+            }
         }
     }
 }

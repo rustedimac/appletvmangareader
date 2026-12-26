@@ -488,8 +488,8 @@ a click doesn't open the series page: the details beside the covers have
 **The Mac's sidebar.** A click on a server opens its libraries as rows and shows
 the one open last; only the arrow closes them. Covers can be dragged onto
 Favorites, a list (not a smart one), the Lists header (a new list with them) and
-Downloads (their unread chapters). A drop has one Undo, which leaves what was
-there before.
+Downloads (their unread chapters). A drop has one Undo, except on Downloads;
+it leaves what was there before.
 
 Two-finger swipes turning pages has a switch, Settings > Reader > Two-Finger
 Swipe Turns Pages.
