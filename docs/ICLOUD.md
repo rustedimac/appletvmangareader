@@ -155,9 +155,12 @@ gives it.
   `invalid_grant`, the page says Signed out by Google and offers Sign In Again,
   and nothing is deleted. No connection ends nothing. When Drive refuses a token
   that hasn't run out, the app renews it to find out which of the two it is.
-- **The client ID** isn't in this repo. `xcodebuild ... GOOGLE_CLIENT_ID=<id>`
-  puts it in Info.plist; it is the ID of an iOS client in Google Cloud with this
-  app's bundle ID. Without one, Google Drive isn't among the choices.
+- **The client ID** isn't in this repo; it is the ID of an iOS client in Google
+  Cloud with this app's bundle ID. Put `GOOGLE_CLIENT_ID = <id>` in
+  `~/.config/ato-reader/Local.xcconfig` once and run `xcodegen generate`: every
+  build on that Mac has it from then on, from Xcode or a script, in every clone
+  (`App/Build.xcconfig`). `xcodebuild ... GOOGLE_CLIENT_ID=<id>` sets it for one
+  build. Without one, Google Drive isn't among the choices.
 - **One file per device**, `ato-sync-<device id>.json.gz`: gzipped JSON in the
   format of `Fixtures/AtoSync/README.md`. A device writes only its own file and
   reads everyone's. Its file holds everything it has merged, so there are no
