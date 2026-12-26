@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: BookPageBarUITests/testPDFSearchOpensAPage
+Commit: 0894760f0475ea29c5ebc484a6eba5402e80bfd3
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51952266574
+Tests passed: yes
