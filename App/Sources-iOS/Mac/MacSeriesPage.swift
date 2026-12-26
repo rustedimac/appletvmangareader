@@ -214,14 +214,14 @@ final class MacSeriesPage {
     static let roomWidth: CGFloat = 760
     var hasRoom = true
 
-    /// One at a time: a second one's Undo would replace the first's.
-    @ObservationIgnored private var isMarking = false
+    /// One after another: each starts from what the one before left.
+    @ObservationIgnored private var marking: Task<Void, Never>?
 
     func mark(_ series: [SeriesSummary], read: Bool, _ model: AppModel) {
-        guard !isMarking else { return }
-        isMarking = true
-        Task {
-            defer { isMarking = false }
+        let profile = model.activeProfile.id
+        marking = Task { [marking] in
+            await marking?.value
+            guard model.activeProfile.id == profile else { return } // someone else is reading now
             let failed = await model.markWholeSeries(series, read: read)
             if let first = failed.first {
                 failure = SelectionFailure(title: "Couldn't mark \(SelectionFailure.names(failed.map(\.title)))",

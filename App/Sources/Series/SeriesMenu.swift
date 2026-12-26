@@ -277,7 +277,7 @@ private struct SelectedSeriesMenuItems: View {
             Label(unfavorites ? "Unfavorite" : "Favorite", panelImage: unfavorites ? "heart.slash" : "heart")
         }
         Menu {
-            AddSeriesToListItems(page: page, series: series)
+            AddSeriesToListItems(series: series)
         } label: {
             Label("Add to List", panelImage: "text.badge.plus")
         }
@@ -318,7 +318,6 @@ private struct SelectedSeriesMenuItems: View {
 /// Every list, and a new one, to add several series to.
 struct AddSeriesToListItems: View {
     @Environment(AppModel.self) private var model
-    let page: MacSeriesPage
     let series: [SeriesSummary]
 
     var body: some View {
