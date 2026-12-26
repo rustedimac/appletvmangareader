@@ -50,6 +50,9 @@ struct ReaderView: View {
     @State private var requestedAt = CACurrentMediaTime()
     /// The first-open "Learn the controls?" question is showing.
     @State private var offeringTutorial = false
+    #if targetEnvironment(macCatalyst)
+    @State private var barsClickedAt = 0.0
+    #endif
     /// The tutorial is open over this reader.
     @State private var tutorialMode: ReadingMode?
     #if os(iOS)
@@ -62,6 +65,7 @@ struct ReaderView: View {
     #endif
     #if targetEnvironment(macCatalyst)
     @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    @Environment(\.readerBarsDocked) private var barsDocked
     #endif
     @Environment(\.readerShowedPage) private var showedPage
     @Environment(\.readerUpNext) private var upNext
@@ -77,13 +81,33 @@ struct ReaderView: View {
             BookReaderView(series: series, chapters: chapters, start: start,
                            startText: startBookOffset.map { BookTextPlace(section: startPage ?? 0, offset: $0) },
                            server: server, onPictureBook: { pictureBook = true })
+                #if targetEnvironment(macCatalyst)
+                // Its rows are part of the window: in the page's colors.
+                .readerChrome(light: !bookTheme.isDark)
+                .environment(\.readerBarGround, Color(uiColor: bookTheme.backgroundColor))
+                #else
                 // The book reader's bars stay dark over every theme.
                 .readerChrome(light: false)
+                #endif
         } else {
             imageReader
+                .environment(\.readerBarGround, backdrop)
                 // Bars and menus follow the page: light over a white page.
                 .readerChrome(light: pageBackground == .white)
         }
+    }
+
+    #if targetEnvironment(macCatalyst)
+    private var bookTheme: BookTheme { model.bookSettings.resolved(for: series.ref, appIsDark: appIsDark).theme }
+    #endif
+
+    /// The Mac: the bars have rows of their own, where the progress bar would be.
+    private var hasBarRows: Bool {
+        #if targetEnvironment(macCatalyst)
+        barsDocked
+        #else
+        false
+        #endif
     }
 
     /// The page background (black, white, grey…); Automatic follows the app.
@@ -101,12 +125,13 @@ struct ReaderView: View {
                     #if os(iOS)
                     // The page ends above the chapter progress bar, so the
                     // bar never sits over the picture (John, 2026-12-16).
-                    .padding(.bottom, session.settings.showsProgressStrip ? ReaderProgressStrip.height : 0)
+                    .padding(.bottom, session.settings.showsProgressStrip && !hasBarRows ? ReaderProgressStrip.height : 0)
                     .readerTapRegions(isEnabled: !annotations.blocksReaderGestures) { location in
                         handleTap(location, session: session)
                     }
                     // Swipe down on a page closes the reader (PagedReaderView).
                     .environment(\.readerClose, closeReader)
+                    .environment(\.readerBarsAreUp, !hasBarRows && (chromeVisible || session.isMenuPresented))
                     .readerPageMenu(session: session, annotations: annotations)
                     .environment(annotations)
                     .ignoresSafeArea()
@@ -118,6 +143,7 @@ struct ReaderView: View {
                     }) { portrait in
                         session.isPortrait = portrait
                     }
+                    .clearsDockedBars()
                     #endif
             } else {
                 ProgressView()
@@ -138,6 +164,7 @@ struct ReaderView: View {
             Color.clear
                 .ignoresSafeArea()
                 .tapZoneOverlay(session: session?.isTutorial == true ? nil : session)
+                .clearsDockedBars()
             // The brightness level while a finger slides up or down on a
             // paged page.
             ReaderBrightnessIndicator()
@@ -164,6 +191,7 @@ struct ReaderView: View {
                 // below the status bar when it isn't, never under them
                 // (John, 2026-11-30).
                 ReaderNoticeBanner(notice: notice, belowTopBar: chromeVisible || session.isMenuPresented)
+                    .staysWhileLookupRaisesPage()
                     .onFoldHalf(FoldLine.controlsHalf)
                     .zIndex(11)
                     .transition(.panelSlide(from: .top, reduceMotion: reduceMotion))
@@ -248,6 +276,7 @@ struct ReaderView: View {
                 // (ReaderBarSideInset).
                 .environment(\.readerColumnFraction, session.settings.mode == .webtoon
                              ? CGFloat(session.layoutSettings.clampedWebtoonWidth) : nil)
+                .staysWhileLookupRaisesPage()
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)
@@ -282,6 +311,9 @@ struct ReaderView: View {
                 if shown { showedPage?() }
             }
             ReaderChangeWatcher(value: { session?.currentSpread }, initial: false) { _ in
+                #if targetEnvironment(macCatalyst)
+                window?.turnedPage()
+                #endif
                 annotations.flush()
                 // A hidden page comes back with the next page (layers don't).
                 annotations.hidesPage = false
@@ -430,7 +462,11 @@ struct ReaderView: View {
             // View / Share: the bars carry the page number here.
             // Only the binding: the view holds the session, so capturing it would
             // keep every closed reader alive.
+            #if targetEnvironment(macCatalyst)
+            s.toggleChrome = { [weak window] in window?.clickedPage() }
+            #else
             s.toggleChrome = { [chrome = $chromeVisible] in chrome.wrappedValue.toggle() }
+            #endif
             #endif
             takeControls(s)
             s.openTiming.mark("start")
@@ -580,12 +616,21 @@ struct ReaderView: View {
             session.lookup.dismiss()
             return
         }
-        let action = ReaderTouch.tap(location, zones: settings.tapZones, invert: settings.tapZoneInvert,
+        let action = ReaderTouch.tap(location, zones: settings.activeTapZones, invert: settings.tapZoneInvert,
                                      mode: settings.mode, direction: settings.direction, zoomed: session.isZoomed)
         switch action {
         case .toggleChrome:
             // The Annotate button stays while annotating.
+            #if !targetEnvironment(macCatalyst)
             if !annotations.isAnnotating { chromeVisible.toggle() }
+            #else
+            if !annotations.isAnnotating { window?.clickedPage() }
+            // The first click showed or hid the bars at once; the second of a
+            // double-click has just put them back, and zooms.
+            let isSecond = CACurrentMediaTime() - barsClickedAt < 0.35
+            barsClickedAt = isSecond ? 0 : CACurrentMediaTime()
+            if isSecond, settings.doubleTapZoom != .off { session.zoomTo?(.toggle) }
+            #endif
         // A turn leaves the bars as they are: up after a tap showed them,
         // until the next Menu tap (John, 2026-11-30; docs/CONTROLS.md).
         case .turn(let direction):
@@ -752,7 +797,7 @@ struct ReaderPageTimerBadge: View {
                 // iPhone and iPad: clear of the page bar when it is up,
                 // inside the side safe area (sideways iPhone). Apple TV: the
                 // row above the "Hold for options" hint.
-                .padding(.bottom, platformValue(tv: ReaderPill.secondRowInset, touch: 80))
+                .padding(.bottom, platformValue(tv: ReaderPill.secondRowInset, touch: ReaderPill.abovePageBar))
                 .padding(.trailing, PageTimerRing.cornerInset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .transition(.opacity)

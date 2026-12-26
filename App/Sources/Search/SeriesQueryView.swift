@@ -159,6 +159,9 @@ extension View {
         }
         .environment(\.openSeriesQuery, open)
         .environment(\.openServerLibrary, openLibrary)
+        #if targetEnvironment(macCatalyst)
+        .modifier(OpensAskedSeries(path: path))
+        #endif
     }
 }
 

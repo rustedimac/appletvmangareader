@@ -78,7 +78,8 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
   - Any window on its side at least 700 pt wide (iPad, and iPhone turned
     sideways): a 380 pt side panel on the right, with a close button.
   - When the sheet or bottom panel would cover the held bubble, the page
-    moves up just enough to clear it (never past the top of the screen).
+    moves up just enough to clear it (never past the top of the screen);
+    the reader's bars stay where they are.
     While the panel is up, the reader's page background fills the screen
     behind the page, so the screen behind the reader never shows below a
     raised page (John, 2026-12-14).

@@ -52,7 +52,7 @@ struct IOSMainTabs: View {
     /// Where the iPad menu is, measured, for the On Deck bar beside it, and
     /// whether the keyboard is up.
     @State private var bottom = BottomChrome()
-    @State private var width: CGFloat = 0
+    @State private var isLargeCanvas = false
     /// A page is selecting: the iPad menu and On Deck step aside for its
     /// actions, as the tab bar does (`SelectionChrome`).
     @State private var selectionChrome = SelectionChrome()
@@ -78,8 +78,8 @@ struct IOSMainTabs: View {
             .environment(\.selectionChrome, selectionChrome)
             // Text that labels artwork and the reader's chrome goes one step
             // up on a 13-inch iPad and an iPad mini in landscape.
-            .environment(\.isLargeCanvas, width >= LargeCanvas.minWidth)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .environment(\.isLargeCanvas, isLargeCanvas)
+            .onGeometryChange(for: Bool.self) { $0.size.width >= LargeCanvas.minWidth } action: { isLargeCanvas = $0 }
             .overlay {
                 // Not while a page selects: its actions take the bottom.
                 if usesMenu, !selectionChrome.isSelecting {
@@ -132,7 +132,7 @@ struct IOSMainTabs: View {
             .onChange(of: ShortcutRouter.shared.collectionRequest) { _, request in
                 if request?.wordTag != nil { onDeckRoute = nil }
             }
-            .onChange(of: usesMenu || Platform.isMac ? bottom.padFrame : nil, initial: true) { OnDeckZoom.padFrame = $1 }
+            .background { OnDeckPlace(bottom: usesMenu || Platform.isMac ? bottom : nil) }
     }
 
     // MARK: On Deck
@@ -164,11 +164,15 @@ struct IOSMainTabs: View {
     }
 
     /// The hold menu's Go to Series: the series page over the tabs, with
-    /// a ✕, as from Siri or a link.
+    /// a ✕, as from Siri or a link. On the Mac it's the window's next page.
     private func openOnDeckSeries(_ entry: OnDeckEntry) {
+        #if targetEnvironment(macCatalyst)
+        MacSeriesRequest.shared.open(model.onDeckSummary(entry), profile: model.activeProfile.id)
+        #else
         var route = DeepLinkRoute(link: .series(entry.series, profile: nil))
         route.seriesZoomSource = OnDeckZoom.source
         onDeckRoute = route
+        #endif
     }
 
     @ViewBuilder private var floatingOnDeck: some View {
@@ -179,11 +183,11 @@ struct IOSMainTabs: View {
     /// as wide as the room up to the menu allows (never over it).
     @ViewBuilder
     private func padOnDeck(_ entry: OnDeckEntry) -> some View {
-        if bottom.padWidth > 0 {
+        if bottom.hasPadRoom {
             OnDeckBar(entry: entry, height: OnDeckMetrics.padHeight, onOpen: { openOnDeck(entry) },
                       onOpenSeries: { openOnDeckSeries(entry) }, onDismiss: { dismissOnDeck() },
                       listPrompt: $onDeckListPrompt)
-                .frame(width: bottom.padWidth)
+                .modifier(OnDeckWidth(bottom: bottom))
                 .matchedTransitionSource(id: OnDeckZoom.source, in: seriesZoom)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
@@ -341,7 +345,11 @@ struct IOSMainTabs: View {
 @Observable
 final class BottomChrome {
     var window: CGRect = .zero
-    var menuFrame: CGRect = .zero
+    var menuFrame: CGRect = .zero {
+        didSet { if hasPadRoom != (padWidth > 0) { hasPadRoom = padWidth > 0 } }
+    }
+    /// `padWidth` isn't 0: apart, so resizing a window doesn't redraw the tabs.
+    private(set) var hasPadRoom = false
     var keyboardShown = false
 
     /// Mac: no menu, so the On Deck bar has the whole row of the page.
@@ -368,6 +376,22 @@ final class BottomChrome {
         return CGRect(x: window.minX + IPadTabMenuMetrics.edge, y: menuFrame.maxY - OnDeckMetrics.padHeight,
                       width: padWidth, height: OnDeckMetrics.padHeight)
     }
+}
+
+/// Hands `OnDeckZoom` the bar's place. A view of its own, as is `OnDeckWidth`:
+/// both change at every pixel while a window is resized.
+private struct OnDeckPlace: View {
+    let bottom: BottomChrome?
+
+    var body: some View {
+        Color.clear.onChange(of: bottom?.padFrame, initial: true) { OnDeckZoom.padFrame = $1 }
+    }
+}
+
+private struct OnDeckWidth: ViewModifier {
+    let bottom: BottomChrome
+
+    func body(content: Content) -> some View { content.frame(width: bottom.padWidth) }
 }
 
 /// The On Deck bar as the tab bar's accessory, as tall as iOS makes it. It

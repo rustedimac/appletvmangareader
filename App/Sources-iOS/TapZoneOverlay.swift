@@ -13,6 +13,7 @@ struct TapZoneOverlay: View {
 
     var body: some View {
         GeometryReader { geo in
+            let barTop = geo.size.height - ReaderBarMetrics.homeIndicatorClearance - Space.s - ReaderBarMetrics.height
             ForEach(Array(grid.areas.enumerated()), id: \.offset) { index, area in
                 let frame = CGRect(x: area.x * geo.size.width, y: area.y * geo.size.height,
                                    width: area.width * geo.size.width, height: area.height * geo.size.height)
@@ -33,6 +34,9 @@ struct TapZoneOverlay: View {
                         .lineLimit(1) // full-text: fixed label
                         .minimumScaleFactor(0.6)
                         .padding(Space.xs)
+                        // A sideways iPhone's bottom row is mostly under the
+                        // page bar: its label sits in the part above it.
+                        .offset(y: frame.midY > barTop - Size.minTarget / 2 ? (barTop - frame.maxY) / 2 : 0)
                 }
                 .frame(width: frame.width, height: frame.height)
                 .position(x: frame.midX, y: frame.midY)
@@ -92,6 +96,8 @@ struct TapZoneOverlayModifier: ViewModifier {
             }
             .onChange(of: session.map { Self.key($0.settings) }, initial: true) { old, new in
                 guard let new else { return }
+                // The Mac, where no click turns: nothing to show.
+                if Platform.isMac, session?.settings.activeTapZones == .disabled { return }
                 if old == nil || old == new {
                     // The reader just loaded (or was already loaded when
                     // this appeared: the initial call).
@@ -125,7 +131,7 @@ struct TapZoneOverlayModifier: ViewModifier {
     }
 
     static func grid(_ s: ReaderSettings) -> TapZoneGrid {
-        TapZoneGrid(zones: s.tapZones, mode: s.mode, direction: s.direction, invert: s.tapZoneInvert)
+        TapZoneGrid(zones: s.activeTapZones, mode: s.mode, direction: s.direction, invert: s.tapZoneInvert)
     }
 
     /// What the zones depend on.

@@ -122,11 +122,16 @@ final class MacReadingWindowModel {
     /// In the window's coordinates.
     @ObservationIgnored private(set) var pointer = CGPoint.zero
     @ObservationIgnored var showBars: ((Bool) -> Void)?
+    /// A book's text is there: a drag picks it.
+    @ObservationIgnored var isText: ((CGPoint) -> Bool)?
+    @ObservationIgnored private var pointsAtText = false
     @ObservationIgnored private var rest: Task<Void, Never>?
     @ObservationIgnored private var isPointedAt = false
 
     /// Settings > Reader > Hide Pointer While Reading.
     static let hidesPointerKey = "mac.hidesPointer"
+    /// Settings > Reader > Click to Turn Manga Pages.
+    static let clickTurnsKey = "mac.clickTurnsPages"
 
     /// The series, for the Window menu and Mission Control.
     @ObservationIgnored var title = "" {
@@ -139,6 +144,10 @@ final class MacReadingWindowModel {
     @ObservationIgnored private var closesOnArrival = false
     @ObservationIgnored private var window: NSObject?
     @ObservationIgnored private var bars = 0
+    private(set) var isFullScreen = false
+    /// The bars are rows beside the page (`readerBarsDocked`).
+    var docksBars: Bool { !isFullScreen && !space.isWords }
+    @ObservationIgnored private var fullScreenBars = FullScreenBars(pointer: .zero)
 
     private var spaceKey: String { "mac.space.\(series)" }
 
@@ -160,8 +169,7 @@ final class MacReadingWindowModel {
         }
     }
 
-    /// Finds the AppKit window behind `scene`, by a title no other window
-    /// has, and puts it in its space.
+    /// Puts the window `scene` has in its space.
     func attach(_ scene: UIWindowScene) async {
         self.scene = scene
         if closesOnArrival { return closeWindow() }
@@ -169,12 +177,7 @@ final class MacReadingWindowModel {
         scene.titlebar?.toolbar = nil
         // UIKit's own is 500 × 310. `place` sets each space's.
         scene.sizeRestrictions?.minimumSize = ReadingSpace.oneWord.minimum
-        let mark = UUID().uuidString
-        scene.title = mark
-        for _ in 0..<40 where window == nil {
-            window = MacBridge.shared?.window(titled: mark)
-            if window == nil { try? await Task.sleep(for: .milliseconds(25)) }
-        }
+        window = await MacBridge.window(of: scene)
         scene.title = title
         place(usesSaved: true)
     }
@@ -225,13 +228,39 @@ final class MacReadingWindowModel {
     }
 
     /// In full screen the bars come with the pointer. Two seconds after it
-    /// stops they go again, unless it's on one, and so does the pointer
-    /// unless bars are up.
+    /// stops they go again, and so does the pointer, unless it's on one.
     func pointerMoved(to point: CGPoint) {
         pointer = point
         isPointedAt = true
-        if scene?.isFullScreen == true { showBars?(true) }
+        let isOverText = !space.isWords && isText?(point) == true
+        if isOverText || pointsAtText { MacBridge.shared?.setTextPointer(isOverText) }
+        pointsAtText = isOverText
+        if isFullScreen { show(fullScreenBars.pointerMoved(to: point)) }
         restPointer()
+    }
+
+    /// Full screen came or went.
+    func fullScreenChanged(_ window: Any?, to isFull: Bool) {
+        guard let mine = self.window, mine === window as? NSObject else { return }
+        isFullScreen = isFull
+        fullScreenBars = FullScreenBars(pointer: pointer)
+        showBars?(!isFull)
+    }
+
+    private func show(_ bars: Bool?) { if let bars { showBars?(bars) } }
+
+    /// A click on the page that turns nothing. In a window the bars are
+    /// always there.
+    func clickedPage() {
+        if isFullScreen { show(fullScreenBars.clicked(at: pointer)) }
+    }
+
+    /// Text was picked, which puts the bars away: its clicks don't keep them.
+    func pickedText() { fullScreenBars = FullScreenBars(pointer: pointer) }
+
+    /// The page turned: only the page counts now.
+    func turnedPage() {
+        if isFullScreen { show(fullScreenBars.rested(at: pointer, onBar: isOnBar)) }
     }
 
     private func restPointer() {
@@ -240,19 +269,28 @@ final class MacReadingWindowModel {
         rest = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled, let self else { return }
-            let isFullScreen = scene?.isFullScreen == true
             // The slider may be held: its bar can't go.
-            if isFullScreen, isOnBar { return }
-            if isFullScreen { showBars?(false) }
-            guard bars <= 0 || isFullScreen, !space.isWords,
+            if isOnBar { return }
+            if isFullScreen { show(fullScreenBars.rested(at: pointer, onBar: false)) }
+            guard !space.isWords,
                   UserDefaults.standard.object(forKey: Self.hidesPointerKey) as? Bool != false else { return }
             MacBridge.shared?.hidePointer()
         }
     }
 
     private var isOnBar: Bool {
-        let height = scene?.keyWindow?.bounds.height ?? 0, edge = 2 * ReaderBarMetrics.height
-        return pointer.y < edge || pointer.y > height - edge
+        isPointer(within: isFullScreen ? 2 * ReaderBarMetrics.height : ReaderBarMetrics.dockedHeight)
+    }
+
+    /// Full screen: a drag here is the slider's, not the text's under it.
+    var isOnBarOverPage: Bool {
+        isFullScreen && bars > 0 && isPointer(within: ReaderBarMetrics.height + Space.s)
+    }
+
+    /// Of the top, or of the bottom, where a small window has no bar.
+    private func isPointer(within edge: CGFloat) -> Bool {
+        let height = scene?.keyWindow?.bounds.height ?? 0
+        return pointer.y < edge || (isFullScreen || !isSmall) && pointer.y > height - edge
     }
 
     func pointerLeft() {
@@ -264,19 +302,20 @@ final class MacReadingWindowModel {
     func empty() {
         rest?.cancel()
         reader = nil
-        (close, lookUp, readAloud, showBars) = (nil, nil, nil, nil)
+        (close, lookUp, readAloud, showBars, isText) = (nil, nil, nil, nil, nil)
     }
 
     private func applyButtons() {
         guard let window else { return }
         MacBridge.shared?.setButtons(window, hidden: bars <= 0 || space.isWords,
-                                     middle: isSmall ? 0 : ReaderBarMetrics.windowBarMiddle)
+                                     middle: ReaderBarMetrics.dockedHeight / 2)
     }
 
     private func place(usesSaved: Bool) {
         guard let window else { return }
         // This series' own place in the space, else the last one used in it.
-        MacBridge.shared?.place(window, names: ["reading.\(space.rawValue).\(series)", "reading.\(space.rawValue)"],
+        // "page": the places from before the bars had rows of their own were too low.
+        MacBridge.shared?.place(window, names: ["page.\(space.rawValue).\(series)", "page.\(space.rawValue)"],
                                 usesSaved: usesSaved, size: space.size, minimum: space.minimum, corner: space.corner)
         MacBridge.shared?.setOnTop(window, isOnTop)
         applyButtons()
@@ -353,6 +392,7 @@ struct MacReadingWindow: View {
         .environment(\.openedBy, reading.profile)
         .environment(\.readerIsInWindow, true)
         .environment(\.readerBarIsSmall, window.isSmall)
+        .environment(\.readerBarsDocked, window.docksBars)
         // A small window reads as an iPhone does, a larger one as an iPad.
         .environment(\.horizontalSizeClass, window.isSmall ? .compact : .regular)
         .focusedSceneValue(\.readingWindow, window)
@@ -383,6 +423,12 @@ struct MacReadingWindow: View {
         // AppKit's notification: UIKit has none for it.
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("NSWindowDidBecomeKeyNotification"))) {
             window.becameKey($0.object)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("NSWindowWillEnterFullScreenNotification"))) {
+            window.fullScreenChanged($0.object, to: true)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("NSWindowWillExitFullScreenNotification"))) {
+            window.fullScreenChanged($0.object, to: false)
         }
         // Not `onDisappear`: SwiftUI doesn't call it when a window closes.
         .onReceive(NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)) { note in
@@ -436,6 +482,7 @@ struct MacSceneReader: UIViewRepresentable {
 
     func makeUIView(context: Context) -> Reader {
         let view = Reader()
+        view.isUserInteractionEnabled = false
         view.found = found
         return view
     }
@@ -454,5 +501,29 @@ enum MacBridge {
         }
         return bridge.init()
     }()
+
+    @MainActor private static var searched: Set<String> = []
+
+    /// The AppKit window behind `scene`, found by a title no other window has.
+    /// One search at a time in a window: two would each keep the other's mark
+    /// as its name.
+    @MainActor static func window(of scene: UIWindowScene) async -> NSObject? {
+        let id = scene.session.persistentIdentifier
+        while searched.contains(id) {
+            do { try await Task.sleep(for: .milliseconds(25)) } catch { return nil }
+        }
+        searched.insert(id)
+        defer { searched.remove(id) }
+        let mark = UUID().uuidString
+        var title = scene.title
+        defer { scene.title = title }
+        for _ in 0..<40 {
+            // Its page may name it meanwhile (`windowTitle`).
+            if scene.title != mark { (title, scene.title) = (scene.title, mark) }
+            if let window = shared?.window(titled: mark) { return window }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        return nil
+    }
 }
 #endif

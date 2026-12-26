@@ -48,6 +48,9 @@ struct RemoteImage: View {
         self.onPixelSize = onPixelSize
     }
 
+    /// How long a size has to stay before a shown picture is made for it.
+    static let settling = Duration.milliseconds(200)
+
     private struct LoadKey: Hashable {
         var url: URL?
         var width: Int
@@ -102,6 +105,8 @@ struct RemoteImage: View {
     private func cached(for key: LoadKey) -> LoadedImage? {
         guard loaded == nil, let url = key.url, key.width > 0 || key.height > 0 else { return nil }
         return pipeline.cachedImage(for: url, targetSize: target(key), scaling: scaling)
+            // A page opens at once on the Mac, and its cover blinked grey.
+            ?? (Platform.isMac ? pipeline.cachedImageAtAnySize(for: url) : nil)
     }
 
     private func load(_ key: LoadKey) async {
@@ -112,6 +117,9 @@ struct RemoteImage: View {
             loaded = nil
             failed = false
         }
+        // The same picture at a new size: the one shown is stretched until the
+        // window's edge rests, not decoded again at every pixel of the drag.
+        if loaded != nil, (try? await Task.sleep(for: Self.settling)) == nil { return }
         let started = ContinuousClock.now
         do {
             let image = try await Signposts.asyncInterval("Cover load") {

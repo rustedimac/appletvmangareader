@@ -12,7 +12,9 @@ page number, with a "Hold for options" hint in the corner. It stays up while
 you turn pages (click or swipe, zoomed or not) until the next tap or Menu.
 Menu (Back) closes one thing at a time before it closes the reader. The first
 few times each reader mode opens, a hint at the top of the screen says this,
-and the same list is at the bottom of the reader options under **Controls**.
+and the same list is at the bottom of the reader options under **Controls**
+(on iPhone and iPad a group that shows only while a game controller or
+keyboard is connected, with only the connected one's list).
 
 **Tutorial.** The first time a reader opens, the app offers a short
 controls tutorial on a bundled sample comic (Pepper&Carrot episode 1, CC BY
@@ -224,7 +226,8 @@ past the first or last one open the previous or next book.
 The d-pad only navigates, like the remote's arrows; other actions have their
 own buttons. Nothing needs L2 / R2, so small controllers work fully. The map
 is the same on Apple TV, iPhone and iPad; on iPhone and iPad it is also in
-the reader options under **Controls** (at the bottom), with the keys below.
+the reader options under **Controls** (at the bottom) while a controller is
+connected, as the keys below are while a keyboard or page turner is.
 
 | Button | Does |
 | --- | --- |
@@ -405,11 +408,12 @@ which work the same way.
 below the top bar while the bars are up and below the status bar while
 they're hidden, never under either.
 
-**Reader options** (the sliders button at the right end of the page bar; in the top bar in the book reader and while annotating) never cover the page,
+**Reader options** (the sliders button at the right end of the page bar; in the top bar in the book reader and while annotating) open beside the page,
 so changes show as you make them: on an upright iPhone a half-height sheet
-whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on
+whose rows scroll inside it (only its grabber raises it to full height), on a sideways iPhone and on
 iPad a popover beside the options button. The **Tap Zones** row opens its
-own page inside the options, with a diagram that redraws as the layout or
+own page inside the options (on an upright iPhone the sheet rises to full
+height for it and on iPad the popover grows; Back puts the height back), with a diagram that redraws as the layout or
 Invert changes; the new zones show over the whole page for a moment once the
 options close. The zones also show
 the first time a book opens after each launch of the app (John, 2026-12-04); a tap anywhere puts them away at once and does
@@ -428,22 +432,24 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 
 | Input | Page and book readers | Vertical reader |
 | --- | --- | --- |
-| Click | The click zones (Tap Zones on iPad) | Same |
+| Click | Nothing in a window; in full screen it keeps the bars up, or lets them go. With Click to Turn Manga Pages on (Settings > Reader, off at first) manga pages have their click zones | Same |
+| Drag over text | Books: picks it, from letter to letter; a double-click picks the word, a third click the paragraph; Escape or a click clears. PDFs: word by word, with its menu beside it | – |
 | Two-finger swipe left or right | The page follows the fingers and turns, like a one-finger swipe on iPad | – |
 | Two-finger scroll up or down | One page a scroll, down is forward; pans a page bigger than the window | Scrolls, and coasts |
 | Mouse wheel | One page a notch | Scrolls, no coasting |
 | Pinch, double-click | Zoom (pages) | Zoom |
-| Right-click | Bookmark, Share Page or Copy Text, Look Up, zoom or Read Word by Word and Read Aloud from Here, Reader Options, Close Window | Same, without zoom |
+| Right-click | On picked text: Look Up, Highlight, Copy, Read Aloud from Here. Else Bookmark, Share Page, Look Up, zoom or Read Word by Word and Read Aloud from Here, Reader Options, Close Window | Same, without zoom |
 
 | Keys | Do |
 | --- | --- |
 | ⌘] ⌘[ | Next, previous chapter |
 | ⌘+ ⌘− ⌘0 | Zoom in, out, fit; in a book, bigger or smaller text |
+| ⌘C | Copy the picked text |
 | ⌘D | Bookmark this page |
 | ⌃⌘D | Look Up at the pointer |
 | ⌘F | Find in the book or PDF; search all servers in the main window |
 | ⌥⌘1 to ⌥⌘6, ⌥⌘T, ⌃⌘F | Reading spaces, Keep on Top, full screen ([MAC.md](MAC.md)) |
-| ⌘1 ⌘2 ⌘3, ⌘← | Home, Library, Collection; back a page |
+| ⌘1 ⌘2 ⌘3, ⌘← or ⌘[ | Home, Library, Collection; back a page (⌘[ is Previous Chapter in a reading window) |
 | ⌘, ⌃⌘S | Settings; the sidebar |
 
 Two-finger swipes turning pages has a switch, Settings > Reader > Two-Finger

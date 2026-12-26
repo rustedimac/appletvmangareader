@@ -122,6 +122,10 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
             ?? preloadedThumbnail(url, targetSize: targetSize, scaling: scaling)
     }
 
+    public func cachedImageAtAnySize(for url: URL) -> LoadedImage? {
+        memory.largest(keyPrefix: "\(Self.cacheKey(url))|")
+    }
+
     // MARK: Chapter preloading
 
     /// Loads one page of a chapter registered with `chapterCache` (opened or

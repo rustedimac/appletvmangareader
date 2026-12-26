@@ -469,7 +469,8 @@ never saved, so guests leave no history or stats behind.
     totals. Removing its server takes the series' reading out of the log
     for good. Not offered to a guest or in a Not Tracked library.
   - Tiles (`StatTile`): the label on top, the number under it, so a
-    longer translated label still reads first. No info mark or note.
+    longer translated label still reads first. No info mark or note. On iPhone and iPad, tiles
+    that fit on one row fill it.
   - Share (iPhone and iPad; `StatsShareCard`, `statsShareSheet`): the
     ⋯ menu's Share beside the range tabs makes a picture of the open range (its
     days, Time Read, and the range's other tiles) with the ato。 mark and
@@ -732,24 +733,24 @@ Library.
   button. After the list's last series the card says "No more chapters".
   More > Start Reading picks Skip or Include Finished Series for one list,
   or Use Default.
-- **Move to Next Series** (`ReadingList.moveOnAfter`, `ListMoveOn`): After
-  Last Chapter (the default) or after 1, 2, 3, 4, 5, 10 or 20 chapters,
+- **Next Series After** (`ReadingList.moveOnAfter`, `ListMoveOn`): Last
+  Chapter (the default) or 1, 2, 3, 4, 5, 10 or 20 chapters,
   counted from the chapter Start Reading opened the series at. At each such
   chapter's end the card names the next series as above and adds Keep
   Reading <next chapter> (Select on Apple TV), which stays in the series;
   the card offers the next series again after as many more chapters, and
   always after the last. The page timer stops there. The webtoon strip's
   break after such a chapter shows a Next Series button, and scrolling on
-  keeps reading (`ReaderSession.movesOnToNextSeries(after:)`). More > Move
-  to Next Series picks it for one list, or Use Default.
+  keeps reading (`ReaderSession.movesOnToNextSeries(after:)`). More > Next
+  Series After picks it for one list, or Use Default.
 - A smart list's name carries the smart filter symbol (as on New Smart
   List) after it on its row and on its Apple TV page (`SmartListName`); on
   iPhone and iPad its page says "Smart List" with the symbol above the
   count.
 - **Settings > Lists** (`ListsSettingsSection`, per profile): the default
   Sort and Order of lists that don't pick their own, and Start Reading Skips
-  Finished Series (on unless turned off), and Move to Next Series (After
-  Last Chapter unless changed). All sync (`readingListSort`,
+  Finished Series (on unless turned off), and Next Series After (Last
+  Chapter unless changed). All sync (`readingListSort`,
   `readingListSkipsFinished`, `readingListMoveOnAfter`).
 - **Also Add to Favorites?** Adding a series to a list never favorites it.
   When the series (or any picked one) isn't a favorite, an alert asks "Also

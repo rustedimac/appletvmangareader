@@ -393,6 +393,10 @@ struct StatsSection: View {
         SectionTabBar(tabs: ReadingRange.allCases, selection: $range, title: \.title,
                       identifier: { "stats.range.\($0.rawValue)" }, focus: $focus,
                       focusKey: { "range.\($0.rawValue)" }, trackIdentifier: "stats.ranges")
+            #if os(iOS)
+            // At large text the tabs scroll: not under the ⋯ beside them.
+            .clipShape(Capsule())
+            #endif
             .onChange(of: range) { _, picked in
                 if UITestingSeed.isUITesting {
                     Self.uiTestingRange = picked
@@ -609,6 +613,8 @@ struct StatsSection: View {
             Label("More", panelImage: "ellipsis")
                 .labelStyle(.iconOnly)
                 .imageScale(.large)
+                // Larger dots would touch the tabs beside them.
+                .dynamicTypeSize(...DynamicTypeSize.tightFit)
                 .frame(width: Size.minTarget, height: SectionTabMetrics.tabHeight, alignment: .trailing)
                 .contentShape(Rectangle())
         }
@@ -686,9 +692,7 @@ struct StatsSection: View {
     /// a page whose only other content can't (Achievements' Secret, Reading
     /// Patterns), so the page scrolls to them.
     private func tileGrid(_ tiles: [Tile], prefix: String, focusable: Bool = false) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
-                                     alignment: .leading)],
-                  alignment: .leading, spacing: StatsMetrics.gap) {
+        tileRow(count: tiles.count) {
             ForEach(tiles, id: \.id) { tile in
                 Group {
                     if focusable {
@@ -700,6 +704,31 @@ struct StatsSection: View {
                 .accessibilityIdentifier("\(prefix).\(tile.id)")
             }
         }
+    }
+
+    /// Tiles in columns. On iPhone and iPad, tiles that fit on one row
+    /// share its whole width; on the Mac see `StatsTileGrid`.
+    @ViewBuilder
+    private func tileRow<Tiles: View>(count: Int, @ViewBuilder tiles: () -> Tiles) -> some View {
+        #if targetEnvironment(macCatalyst)
+        StatsTileGrid(count: count, tiles: tiles)
+        #else
+        let content = tiles()
+        let grid = LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
+                                                alignment: .leading)],
+                             alignment: .leading, spacing: StatsMetrics.gap) { content }
+        if Platform.isTV || count < 2 {
+            grid
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: StatsMetrics.gap) {
+                    content.frame(minWidth: StatsMetrics.tileMinWidth, maxWidth: .infinity)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                grid
+            }
+        }
+        #endif
     }
 
     /// Reading, Paused and Finished, each only when it counts a series;
@@ -714,9 +743,7 @@ struct StatsSection: View {
                     .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
-                                             alignment: .leading)],
-                          alignment: .leading, spacing: StatsMetrics.gap) {
+                tileRow(count: counts.count) {
                     ForEach(counts, id: \.0) { state, count in
                         Button { path.append(StatsStateRoute(state: state)) } label: {
                             StatTile(value: count.formatted(), label: state.title)
@@ -1017,7 +1044,7 @@ struct StatsTileButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .opacity(configuration.isPressed ? 0.6 : 1)
+                .pressDim(configuration.isPressed, touch: 0.6)
                 .scaleEffect(isFocused ? 1.04 : 1)
                 .shadow(color: .black.opacity(isFocused ? 0.3 : 0), radius: 12, y: 6)
                 .animation(.easeOut(duration: 0.15), value: isFocused)
@@ -1078,6 +1105,27 @@ struct WeekDots: View {
     static let line: CGFloat = platformValue(tv: 2.5, touch: 1.5)
     static let ringGap: CGFloat = platformValue(tv: 3, touch: 2)
 }
+
+#if targetEnvironment(macCatalyst)
+/// Tiles side by side: up to four fill the row, or two by two where four don't
+/// fit, so a row isn't half empty and the fourth isn't left alone.
+private struct StatsTileGrid<Tiles: View>: View {
+    let count: Int
+    @ViewBuilder let tiles: Tiles
+    /// Kept, not worked out in the layout: `ViewThatFits` lays the tiles out
+    /// twice at every pixel of a window's edge.
+    @State private var fitsFour = true
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: StatsMetrics.gap, alignment: .leading),
+                                 count: fitsFour ? max(1, min(count, 4)) : 2),
+                  alignment: .leading, spacing: StatsMetrics.gap) { tiles }
+            .onGeometryChange(for: Bool.self) {
+                $0.size.width >= 4 * StatsMetrics.tileMinWidth + 3 * StatsMetrics.gap
+            } action: { fitsFour = $0 }
+    }
+}
+#endif
 
 enum StatsMetrics {
     static let tileMinWidth: CGFloat = platformValue(tv: 300, touch: 150)
@@ -1145,8 +1193,7 @@ struct StatsPageView: View {
     var body: some View {
         #if os(iOS)
         StatsScroll(path: $path, page: page)
-            .statsPageMargins()
-            .browseBar(page.title, titled: true)
+            .statsPage(page.title)
         #else
         ScrollView(.vertical) {
             // tvOS pushed pages have no navigation title.
@@ -1191,12 +1238,8 @@ struct StatsScroll: View {
 #endif
 
 extension View {
-    /// The margins of a page opened from Stats: on the Mac, Stats' own column.
-    func statsPageMargins() -> some View {
-        #if targetEnvironment(macCatalyst)
-        iPadReadingScrollColumn()
-        #else
-        screenMargins()
-        #endif
+    /// The margins and the bar of a page opened from Stats: Stats' own column.
+    func statsPage(_ title: String) -> some View {
+        iPadReadingScrollColumn().browseBar(title, titled: true).onIPadReadingColumn()
     }
 }
