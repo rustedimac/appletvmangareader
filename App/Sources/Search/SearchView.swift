@@ -565,7 +565,8 @@ private struct SearchFieldReader: View {
 #if os(iOS)
 /// iPad: puts the search field on the reading column. The system draws it in
 /// the navigation bar, as wide as the window, and SwiftUI has no setting for
-/// that; the bar's own margins move it.
+/// that. It follows the bar's own margins, and not the search bar's; the
+/// title and the buttons stay where they are.
 private struct SearchFieldOnColumn: UIViewRepresentable {
     let isOn: Bool
 
@@ -578,36 +579,33 @@ private struct SearchFieldOnColumn: UIViewRepresentable {
 
     final class Probe: UIView {
         var isOn = false
-        private var system: NSDirectionalEdgeInsets?
+        /// The bar whose margins are changed, and its own ones.
+        private var changed: (bar: UINavigationBar, margins: NSDirectionalEdgeInsets)?
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            setNeedsLayout()
+            // A page pushed over Search has the same bar.
+            if window == nil { restore() } else { setNeedsLayout() }
         }
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            // The bar gets its search field after the page's first layout.
-            DispatchQueue.main.async { [weak self] in self?.place() }
-        }
-
-        private func place() {
             var next: UIResponder? = self
-            while let responder = next, (responder as? UIViewController)?.navigationItem.searchController == nil {
+            while let responder = next, (responder as? UIViewController)?.navigationController == nil {
                 next = responder.next
             }
-            guard window != nil, let page = next as? UIViewController,
-                  let bar = page.navigationItem.searchController?.searchBar else { return }
-            guard isOn, let line = Layout.contentLine(in: page.view, onReadingColumn: true) else {
-                if let system { bar.directionalLayoutMargins = system }
-                system = nil
-                return
-            }
-            let margins = system ?? bar.directionalLayoutMargins
-            system = margins
+            guard isOn, let page = next as? UIViewController, let bar = page.navigationController?.navigationBar,
+                  let line = Layout.contentLine(in: page.view, onReadingColumn: true) else { return restore() }
+            let margins = changed?.margins ?? bar.directionalLayoutMargins
+            changed = (bar, margins)
             let side = line - page.view.convert(CGPoint.zero, to: nil).x
             bar.directionalLayoutMargins = NSDirectionalEdgeInsets(top: margins.top, leading: side,
                                                                    bottom: margins.bottom, trailing: side)
+        }
+
+        private func restore() {
+            if let changed { changed.bar.directionalLayoutMargins = changed.margins }
+            changed = nil
         }
     }
 }
@@ -826,7 +824,13 @@ private struct ListOnIPadColumn: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     func body(content: Content) -> some View {
-        if Layout.usesIPadShell(sizeClass: sizeClass) { content.iPadReadingFormColumn() } else { content }
+        if Layout.usesIPadShell(sizeClass: sizeClass) {
+            // A plain list's rows start 20 pt in: they, not the list, sit on
+            // the column's edges, under the field's.
+            content.padding(.horizontal, -20).iPadReadingFormColumn() // margin-ok: undoes the row inset
+        } else {
+            content
+        }
     }
 }
 #endif

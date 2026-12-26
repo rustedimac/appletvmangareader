@@ -119,6 +119,17 @@ final class IPadShellUITests: XCTestCase {
                 XCTAssertEqual(hint.frame.midX, app.windows.firstMatch.frame.midX, accuracy: Self.tolerance)
             }
         }
+        // A page pushed over Search keeps its own bar, and Back brings the
+        // field to the column again.
+        let chip = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'discover.chip.'")).firstMatch
+        chip.tap()
+        let back = app.backButton()
+        XCTAssertTrue(back.waitForExistence(timeout: 10), "No page for the chip")
+        sleep(2)
+        attach("search-pushed")
+        back.tap()
+        sleep(2)
+        checkSearchField(field, "back")
         field.tap()
         field.typeText("Harbor")
         sleep(2)
@@ -131,11 +142,15 @@ final class IPadShellUITests: XCTestCase {
         checkSearchField(field, "recents")
     }
 
-    private func checkSearchField(_ field: XCUIElement, _ step: String) {
+    private func attach(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "search-\(step)"
+        shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+
+    private func checkSearchField(_ field: XCUIElement, _ step: String) {
+        attach("search-\(step)")
         let window: CGRect = app.windows.firstMatch.frame
         let expected = Self.column(in: window)
         XCTAssertEqual(field.frame.minX - window.minX, expected.inset, accuracy: Self.tolerance,
