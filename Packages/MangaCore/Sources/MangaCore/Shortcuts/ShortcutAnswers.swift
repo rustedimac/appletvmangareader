@@ -7,7 +7,6 @@ public enum ShortcutScreen: String, CaseIterable, Codable, Hashable, Sendable {
     case home
     case library
     case favorites
-    case updates
     case bookmarks
     case history
     case stats
@@ -18,7 +17,7 @@ public enum ShortcutScreen: String, CaseIterable, Codable, Hashable, Sendable {
     /// raw values in the app).
     public var collectionSection: String? {
         switch self {
-        case .favorites, .updates, .bookmarks, .history, .stats: return rawValue
+        case .favorites, .bookmarks, .history, .stats: return rawValue
         default: return nil
         }
     }
@@ -31,7 +30,6 @@ public enum ShortcutScreen: String, CaseIterable, Codable, Hashable, Sendable {
         case .home: return "Home"
         case .library: return "Library"
         case .favorites: return "Favorites"
-        case .updates: return "Updates"
         case .bookmarks: return "Bookmarks"
         case .history: return "History"
         case .stats: return "Stats"
@@ -82,11 +80,6 @@ public enum ShortcutAnswers {
             return ContinueTarget(series: entry.series, chapterID: nil, page: nil)
         }
         return ContinueTarget(series: entry.series, chapterID: p.chapterID, page: p.page)
-    }
-
-    /// What Siri says as "Continue reading" opens it. A Blurred series isn't named.
-    public static func opening(_ target: ContinueTarget, blurred: Bool) -> String {
-        blurred ? "Opening where you left off." : "Opening \(target.series.title)."
     }
 
     /// "How much did I read today?"

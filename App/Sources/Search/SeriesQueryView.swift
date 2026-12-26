@@ -14,71 +14,20 @@ enum SeriesQuery: Hashable, Identifiable {
     /// Every server's series with this genre or tag, a shelf per server
     /// (a genre or tag picked from Search's suggestions).
     case tag(String)
-    /// Every server's series with this publication status, publisher or
-    /// format, a shelf per server (Browse > Status, Publishers, Format);
-    /// or first released in these years, or in this language.
-    case status(PublicationStatus)
-    case publisher(String)
-    case format(ContentFormat)
-    case years(ClosedRange<Int>)
-    /// Its name, and the codes the servers use for it.
-    case language(String, codes: Set<String>)
 
     var id: Self { self }
-
-    /// The library filter a Status, Publisher, Format, Year or Language page asks each
-    /// server for, the support it needs, and what it's called in "Your
-    /// servers can't filter by …". Only servers with that support are
-    /// asked: one without would list everything.
-    var serverFilter: (filter: LibraryFilter, needs: LibraryFilterSupport, noun: String)? {
-        var filter = LibraryFilter()
-        switch self {
-        case .status(let status):
-            filter.statuses = [status]
-            return (filter, .status, "status")
-        case .publisher(let name):
-            filter.publishers = [name]
-            return (filter, .publishers, "publisher")
-        case .format(let format):
-            filter.formats = [format]
-            return (filter, .formats, "format")
-        case .years(let years):
-            filter.years = years
-            return (filter, .years, "year")
-        case .language(_, let codes):
-            filter.languages = codes
-            return (filter, .languages, "language")
-        case .genre, .search, .tag:
-            return nil
-        }
-    }
-
-    /// A genre, tag, year or language page: it has Sort and Filter (`FacetOptionsBar`).
-    var isFacet: Bool {
-        switch self {
-        case .genre, .tag, .years, .language: return true
-        case .search, .status, .publisher, .format: return false
-        }
-    }
 
     /// Results from every server, a shelf per server like the Search tab.
     var isShelvedByServer: Bool {
         switch self {
         case .genre: return false
-        case .search, .tag, .status, .publisher, .format, .years, .language: return true
+        case .search, .tag: return true
         }
     }
 
     var title: String {
         switch self {
         case .genre(let text, _), .tag(let text): return text
-        case .status(let status): return status.title
-        case .publisher(let name): return name
-        case .format(let format): return format.browseTitle
-        case .years(let years):
-            if years.count == 1 { return String(years.lowerBound) }
-            return years.lowerBound > 1 ? "\(years.lowerBound)s" : "Before \(years.upperBound + 1)"
-        case .language(let name, _): return name
         #if os(iOS)
         // In quotes, so a title search's bar doesn't read as the series
         // page itself (the series name alone did, 2026-12-04).
@@ -90,8 +39,6 @@ enum SeriesQuery: Hashable, Identifiable {
     }
 }
 
-// Apple TV Search hosts its page apart: a value read under it must also be
-// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// Pushes a `SeriesQuery` onto the enclosing NavigationStack's path,
     /// set by every tab stack (`seriesNavigation(path:)`). An item-based
@@ -101,33 +48,6 @@ extension EnvironmentValues {
     /// results came straight back while the pushes piled up underneath
     /// (John, 2026-12-03).
     @Entry var openSeriesQuery: ((SeriesQuery) -> Void)? = nil
-    /// Pushes a server's library page the same way (the series page's
-    /// location line).
-    @Entry var openServerLibrary: ((ServerLibraryRoute) -> Void)? = nil
-}
-
-/// A server's library page, opened on one of its libraries (the series
-/// page's location line, John 2026-12-05).
-struct ServerLibraryRoute: Hashable {
-    var serverID: UUID
-    /// The library or category name; nil or unknown opens the first.
-    var category: String?
-}
-
-/// `ServerLibraryRoute`'s page: the server as it is now. Once the server is
-/// removed (its library's "…" menu opens its settings) the page closes.
-struct ServerLibraryRoutePage: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    let route: ServerLibraryRoute
-
-    var body: some View {
-        if let server = model.state.server(route.serverID) {
-            ServerLibraryView(server: server, initialCategory: route.category)
-        } else {
-            Color.clear.onAppear { dismiss() }
-        }
-    }
 }
 
 extension View {
@@ -136,29 +56,15 @@ extension View {
     /// the stack's root view.
     func seriesNavigation(path: Binding<NavigationPath>) -> some View {
         let open: (SeriesQuery) -> Void = { path.wrappedValue.append($0) }
-        let openLibrary: (ServerLibraryRoute) -> Void = { path.wrappedValue.append($0) }
         // Set on each destination too: a pushed page doesn't always get
         // the environment of the root it was registered on.
         return navigationDestination(for: SeriesSummary.self) {
-            SeriesDetailView(series: $0)
-                .environment(\.openSeriesQuery, open)
-                .environment(\.openServerLibrary, openLibrary)
+            SeriesDetailView(series: $0).environment(\.openSeriesQuery, open)
         }
         .navigationDestination(for: SeriesQuery.self) {
-            SeriesQueryView(query: $0)
-                .environment(\.openSeriesQuery, open)
-                .environment(\.openServerLibrary, openLibrary)
-        }
-        .navigationDestination(for: ServerLibraryRoute.self) {
-            ServerLibraryRoutePage(route: $0)
-                .environment(\.openSeriesQuery, open)
-                .environment(\.openServerLibrary, openLibrary)
-        }
-        .navigationDestination(for: BrowsePage.self) {
-            BrowseListView(page: $0).environment(\.openSeriesQuery, open)
+            SeriesQueryView(query: $0).environment(\.openSeriesQuery, open)
         }
         .environment(\.openSeriesQuery, open)
-        .environment(\.openServerLibrary, openLibrary)
     }
 }
 
@@ -171,19 +77,6 @@ struct SeriesQueryView: View {
 
     @State private var results: [ServerSearchResults] = []
     @State private var loaded = false
-    /// A genre or tag page's order and filter, from Library Defaults until
-    /// changed here (for this page only).
-    @State private var sort: LibrarySort?
-    @State private var filter: LibraryFilter?
-    @State private var also: Set<String> = []
-    @State private var without: Set<String> = []
-    @State private var genreChoices: [String] = []
-    @State private var listDraft: SmartListDraft?
-    @State private var listNote: String?
-    @State private var narrowCache = GenreRefCache()
-    /// Servers a Status, Publisher, Format, Year or Language page asked (those that can
-    /// filter by it).
-    @State private var filterServerCount: Int?
     #if os(tvOS)
     /// The first result takes focus once the results are in, so Back goes
     /// back a page instead of leaving the app from the tab bar (John,
@@ -199,51 +92,19 @@ struct SeriesQueryView: View {
                 #if os(tvOS)
                 // tvOS pushed pages have no navigation title.
                 Text(heading)
-                    .font(AppFont.ui(.title3, weight: .bold))
+                    .font(.title3.bold())
                     .fullTextWraps(2)
                     .accessibilityIdentifier("seriesQuery.title")
                 #endif
-                if query.isFacet {
-                    #if os(tvOS)
-                    facetOptions
-                    #endif
-                    if results.contains(where: \.narrowedPartly) {
-                        Text("Also Has and Without used the first \(GenreSearch.narrowLimit) series of each genre.")
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("facet.narrowedPartly")
-                    }
-                    SmartListSavedNote(note: listNote)
-                }
                 content
             }
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             .backScrollsToTop()
-            .readableButtons()
         }
         .screenMargins()
-        .browseBar(query.title, titled: true, actionCount: query.isFacet ? 2 : 0, showsActions: query.isFacet) {
-            facetOptions
-        }
+        .browseBar(query.title, titled: true)
         .accessibilityIdentifier("seriesQuery")
-        .task(id: "\(model.contentKey)|\(query.title)|\(pageSort.rawValue)|\(pageFilter.key)|\(also.sorted())|\(without.sorted())") {
-            await run()
-        }
-        .task(id: model.contentKey) {
-            guard query.isFacet, query.serverFilter == nil else { return }
-            let found = await model.browseFacets()
-            guard !Task.isCancelled else { return }
-            genreChoices = found.filter { $0.kind != .tag }.map(\.name)
-        }
-        .modifier(SaveSmartListPrompt(draft: $listDraft, note: $listNote))
-    }
-
-    private var facetOptions: some View {
-        FacetOptionsBar(sort: Binding(get: { pageSort }, set: { sort = $0 }),
-                        filter: Binding(get: { pageFilter }, set: { filter = $0 }),
-                        defaults: facetDefaults, also: $also, without: $without,
-                        genres: genreChoices.filter { $0 != query.title },
-                        saveAsSmartList: query.serverFilter != nil ? nil : { listDraft = smartListDraft })
+        .task(id: "\(model.contentKey)|\(query.title)") { await run() }
     }
 
     @ViewBuilder
@@ -263,28 +124,15 @@ struct SeriesQueryView: View {
                 case .search:
                     BrowseMessage(title: "No results", message: "Nothing matched “\(query.title)” on your servers.",
                                   systemImage: "magnifyingglass")
-                case .status, .publisher, .format, .years, .language:
-                    BrowseMessage(title: "No series",
-                                  message: filterServerCount == 0
-                                      ? "Your servers can't filter by \(query.serverFilter?.noun ?? "this")."
-                                      : "Nothing on your servers matches “\(query.title)”.",
-                                  systemImage: "magnifyingglass")
                 }
             }
             .emptyStateFocus()
-        } else if query.isFacet && model.searchPreferences.mergesServers && results.count > 1 {
-            // Settings > Search > Results: Merged, one grid in the page's order.
-            SeriesGrid(series: pageSort.ordered(results.flatMap(\.series)), showsServer: true, focus: resultFocus)
-                .accessibilityIdentifier("search.merged")
-            ForEach(results.filter { $0.errorMessage != nil }) { group in
-                Text("\(group.server.name): \(group.errorMessage ?? "")").font(AppFont.ui(.callout)).foregroundStyle(.secondary)
-            }
         } else if query.isShelvedByServer {
             ForEach(results) { group in
                 if let error = group.errorMessage {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(group.server.name).font(AppFont.ui(.headline)).foregroundStyle(.secondary)
-                        Text(error).font(AppFont.ui(.callout)).foregroundStyle(.secondary)
+                        Text(group.server.name).font(.headline).foregroundStyle(.secondary)
+                        Text(error).font(.callout).foregroundStyle(.secondary)
                     }
                 } else if !group.series.isEmpty {
                     SeriesShelf(title: "\(group.server.name) (\(group.series.count))", series: group.series,
@@ -302,23 +150,6 @@ struct SeriesQueryView: View {
             }
         }
     }
-
-    /// Library Defaults' sort (when a Browse page offers it) and its status
-    /// and read filter: the global default for genre and tag pages.
-    private var facetDefaults: (sort: LibrarySort, filter: LibraryFilter) {
-        let defaults = model.libraryDefaults
-        return (LibrarySort.browseFields.contains(defaults.sort.field) ? defaults.sort : .titleAscending, defaults.filter)
-    }
-
-    private var pageSort: LibrarySort { sort ?? facetDefaults.sort }
-
-    private var smartListDraft: SmartListDraft {
-        var server: String?
-        if case .genre(_, let id) = query, model.servers.count > 1 { server = model.state.server(id)?.name }
-        return SmartListDraft(name: query.title, rules: .browsePage(including: [query.title] + also.sorted(),
-                                                                    excluding: without.sorted(), server: server))
-    }
-    private var pageFilter: LibraryFilter { filter ?? facetDefaults.filter }
 
     private var resultFocus: FocusState<SeriesRef?>.Binding? {
         #if os(tvOS)
@@ -351,8 +182,6 @@ struct SeriesQueryView: View {
             return "Results for “\(text)”"
         case .tag(let name):
             return name
-        case .status, .publisher, .format, .years, .language:
-            return query.title
         }
     }
     #endif
@@ -365,8 +194,7 @@ struct SeriesQueryView: View {
                 loaded = true
                 return
             }
-            let found = await GenreSearch.facet(name, on: model.client(for: server), also: also, without: without,
-                                                filter: pageFilter, sort: pageSort, cache: narrowCache)
+            let found = await GenreSearch.run(name, on: model.client(for: server))
             guard !Task.isCancelled else { return }
             results = [found]
         case .search(let text):
@@ -383,33 +211,9 @@ struct SeriesQueryView: View {
             // give a text search, which isn't what a tag means.
             let clients = model.servers.map { model.client(for: $0) }
             let filtering = clients.filter { $0.libraryFilterSupport.contains(.genres) }
-            let (filter, sort, also, without, cache) = (pageFilter, pageSort, also, without, narrowCache)
             let found = await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
                 for (index, client) in (filtering.isEmpty ? clients : filtering).enumerated() {
-                    group.addTask {
-                        (index, await GenreSearch.facet(name, on: client, also: also, without: without,
-                                                        filter: filter, sort: sort, cache: cache))
-                    }
-                }
-                var out: [(Int, ServerSearchResults)] = []
-                for await item in group { out.append(item) }
-                return out.sorted { $0.0 < $1.0 }.map(\.1)
-            }
-            guard !Task.isCancelled else { return }
-            results = found.filter { !$0.series.isEmpty || $0.errorMessage != nil }
-        case .status, .publisher, .format, .years, .language:
-            guard let asked = query.serverFilter else { return }
-            var wanted = asked.filter
-            if query.isFacet {
-                wanted.statuses = pageFilter.statuses
-                wanted.readProgress = pageFilter.readProgress
-            }
-            let filter = wanted, sort = query.isFacet ? pageSort : .titleAscending
-            let clients = model.servers.map { model.client(for: $0) }.filter { $0.libraryFilterSupport.contains(asked.needs) }
-            filterServerCount = clients.count
-            let found = await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
-                for (index, client) in clients.enumerated() {
-                    group.addTask { (index, await GenreSearch.run(filter: filter, on: client, sort: sort)) }
+                    group.addTask { (index, await GenreSearch.run(name, on: client)) }
                 }
                 var out: [(Int, ServerSearchResults)] = []
                 for await item in group { out.append(item) }

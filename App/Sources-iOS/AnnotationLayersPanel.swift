@@ -19,11 +19,11 @@ struct AnnotationLayersPanel: View {
         let layers = annotations.layers
         VStack(alignment: .leading, spacing: 0) {
             Text("Layers")
-                .font(AppFont.ui(.headline))
+                .font(.headline)
                 .padding(.bottom, Space.s)
             if layers.isEmpty {
                 Text("Your first stroke makes Layer 1.")
-                    .font(AppFont.ui(.footnote))
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(minHeight: Size.minTarget, alignment: .leading)
             }
@@ -96,7 +96,7 @@ struct AnnotationLayersPanel: View {
                     Spacer(minLength: Space.s)
                     if active {
                         Image(panelName: "checkmark")
-                            .font(AppFont.ui(.body, weight: .semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(.tint)
                     }
                 }
@@ -123,7 +123,7 @@ struct AnnotationLayersPanel: View {
                     .foregroundStyle(shown ? .primary : .secondary)
                 if !shown {
                     Text("Back on the next page")
-                        .font(AppFont.ui(.footnote))
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }

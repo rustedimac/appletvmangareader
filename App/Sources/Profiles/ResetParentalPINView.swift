@@ -7,30 +7,21 @@ import MangaCore
 /// Every profile's limits stay as they were. The login isn't saved.
 struct ResetParentalPINView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.isFoldHalf) private var isFoldHalf
 
     @State private var serverID: UUID?
     @State private var username = ""
     @State private var password = ""
     @State private var checking = false
     @State private var error: String?
-    /// Open once an administrator's login was accepted; closes like a PIN
-    /// screen when the app goes to the background.
-    @State private var visit = PINVisit()
+    @State private var proven = false
 
     private var servers: [ServerConfig] { model.servers.filter { ParentalPINReset.supports($0.kind) } }
     private var server: ServerConfig? { servers.first { $0.id == serverID } ?? servers.first }
 
     var body: some View {
-        if visit.isOpen(hasPIN: model.hasParentalPIN, generation: model.lockGeneration) {
-            // PINSetupView closes this screen once the new PIN is set. On the
-            // right half of an open iPhone nothing is under it to go back to:
-            // it asks for the login again.
-            PINSetupView { pin, kind in
-                guard model.setParentalPIN(pin, kind: kind) else { return false }
-                if isFoldHalf { visit = PINVisit() }
-                return true
-            }
+        if proven {
+            // PINSetupView closes this screen once the new PIN is set.
+            PINSetupView { pin, kind in model.setParentalPIN(pin, kind: kind) }
         } else {
             form
         }
@@ -59,7 +50,7 @@ struct ResetParentalPINView: View {
                         .accessibilityIdentifier("pinReset.password")
                         .settingsTextFieldRow()
                 } footer: {
-                    SettingsFooter("Sign in as an administrator of \(server.name) to choose a new PIN. The login is only checked, not saved.")
+                    SettingsFooter("Sign in with an administrator login for \(server.name). It's only checked, not saved. Then choose a new parental PIN; every profile keeps its limits.")
                 }
                 Section {
                     Button {
@@ -74,7 +65,7 @@ struct ResetParentalPINView: View {
                     .accessibilityIdentifier("pinReset.signIn")
                 } footer: {
                     if let error {
-                        SettingsFooter(error).foregroundStyle(AppColor.errorText).accessibilityIdentifier("pinReset.error")
+                        SettingsFooter(error).foregroundStyle(.red).accessibilityIdentifier("pinReset.error")
                     }
                 }
             } else {
@@ -86,7 +77,6 @@ struct ResetParentalPINView: View {
             }
         }
         .settingsPage("Forgot Parental PIN", systemImage: "lock.trianglebadge.exclamationmark")
-        .onChange(of: model.lockGeneration) { password = "" }
         .onAppear {
             // UI tests can't type on the tvOS keyboard reliably.
             if UITestingSeed.isUITesting, let login = UITestingSeed.value(after: "-pinResetLogin"),
@@ -98,15 +88,13 @@ struct ResetParentalPINView: View {
     }
 
     private func check(_ server: ServerConfig) async {
-        // Before the wait: an answer after the app was left opens nothing.
-        let generation = model.lockGeneration
         checking = true
         error = nil
         defer { checking = false }
         do {
             try await model.verifyPINResetLogin(server: server, username: username, password: password)
             password = ""
-            visit.open(generation: generation)
+            proven = true
         } catch ParentalPINReset.Failure.notAdmin {
             error = "That login works, but it isn't an administrator on \(server.name)."
         } catch ParentalPINReset.Failure.wrongLogin {

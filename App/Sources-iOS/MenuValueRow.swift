@@ -48,7 +48,6 @@ struct MenuValueRow<ID: Hashable>: View {
     var identifier: String? = nil
     var formRow = false
     @Environment(\.menuValueStyle) private var valueStyle
-    @Environment(\.dynamicTypeSize) private var textSize
 
     private var value: String {
         let match: MenuChoice<ID>? = choices.first { $0.id == selected }
@@ -66,14 +65,13 @@ struct MenuValueRow<ID: Hashable>: View {
                 }
             }
         } else {
-            ValueRowStack {
+            HStack(spacing: Space.m) {
                 titleText
                 Spacer(minLength: Space.s)
                 // The value takes its own text height in the row; the menu
                 // button over it is the 44 pt target.
                 valueLabel
                     .hidden()
-                    .accessibilityHidden(true)
                     .overlay {
                         menu { valueLabel }
                     }
@@ -82,19 +80,17 @@ struct MenuValueRow<ID: Hashable>: View {
         }
     }
 
-    /// The name stays whole; a long value gives way instead ("Default:
-    /// Left to…"), since the menu lists every choice in full. At the
-    /// accessibility text sizes the value is under the name and both wrap.
+    /// The name gives way first when space is short.
     private var titleText: some View {
         Text(title)
-            .rowLines()
-            .fixedSize(horizontal: !textSize.stacksRows, vertical: true)
+            .lineLimit(1) // full-text: fixed label
+            .layoutPriority(-1)
     }
 
     /// Name, value and chevron of a form row. The name keeps the label
     /// color inside the menu's label (a menu tints its label).
     private var row: some View {
-        ValueRowStack {
+        HStack(spacing: Space.m) {
             titleText
                 .foregroundStyle(Color.primary)
             Spacer(minLength: Space.s)
@@ -116,9 +112,6 @@ struct MenuValueRow<ID: Hashable>: View {
                 .contentShape(Rectangle())
                 .transaction { $0.animation = nil }
         }
-        #if targetEnvironment(macCatalyst)
-        .buttonStyle(.plain) // Any system style draws only the label's first text.
-        #endif
         .accessibilityLabel(title)
         .accessibilityValue(value)
         .modifier(OptionalIdentifier(identifier: identifier))
@@ -129,12 +122,14 @@ struct MenuValueRow<ID: Hashable>: View {
     /// has `MenuValueRowMetrics.chevronBearing` of empty space beside it).
     private var valueLabel: some View {
         HStack(spacing: Space.xs) {
+            // Full width at once: a new, longer value used to show cut off
+            // while the label animated its width.
             Text(value)
-                .rowLines()
-                .multilineTextAlignment(.leading)
+                .lineLimit(1) // full-text: menu lists it
+                .fixedSize()
                 .contentTransition(.identity)
             Image(panelName: "chevron.up.chevron.down")
-                .font(AppFont.ui(.footnote, weight: .semibold))
+                .font(.footnote.weight(.semibold))
                 .accessibilityHidden(true)
                 .padding(.trailing, -MenuValueRowMetrics.chevronBearing)
         }
@@ -172,8 +167,13 @@ enum MenuValueRowMetrics {
 enum FormRowMetrics {
     /// How far a form `Toggle`'s switch is moved in from where the system
     /// puts it (18 pt from the row's edge) to the link chevron line. The
-    /// system's link chevron sits about 22.5 pt in.
-    static let switchInset: CGFloat = 4.5
+    /// system's link chevron sits about 22.5 pt in on iOS 26 and later and
+    /// 20.67 pt in on iOS 18 (measured in CI's iOS 18 run of
+    /// `SettingsRowLayoutUITests`).
+    static var switchInset: CGFloat {
+        if #available(iOS 26, *) { return 4.5 }
+        return 8.0 / 3.0
+    }
     /// Trimmed from the top and bottom of a segmented picker row so it is
     /// as tall as the other rows.
     static let segmentedTrim: CGFloat = 4.5
@@ -190,8 +190,7 @@ enum FormRowMetrics {
 /// 52 pt value rows (the system's own toggle row lets its switch reach into
 /// the row's padding; a switch inside custom row content doesn't). The
 /// switch still draws, and takes touches, at its full size, centred on the
-/// label. On the Mac it keeps its height: with none, the row's content sat
-/// 4 pt low, and the switch fits the row anyway.
+/// label.
 struct FormRowToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: Space.m) {
@@ -202,7 +201,7 @@ struct FormRowToggleStyle: ToggleStyle {
                 .toggleStyle(.switch)
                 .labelsHidden()
                 .fixedSize()
-                .frame(height: Platform.isMac ? nil : 0)
+                .frame(height: 0)
                 .padding(.trailing, FormRowMetrics.switchInset)
         }
     }

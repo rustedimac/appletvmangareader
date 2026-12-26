@@ -39,27 +39,6 @@ public struct ReadingFacetTally: Hashable, Sendable {
     public var isEmpty: Bool { genres.isEmpty && tags.isEmpty }
 }
 
-/// When a series came out and whether it still does, as its server says.
-public struct SeriesRelease: Codable, Hashable, Sendable {
-    /// `PublicationStatus`'s raw value.
-    public var status: String?
-    public var year: Int?
-
-    public init(status: String? = nil, year: Int? = nil) {
-        self.status = status
-        self.year = year
-    }
-
-    /// Either may be missing or unreadable.
-    public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        status = c.tolerant(.status)
-        year = c.tolerant(.year)
-    }
-
-    private enum CodingKeys: String, CodingKey { case status, year }
-}
-
 public extension AppState {
     /// Names kept per series: enough for any real series, and a bound on
     /// what a server with hundreds of tags can add to the saved state.
@@ -78,40 +57,6 @@ public extension AppState {
         var facets = seriesFacets ?? [:]
         facets[key] = kept.isEmpty ? nil : kept
         seriesFacets = facets.isEmpty ? nil : facets
-        return true
-    }
-
-    /// Remembers a series' language from its server, for Stats' Languages
-    /// split, under the same rule as `noteFacets`. Nil or blank forgets it.
-    /// Returns whether anything changed.
-    @discardableResult
-    mutating func noteLanguage(_ language: String?, for ref: SeriesRef) -> Bool {
-        let key = ref.storageKey
-        guard profileData.values.contains(where: { $0.activity?.seriesKeys.contains(key) == true }) else { return false }
-        let kept = language?.trimmingCharacters(in: .whitespacesAndNewlines).prefix(35).description
-        let value = kept?.isEmpty == false ? kept : nil
-        guard seriesLanguages?[key] != value else { return false }
-        var languages = seriesLanguages ?? [:]
-        languages[key] = value
-        seriesLanguages = languages.isEmpty ? nil : languages
-        return true
-    }
-
-    /// Remembers a series' publication status and year from its server, for
-    /// Stats' Status and Release Years splits, under the same rule as
-    /// `noteFacets`. A status or year that isn't one is left out. Returns
-    /// whether anything changed.
-    @discardableResult
-    mutating func noteRelease(status: String?, year: Int?, for ref: SeriesRef) -> Bool {
-        let key = ref.storageKey
-        guard profileData.values.contains(where: { $0.activity?.seriesKeys.contains(key) == true }) else { return false }
-        let release = SeriesRelease(status: status.flatMap(PublicationStatus.init(named:))?.rawValue,
-                                    year: year.flatMap { (1000...9999).contains($0) ? $0 : nil })
-        let value = release == SeriesRelease() ? nil : release
-        guard seriesReleases?[key] != value else { return false }
-        var releases = seriesReleases ?? [:]
-        releases[key] = value
-        seriesReleases = releases.isEmpty ? nil : releases
         return true
     }
 

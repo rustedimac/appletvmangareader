@@ -67,9 +67,9 @@ BRAND_ROLES = [
     ("accentText", "accentText", "AccentText",
      "Orange text (reading progress words, \"3 new\")."),
     ("successText", "successText", "SuccessText",
-     "Green text for a good status (signed in, up to date): Apple's green, deepened in Light so it passes 4.5:1 as text. Status glyphs use it too, never `.green`. John, 2026-12-06."),
+     "Green text for a good status (signed in, up to date): Apple's green, deepened in Light so it passes 4.5:1 as text. Glyphs use `.green`. John, 2026-12-06."),
     ("errorText", "errorText", "ErrorText",
-     "Red text for warnings and failures (\"Not signed in\", a failed download): Apple's red, deepened in Light so it passes 4.5:1 as text. Status glyphs use it too, never `.red`. John, 2026-12-06: warnings are red, orange stays reading progress."),
+     "Red text for warnings and failures (\"Not signed in\", a failed download): Apple's red, deepened in Light so it passes 4.5:1 as text. Glyphs use `.red`. John, 2026-12-06: warnings are red, orange stays reading progress."),
 ]
 
 # Apple TV only (Brand surfaces): the midnight / ivory grounds and labels.
@@ -159,7 +159,7 @@ def swift_source():
         "/// colours, a violet tint, orange only for reading progress. Apple TV",
         "/// uses Brand surfaces: midnight and ivory grounds as well. The tint",
         "/// itself is the catalog's AccentColor, so `.tint` and `Color.accentColor`",
-        "/// already follow it. Status text and glyphs use `successText` / `errorText`, not `.green` / `.red`.",
+        "/// already follow it. Status colours stay Apple's (`.green`, `.red`, ...).",
         "enum AppColor {",
         *lines(BRAND_ROLES),
         "",

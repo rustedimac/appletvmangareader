@@ -142,23 +142,6 @@ final class OfflineReadingTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.chapterDirectory(key).path))
     }
 
-    /// Cancelled as a page is saved, which makes the chapter's folder again: nothing may stay for the next launch to find.
-    func testDeletedAsAPageIsSavedLeavesNoFiles() async {
-        let c = chapter(6, pages: 3)
-        let key = DownloadKey(c)
-        store.mutate { $0.enqueue([c], seriesTitle: "Harbor", owner: alice) }
-        let store = self.store!, owner = alice, d = downloader(PageSource())
-        let run = Task {
-            try await d.run(c, onProgress: {
-                guard store.index[key]?.pagesDone == 1 else { return }
-                store.mutate { _ = $0.remove([key], owner: owner) }
-                withUnsafeCurrentTask { $0?.cancel() }
-            })
-        }
-        do { _ = try await run.value; XCTFail("should stop") } catch {}
-        XCTAssertFalse(FileManager.default.fileExists(atPath: store.chapterDirectory(key).path))
-    }
-
     // MARK: OfflineServer
 
     func testOfflineServerServesDownloadedPagesAndForwardsTheRest() async throws {
@@ -195,8 +178,6 @@ final class OfflineReadingTests: XCTestCase {
         XCTAssertEqual(image.pixelSize, PageSize(width: 20, height: 30))
         let size = try await pipeline.preloadPage(page.url, server: ImageStubServer(), thumbnailSize: CGSize(width: 10, height: 10))
         XCTAssertEqual(size, PageSize(width: 20, height: 30))
-        let bytes = try await pipeline.downloadPage(page.url, server: ImageStubServer())
-        XCTAssertEqual(ImageDecoder.pixelSize(of: bytes), PageSize(width: 20, height: 30))
         XCTAssertTrue(transport.requests.isEmpty)
         XCTAssertEqual(pipeline.diskUsage, 0, "downloaded pages aren't copied into the image cache")
     }
@@ -231,9 +212,7 @@ final class OfflineReadingTests: XCTestCase {
         XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: MangaError.unreachable(server: "K", addresses: 2)))
         XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: MangaError.http(status: 503, body: "")))
         XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: NSError(domain: NSURLErrorDomain, code: URLError.Code.notConnectedToInternet.rawValue)))
-        XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: FolderError("Lost", isUnanswered: true)))
         // The server answered: a deleted or filtered series, a sign-out.
-        XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: FolderError("No", isRefusal: true)))
         XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: MangaError.notFound))
         XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: MangaError.unauthorized))
         XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: MangaError.missingCredential))
@@ -249,11 +228,6 @@ final class OfflineReadingTests: XCTestCase {
         var entry = DownloadEntry(key: key, seriesTitle: "", chapterTitle: "", chapterNumber: 1, owners: [alice],
                                   pageCount: 20, addedAt: Date())
         XCTAssertEqual(DownloadRowState(nil), .none)
-        // One mark for several chapters (Collection > Updates).
-        XCTAssertEqual(DownloadRowState.combined([.downloaded, .none]), .none)
-        XCTAssertEqual(DownloadRowState.combined([.downloaded, .downloaded]), .downloaded)
-        XCTAssertEqual(DownloadRowState.combined([.downloaded, .downloading(fraction: 0.5)]), .downloading(fraction: 0.75))
-        XCTAssertEqual(DownloadRowState.combined([.queued(), .failed(message: "No")]), .failed(message: "No"))
         XCTAssertEqual(DownloadRowState(entry), .queued())
         entry.state = .downloading
         entry.pagesDone = 5
@@ -292,17 +266,6 @@ final class OfflineReadingTests: XCTestCase {
         }
         XCTAssertEqual(index.summaryLine(of: ref, for: alice), "2 chapters downloaded · 840 MB")
         XCTAssertNil(index.summaryLine(of: ref, for: UUID()))
-        // One that waits for the network says what for, also before any is
-        // there; offline the page already says so.
-        let cellular = DownloadNetwork(isOnline: true, isCellular: true)
-        XCTAssertEqual(index.summaryLine(of: ref, for: alice, network: cellular), "2 chapters downloaded · 840 MB")
-        index.setState(.waitingForNetwork, for: DownloadKey(chapter(3)))
-        XCTAssertEqual(index.summaryLine(of: ref, for: alice, network: cellular), "2 chapters downloaded · 840 MB · 1 waiting for Wi-Fi")
-        XCTAssertEqual(index.summaryLine(of: ref, for: alice, network: DownloadNetwork(isOnline: false)), "2 chapters downloaded · 840 MB")
-        var waiting = DownloadIndex()
-        waiting.enqueue([chapter(1), chapter(2)], seriesTitle: "Harbor", owner: alice)
-        waiting.follow(cellular, settings: DownloadSettings())
-        XCTAssertEqual(waiting.summaryLine(of: ref, for: alice, network: cellular), "2 waiting for Wi-Fi")
         XCTAssertEqual(index.entries(of: ref, for: alice).map(\.key.chapterID), ["c1", "c2", "c3"])
     }
 
@@ -334,8 +297,6 @@ final class RecordingServer: MangaServer, @unchecked Sendable {
     private let lock = NSLock()
     private(set) var pageCalls = 0
     private(set) var saved: [String] = []
-    /// Thrown instead of recording a save, by chapter id.
-    var failures: [String: Error] = [:]
 
     init(config: ServerConfig) { self.config = config }
 
@@ -350,13 +311,9 @@ final class RecordingServer: MangaServer, @unchecked Sendable {
         return [PageDescriptor(index: 0, url: URL(string: "http://stub/\(chapter.id)/0")!)]
     }
     func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
-        if let failure = failures[chapter.id] { throw failure }
         lock.withLock { saved.append("\(chapter.id):\(page)") }
     }
-    func markUnread(chapters: [Chapter]) async throws {
-        for chapter in chapters { if let failure = failures[chapter.id] { throw failure } }
-        lock.withLock { saved.append("unread:" + chapters.map(\.id).joined(separator: ",")) }
-    }
+    func markUnread(chapters: [Chapter]) async throws {}
     func markSeriesUnread(_ seriesID: String) async throws {}
     func authorize(_ request: URLRequest) -> URLRequest { request }
 }

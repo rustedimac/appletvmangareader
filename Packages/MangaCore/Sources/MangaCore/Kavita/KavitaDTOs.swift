@@ -56,14 +56,10 @@ struct KavitaSeriesDTO: Decodable {
     /// zone; the `…Utc` twins (newer Kavita) are the same moments in UTC.
     var created: Date?
     var createdUtc: Date?
-    /// The server's clock time (read as UTC by the decoder); with
-    /// `lastChapterAddedUtc` it gives the server's offset (`KavitaClient.serverZone`).
     var lastChapterAdded: Date?
     var lastChapterAddedUtc: Date?
-    /// When this user last read the series (On Deck's order). Kept as sent:
-    /// Kavita gives it in the server's clock time with no zone
-    /// (`KavitaClient.readDate`).
-    var latestReadDate: String?
+    /// When this user last read the series (On Deck's order).
+    var latestReadDate: Date?
     /// `MangaFormat`: Image 0, Archive 1, Unknown 2, Epub 3, Pdf 4.
     var format: Int?
 }
@@ -116,11 +112,7 @@ struct KavitaSeriesMetadataDTO: Decodable {
     var genres: [KavitaGenreDTO]?
     var tags: [KavitaGenreDTO]?
     var writers: [KavitaPersonDTO]?
-    /// The artists, as Kavita's search counts them.
-    var pencillers: [KavitaPersonDTO]?
     var publicationStatus: Int?
-    /// 0 when not set.
-    var releaseYear: Int?
     /// A language code ("en"), empty when not set.
     var language: String?
     /// `AgeRating`'s raw value.
@@ -184,21 +176,12 @@ struct KavitaFileDimensionDTO: Decodable {
     var isWide: Bool?
 }
 
-/// `ProgressDto` as `api/Reader/get-progress` returns it.
-struct KavitaReadProgressDTO: Decodable {
-    var pageNum: Int?
-    var bookScrollId: String?
-    var lastModifiedUtc: String?
-}
-
 struct KavitaProgressDTO: Encodable {
     var volumeId: Int
     var chapterId: Int
     var pageNum: Int
     var seriesId: Int
     var libraryId: Int
-    /// The web reader's place in the section; left out when nil.
-    var bookScrollId: String?
 }
 
 /// `MarkReadDto`, for `api/Reader/mark-unread`.
@@ -240,20 +223,14 @@ struct KavitaFilterV2: Encodable {
         static let genres = 18
         static let libraries = 19
         static let readProgress = 20
-        static let publisher = 10
-        static let formats = 21
-        static let languages = 3
-        static let releaseYear = 22
     }
 
     /// `FilterComparison`.
     enum Comparison {
         static let equal = 0
         static let greaterThan = 1
-        static let greaterThanEqual = 2
         static let lessThan = 3
         static let contains = 5
-        static let isEmpty = 16
     }
 
     /// Series in any of these libraries.
@@ -268,8 +245,6 @@ struct KavitaFilterV2: Encodable {
         static let lastChapterAdded = 4
     }
 }
-
-struct KavitaLanguageDTO: Decodable { let isoCode: String }
 
 /// Kavita PublicationStatus enum.
 enum KavitaPublicationStatus {

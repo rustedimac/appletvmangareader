@@ -20,30 +20,6 @@ final class HomeMergeTests: XCTestCase {
 
     // MARK: HomeMerge
 
-    /// A server whose clock runs behind (Kavita read as UTC, five hours
-    /// back) still interleaves by when this profile actually read.
-    func testContinueReadingCountsThisProfilesOwnReads() {
-        let server = SampleLibraryServer(config: ServerConfig(kind: .kavita, name: "K", baseURL: URL(string: "https://k.invalid")!),
-                                         seriesCount: 1)
-        let behind = HomeSource(server: server, localReadDates: ["a2": Date(timeIntervalSince1970: 900)])
-        let mine = behind.tracked([s(a, "a1", 500), s(a, "a2", 300)], in: .continueReading)
-        XCTAssertEqual(ids(mine), ["a2", "a1"], "read here last, so first on its server too")
-        XCTAssertEqual(ids(HomeMerge.merge([mine, [s(b, "b1", 600)]])), ["a2", "b1", "a1"])
-        XCTAssertEqual(ids(behind.tracked([s(a, "a1", 500), s(a, "a2", 300)], in: .newlyAdded)), ["a1", "a2"],
-                       "only Continue Reading")
-    }
-
-    func testLocalContinueReadingIsDatedByTheRead() {
-        var state = AppState.initial()
-        let profile = state.profiles[0].id
-        let ref = SeriesRef(serverID: a, seriesID: "x")
-        state.recordProgress(ref, chapterID: "c1", page: 2, completed: false, profile: profile,
-                             now: Date(timeIntervalSince1970: 700),
-                             series: SeriesSummary(ref: ref, title: "Tide x", coverURL: nil))
-        XCTAssertEqual(state.localContinueReading(server: a, profile: profile).first?.feedDate, Date(timeIntervalSince1970: 700))
-        XCTAssertEqual(state.localReadDates(server: a, profile: profile), ["x": Date(timeIntervalSince1970: 700)])
-    }
-
     func testMergeOrdersByDateAcrossServers() {
         let merged = HomeMerge.merge([
             [s(a, "a1", 500), s(a, "a2", 300), s(a, "a3", 100)],

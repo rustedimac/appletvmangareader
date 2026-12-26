@@ -5,9 +5,7 @@ import MangaCore
 /// the row in the profile's reading settings, so the Settings root stays a
 /// short list of pages and Servers isn't pushed below the fold. "This
 /// Device": Download over Cellular, Storage Limit, the storage line and
-/// Delete All Downloads (the storage is the device's). "Look-Ahead Cache": the
-/// device's cache of the next chapters for patchy rides (§6f), with what it
-/// holds and Clear under it while it's on. "For New Downloads":
+/// Delete All Downloads (the storage is the device's). "For New Downloads":
 /// Remove After Reading, Keep Next Chapters Downloaded and Auto-Download New Chapters,
 /// the profile's defaults, which a series can change from its Download
 /// menu. Guests don't see it.
@@ -29,14 +27,14 @@ struct DownloadSettingsRow: View {
 
     var body: some View {
         if let downloads = model.downloads {
-            SettingsRootLink {
+            NavigationLink {
                 DownloadSettingsPage()
             } label: {
-                ValueRowStack(spacing: Space.s) {
+                HStack {
                     Label("Downloads", panelImage: "arrow.down.circle")
                     Spacer()
                     Text(DownloadSize.label(downloads.downloadedBytes))
-                        .font(TextStyle.value)
+                        .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -56,7 +54,7 @@ struct DownloadSettingsSection: View {
             Section {
                 Toggle(isOn: Binding(get: { downloads.settings.allowsCellular },
                                      set: { downloads.settings.allowsCellular = $0 })) {
-                    Text(Platform.isMac ? "Download over Personal Hotspot" : "Download over Cellular")
+                    Text("Download over Cellular")
                 }
                 .accessibilityIdentifier("settings.downloads.cellular")
                 SettingsPicker("Storage Limit", selection: Binding(get: { downloads.settings.limitMB },
@@ -73,43 +71,15 @@ struct DownloadSettingsSection: View {
                     .disabled(downloads.index.entries.isEmpty)
                     .accessibilityIdentifier("settings.downloads.deleteAll")
             } header: {
-                SettingsHeader(Platform.isMac ? "This Mac" : "This Device")
+                SettingsHeader("This Device")
             } footer: {
-                SettingsFooter(Platform.isMac
-                    ? "On an iPhone's Personal Hotspot, downloads wait unless this is on. They also wait in Low Data Mode, at the storage limit, or with under 500 MB free."
-                    : "Downloads wait for Wi-Fi unless Download over Cellular is on. They also wait in Low Data Mode, at the storage limit, or with under 500 MB free.")
+                SettingsFooter("Downloads wait on cellular unless Download over Cellular is on, in Low Data Mode, and when one would pass the limit or leave under 500 MB free.")
             }
             .onAppear { free = DownloadManager.freeBytes() }
-            .confirmDestructive("Delete all downloads on this \(Platform.isMac ? "Mac" : "device")?", isPresented: $confirmsDeleteAll,
+            .confirmDestructive("Delete all downloads on this device?", isPresented: $confirmsDeleteAll,
                                 action: "Delete All Downloads", actionID: "settings.downloads.deleteAllConfirm",
                                 message: "This removes every profile's downloads (\(DownloadSize.label(downloads.downloadedBytes))). They can be downloaded again.") {
                 downloads.deleteEverything()
-            }
-
-            // Look-Ahead Cache (docs/DOWNLOADS.md §6f). The rows it adds sit
-            // under the picker, so choosing never moves the page.
-            Section {
-                SettingsPicker("Look-Ahead Cache", selection: Binding(get: { model.lookAheadCacheCount },
-                                                                  set: { model.setLookAheadCache($0) }),
-                               options: LookAheadCache.choices, systemImage: "binoculars") {
-                    LookAheadCache.title($0)
-                }
-                .accessibilityIdentifier("settings.downloads.lookAheadCache")
-                if model.lookAheadCacheCount != LookAheadCache.off {
-                    LabeledContent("Cached Now") {
-                        Text(DownloadSize.label(downloads.lookAheadCacheBytes))
-                    }
-                    .accessibilityIdentifier("settings.downloads.lookAheadCacheSize")
-                    Button("Clear Look-Ahead Cache") { downloads.clearLookAheadCache() }
-                        .disabled(!downloads.index.entries.values.contains { !$0.cachedFor.isEmpty })
-                        .accessibilityIdentifier("settings.downloads.lookAheadCacheClear")
-                }
-            } header: {
-                SettingsHeader("Look-Ahead Cache")
-            } footer: {
-                SettingsFooter(Platform.isMac
-                    ? "Keeps the next chapters on this Mac so they open without a connection, and empties 2 hours after you leave the app."
-                    : "Keeps the next chapters on this device so they open without a signal. Uses cellular unless Low Data Mode is on, and empties 2 hours after you leave the app.")
             }
 
             Section {
@@ -123,22 +93,15 @@ struct DownloadSettingsSection: View {
                     KeepNextUnread.title($0)
                 }
                 .accessibilityIdentifier("settings.downloads.keepNextUnread")
-            } header: {
-                SettingsHeader("For New Downloads")
-            } footer: {
-                SettingsFooter("Keeps that many unread chapters of series you've downloaded from. A series can set its own in its Download menu.")
-            }
-
-            Section {
                 Toggle(isOn: Binding(get: { model.autoDownloadNewDefault },
                                      set: { model.setAutoDownloadNewDefault($0) })) {
                     Text("Auto-Download New Chapters")
                 }
                 .accessibilityIdentifier("settings.downloads.autoNew")
             } header: {
-                SettingsHeader("Favorites")
+                SettingsHeader("For New Downloads")
             } footer: {
-                SettingsFooter("New chapters of your favorites download as they come out; a favorite can set its own.")
+                SettingsFooter("This profile's defaults; a series can set its own in its Download menu. Keep Next Chapters Downloaded keeps that many unread chapters downloaded for series you've downloaded from. Auto-Download gets new chapters of your favorites.")
             }
         }
     }

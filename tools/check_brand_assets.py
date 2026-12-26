@@ -3,8 +3,7 @@
 
 The images come from John's v6.40 handoff zip (project files
 design/logo/handoff-zips/Ato_logo_v6_40_handoff.zip, v6_40/Medium/exports/),
-copied unchanged (App/Sources-iOS/AppIcon.icon is the zip's
-v6_40/Medium/Ato.icon). The exceptions are the Apple TV Middle and Front layers
+copied unchanged. The exceptions are the Apple TV Middle and Front layers
 (all three sizes) and both Top Shelf images (@1x, @2x): John's 2026-12-07
 square bracket frame, rendered with resvg from the zip's v6_40/Medium masters
 with two edits (brackets form a 650-unit
@@ -35,8 +34,6 @@ STORE = BRAND + "/App Icon - App Store.imagestack"
 # path -> (width, height, must be opaque)
 EXPECTED = {
     "App/Sources-iOS/Assets.xcassets/AppIcon.appiconset/icon-1024.png": (1024, 1024, True),
-    # Icon Composer layers (v6_40/Medium/Ato.icon), iOS 26 looks.
-    "App/Sources-iOS/AppIcon.icon/Assets/0_background_dark_gradient.png": (1024, 1024, True),
     BRAND + "/Top Shelf Image.imageset/top_shelf_image.png": (1920, 720, True),
     BRAND + "/Top Shelf Image.imageset/top_shelf_image@2x.png": (3840, 1440, True),
     BRAND + "/Top Shelf Image Wide.imageset/top_shelf_image_wide.png": (2320, 720, True),

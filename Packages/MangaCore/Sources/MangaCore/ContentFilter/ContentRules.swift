@@ -19,9 +19,7 @@ import Foundation
 /// apart from their level: reading there adds nothing to Stats or History,
 /// never marks a chapter read by itself, sends no progress to the server and
 /// stays out of Continue Reading. The page is still kept on this device so
-/// the series opens where it was left. New ones start tracked. A whole
-/// server can be Not Tracked with one switch (`isServerUntracked`), which
-/// also covers series whose library isn't known.
+/// the series opens where it was left. New ones start tracked.
 ///
 /// Stays on this device (not iCloud, like the PIN); with tvOS user
 /// management it's kept with the shared servers so every Apple TV user has
@@ -33,8 +31,7 @@ public struct ContentRules: Codable, Hashable, Sendable {
     /// entries aren't stored.
     public var categoryLevels: [String: [String: ContentLevel]]
     /// Server id (uuidString) to the library or category ids set to Not
-    /// Tracked. Empty sets aren't stored. A whole server set to Not Tracked
-    /// is `wholeServerID` in its set, beside its libraries' own choices.
+    /// Tracked. Empty sets aren't stored.
     public var untrackedCategories: [String: Set<String>]
     /// Server id (uuidString) to the library or category ids marked Adult:
     /// every series there counts as rated X18+, whatever its own rating
@@ -57,36 +54,27 @@ public struct ContentRules: Codable, Hashable, Sendable {
     /// Tolerant: an unreadable filter becomes "nothing hidden" only if
     /// it's missing; one that's there but damaged keeps what it can (see
     /// `ContentFilter.init(from:)`). An unreadable library level becomes
-    /// Hidden, never Visible. When it can't be told which libraries have a
-    /// level or are Adult, `ContentFilter.unreadable` applies as well.
+    /// Hidden, never Visible.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         filter = c.tolerant(.filter) ?? .none
-        let raw: [String: [String: Lossy<String>]] = c.tolerantDictionary(.categoryLevels)
+        let raw: [String: [String: String]] = c.tolerant(.categoryLevels) ?? [:]
         var levels: [String: [String: ContentLevel]] = [:]
         for (server, categories) in raw {
             var out: [String: ContentLevel] = [:]
             for (id, value) in categories {
-                let level = value.value.flatMap(ContentLevel.init(rawValue:)) ?? .hidden
+                let level = ContentLevel(rawValue: value) ?? .hidden
                 if level != .visible { out[id] = level }
             }
             if !out.isEmpty { levels[server] = out }
         }
         categoryLevels = levels
         // Missing (saved before Not Tracked existed) or unreadable: tracked.
-        let untracked: [String: [Lossy<String>]] = c.tolerantDictionary(.untrackedCategories)
-        untrackedCategories = untracked.mapValues { Set($0.compactMap(\.value)) }.filter { !$0.value.isEmpty }
-        // Missing (saved before Adult existed): none marked.
-        let adult: [String: [Lossy<String>]] = c.tolerantDictionary(.adultCategories)
-        adultCategories = adult.mapValues { Set($0.compactMap(\.value)) }.filter { !$0.value.isEmpty }
-        let adultUnreadable = c.isUnreadable(.adultCategories, as: [String: [String]].self)
-        if adultUnreadable || c.isUnreadable(.categoryLevels, as: [String: [String: Lossy<String>]].self) {
-            filter = .strictest([filter, .unreadable])
-        }
-        if adultUnreadable || c.isUnreadable(.categoryLevels, as: [String: [String: ContentLevel]].self)
-            || c.isUnreadable(.untrackedCategories, as: [String: [String]].self) {
-            decoder.noteReplacedLevels()
-        }
+        let untracked: [String: [String]] = c.tolerant(.untrackedCategories) ?? [:]
+        untrackedCategories = untracked.mapValues(Set.init).filter { !$0.value.isEmpty }
+        // Missing (saved before Adult existed) or unreadable: none marked.
+        let adult: [String: [String]] = c.tolerant(.adultCategories) ?? [:]
+        adultCategories = adult.mapValues(Set.init).filter { !$0.value.isEmpty }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -159,26 +147,9 @@ public struct ContentRules: Codable, Hashable, Sendable {
 
     // MARK: Not Tracked
 
-    /// Stands for "everything on this server" in `untrackedCategories`.
-    /// Assumes no server ever gives a library or category the id "*".
-    /// A build from before this value reads it as an unknown library, so
-    /// that server is tracked again there, nothing else changes.
-    public static let wholeServerID = "*"
-
-    /// One server's libraries or categories set to Not Tracked (with
-    /// `wholeServerID` when the whole server is).
+    /// One server's libraries or categories set to Not Tracked.
     public func untrackedCategoryIDs(server: UUID) -> Set<String> {
         untrackedCategories[server.uuidString] ?? []
-    }
-
-    /// Whether everything on `server` is Not Tracked, whatever its
-    /// libraries' own switches say.
-    public func isServerUntracked(_ server: UUID) -> Bool {
-        isUntracked(category: Self.wholeServerID, server: server)
-    }
-
-    public mutating func setServerUntracked(_ untracked: Bool, server: UUID) {
-        setUntracked(untracked, category: Self.wholeServerID, server: server)
     }
 
     public func isUntracked(category id: String, server: UUID) -> Bool {
@@ -191,25 +162,12 @@ public struct ContentRules: Codable, Hashable, Sendable {
         untrackedCategories[server.uuidString] = ids.isEmpty ? nil : ids
     }
 
-    /// Moves one server's rules onto the ids its sections are listed under
-    /// (`OPDSClient.asListed`), so that each has one switch: the strictest
-    /// level where two ids were the same section.
-    public mutating func renameCategories(server: UUID, _ listed: (String) -> String) {
-        let server = server.uuidString
-        categoryLevels[server] = categoryLevels[server].map {
-            Dictionary($0.map { (listed($0.key), $0.value) }, uniquingKeysWith: max)
-        }
-        adultCategories[server] = adultCategories[server].map { Set($0.map(listed)) }
-        untrackedCategories[server] = untrackedCategories[server].map { Set($0.map(listed)) }
-    }
-
-    /// Whether reading a series in `member` goes untracked, against its
-    /// server's Not Tracked ids (`AppState.untrackedCategoryIDs(server:)`):
-    /// the whole server is, or a library or category it's in. A series whose
-    /// library isn't known is tracked unless the whole server isn't.
-    public static func isUntracked(memberOf member: [String]?, in ids: Set<String>) -> Bool {
-        if ids.contains(wholeServerID) { return true }
-        guard !ids.isEmpty, let member else { return false }
+    /// Whether reading `series` goes untracked: it's in a library or
+    /// category set to Not Tracked. A series whose library isn't known is
+    /// tracked.
+    public func isUntracked(_ series: SeriesSummary) -> Bool {
+        let ids = untrackedCategoryIDs(server: series.ref.serverID)
+        guard !ids.isEmpty, let member = series.memberCategoryIDs else { return false }
         return member.contains(where: ids.contains)
     }
 

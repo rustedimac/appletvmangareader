@@ -40,7 +40,8 @@ struct IPadTabMenu: View {
     private var group: some View {
         HStack(spacing: 0) { ForEach(items) { item in button(item) } }
         .padding(IPadTabMenuMetrics.inset)
-        .glassChrome(in: Capsule())
+        .glassChrome(in: RoundedRectangle(cornerRadius: IPadTabMenuMetrics.groupRadius, style: .continuous))
+        .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ipadMenu.tabs")
     }
@@ -62,23 +63,20 @@ struct IPadTabMenu: View {
                         if item.badged { badge }
                     }
                 Text(item.title)
-                    .font(.caption.weight(.semibold)) // font-ok: tab labels stay SF, like the iPhone tab bar
+                    .font(.caption.weight(.semibold))
                     .lineLimit(1) // full-text: fixed label
-                    // "Collection" fills the tab at this size; holding the
-                    // tab shows it larger, as in the iPhone tab bar.
-                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             }
             .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             .frame(width: IPadTabMenuMetrics.itemWidth, height: IPadTabMenuMetrics.itemHeight)
             .background {
                 if selected {
-                    Capsule().fill(Color.primary.opacity(0.1))
+                    RoundedRectangle(cornerRadius: IPadTabMenuMetrics.itemRadius, style: .continuous)
+                        .fill(Color.primary.opacity(0.1))
                 }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityShowsLargeContentViewer { Label(item.title, panelImage: item.systemImage) }
         .accessibilityLabel(item.title)
         .accessibilityValue(item.badged ? "Needs attention" : "")
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -98,7 +96,7 @@ struct IPadTabMenu: View {
         }
         .buttonStyle(.plain)
         .glassChrome(in: Circle())
-        .accessibilityShowsLargeContentViewer { Label(search.title, panelImage: search.systemImage) }
+        .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
         .accessibilityLabel(search.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("ipadMenu.tab.\(search.value)")
@@ -106,7 +104,7 @@ struct IPadTabMenu: View {
 
     private var badge: some View {
         Text("!")
-            .font(AppFont.ui(.caption2, weight: .bold))
+            .font(.caption2.bold())
             .foregroundStyle(.white)
             .frame(width: 16, height: 16)
             .background(Color.red, in: Circle())
@@ -119,11 +117,12 @@ enum IPadTabMenuMetrics {
     /// A tab: symbol over its name.
     static let itemWidth: CGFloat = 84
     static let itemHeight: CGFloat = 56
+    static let itemRadius: CGFloat = 18
     static let iconSize: CGFloat = 20
     static let iconGap: CGFloat = 3
-    /// Between the tabs and the group's edge; the selected tab's capsule
-    /// is concentric with the group's (DESIGN_GUIDE §5).
+    /// Between the tabs and the group's edge.
     static let inset: CGFloat = 4
+    static let groupRadius: CGFloat = itemRadius + inset
     /// The Search circle: as tall as the tab group.
     static let searchSize: CGFloat = itemHeight + 2 * inset
     /// Between the tab group and the Search circle.

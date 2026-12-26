@@ -39,9 +39,9 @@ struct ReaderTutorialOverlay: View {
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
                 Text(step.input)
-                    .font(AppFont.ui(.headline))
+                    .font(.headline)
                 Text(step.caption)
-                    .font(AppFont.ui(.callout))
+                    .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
                 if finished {
                     Text(ReaderTutorial.sampleCredit)
@@ -61,6 +61,6 @@ struct ReaderTutorialOverlay: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.card))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("reader.tutorial.step")
-        .uiTestValue(step.goal.rawValue)
+        .accessibilityValue(step.goal.rawValue)
     }
 }

@@ -23,9 +23,6 @@ Checks the code that builds into the Apple TV app (App/Sources, skipping
    `.caption`, `.caption2` or `.footnote` either. Use `TextStyle.detail`
    (subheadline on touch). John (2026-12-01): server-row subtitles, the
    username and footers were too small on iPad and iPhone.
-7. long-footer: help text under settings (`SettingsFooter`, `PanelFootnote`,
-   a `footnote`) is at most 180 characters, on every device. Say what the
-   rows' names don't, in one or two short sentences (John 2026-12-21).
 
 End a line with `// text-size-ok: <reason>` to allow it anyway (for text
 nobody reads, such as a UI-test probe).
@@ -40,7 +37,6 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "App" / "Sources"
 TOKENS_FILE = "App/Sources/Shared/Design/DesignTokens.swift"
 MIN_POINTS = 23
-MAX_FOOTER = 180
 
 # Pages where every line is read like body text: Settings and its pages,
 # profiles and PINs, the welcome, sync and backup, the reader's options
@@ -65,9 +61,6 @@ SMALL_STYLE = re.compile(r"\.font\(\s*(Font)?\.(caption2?|footnote)\b|\bFont\.(c
 SMALL_TOKEN = re.compile(r"TextStyle\.(caption|badge)\b")
 FIXED_SIZE = re.compile(r"(?:\.system\(\s*size|systemFont\(\s*ofSize):\s*(\d+(?:\.\d+)?)")
 SHRINK = re.compile(r"\.minimumScaleFactor\(\s*(0?\.\d+|0)\s*\)")
-FOOTER_LINE = re.compile(r"SettingsFooter\(|PanelFootnote\(|[fF]oot(?:note|er)\b.*[=:]|^\s*[?:] \"")
-# A string literal, `\(…)` interpolations (one level of nested parentheses) included.
-STRING = re.compile(r'"((?:\\\((?:[^()]|\([^()]*\))*\)|\\.|[^"\\])*)"')
 OS_TV = re.compile(r"\bos\(tvOS\)")
 OS_OTHER = re.compile(r"\bos\((iOS|macOS|visionOS|watchOS)\)|targetEnvironment\(macCatalyst\)")
 
@@ -154,14 +147,6 @@ def main() -> int:
     errors = []
     for path in sorted(SOURCES.rglob("*.swift")):
         errors += check(path)
-    for path in sorted((ROOT / "App").glob("Sources*/**/*.swift")):
-        for i, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
-            if "text-size-ok:" in line or not FOOTER_LINE.search(line):
-                continue
-            longest = max((len(m[1]) for m in STRING.finditer(line)), default=0)
-            if longest > MAX_FOOTER:
-                errors.append(f"{path.relative_to(ROOT)}:{i + 1}: [long-footer] help text is {longest} characters; "
-                              f"keep it to {MAX_FOOTER}, one or two short sentences")
     for e in errors:
         print(f"error: {e}")
     if errors:

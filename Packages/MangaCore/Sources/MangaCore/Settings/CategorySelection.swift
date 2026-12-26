@@ -8,18 +8,13 @@ public struct CategorySelection: Equatable, Sendable {
     /// Every library/category on the server, in display order.
     public private(set) var available: [MangaCategory]
     public private(set) var selected: Set<String>
-    /// The stored setting, and the ticks it gave.
-    private var saved: Set<String>?
-    private var loaded: Set<String>
 
     /// `saved` is the stored setting: nil ticks everything. Saved ids that
-    /// aren't on the server are dropped with the first change.
+    /// are no longer on the server are dropped.
     public init(available: [MangaCategory], saved: Set<String>?) {
         self.available = available.sorted { ($0.order, $0.name) < ($1.order, $1.name) }
         let ids = Set(self.available.map(\.id))
         self.selected = saved.map { $0.intersection(ids) } ?? ids
-        self.saved = saved
-        self.loaded = selected
     }
 
     public func isSelected(_ id: String) -> Bool { selected.contains(id) }
@@ -33,7 +28,7 @@ public struct CategorySelection: Equatable, Sendable {
         if on != isSelected(id) { toggle(id) }
     }
 
-    public mutating func selectAll() { self = CategorySelection(available: available, saved: nil) }
+    public mutating func selectAll() { selected = Set(available.map(\.id)) }
     public mutating func selectNone() { selected = [] }
 
     public var allSelected: Bool { selected.count == available.count }
@@ -43,15 +38,10 @@ public struct CategorySelection: Equatable, Sendable {
 
     /// What to store in `ProfileServerSettings.selectedCategoryIDs`: nil when
     /// everything is ticked, so libraries added to the server later show up
-    /// too; otherwise exactly the ticked ids. Without a change it's what was
-    /// saved: a library that isn't listed right now keeps its setting.
+    /// too; otherwise exactly the ticked ids.
     public var storedValue: Set<String>? {
-        if selected == loaded, saved != [] { return saved }
-        return allSelected ? nil : selected
+        allSelected ? nil : selected
     }
-
-    /// Libraries the server adds later are imported too.
-    public var includesNew: Bool { storedValue == nil }
 
     /// "All 4 libraries", "2 of 4 categories".
     public func summary(kind: ServerKind) -> String {
@@ -64,11 +54,11 @@ public struct CategorySelection: Equatable, Sendable {
 }
 
 public extension ServerKind {
-    /// "Libraries" for Kavita, Komga, Stump and Calibre, "Sections" for OPDS catalogs,
+    /// "Libraries" for Kavita, Komga and Calibre, "Sections" for OPDS catalogs,
     /// "Categories" for Suwayomi, "Collections" for the Free Library.
     var categoryNoun: String {
         switch self {
-        case .kavita, .komga, .stump, .calibre: return "Libraries"
+        case .kavita, .komga, .calibre: return "Libraries"
         case .opds: return "Sections"
         case .folder: return "Folders"
         case .suwayomi: return "Categories"

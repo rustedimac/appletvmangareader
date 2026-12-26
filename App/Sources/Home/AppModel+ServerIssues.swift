@@ -11,34 +11,8 @@ extension AppModel {
     /// this profile and these settings. Home loads every server, so this
     /// covers them all. Nil while it loads, when it works, and while a
     /// connection failure isn't confirmed yet.
-    /// With no network at all (iPhone, iPad) every server shows as down at
-    /// once, as Home's "You're offline" note does (John 2026-12-21: the
-    /// "!" came a minute after the note).
     func serverIssue(for server: ServerConfig) -> ServerIssue? {
-        #if os(iOS)
-        if hasNoNetwork, server.kind != .folder, server.kind != .freeLibrary {
-            return ServerIssue(error: URLError(.notConnectedToInternet))
-        }
-        #endif
-        return serverHealth.visibleIssue(home.sections(for: contentKey).first { $0.id == server.id }?.issue, for: server.id)
-    }
-
-    /// What the server's row in Settings > Servers says: whether it
-    /// answered the last Home load, not who is signed in.
-    func connectionStatus(for server: ServerConfig) -> ServerConnectionStatus {
-        let section = home.sections(for: contentKey).first { $0.id == server.id }
-        return .status(loaded: section != nil, lastIssue: section?.issue, visibleIssue: serverIssue(for: server),
-                       needsSignIn: server.kind.requiresLogin && credential(for: server) == nil,
-                       turnedOff: isServerTurnedOff(server))
-    }
-
-    /// The value of Settings' "Servers" row: "2 connected", "1 of 2
-    /// reachable". The Free Library needs no connection, so it only counts
-    /// when it's all there is; folders have their own row.
-    var serversSummary: String {
-        let remote = settingsServers.filter { $0.kind != .freeLibrary && $0.kind != .folder }
-        if remote.isEmpty, settingsServers.contains(where: { $0.kind == .freeLibrary }) { return "Free Library" }
-        return ServerConnectionStatus.summary(remote.map { connectionStatus(for: $0) })
+        serverHealth.visibleIssue(home.sections(for: contentKey).first { $0.id == server.id }?.issue, for: server.id)
     }
 
     /// Servers with a problem, for the "!" badge on the Library tab.

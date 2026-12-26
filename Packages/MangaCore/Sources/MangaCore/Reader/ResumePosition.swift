@@ -18,7 +18,7 @@ public enum ResumePosition {
                                  local: SeriesProgress?,
                                  serverReadAt: Date? = nil) -> Int {
         if let sessionPage { return max(0, sessionPage) }
-        if let local, local.chapterID == chapter.id, serverReadAt.map({ local.lastAtPlace >= $0 }) ?? true {
+        if let local, local.chapterID == chapter.id, serverReadAt.map({ local.updatedAt >= $0 }) ?? true {
             let finished = local.readChapterIDs.contains(chapter.id) || chapter.isRead
             if finished, chapter.pageCount > 0, local.page >= chapter.pageCount - 1 { return 0 }
             return max(0, local.page)

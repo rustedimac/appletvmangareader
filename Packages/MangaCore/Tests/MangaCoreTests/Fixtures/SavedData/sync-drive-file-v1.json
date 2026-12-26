@@ -1,8 +1,0 @@
-{
-  "account" : "00000000000000000001",
-  "id" : "fixture-drive-file-id",
-  "read" : [
-    "fixture-other-device-file-id"
-  ],
-  "state" : "deleted"
-}

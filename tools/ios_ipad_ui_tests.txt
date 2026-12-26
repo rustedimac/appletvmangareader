@@ -7,14 +7,3 @@ WelcomeLayoutUITests
 ScrollIndicatorUITests
 SharedDeviceUITests
 CoverTagsUITests
-FavoriteMarkUITests
-SearchFlowUITests
-OnDeckZoomUITests
-BrowseBarUITests
-BookPictureZoomUITests
-BookLinksUITests
-BookVerticalUITests
-BookVoiceOverUITests
-BookFixedLayoutUITests
-BookRightToLeftUITests
-MultiSelectUITests

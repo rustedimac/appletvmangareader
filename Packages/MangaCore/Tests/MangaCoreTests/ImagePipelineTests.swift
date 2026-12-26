@@ -95,8 +95,6 @@ final class ImagePipelineTests: XCTestCase {
         let b = URL(string: "http://k/api/Reader/image?chapterId=5&page=2&apiKey=secret2")!
         XCTAssertEqual(ImagePipeline.cacheKey(a), ImagePipeline.cacheKey(b))
         XCTAssertFalse(ImagePipeline.cacheKey(a).contains("secret"))
-        XCTAssertEqual(ImagePipeline.cacheKey(a), "http://k/api/Reader/image?chapterId=5&page=2",
-                       "an address without a key finds the same file")
         XCTAssertEqual(ImagePipeline.cacheKey(URL(string: "http://s/p?x=1")!), "http://s/p?x=1")
     }
 

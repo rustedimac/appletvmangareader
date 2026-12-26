@@ -23,7 +23,8 @@ struct ContentSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var facets: ContentFacets?
     /// A Blurred and Locked choice waiting for a parental PIN to be set first.
-    @State private var pendingLock: PendingLock?
+    @State private var pendingBlur: PendingBlur?
+    @State private var setsPINForBlur = false
     /// Remove Parental PIN waits for OK: it unlocks every profile.
     @State private var confirmsRemovePIN = false
     @State private var target: Target = .everyone
@@ -31,6 +32,14 @@ struct ContentSettingsView: View {
     /// The server whose libraries and categories page is open.
     @State private var categoriesServer: ServerConfig?
     #endif
+
+    /// Blurred and Locked needs a parental PIN (it's what opening such a
+    /// series asks for), so without one the choice waits until a PIN is
+    /// set. Blurred (cover only) and Not on Home need none.
+    private struct PendingBlur: Identifiable {
+        let id = UUID()
+        let write: () -> Void
+    }
 
     /// Which genre, tag and age-limit levels the page edits.
     enum Target: Hashable {
@@ -43,8 +52,7 @@ struct ContentSettingsView: View {
     private var profile: Profile { model.activeProfile }
     private var editsOwn: Bool { target == .own && !model.ownServers.isEmpty }
     private var filter: ContentFilter { editsOwn ? model.ownContentFilter : model.contentRules.filter }
-    /// The servers whose genres, tags and age limit the page edits: every
-    /// shared one, or the profile's own.
+    /// The servers the page is about: every shared one, or the profile's own.
     private var scopedServers: [ServerConfig] {
         editsOwn ? model.ownServers : model.servers.filter { !model.state.isPrivate($0.id, to: profile.id) }
     }
@@ -55,19 +63,10 @@ struct ContentSettingsView: View {
             // and iPad keep the filters but have no PIN setup.
             #if os(tvOS)
             pinSection
-            targetSection
-            ageSection
-            librariesSection
-            #else
-            // iPhone and iPad (the Look update, mockup frame "Content
-            // Filters"): Applies To, Libraries, Age, then the parental PIN
-            // rows shown but turned off (John 2026-12-08: no PIN on iPhone
-            // and iPad for now; the rows stay, disabled, not removed).
-            targetSection
-            librariesSection
-            ageSection
-            disabledPINSection
             #endif
+            targetSection
+            ageSection
+            librariesSection
             // Below the libraries: the genres listed come only from the
             // libraries and categories that show.
             listSection(title: "Genres", names: facets?.genres, kind: "genre",
@@ -86,9 +85,28 @@ struct ContentSettingsView: View {
                             message: "Every profile opens without it, and Blurred and Locked series open without asking.") {
             model.setParentalPIN(nil)
         }
-        .asksForPINBeforeLocking($pendingLock)
+        // Setting a PIN is Apple TV only (John 2026-11-29).
         #if os(tvOS)
-        .navigationDestination(item: $categoriesServer) { CategoryLevelsView(server: $0) }
+        .alert("Set a Parental PIN First", isPresented: Binding(get: { pendingBlur != nil && !setsPINForBlur },
+                                                                 // The buttons decide what happens next.
+                                                                 set: { _ in })) {
+            Button("Set Parental PIN") { setsPINForBlur = true }
+            Button("Cancel", role: .cancel) { pendingBlur = nil }
+        } message: {
+            Text("Blurred and Locked series ask for the parental PIN to open, so set one before locking anything. Blurred alone needs no PIN.")
+        }
+        .navigationDestination(isPresented: $setsPINForBlur) {
+            PINSetupView { pin, kind in
+                guard model.setParentalPIN(pin, kind: kind) else { return false }
+                pendingBlur?.write()
+                pendingBlur = nil
+                return true
+            }
+        }
+        .onChange(of: setsPINForBlur) { _, showing in if !showing { pendingBlur = nil } }
+        #endif
+        #if os(tvOS)
+        .navigationDestination(item: $categoriesServer) { CategoryLevelsView(server: $0, change: changeRules) }
         #endif
         // Reloads after a library is imported, Hidden or shown again.
         .task(id: facetKey) {
@@ -107,7 +125,37 @@ struct ContentSettingsView: View {
         let write: () -> Void = editsOwn
             ? { var f = model.ownContentFilter; apply(&f); model.setOwnContentFilter(f) }
             : { var r = model.contentRules; apply(&r.filter); model.setContentRules(r) }
-        pendingLock = PendingLock.writeOrWait(write, locking: f.locksAnything && !filter.locksAnything, model: model)
+        ask(locking: f.locksAnything && !filter.locksAnything, write)
+    }
+
+    /// The same for library and category levels.
+    private func changeRules(_ apply: @escaping (inout ContentRules) -> Void) {
+        var r = model.contentRules
+        apply(&r)
+        let model = self.model
+        ask(locking: Self.locksLibraries(r) && !Self.locksLibraries(model.contentRules)) {
+            var r = model.contentRules
+            apply(&r)
+            model.setContentRules(r)
+        }
+    }
+
+    private func ask(locking: Bool, _ write: @escaping () -> Void) {
+        #if os(tvOS)
+        let needsPIN = locking && !model.hasParentalPIN
+        #else
+        // No PIN setup on iPhone or iPad, and no Blurred and Locked choice.
+        let needsPIN = false
+        #endif
+        if needsPIN {
+            pendingBlur = PendingBlur(write: write)
+        } else {
+            write()
+        }
+    }
+
+    private static func locksLibraries(_ rules: ContentRules) -> Bool {
+        rules.categoryLevels.values.contains { $0.values.contains(.blurred) }
     }
 
     /// Every server's import choice and library levels, and which set is
@@ -130,8 +178,8 @@ struct ContentSettingsView: View {
                     .accessibilityIdentifier("content.target")
             } footer: {
                 SettingsFooter(editsOwn
-                     ? "For the servers added only for \(profile.name)."
-                     : "For the servers every profile on this \(Platform.deviceName) shares.")
+                     ? "The age limit, genres and tags below apply on the servers added only for \(profile.name)."
+                     : "The age limit, genres and tags below apply to every profile on this \(Platform.deviceName), on every server they share. Servers added only for \(profile.name) have their own.")
             }
         }
     }
@@ -140,11 +188,9 @@ struct ContentSettingsView: View {
 
     @ViewBuilder
     private var librariesSection: some View {
-        // Every server the profile reads from, shared or its own, whichever
-        // set Applies To edits: library levels are per server either way.
-        if !model.servers.isEmpty {
+        if !scopedServers.isEmpty {
             Section {
-                ForEach(model.servers) { server in
+                ForEach(scopedServers) { server in
                     let summary = model.contentRules.categorySummary(server: server.id)
                     #if os(tvOS)
                     // The same value row as the genres below, so the value
@@ -158,7 +204,7 @@ struct ContentSettingsView: View {
                     .accessibilityIdentifier("content.categories.\(server.name)")
                     #else
                     NavigationLink {
-                        CategoryLevelsView(server: server)
+                        CategoryLevelsView(server: server, change: changeRules)
                     } label: {
                         HStack {
                             Text(server.name).lineLimit(1) // full-text: long-press menu
@@ -174,7 +220,7 @@ struct ContentSettingsView: View {
             } header: {
                 SettingsHeader("Libraries and Categories")
             } footer: {
-                SettingsFooter("Applies to every profile that can use the server. Hidden libraries' genres and tags leave the lists below.")
+                SettingsFooter("Set a level for a whole library or category, for every profile that can use the server. Hidden ones' genres and tags leave the lists below.")
             }
         }
     }
@@ -215,26 +261,10 @@ struct ContentSettingsView: View {
             SettingsHeader("Parental PIN")
         } footer: {
             SettingsFooter(model.hasParentalPIN
-                 ? "Needed to change what any profile can see. Leave \"Ask for PIN to Open\" off for a child's profile so they can still read."
-                 : "Stops others changing what any profile on this \(Platform.deviceName) can see.")
+                 ? "One PIN for every profile on this \(Platform.deviceName). It's needed to change what any profile can see, its libraries, servers, profiles, or sync. Leave \"Ask for PIN to Open\" off on a child's profile so they can still read."
+                 : "Set a parental PIN to stop anyone else changing what profiles on this \(Platform.deviceName) can see. It applies to every profile.")
         }
     }
-
-    #if os(iOS)
-    /// The parental PIN rows on iPhone and iPad: shown greyed out as plain
-    /// text (nothing to press), never active.
-    private var disabledPINSection: some View {
-        Section {
-            Label("Set Parental PIN", panelImage: "lock")
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("content.setPIN")
-        } header: {
-            SettingsHeader("Parental PIN")
-        } footer: {
-            SettingsFooter("Not available on this \(Platform.deviceName).")
-        }
-    }
-    #endif
 
     // MARK: Age limit
 
@@ -268,7 +298,7 @@ struct ContentSettingsView: View {
             } header: {
                 SettingsHeader("Age Limit")
             } footer: {
-                SettingsFooter("Kavita and Komga only. For other servers, hide libraries, categories or genres instead.")
+                SettingsFooter("Uses Kavita and Komga age ratings. Suwayomi, Calibre and OPDS have none, so hide their libraries, categories or genres instead.")
             }
         }
     }
@@ -305,13 +335,18 @@ struct ContentSettingsView: View {
         }
     }
 
+    /// The Blurred and Locked sentence of a section footer, where offered.
+    static var lockedFooterNote: String {
+        levelOptions.contains(.blurred) ? " Blurred and Locked: they also need the parental PIN to open." : ""
+    }
+
     /// Where a series at a partial level stays off.
     static let offHomePlaces = Platform.isTV ? "Home and Top Shelf" : "Home"
 
-    /// Under the level choices, and in the footer of every section with them.
+    /// Under the level choices.
     static var levelFootnote: String {
-        let locked = levelOptions.contains(.blurred) ? " Blurred and Locked: also needs the parental PIN." : ""
-        return "Not on Home: left off \(offHomePlaces) only. Blurred: also blurs covers.\(locked) Hidden: gone everywhere."
+        let locked = levelOptions.contains(.blurred) ? " Blurred and Locked: also asks for the parental PIN to open." : ""
+        return "Not on Home: left off \(offHomePlaces), still in Library, Search and Favorites. Blurred: the same, with a blurred cover; opens without a PIN.\(locked) Hidden: gone everywhere."
     }
 
     @ViewBuilder
@@ -338,7 +373,7 @@ struct ContentSettingsView: View {
         } header: {
             SettingsHeader(title)
         } footer: {
-            SettingsFooter("\(Self.levelFootnote) With several \(kind)s, the strictest wins.")
+            SettingsFooter("Not on Home: series with this \(kind) stay off \(Self.offHomePlaces) and show everywhere else. Blurred: the same, with a blurred cover.\(Self.lockedFooterNote) Hidden: they disappear everywhere. A series with several \(kind)s takes the strictest. New \(kind)s start Visible. Only \(kind)s from libraries that show are listed.")
         }
     }
 
@@ -354,62 +389,3 @@ struct ContentSettingsView: View {
         .accessibilityValue(isOn ? "on" : "off")
     }
 }
-
-/// A Blurred and Locked choice. It needs a parental PIN (it's what opening
-/// such a series asks for), so without one the choice waits until a PIN is
-/// set. Blurred (cover only) and Not on Home need none.
-struct PendingLock {
-    let write: () -> Void
-
-    /// Writes a change right away, or returns it to wait for a PIN when it
-    /// locks something and there's none yet. iPhone and iPad have no PIN
-    /// setup and no Blurred and Locked choice, so nothing waits there.
-    @MainActor
-    static func writeOrWait(_ write: @escaping () -> Void, locking: Bool, model: AppModel) -> PendingLock? {
-        if Platform.isTV, locking, !model.hasParentalPIN { return PendingLock(write: write) }
-        write()
-        return nil
-    }
-}
-
-extension View {
-    /// Asks to set a parental PIN while `pending` waits for one, then
-    /// writes it. Setting a PIN is Apple TV only (John 2026-11-29).
-    @ViewBuilder
-    func asksForPINBeforeLocking(_ pending: Binding<PendingLock?>) -> some View {
-        #if os(tvOS)
-        modifier(PINBeforeLocking(pending: pending))
-        #else
-        self
-        #endif
-    }
-}
-
-#if os(tvOS)
-private struct PINBeforeLocking: ViewModifier {
-    @Environment(AppModel.self) private var model
-    @Binding var pending: PendingLock?
-    @State private var setsPIN = false
-
-    func body(content: Content) -> some View {
-        content
-            .alert("Set a Parental PIN First", isPresented: Binding(get: { pending != nil && !setsPIN },
-                                                                     // The buttons decide what happens next.
-                                                                     set: { _ in })) {
-                Button("Set Parental PIN") { setsPIN = true }
-                Button("Cancel", role: .cancel) { pending = nil }
-            } message: {
-                Text("Blurred and Locked series ask for the parental PIN to open, so set one before locking anything. Blurred alone needs no PIN.")
-            }
-            .navigationDestination(isPresented: $setsPIN) {
-                PINSetupView { pin, kind in
-                    guard model.setParentalPIN(pin, kind: kind) else { return false }
-                    pending?.write()
-                    pending = nil
-                    return true
-                }
-            }
-            .onChange(of: setsPIN) { _, showing in if !showing { pending = nil } }
-    }
-}
-#endif

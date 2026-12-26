@@ -109,7 +109,6 @@ public struct RetryPolicy: Sendable, Hashable {
                 return false
             }
         }
-        if let folder = error as? FolderError { return folder.isUnanswered }
         if let manga = error as? MangaError {
             switch manga {
             case .http(let status, _):
@@ -142,7 +141,6 @@ public enum PageLoadFailure {
             default: return "The download failed."
             }
         }
-        if let folder = error as? FolderError { return folder.message }
         switch error as? MangaError {
         case .unauthorized?: return "The server refused the login."
         case .notFound?: return "The server doesn't have this page."

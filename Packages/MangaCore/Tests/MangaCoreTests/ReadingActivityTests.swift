@@ -2,26 +2,6 @@ import XCTest
 @testable import MangaCore
 
 final class ReadingActivityTests: XCTestCase {
-    func testAChapterCountsOnceAVisitRereadsToo() {
-        let ref = SeriesRef(serverID: UUID(), seriesID: "1")
-        func save(_ visit: ReadingVisit, _ completed: Bool, read: Bool, chapter: String = "c1") -> Bool {
-            visit.finishes(ref, chapterID: chapter, completed: completed, alreadyRead: read)
-        }
-        let first = ReadingVisit()
-        XCTAssertFalse(save(first, false, read: false))
-        XCTAssertTrue(save(first, true, read: false))
-        XCTAssertFalse(save(first, false, read: true), "back to the last page")
-        XCTAssertFalse(save(first, true, read: true), "and to the end again")
-        XCTAssertTrue(save(first, true, read: false, chapter: "c2"), "a one-page chapter opens finished")
-
-        let reread = ReadingVisit()
-        XCTAssertFalse(save(reread, false, read: true))
-        XCTAssertTrue(save(reread, true, read: true), "a new visit counts it again")
-        XCTAssertFalse(save(reread, true, read: true))
-
-        XCTAssertFalse(save(ReadingVisit(), true, read: true), "opened on its last page")
-    }
-
     private var calendar: Calendar {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = TimeZone(identifier: "America/New_York")!
@@ -52,24 +32,6 @@ final class ReadingActivityTests: XCTestCase {
         _ = clock.pageShown(chapterID: "c1", page: 0, at: start)
         XCTAssertEqual(clock.pageShown(chapterID: "c1", page: 1, at: start.addingTimeInterval(3600)).seconds,
                        ReadingClock.idleLimit)
-    }
-
-    /// A slow reader's time on a full book page counts, so the speed is
-    /// right; the page after it is back to the usual limit.
-    func testAFullBookPageCountsForLonger() {
-        var clock = ReadingClock()
-        let start = date(30, 20)
-        _ = clock.pageShown(chapterID: "ja", page: 0, at: start)
-        clock.showing(BookText(characters: 500))
-        XCTAssertEqual(clock.pageShown(chapterID: "ja", page: 1, at: start.addingTimeInterval(240)).seconds, 240)
-        XCTAssertEqual(clock.pageShown(chapterID: "ja", page: 2, at: start.addingTimeInterval(3840)).seconds,
-                       ReadingClock.idleLimit)
-        clock.showing(BookText(words: 300))
-        XCTAssertEqual(clock.stop(at: start.addingTimeInterval(7440)).seconds, 300, "left open")
-        // A short page keeps the usual limit.
-        _ = clock.pageShown(chapterID: "ja", page: 2, at: start)
-        clock.showing(BookText(words: 5))
-        XCTAssertEqual(clock.stop(at: start.addingTimeInterval(3600)).seconds, ReadingClock.idleLimit)
     }
 
     func testStoppingCountsTheLastPageOnlyIfItWasRead() {
@@ -119,22 +81,6 @@ final class ReadingActivityTests: XCTestCase {
         a.add(ReadingDay(pages: 1), at: date(30, 10), calendar: calendar)
         XCTAssertEqual(a.streak(today: date(30, 11), calendar: calendar), 5)
         XCTAssertEqual(a.streak(today: date(2, 11, month: 12), calendar: calendar), 0, "a whole day missed")
-    }
-
-    /// FAV-35: rest days a calendar week don't end a streak, don't count, and
-    /// one too many starts the run after the week's first.
-    func testRestDaysKeepAStreak() {
-        // Sunday to Saturday weeks: 29 November 2026 is a Sunday.
-        var a = ReadingActivity(deviceID: "tv")
-        for day in [22, 23, 25, 26, 29] { a.add(ReadingDay(pages: 1), at: date(day, 12), calendar: calendar) }
-        func streak(_ rest: Int, _ day: Int = 29) -> Int { a.streak(today: date(day, 13), restDays: rest, calendar: calendar) }
-        func longest(_ rest: Int) -> Int? {
-            a.summary(.all, today: date(29, 13), restDays: rest, calendar: calendar).longestStreak?.days
-        }
-        XCTAssertEqual([0, 1, 2, 3].map { streak($0) }, [1, 1, 3, 5], "Friday and Saturday, then Tuesday as well")
-        XCTAssertEqual([0, 1, 2, 3].map(longest), [2, 4, 4, 5])
-        XCTAssertEqual(streak(1, 28), 2, "Friday is the rest day, Saturday isn't over, Tuesday is one too many")
-        XCTAssertEqual(ReadingActivity(deviceID: "tv").streak(today: date(29, 13), restDays: 2, calendar: calendar), 0)
     }
 
     func testRecentDaysAreOldestFirstWithGaps() {

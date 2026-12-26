@@ -52,20 +52,6 @@ final class ReaderNavigatorTests: XCTestCase {
         XCTAssertFalse(n.isChapterComplete)
     }
 
-    /// The chapter card's arrow: right to left, the next chapter is to the
-    /// left and the previous one to the right; left to right, the other way.
-    func testChapterAcrossAnEdgeLiesTheWayThePageTurns() {
-        XCTAssertEqual(ReadingDirection.rightToLeft.screenSide(across: .end), .left)
-        XCTAssertEqual(ReadingDirection.rightToLeft.screenSide(across: .start), .right)
-        XCTAssertEqual(ReadingDirection.leftToRight.screenSide(across: .end), .right)
-        XCTAssertEqual(ReadingDirection.leftToRight.screenSide(across: .start), .left)
-        // The same side a press goes to leave the chapter that way.
-        for direction in ReadingDirection.allCases {
-            XCTAssertTrue(direction.isForward(direction.screenSide(across: .end)))
-            XCTAssertFalse(direction.isForward(direction.screenSide(across: .start)))
-        }
-    }
-
     func testRemoteDirectionFollowsReadingDirection() {
         var rtl = nav(6)
         XCTAssertEqual(rtl.turn(.left), .moved)
@@ -214,20 +200,6 @@ final class ReaderNavigatorTests: XCTestCase {
         _ = n.forward()
         XCTAssertEqual(n.progressPage, 2)
         XCTAssertFalse(n.isChapterComplete)
-    }
-
-    /// Vertical reader: a long last image is at the top of the screen well
-    /// before it's read.
-    func testAVerticalChapterEndsAtItsBottom() {
-        var settings = ReaderSettings()
-        settings.mode = .webtoon
-        var n = nav(3, start: 2, settings: settings)
-        XCTAssertEqual(n.progressPage, 2)
-        XCTAssertFalse(n.isChapterComplete)
-        n.finishStrip()
-        XCTAssertTrue(n.isChapterComplete)
-        n.go(toPage: 0)
-        XCTAssertFalse(n.isChapterComplete, "back at the start, as in the page reader")
     }
 
     func testPreloadNearestFirst() {

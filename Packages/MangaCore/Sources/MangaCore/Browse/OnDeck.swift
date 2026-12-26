@@ -1,7 +1,7 @@
 import Foundation
 
 /// On Deck (iPhone and iPad, John 2026-12-05): when the reader closes before
-/// the end of the last chapter, it shrinks to a small bar above the
+/// the last page of the last chapter, it shrinks to a small bar above the
 /// tab bar, like a music app's mini player. The bar shows the cover, title,
 /// author and where the reader stopped; a tap opens the reader there again
 /// and a sideways swipe puts it away. One entry per profile, kept on this
@@ -65,21 +65,6 @@ public enum OnDeckRule {
     public static func keeps(chapterFinished: Bool, isLastChapter: Bool) -> Bool {
         !(chapterFinished && isLastChapter)
     }
-
-    /// After the chapter on deck is marked read (the bar's hold menu): the
-    /// next chapter, from its start, or nil after the last one (the bar
-    /// comes off, as finishing the last chapter in the reader does).
-    /// `chapters` is in reading order.
-    public static func next(after entry: OnDeckEntry, chapters: [Chapter]) -> OnDeckEntry? {
-        guard let index = chapters.firstIndex(where: { $0.id == entry.chapterID }),
-              index + 1 < chapters.count else { return nil }
-        let chapter = chapters[index + 1]
-        var next = entry
-        next.chapterID = chapter.id
-        next.label = OnDeckLabel.make(chapter: chapter, chapterCount: chapters.count, page: 0, pageCount: 0)
-        next.format = chapter.format ?? entry.format
-        return next
-    }
 }
 
 /// The bar's second line: where the reader stopped.
@@ -95,9 +80,8 @@ public enum OnDeckRule {
 public enum OnDeckLabel {
     public static func make(chapter: Chapter, chapterCount: Int, page: Int, pageCount: Int,
                             percent: Int? = nil, sectionTitle: String? = nil) -> String {
-        let name = FolderChapterName(chapter.title, trailingNumber: false)
-        let volume = name.volume.map(format)
-        if let number = chapter.chapterNumber ?? name.releaseNumber {
+        let volume = volumeNumber(in: chapter.title)
+        if let number = chapter.chapterNumber ?? chapterNumber(in: chapter.title) {
             let n = format(number)
             if let volume { return "Vol. \(volume) · Ch. \(n)" }
             return "Chapter \(n)"
@@ -118,9 +102,26 @@ public enum OnDeckLabel {
         return title.isEmpty ? "Continue reading" : title
     }
 
-    /// 12 → "12", 10.5 → "10.5"; a number too big for an `Int` as it is.
-    public static func format(_ number: Double) -> String {
-        number.rounded() == number && abs(number) < 1e15 ? String(Int(number)) : String(number)
+    /// 12 → "12", 10.5 → "10.5".
+    static func format(_ number: Double) -> String {
+        number.rounded() == number ? String(Int(number)) : String(number)
+    }
+
+    /// "Vol. 3", "Vol.3", "Volume 3", "v3 " at the start or after a space.
+    static func volumeNumber(in title: String) -> String? {
+        firstMatch(in: title, pattern: #"(?i)(?:^|\s)(?:vol(?:ume)?\.?\s*|v)(\d+(?:\.\d+)?)\b"#)
+    }
+
+    /// "Chapter 12", "Ch. 12", "Ch.12", "Episode 4", "#12".
+    static func chapterNumber(in title: String) -> Double? {
+        firstMatch(in: title, pattern: #"(?i)(?:chapter|ch\.?|episode|ep\.?|#)\s*(\d+(?:\.\d+)?)"#).flatMap(Double.init)
+    }
+
+    private static func firstMatch(in text: String, pattern: String) -> String? {
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              match.numberOfRanges > 1, let range = Range(match.range(at: 1), in: text) else { return nil }
+        return String(text[range])
     }
 }
 
@@ -188,33 +189,9 @@ public final class OnDeckStore: @unchecked Sendable {
         save(all)
     }
 
-    /// Entries and switches follow the ids that a sync or a restore changed.
-    public func apply(_ remap: SyncRemap) {
-        guard !remap.isEmpty else { return }
-        lock.lock(); defer { lock.unlock() }
-        func moved(_ id: String) -> String { UUID(uuidString: id).map { remap.profile($0).uuidString } ?? id }
-        var all = load()
-        all.off = Set(all.off.map(moved))
-        all.entries = Dictionary(all.entries.map { id, entry in
-            var entry = entry
-            entry.series.serverID = remap.server(entry.series.serverID)
-            return (moved(id), entry)
-        }, uniquingKeysWith: { $0.closedAt >= $1.closedAt ? $0 : $1 })
-        save(all)
-    }
-
-    /// A server was removed: entries for its series go.
-    public func removeServer(_ id: UUID) {
-        lock.lock(); defer { lock.unlock() }
-        var all = load()
-        let before = all.entries.count
-        all.entries = all.entries.filter { $0.value.series.serverID != id }
-        if all.entries.count < before { save(all) }
-    }
-
     private func load() -> (entries: [String: OnDeckEntry], off: Set<String>) {
         if let cache { return cache }
-        let saved = backing.dataWithoutCoverKeys(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
+        let saved = backing.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
         let loaded = (entries: saved?.entries.compactMapValues(\.value) ?? [:], off: saved?.off ?? [])
         cache = loaded
         return loaded

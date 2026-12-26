@@ -192,15 +192,6 @@ public struct ContentFilter: Codable, Hashable, Sendable {
 
     public static let none = ContentFilter()
 
-    /// Stands in for a saved filter that can't be read: the lowest age
-    /// limit, unrated series included. Never "no limit".
-    static let unreadable = ContentFilter(maxAgeRating: AgeRating.allCases.min(), hideUnrated: true)
-
-    /// Whether `unreadable` is part of it (Settings doesn't offer that
-    /// limit). A server without age ratings can't apply it, so it shows
-    /// nothing.
-    var isUnreadable: Bool { maxAgeRating == Self.unreadable.maxAgeRating }
-
     enum CodingKeys: String, CodingKey {
         case hiddenGenres, hiddenTags, maxAgeRating, hideUnrated, blurredGenres, blurredTags, ageLimitLevel
         case mildGenres = "genreLevels", mildTags = "tagLevels"
@@ -208,9 +199,7 @@ public struct ContentFilter: Codable, Hashable, Sendable {
 
     /// Tolerant, like all saved data (see `TolerantDecoding.swift`): a
     /// missing field or an age rating from a newer build falls back
-    /// instead of losing the filter. A value that isn't a filter at all
-    /// becomes `unreadable`, and one whose Hidden names can't all be read
-    /// gets that limit as well as what it can read.
+    /// instead of losing the filter.
     ///
     /// Saved filters from before Blurred existed have only `hiddenGenres`
     /// and `hiddenTags`, and those stay Hidden. Blurred names are saved in
@@ -220,11 +209,7 @@ public struct ContentFilter: Codable, Hashable, Sendable {
     /// `tagLevels`); a level this build can't read leaves its name Hidden.
     /// A saved `blurredGenres` name is Blurred and Locked, as it always was.
     public init(from decoder: Decoder) throws {
-        guard let c = try? decoder.container(keyedBy: CodingKeys.self) else {
-            decoder.noteReplacedLevels()
-            self = .unreadable
-            return
-        }
+        let c = try decoder.container(keyedBy: CodingKeys.self)
         let blurredG = Set(c.tolerantArray(.blurredGenres) as [String])
         let blurredT = Set(c.tolerantArray(.blurredTags) as [String])
         let blurredGKeys = Set(blurredG.map(Self.normalize)), blurredTKeys = Set(blurredT.map(Self.normalize))
@@ -253,19 +238,10 @@ public struct ContentFilter: Codable, Hashable, Sendable {
         } else {
             maxAgeRating = nil
         }
-        let unratedUnreadable = c.isUnreadable(.hideUnrated, as: Bool.self)
-        hideUnrated = unratedUnreadable || c.tolerant(.hideUnrated, default: false)
+        hideUnrated = c.tolerant(.hideUnrated, default: false)
         // Unreadable or "visible" (never written) falls back to Hidden.
         let level: ContentLevel = c.tolerant(.ageLimitLevel, default: .hidden)
         ageLimitLevel = level == .visible ? .hidden : level
-        let namesUnreadable = c.isUnreadable(.hiddenGenres, as: [String].self) || c.isUnreadable(.hiddenTags, as: [String].self)
-        if namesUnreadable { self = .strictest([self, .unreadable]) }
-        let partialUnreadable = [.blurredGenres, .blurredTags].contains { c.isUnreadable($0, as: [String].self) }
-            || [.mildGenres, .mildTags].contains { c.isUnreadable($0, as: [String: ContentLevel].self) }
-            || c.isUnreadable(.ageLimitLevel, as: ContentLevel.self)
-        if namesUnreadable || unratedUnreadable || partialUnreadable || c.isUnreadable(.maxAgeRating, as: AgeRating.self) {
-            decoder.noteReplacedLevels()
-        }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -368,13 +344,6 @@ public struct ContentFilter: Codable, Hashable, Sendable {
         if ids.contains(where: hiddenCategoryIDs.contains) { return .hidden }
         if ids.contains(where: blurredCategoryIDs.contains) { return .blurred }
         return ids.compactMap { mildCategoryLevels[$0] }.max() ?? .visible
-    }
-
-    /// Whether `series` may be from a Hidden or a Blurred and Locked
-    /// library or section: this server has one, and the series doesn't say
-    /// where it's from.
-    public func mayHide(_ series: SeriesSummary) -> Bool {
-        !(hiddenCategoryIDs.isEmpty && blurredCategoryIDs.isEmpty) && series.memberCategoryIDs == nil
     }
 
     /// The same filter with one server's library and category levels.
@@ -606,13 +575,7 @@ public struct SeriesGate: Hashable, Sendable {
 
     public static let open = SeriesGate()
 
-    /// A series' level. A Folder server lists a top-level folder it can't
-    /// open by the folder's own id, which counts for everything in it.
     public func level(of seriesID: String) -> ContentLevel {
-        max(listedLevel(seriesID), FolderItemID(seriesID)?.topFolder.map { listedLevel($0.rawValue) } ?? .visible)
-    }
-
-    private func listedLevel(_ seriesID: String) -> ContentLevel {
         if hidden.contains(seriesID) { return .hidden }
         if blurred.contains(seriesID) { return .blurred }
         if coverBlurred.contains(seriesID) { return .coverBlurred }
@@ -720,11 +683,6 @@ public enum ContentVisibility {
     /// The same with each server's own filter (`AppState.contentFilter(profile:server:)`).
     public static func visible(_ series: [SeriesSummary], filter: (UUID) -> ContentFilter,
                                gates: [UUID: SeriesGate], upTo maxLevel: ContentLevel) -> [SeriesSummary] {
-        var filters: [UUID: ContentFilter] = [:]
-        return series.filter { s in
-            let own = filters[s.ref.serverID] ?? filter(s.ref.serverID)
-            filters[s.ref.serverID] = own
-            return level(of: s, filter: own, gates: gates) <= maxLevel
-        }
+        series.filter { level(of: $0, filter: filter($0.ref.serverID), gates: gates) <= maxLevel }
     }
 }

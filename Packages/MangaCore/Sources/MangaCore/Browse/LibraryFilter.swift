@@ -38,18 +38,6 @@ public enum PublicationStatus: String, Codable, CaseIterable, Sendable, Identifi
         }
     }
 
-    /// The state a server's own wording means: "Hiatus" and "On Hiatus",
-    /// "Ended" and "Completed".
-    public init?(named name: String) {
-        switch name.lowercased().filter(\.isLetter) {
-        case "ongoing": self = .ongoing
-        case "completed", "ended", "publishingfinished": self = .completed
-        case "hiatus", "onhiatus": self = .hiatus
-        case "cancelled", "abandoned": self = .cancelled
-        default: return nil
-        }
-    }
-
     /// Kavita's `PublicationStatus` values for this state.
     public var kavitaValues: [Int] {
         switch self {
@@ -58,17 +46,6 @@ public enum PublicationStatus: String, Codable, CaseIterable, Sendable, Identifi
         // Ended is "finished, but the library lacks some issues".
         case .completed: return [2, 4]
         case .cancelled: return [3]
-        }
-    }
-
-    /// The words Stump's series metadata uses (free text from
-    /// `series.json`), in lower case.
-    var stumpValues: [String] {
-        switch self {
-        case .ongoing: return ["continuing", "ongoing"]
-        case .completed: return ["ended", "completed"]
-        case .hiatus: return ["hiatus", "on hiatus"]
-        case .cancelled: return ["cancelled", "canceled", "abandoned"]
         }
     }
 
@@ -136,17 +113,6 @@ public struct LibraryFilterSupport: OptionSet, Hashable, Sendable {
     public static let status = LibraryFilterSupport(rawValue: 1 << 0)
     public static let readProgress = LibraryFilterSupport(rawValue: 1 << 1)
     public static let genres = LibraryFilterSupport(rawValue: 1 << 2)
-    /// Browse > Publishers (Kavita, Komga).
-    public static let publishers = LibraryFilterSupport(rawValue: 1 << 3)
-    /// Browse > Format (Kavita).
-    public static let formats = LibraryFilterSupport(rawValue: 1 << 4)
-    /// Search's `no:genre` and `no:tag` (Kavita, Komga, Suwayomi).
-    public static let missingNames = LibraryFilterSupport(rawValue: 1 << 5)
-    /// Browse > Year and Browse > Language (Kavita, Komga).
-    public static let years = LibraryFilterSupport(rawValue: 1 << 6)
-    public static let languages = LibraryFilterSupport(rawValue: 1 << 7)
-    /// A smart list's Author rule, where listings name no authors (Kavita).
-    public static let authors = LibraryFilterSupport(rawValue: 1 << 8)
 
     public static let all: LibraryFilterSupport = [.status, .readProgress, .genres]
 }
@@ -160,19 +126,6 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
     /// Genre names as the server spells them. Matched without regard to
     /// case or accents.
     public var genres: Set<String>
-    /// Browse pages only (Publishers, Format, Year, Language); never saved.
-    public var publishers: Set<String> = []
-    public var formats: Set<ContentFormat> = []
-    /// The year a series first came out.
-    public var years: ClosedRange<Int>?
-    /// Language codes as the servers spell them (`ja`, `en-US`).
-    public var languages: Set<String> = []
-    /// Writers' names, for smart lists; never saved.
-    public var authors: Set<String> = []
-    /// Search's `no:genre` and `no:tag`: series without any; never saved.
-    public var missing: Set<NameKind> = []
-
-    public enum NameKind: String, CaseIterable, Sendable { case genre, tag }
 
     public static let empty = LibraryFilter()
 
@@ -203,18 +156,13 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
         if !genres.isEmpty { try c.encode(genres.sorted(), forKey: .genres) }
     }
 
-    public var isEmpty: Bool {
-        statuses.isEmpty && readProgress == .any && genres.isEmpty && publishers.isEmpty && formats.isEmpty
-            && missing.isEmpty && years == nil && languages.isEmpty && authors.isEmpty
-    }
+    public var isEmpty: Bool { statuses.isEmpty && readProgress == .any && genres.isEmpty }
 
     /// A stable string for this filter, for view identity and `.task(id:)`.
     public var key: String {
         let status = statuses.map(\.rawValue).sorted().joined(separator: ",")
         let genre = genres.map(Self.fold).sorted().joined(separator: ",")
-        let publisher = publishers.map(Self.fold).sorted().joined(separator: ",")
-        let format = formats.map(\.rawValue).sorted().joined(separator: ",")
-        return "s:\(status);r:\(readProgress.rawValue);g:\(genre);p:\(publisher);f:\(format);y:\(years.map { "\($0)" } ?? "");l:\(languages.sorted().joined(separator: ","));m:\(missing.map(\.rawValue).sorted().joined(separator: ","));a:\(authors.map(Self.fold).sorted().joined(separator: ","))"
+        return "s:\(status);r:\(readProgress.rawValue);g:\(genre)"
     }
 
     /// How many parts are set, for the "2 filters" label.
@@ -236,16 +184,9 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
 
     /// Only the parts `support` covers.
     public func limited(to support: LibraryFilterSupport) -> LibraryFilter {
-        var out = LibraryFilter(statuses: support.contains(.status) ? statuses : [],
-                                readProgress: support.contains(.readProgress) ? readProgress : .any,
-                                genres: support.contains(.genres) ? genres : [])
-        out.publishers = support.contains(.publishers) ? publishers : []
-        out.formats = support.contains(.formats) ? formats : []
-        out.years = support.contains(.years) ? years : nil
-        out.languages = support.contains(.languages) ? languages : []
-        out.missing = support.contains(.missingNames) ? missing : []
-        out.authors = support.contains(.authors) ? authors : []
-        return out
+        LibraryFilter(statuses: support.contains(.status) ? statuses : [],
+                      readProgress: support.contains(.readProgress) ? readProgress : .any,
+                      genres: support.contains(.genres) ? genres : [])
     }
 
     /// The parts a whole-library default may set. Genres are left out:
@@ -264,11 +205,6 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
         if !genres.isEmpty {
             let wanted = Set(genres.map(Self.fold))
             guard let seriesGenres, seriesGenres.contains(where: { wanted.contains(Self.fold($0)) }) else { return false }
-        }
-        // One mixed list: the app's genre list says which names are tags.
-        for kind in missing {
-            guard let seriesGenres, !seriesGenres.contains(where: { (GenreVocabulary.kind(of: $0) == .tag) == (kind == .tag) })
-            else { return false }
         }
         return true
     }
@@ -298,17 +234,13 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
 /// `LibraryOptions` overrides each of these; nil there means "use this".
 public struct LibraryDefaults: Codable, Hashable, Sendable {
     public var sort: LibrarySort
-    /// Left to Right unless the profile picks another (John, 2026-12-13:
-    /// grids fill from the top left, a short last row from the left). Older
-    /// builds saved nothing for Match Reading, so those profiles load as
-    /// Left to Right too.
     public var gridOrder: GridOrder
     /// Status and read progress only (see `LibraryFilter.forDefault`).
     public var filter: LibraryFilter
 
     public static let `default` = LibraryDefaults()
 
-    public init(sort: LibrarySort = .default, gridOrder: GridOrder = .leftToRight, filter: LibraryFilter = .empty) {
+    public init(sort: LibrarySort = .default, gridOrder: GridOrder = .automatic, filter: LibraryFilter = .empty) {
         self.sort = sort
         self.gridOrder = gridOrder
         self.filter = filter.forDefault
@@ -319,7 +251,7 @@ public struct LibraryDefaults: Codable, Hashable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         sort = (try? c.decodeIfPresent(LibrarySort.self, forKey: .sort)) ?? .default
-        gridOrder = (try? c.decodeIfPresent(GridOrder.self, forKey: .gridOrder)) ?? .leftToRight
+        gridOrder = (try? c.decodeIfPresent(GridOrder.self, forKey: .gridOrder)) ?? .automatic
         let decoded: LibraryFilter? = (try? c.decodeIfPresent(LibraryFilter.self, forKey: .filter)) ?? nil
         filter = (decoded ?? LibraryFilter.empty).forDefault
     }
@@ -327,8 +259,7 @@ public struct LibraryDefaults: Codable, Hashable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         if sort != .default { try c.encode(sort, forKey: .sort) }
-        // Always written: older builds read a missing value as Match Reading.
-        try c.encode(gridOrder, forKey: .gridOrder)
+        if gridOrder != .automatic { try c.encode(gridOrder, forKey: .gridOrder) }
         if !filter.isEmpty { try c.encode(filter, forKey: .filter) }
     }
 

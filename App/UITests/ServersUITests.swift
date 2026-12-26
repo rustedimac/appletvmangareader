@@ -89,14 +89,10 @@ final class ServersUITests: XCTestCase {
 
         select(app.element("settings.server.Test Suwayomi"))
         XCTAssertTrue(app.element("serverEditor.username").waitForExistence(timeout: 5))
-        // One progress per Suwayomi server: one profile owns it (a picker).
-        XCTAssertTrue(app.element("serverEditor.syncOwner").exists)
-        XCTAssertFalse(app.element("serverEditor.sync").exists)
+        XCTAssertTrue(app.element("serverEditor.sync").exists)
         XCTAssertTrue(app.element("serverEditor.save").isEnabled)
         XCTAssertTrue(focus(app.element("serverEditor.remove"), maxPresses: 22))
         XCUIRemote.shared.press(.select)
-        let message = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'highlights, drawings, tracker links'")).firstMatch
-        XCTAssertTrue(message.waitForExistence(timeout: 5), "Remove Server doesn't say what goes with it")
         select(app.element("serverEditor.confirmRemove"), .right)
 
         XCTAssertTrue(app.element("settings.server.Test Kavita").waitForExistence(timeout: 5))
@@ -140,7 +136,7 @@ final class ServersUITests: XCTestCase {
     func testReaderDefaultsOpens() {
         let app = XCUIApplication.launched(tab: "settings")
         select(app.element("settings.readerDefaults"))
-        XCTAssertTrue(app.element("readerDefaults.manga").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.element("readerDefaults.mode").waitForExistence(timeout: 5))
         XCTAssertTrue(app.element("readerDefaults.reset").exists)
     }
 }

@@ -1,10 +1,10 @@
 import XCTest
 
-/// The Look update's titles: pages pushed from Settings have the small title in the bar beside Back, never a large title under it, and it stays put through a scroll (John 2026-12-08); the Settings tab has its name in the bar row like every other tab (John 2026-12-20); Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-52.
+/// Pages pushed from Settings keep a small title that never jumps on scroll (John 2026-12-01, iPad Customize Home), the Settings tab's title is level with the other tabs', and Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-52.
 final class SettingsTitleUITests: XCTestCase {
     private var app: XCUIApplication!
 
-    /// A small (bar) title is about 17-22 pt tall; a large title is ~41 pt.
+    /// A small (inline) title is about 17 pt tall; a large title is ~41 pt.
     private static let smallTitleHeight: CGFloat = 30
     private static let jumpTolerance: CGFloat = 2
     /// Per channel, out of 255.
@@ -18,116 +18,58 @@ final class SettingsTitleUITests: XCTestCase {
         XCTAssertTrue(tab("Home").waitForExistence(slow: 15), "No Home tab:\n\(app.debugDescription)")
     }
 
-    // MARK: Small bar titles on pushed pages
+    // MARK: Small titles on pushed pages
 
-    func testPushedSettingsPagesHaveASmallBarTitle() {
+    func testPushedSettingsPagesKeepASmallTitle() {
         openFromSettings("settings.customizeHome")
-        checkBarTitle("Customize Home")
+        checkSmallTitle("Customize Home")
+        goBack()
+
+        openFromSettings("settings.addServer")
+        checkSmallTitle("Add Server")
         goBack()
 
         openFromSettings("settings.readerDefaults")
-        checkBarTitle("Default Reader Settings")
-        goBack()
-
-        openFromSettings("settings.servers")
-        checkBarTitle("Servers")
+        checkSmallTitle("Default Reader Settings")
         goBack()
     }
 
-    /// The Settings tab tapped again closes the open page, and the same row
-    /// then opens it again.
-    func testSettingsTabTappedAgainShowsTheRows() {
-        openFromSettings("settings.customizeHome")
-        let bar = app.navigationBars["Customize Home"]
-        XCTAssertTrue(bar.waitForExistence(slow: 10), "Customize Home didn't open")
-        open("Settings")
-        XCTAssertTrue(bar.waitForNonExistence(timeout: 5 * ciSlow), "Settings stayed on Customize Home")
-        openFromSettings("settings.customizeHome")
-        XCTAssertTrue(bar.waitForExistence(slow: 10), "Customize Home didn't open a second time")
-    }
+    // MARK: Settings' own title, level with the other tabs
 
-    // MARK: Settings' root: its name in the bar, like the other tabs
-
-    /// Every main tab has its name in the bar row (John 2026-12-20), so
-    /// Settings' title is level with Library's, the profile card starts
-    /// under the bar, and a pull down at the top leaves it there.
-    func testSettingsRootTitleIsLevelWithTheOtherTabs() {
-        open("Library")
-        let libraryTitle = barTitle("Library")
-        XCTAssertTrue(libraryTitle.waitForExistence(slow: 10), "No Library title:\n\(app.debugDescription)")
-        let libraryFrame: CGRect = libraryTitle.frame
-
-        open("Settings")
-        let title = barTitle("Settings")
-        XCTAssertTrue(title.waitForExistence(slow: 10), "No Settings title in the bar:\n\(app.debugDescription)")
-        let card = app.descendants(matching: .any)["settings.profileCard"]
-        XCTAssertTrue(card.waitForExistence(slow: 10), "No profile card:\n\(app.debugDescription)")
-        for _ in 0..<4 { formElement().swipeDown() }
-        sleep(1)
-        let titleFrame: CGRect = title.frame
-        XCTAssertEqual(titleFrame.midY, libraryFrame.midY, accuracy: Self.jumpTolerance,
-                       "Settings' title at \(titleFrame.midY), Library's at \(libraryFrame.midY)")
-        // iPad puts Settings' title on its centered column instead.
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            XCTAssertEqual(titleFrame.minX, libraryFrame.minX, accuracy: Self.jumpTolerance,
-                           "Settings' title starts at \(titleFrame.minX), Library's at \(libraryFrame.minX)")
+    /// The Settings tab's title sits where Home's, Library's and
+    /// Collection's do: same height, same leading line, same size. Its
+    /// system large title used to sit on a row under the bar, about 50 pt
+    /// lower (John 2026-12-02, iPhone). Where the iPad tab bar names the
+    /// screen, tab roots draw no title and there is nothing to compare.
+    func testSettingsTitleIsLevelWithTheOtherTabs() throws {
+        var others: [(String, CGRect)] = []
+        for name in ["Home", "Library", "Collection"] {
+            open(name)
+            if let frame = barTitleFrame(name) { others.append((name, frame)) }
         }
-        let cardFrame: CGRect = card.frame
-        XCTAssertGreaterThan(cardFrame.minY, titleFrame.maxY,
-                             "The profile card (\(cardFrame.minY)) starts above the title's bottom (\(titleFrame.maxY))")
-        // Not a grouped list's extra space lower (47 pt before, Library's first row 32).
-        XCTAssertLessThan(cardFrame.minY - titleFrame.maxY, 34,
-                          "The profile card starts \(cardFrame.minY - titleFrame.maxY) pt under the title")
-    }
-
-    // MARK: A folding iPhone held open wide
-
-    /// The rows are on the left of the fold and a page on the right, as wide
-    /// as each other: Default Reader Settings until a row is picked, then
-    /// that page, whose own links stay on the right.
-    func testTwoHalvesAtTheFold() {
-        defer { XCUIDevice.shared.orientation = .portrait }
-        app.launchArguments += ["-uiTestingFold", "flat", "-uiTestingTab", "settings"]
-        app.launch()
-        XCUIDevice.shared.orientation = .landscapeLeft
-        func row(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
-        let card = row("settings.profileCard"), first = row("readerDefaults.allReaders")
-        XCTAssertTrue(first.waitForExistence(slow: 10), "No page on the right:\n\(app.debugDescription)")
-        sleep(1)
-        let fold = app.windows.firstMatch.frame.midX
-        XCTAssertLessThan(card.frame.maxX, fold)
-        XCTAssertGreaterThan(first.frame.minX, fold)
-        XCTAssertEqual(card.frame.width, first.frame.width, accuracy: 1)
-        XCTAssertEqual(card.frame.minY, first.frame.minY, accuracy: 1, "The halves don't start on one line")
-
-        func opens(_ title: String, from id: String) {
-            row(id).tap()
-            let bar = app.navigationBars[title]
-            XCTAssertTrue(bar.waitForExistence(slow: 5), "\(title) didn't open")
-            XCTAssertGreaterThanOrEqual(bar.frame.minX, fold - 1, title)
-            XCTAssertTrue(card.isHittable, "\(title) opened over the rows")
+        guard !others.isEmpty else { throw XCTSkip("Tab roots draw no title here (the tab bar names them)") }
+        open("Settings")
+        guard let settings = barTitleFrame("Settings") else {
+            XCTFail("No Settings title in the bar (the other tabs have one):\n\(app.debugDescription)")
+            return
         }
-        opens("All Readers", from: "readerDefaults.allReaders")
-        opens("Customize Home", from: "settings.customizeHome")
+        for (name, frame) in others {
+            XCTAssertEqual(settings.minY, frame.minY, accuracy: 1,
+                           "Settings title top \(settings.minY), \(name) \(frame.minY)")
+            XCTAssertEqual(settings.minX, frame.minX, accuracy: 1,
+                           "Settings title leading \(settings.minX), \(name) \(frame.minX)")
+            XCTAssertEqual(settings.height, frame.height, accuracy: 1,
+                           "Settings title height \(settings.height), \(name) \(frame.height)")
+        }
     }
 
-    /// Turning the phone keeps the open page: on top of the rows upright, on
-    /// the right of the fold sideways. Back then shows the rows.
-    func testTurningKeepsTheOpenPage() {
-        defer { XCUIDevice.shared.orientation = .portrait }
-        app.launchArguments += ["-uiTestingFold", "flat", "-uiTestingTab", "settings"]
-        app.launch()
-        let bar = app.navigationBars["Customize Home"], card = app.descendants(matching: .any)["settings.profileCard"].firstMatch
-        app.descendants(matching: .any)["settings.customizeHome"].firstMatch.tap()
-        XCTAssertTrue(bar.waitForExistence(slow: 10), "Customize Home didn't open")
-        XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(card.waitForExistence(slow: 5), "No rows beside the page")
-        XCTAssertGreaterThanOrEqual(bar.frame.minX, app.windows.firstMatch.frame.midX - 1)
-        XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(card.waitForNonExistence(timeout: 5 * ciSlow), "The page isn't on top of the rows")
-        XCTAssertTrue(bar.exists, "Turning upright closed the page")
-        goBack()
-        XCTAssertTrue(card.waitForExistence(slow: 5), "Back didn't show the rows")
+    /// The frame of a tab root's drawn bar title, nil if it draws none.
+    private func barTitleFrame(_ title: String) -> CGRect? {
+        let text = app.navigationBars.staticTexts
+            .matching(NSPredicate(format: "label == %@ AND identifier == 'browseBar.title'", title)).firstMatch
+        guard text.waitForExistence(slow: 5) else { return nil }
+        sleep(1)  // the title moves onto the content line after layout
+        return text.frame
     }
 
     // MARK: Server Type picker
@@ -138,7 +80,7 @@ final class SettingsTitleUITests: XCTestCase {
     /// On an iPhone in portrait the type is a menu row (a card row, not a
     /// segmented track), so there is no track to check there.
     func testServerTypePickerHasNoCard() throws {
-        openAddServer()
+        openFromSettings("settings.addServer")
         XCTAssertTrue(app.textFields["serverEditor.name"].waitForExistence(slow: 5), "Add Server didn't open")
         sleep(1)
 
@@ -176,10 +118,9 @@ final class SettingsTitleUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// The page opens with the small title in the bar, level with the
-    /// Back button, and after a scroll down and back up it is still small
-    /// and in the same place.
-    private func checkBarTitle(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
+    /// The title in the navigation bar stays small and in place when the
+    /// form scrolls down and back up.
+    private func checkSmallTitle(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.navigationBars[title]
         XCTAssertTrue(bar.waitForExistence(slow: 10), "\(title) didn't open:\n\(app.debugDescription)",
                       file: file, line: line)
@@ -189,14 +130,7 @@ final class SettingsTitleUITests: XCTestCase {
         sleep(1)
         let before: CGRect = text.frame
         XCTAssertLessThan(before.height, Self.smallTitleHeight,
-                          "\(title): title is \(before.height) pt tall, a large title", file: file, line: line)
-        let back = bar.buttons.firstMatch
-        if back.exists {
-            let backFrame: CGRect = back.frame
-            XCTAssertEqual(before.midY, backFrame.midY, accuracy: 6,
-                           "\(title): title at \(before.midY), not level with Back at \(backFrame.midY)",
-                           file: file, line: line)
-        }
+                          "\(title): title is \(before.height) pt tall, not a small title", file: file, line: line)
 
         let form = formElement()
         form.swipeUp()
@@ -210,16 +144,10 @@ final class SettingsTitleUITests: XCTestCase {
                       file: file, line: line)
         let afterFrame: CGRect = after.frame
         XCTAssertLessThan(afterFrame.height, Self.smallTitleHeight,
-                          "\(title): title is \(afterFrame.height) pt tall after scrolling back", file: file, line: line)
+                          "\(title): title is \(afterFrame.height) pt tall after scrolling", file: file, line: line)
         XCTAssertEqual(afterFrame.minY, before.minY, accuracy: Self.jumpTolerance,
-                       "\(title): title moved from \(before.minY) to \(afterFrame.minY) after scrolling back",
+                       "\(title): title jumped from \(before.minY) to \(afterFrame.minY) on scroll",
                        file: file, line: line)
-    }
-
-    /// A tab root's own bar title (`browseBar`).
-    private func barTitle(_ label: String) -> XCUIElement {
-        app.navigationBars.staticTexts
-            .matching(NSPredicate(format: "label == %@ AND identifier == 'browseBar.title'", label)).firstMatch
     }
 
     private func formElement() -> XCUIElement {
@@ -241,15 +169,6 @@ final class SettingsTitleUITests: XCTestCase {
         let button = tab(title)
         XCTAssertTrue(button.waitForExistence(slow: 5), "No \(title) tab")
         button.tap()
-    }
-
-    /// Settings > Servers > Add Server (the server list is its own page).
-    private func openAddServer(file: StaticString = #filePath, line: UInt = #line) {
-        openFromSettings("settings.servers", file: file, line: line)
-        let add = app.descendants(matching: .any)["settings.addServer"]
-        XCTAssertTrue(add.waitForExistence(slow: 5), "No Add Server row on the Servers page:\n\(app.debugDescription)",
-                      file: file, line: line)
-        add.tap()
     }
 
     /// Opens the Settings tab, scrolls back to its top, scrolls to the row

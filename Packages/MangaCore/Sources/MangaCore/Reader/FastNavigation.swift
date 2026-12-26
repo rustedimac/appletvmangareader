@@ -71,6 +71,13 @@ public enum ChapterHold {
     /// Jump mode ends this long after the last press.
     public static let jumpModeIdle: Double = 5
 
+    public enum Step: Equatable, Sendable {
+        /// Move this many rows.
+        case rows(Int)
+        /// Jump this many chapters (jump mode).
+        case jump(Int)
+    }
+
     /// Seconds to the next row after `rows` rows in this hold: about 4 a
     /// second, then 7, then 12.
     public static func rowInterval(afterRows rows: Int) -> Double {
@@ -79,6 +86,13 @@ public enum ChapterHold {
         case ..<16: return 0.14
         default: return 0.08
         }
+    }
+
+    /// The next step of a hold after `rows` single rows and `jumps` jumps,
+    /// and how long to wait before it.
+    public static func next(rows: Int, jumps: Int) -> (step: Step, wait: Double) {
+        if rows < rowsBeforeJumps { return (.rows(1), rowInterval(afterRows: rows)) }
+        return (.jump(jumpSize), jumps == 0 ? pauseBeforeJumps : jumpInterval)
     }
 
     /// Where a move lands in a list of `count` rows.

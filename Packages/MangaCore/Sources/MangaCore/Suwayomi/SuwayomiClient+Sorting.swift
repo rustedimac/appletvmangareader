@@ -17,7 +17,7 @@ extension SuwayomiClient {
     }
 
     /// The whole category is in memory, so every filter runs here.
-    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union(.missingNames) }
+    public var libraryFilterSupport: LibraryFilterSupport { .all }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
@@ -134,11 +134,11 @@ struct SuwayomiGridManga: Decodable, @unchecked Sendable {
     /// builds send milliseconds); zero means never.
     func date(for sort: LibrarySort) -> Date? {
         let raw: Double?
-        switch sort.field {
+        switch sort {
         case .recentlyAdded: raw = inLibraryAt?.value
         case .recentlyUpdated: raw = latestFetchedChapter?.fetchedAt?.value
         case .recentlyRead: raw = lastReadChapter?.lastReadAt?.value
-        default: raw = nil
+        case .titleAscending, .titleDescending, .authorAscending, .random: raw = nil
         }
         guard let raw, raw > 0 else { return nil }
         return Date(timeIntervalSince1970: raw > 1e11 ? raw / 1000 : raw)

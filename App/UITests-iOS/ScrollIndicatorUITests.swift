@@ -131,7 +131,7 @@ final class ScrollIndicatorUITests: XCTestCase {
     /// The tab in the bottom bar, the iPad top bar or the sidebar.
     @discardableResult
     private func open(_ title: String) -> Bool {
-        let inBar = app.tabInBar(title)
+        let inBar = app.tabBars.buttons[title]
         let byLabel = NSPredicate(format: "label == %@", title)
         let button = app.buttons.matching(byLabel).firstMatch
         let cell = app.cells.matching(byLabel).firstMatch

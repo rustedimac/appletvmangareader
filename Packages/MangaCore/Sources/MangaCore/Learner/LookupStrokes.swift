@@ -20,6 +20,11 @@ public enum LookupStrokeSchema {
     """
 }
 
+public enum LookupStrokeRelease {
+    public static let manifestName = "learner-strokes.json"
+    public static var manifestURL: URL { LookupDictionaryRelease.base.appendingPathComponent(manifestName) }
+}
+
 /// Every kanji's strokes as SVG path data, in writing order.
 public final class LookupStrokeDictionary: @unchecked Sendable {
     private let lock = NSLock()

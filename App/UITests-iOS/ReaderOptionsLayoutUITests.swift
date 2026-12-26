@@ -86,39 +86,6 @@ final class ReaderOptionsLayoutUITests: XCTestCase {
         point(start).press(forDuration: 0.05, thenDragTo: point(end), withVelocity: .fast, thenHoldForDuration: 0.2)
     }
 
-    /// A group that opens in place (Page Display, Taps and Zoom) has its
-    /// icon on the edge and its title, rows and help text on one text line
-    /// 30 pt in; the rows still end on the header's trailing line, and the
-    /// always-open Reading rows stay on the edge (DESIGN_GUIDE, "Two
-    /// leading lines"; John, 2026-12-15).
-    func testGroupRowsOnTheTextLine() {
-        _ = openOptions([], panel: "reader.menu")
-        let edges = app.descendants(matching: .any)["reader.options.panel"]
-        func reveal(_ id: String) -> XCUIElement {
-            let element = app.descendants(matching: .any)[id]
-            let window: CGRect = app.windows.firstMatch.frame
-            for _ in 0..<12 {
-                if element.exists, window.intersection(element.frame).height >= element.frame.height { return element }
-                scrollUp(inside: edges)
-                sleep(1)
-            }
-            XCTFail("\(id) never came into view")
-            return element
-        }
-        let readingX: CGFloat = reveal("reader.menu.section.reading").frame.minX
-        let header: CGRect = reveal("reader.menu.section.display").frame
-        let edge: CGFloat = header.minX
-        XCTAssertEqual(readingX, edge, accuracy: 1, "Reading's title starts on the edge")
-        // The text line is 30 pt in; an upright iPhone draws its medium
-        // sheet a little smaller (about 96%), so allow 28 to 31 on screen.
-        let row: CGRect = reveal("reader.menu.cropBorders").frame
-        let textLine: CGFloat = row.minX - edge
-        XCTAssertTrue((28...31).contains(textLine), "a group's rows start \(textLine) pt in, not on the 30 pt text line")
-        XCTAssertEqual(row.maxX, header.maxX, accuracy: 1, "a group's rows end on the header's trailing line")
-        let hint = reveal("reader.menu.doubleTapZoom.hint")
-        XCTAssertEqual(hint.frame.minX, edge + textLine, accuracy: 1, "help text in a group starts on the rows' text line")
-    }
-
     func testPagedOptionsLayout() {
         checkLayout(of: openOptions([], panel: "reader.menu"))
     }
@@ -129,34 +96,5 @@ final class ReaderOptionsLayoutUITests: XCTestCase {
 
     func testBookOptionsLayout() {
         checkLayout(of: openOptions(["-readerBook"], panel: "book.menu"))
-    }
-
-    /// A series' first 4-koma page zooms by itself and says so; Turn off
-    /// shows the whole page again, and the options' first row turns it on.
-    func testPanelByPanelPillAndSwitch() throws {
-        let page = FileManager.default.temporaryDirectory.appendingPathComponent("koma.png")
-        try UIGraphicsImageRenderer(size: CGSize(width: 800, height: 1200)).pngData { context in
-            UIColor.white.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 800, height: 1200))
-            UIColor.darkGray.setFill()
-            for panel in 0..<8 {
-                context.fill(CGRect(x: panel < 4 ? 420 : 60, y: 50 + panel % 4 * 280, width: 320, height: 250))
-            }
-        }.write(to: page)
-        app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerHints", "-readerDemoPageFiles", page.path]
-        app.launch()
-        let off = app.buttons["reader.komaPill.off"]
-        XCTAssertTrue(off.waitForExistence(slow: 15), "No pill:\n\(app.debugDescription)")
-        off.tap()
-        XCTAssertTrue(off.waitForNonExistence(timeout: 5 * ciSlow))
-        app.buttons["reader.chrome.options"].tap()
-        let row = app.descendants(matching: .any)["reader.menu.fourKoma"]
-        XCTAssertTrue(row.waitForExistence(slow: 5), "No Panel by Panel row:\n\(app.debugDescription)")
-        XCTAssertLessThan(row.frame.minY, app.descendants(matching: .any)["reader.menu.mode"].frame.minY)
-        let was = "\(row.value ?? "")"
-        row.tap()
-        let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", was), object: row)
-        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 5 * ciSlow), .completed, "The switch didn't turn on")
     }
 }

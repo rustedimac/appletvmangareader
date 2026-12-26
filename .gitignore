@@ -3,8 +3,6 @@
 App/Info.plist
 App/TopShelf-Info.plist
 App/*.entitlements
-!App/MangaReaderMac.entitlements
-!App/WidgetsMac.entitlements
 # Build products
 .build/
 DerivedData/
@@ -14,8 +12,6 @@ build/
 xcuserdata/
 .DS_Store
 App/iOS-Info.plist
-App/Widgets-iOS-Info.plist
-App/Notification-iOS-Info.plist
 # Python bytecode
 __pycache__/
 *.pyc

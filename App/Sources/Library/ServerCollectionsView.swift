@@ -22,7 +22,7 @@ struct ServerCollectionsView: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: Space.m) {
                 Text("\(kind.title) · \(server.name)")
-                    .font(AppFont.ui(.title3, weight: .bold))
+                    .font(.title3.bold())
                     .fullTextWraps(1)
                     .accessibilityIdentifier("collections.title")
                     .fullTextMenu("\(kind.title) · \(server.name)")
@@ -41,7 +41,6 @@ struct ServerCollectionsView: View {
             }
             .padding(.bottom, Space.xl)
         }
-        .readableButtons()
         .screenMargins()
         .task(id: model.contentKey(for: server)) { await load() }
     }
@@ -129,19 +128,19 @@ private struct CollectionPoster: View {
             PosterImage(url: collection.coverURL, server: model.client(for: server), title: collection.title)
             if collection.coverURL == nil {
                 Image(panelName: collection.kind.symbolName)
-                    .font(AppFont.ui(.largeTitle))
+                    .font(.largeTitle)
                     .foregroundStyle(PosterPlaceholder.text.opacity(0.7))
                     .offset(y: -width * 0.4)
             }
         }
         .frame(width: width, height: width * 1.5)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+        .clipped()
     }
 
     private var caption: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(collection.title)
-                .textStyle(PosterMetrics.titleRole(forWidth: width))
+                .textStyle(width < PosterMetrics.width ? .badge : .caption)
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
                 .lineLimit(2) // full-text: long-press menu; Apple TV: opens the collection page, whose header wraps
@@ -165,7 +164,7 @@ private struct CollectionHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Text(collection.title)
-                .font(AppFont.ui(.title3, weight: .bold))
+                .font(.title3.bold())
                 .fullTextWraps(2)
                 .accessibilityIdentifier("collection.title")
             Text([collection.kind.singularTitle, server.name, collection.caption]
@@ -174,9 +173,8 @@ private struct CollectionHeader: View {
                 .foregroundStyle(.secondary)
                 .fullTextWraps(1)
             if let summary = collection.summary.map(SeriesDetailView.plainText), !summary.isEmpty {
-                // Callout, as ExpandableText's default `uiFont` (its text view).
-                ExpandableText(text: summary, collapsedLines: 3, identifier: "collection.summary", uiColor: .secondaryLabel)
-                    .font(AppFont.ui(.callout))
+                ExpandableText(text: summary, collapsedLines: 3, identifier: "collection.summary")
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: Size.readableText, alignment: .leading)
             }
@@ -220,7 +218,6 @@ struct CollectionSeriesView: View {
             }
             .padding(.bottom, Space.xl)
         }
-        .readableButtons()
         .screenMargins()
         .task(id: model.contentKey(for: server)) {
             pager.reset()
@@ -294,11 +291,10 @@ struct ReadingListView: View {
             }
             .padding(.bottom, Space.xl)
         }
-        .readableButtons()
         .screenMargins()
         .defaultFocus($focus, "resume")
         .task(id: model.contentKey(for: server)) { await load() }
-        .readerCover(item: $reader, onDismiss: { Task { await load() } }) { route in
+        .fullScreenCover(item: $reader, onDismiss: { Task { await load() } }) { route in
             ReaderHost(route: route)
         }
         .alert("Couldn't open the chapter", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
@@ -315,7 +311,7 @@ struct ReadingListView: View {
             } label: {
                 HStack(spacing: Space.m) {
                     Text("\(position)")
-                        .font(AppFont.numbers(.callout))
+                        .font(.callout.monospacedDigit())
                         .foregroundStyle(.secondary)
                         .frame(minWidth: Size.icon, alignment: .trailing)
                     VStack(alignment: .leading, spacing: Space.xxs) {
@@ -335,7 +331,7 @@ struct ReadingListView: View {
                         ProgressView()
                     } else if entry.isRead {
                         Image(panelName: "checkmark.circle.fill")
-                            .foregroundStyle(AppColor.successText)
+                            .foregroundStyle(.green)
                             .accessibilityHidden(true)
                     }
                 }
@@ -401,7 +397,7 @@ struct ReadingListView: View {
                 var series = entry.seriesSummary
                 series.coverURL = detail.summary.coverURL
                 series.title = detail.summary.title.isEmpty ? series.title : detail.summary.title
-                reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, tags: detail.genres + (detail.tags ?? []))
+                reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter)
             } catch {
                 openError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }

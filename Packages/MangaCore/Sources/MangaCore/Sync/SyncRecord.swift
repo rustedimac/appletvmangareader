@@ -25,8 +25,6 @@ public struct SyncKind: RawRepresentable, Hashable, Codable, Sendable, CustomStr
     public static let favorite = SyncKind("favorite")
     public static let progress = SyncKind("progress")
     public static let readerDefaults = SyncKind("readerDefaults")
-    /// The default for PDFs.
-    public static let pdfReaderDefaults = SyncKind("pdfReaderDefaults")
     public static let readerOverride = SyncKind("readerOverride")
     /// Home layout, poster size, per-library sort and reading style.
     public static let browse = SyncKind("browse")
@@ -34,8 +32,6 @@ public struct SyncKind: RawRepresentable, Hashable, Codable, Sendable, CustomStr
     public static let welcome = SyncKind("welcome")
     /// One bookmarked page.
     public static let bookmark = SyncKind("bookmark")
-    /// The stars a profile gave a series.
-    public static let rating = SyncKind("rating")
     /// Book (EPUB/text) reader settings.
     public static let bookSettings = SyncKind("bookSettings")
     /// How the Favorites tab is sorted.
@@ -59,17 +55,6 @@ public struct SyncKind: RawRepresentable, Hashable, Codable, Sendable, CustomStr
     public static let readingList = SyncKind("readingList")
     /// The sort of lists that don't set their own.
     public static let readingListSort = SyncKind("readingListSort")
-    /// Whether Start Reading passes over finished series in lists that don't say.
-    public static let readingListSkipsFinished = SyncKind("readingListSkipsFinished")
-    /// When reading moves on to the next series in lists that don't say.
-    public static let readingListMoveOnAfter = SyncKind("readingListMoveOnAfter")
-    /// Whether adding a series to a list asks to favorite it too.
-    public static let readingListOffersFavorites = SyncKind("readingListOffersFavorites")
-    /// One Word List entry, keyed `<profile>/<entry id>`. In JSON backups
-    /// only, not iCloud sync (the lists live outside `AppState`).
-    public static let wordListEntry = SyncKind("wordListEntry")
-    /// A Word List playlist, keyed by profile and playlist id; backups only.
-    public static let wordPlaylist = SyncKind("wordPlaylist")
 }
 
 /// One synced piece of state, e.g. one favorite or one series' progress.
@@ -143,22 +128,16 @@ public struct SyncedProgress: Codable, Hashable, Sendable {
     /// The whole series was marked unread here: only local progress counts.
     /// Travels with the position. Nil (absent) means false.
     public var ignoresServerProgress: Bool?
-    /// When the series' progress was last deleted, if it ever was. No place or
-    /// mark dated then or before counts, whichever file it comes from.
-    public var clearedAt: Date?
 
     public init(chapterID: String, page: Int, positionAt: Date, marks: [String: ReadMark] = [:],
-                ignoresServerProgress: Bool? = nil, clearedAt: Date? = nil) {
+                ignoresServerProgress: Bool? = nil) {
         self.chapterID = chapterID
         self.page = page
         self.positionAt = positionAt
         self.marks = marks
         self.ignoresServerProgress = ignoresServerProgress
-        self.clearedAt = clearedAt
     }
 
-    /// As `SeriesProgress.hasPlace`.
-    var hasPlace: Bool { !chapterID.isEmpty || ignoresServerProgress == true }
     public var readChapterIDs: Set<String> { Set(marks.filter { $0.value.read }.keys) }
     public var unreadChapterIDs: Set<String> { Set(marks.filter { !$0.value.read }.keys) }
 }

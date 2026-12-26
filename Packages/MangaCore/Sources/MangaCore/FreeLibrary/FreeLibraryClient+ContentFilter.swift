@@ -15,7 +15,6 @@ extension FreeLibraryClient {
     }
 
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
-        if filter.isUnreadable { throw MangaError.contentFilterUnsupported }
         guard !filter.hiddenGenres.isEmpty else { return [] }
         return Set((await catalog()).series
             .filter { filter.hides(genres: $0.genres ?? [], supportsAgeRating: false) }

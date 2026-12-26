@@ -42,10 +42,9 @@ final class ServerAddressesUITests: XCTestCase {
         XCTAssertTrue(address.exists, "the setup page starts")
         XCTAssertTrue(app.element("phoneSetup.qr").exists)
 
-        // The app listens on every interface, so loopback reaches it too. IPv6:
-        // on the Mac another program may hold the same port on 127.0.0.1.
+        // The app listens on every interface, so loopback reaches it too.
         var page = try XCTUnwrap(URLComponents(string: address.label), address.label)
-        page.host = "[::1]"
+        page.host = "127.0.0.1"
         var request = URLRequest(url: try XCTUnwrap(page.url).appendingPathComponent("submit"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

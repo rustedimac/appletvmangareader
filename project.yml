@@ -2,8 +2,8 @@ name: MangaReader
 options:
   bundleIdPrefix: com.rustedimac
   deploymentTarget:
-    tvOS: "26.0"
-    iOS: "26.0"
+    tvOS: "17.0"
+    iOS: "18.0"
   createIntermediateGroups: true
 packages:
   MangaCore:
@@ -15,10 +15,6 @@ settings:
     # design: every sign-in URL carries them, and there is no secret.
     ANILIST_CLIENT_ID: "58543"
     MAL_CLIENT_ID: "cd9a31f2670ec927241e9324024c5bc8"
-    HARDCOVER_CLIENT_ID: "5599d438-350a-46cc-8335-3b3bde114cd9"
-    # Passed to xcodebuild, never kept here (docs/ICLOUD.md, "Google Drive").
-    # Empty hides Google Drive.
-    GOOGLE_CLIENT_ID: ""
     DEVELOPMENT_TEAM: ""
     # The build number (CFBundleVersion) of the app and its extension.
     # tools/testflight_upload.sh sets a fresh one for each upload.
@@ -45,10 +41,6 @@ targets:
     sources:
       - App/Sources
       - App/Resources
-      # Pretendard, Zen Kaku Gothic New and DM Serif Display, with their
-      # OFL licence texts (docs/DESIGN_GUIDE.md "Typefaces").
-      - path: App/Fonts
-        buildPhase: resources
     dependencies:
       - package: MangaCore
       - target: MangaReaderTopShelf
@@ -65,8 +57,6 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: "ato。Reader"
-        # The system's "Wants to Use … to Sign In" prompt shows this one.
-        CFBundleName: "ato。Reader"
         # VoiceOver reads the Home Screen name as "Ato Reader", and Siri
         # takes "Ato Reader" or "Ato" in App Shortcut phrases (John 2026-12-07).
         CFBundleSpokenName: Ato Reader
@@ -84,16 +74,6 @@ targets:
           UIImageName: TVLaunchFrame
           UIImageRespectsSafeAreaInsets: false
         UIRequiredDeviceCapabilities: [arm64]
-        # The bundled fonts (App/Fonts, AppFont in Shared/Design/AppType.swift).
-        UIAppFonts:
-          - Pretendard-Regular.otf
-          - Pretendard-Medium.otf
-          - Pretendard-SemiBold.otf
-          - Pretendard-Bold.otf
-          - ZenKakuGothicNew-Regular.ttf
-          - ZenKakuGothicNew-Medium.ttf
-          - ZenKakuGothicNew-Bold.ttf
-          - DMSerifDisplay-Regular.ttf
         # No UIUserInterfaceStyle: the app follows Settings > Display >
         # Appearance (Automatic, Light, Dark), set on the window
         # (Shared/Design/Appearance.swift). It was locked to Dark from
@@ -106,8 +86,6 @@ targets:
         # hides that tracker.
         ANILIST_CLIENT_ID: $(ANILIST_CLIENT_ID)
         MAL_CLIENT_ID: $(MAL_CLIENT_ID)
-        HARDCOVER_CLIENT_ID: $(HARDCOVER_CLIENT_ID)
-        GOOGLE_CLIENT_ID: $(GOOGLE_CLIENT_ID)
         # Short git commit, filled in after each build ("Stamp git commit");
         # shown at the bottom of Settings with the version and build.
         MRGitCommit: ""
@@ -155,10 +133,6 @@ targets:
         inputFiles:
           - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
         script: |
-          # Only the Mac opens more than one window (docs/MAC.md).
-          if [ "$PLATFORM_NAME" = macosx ]; then
-            /usr/libexec/PlistBuddy -c "Set :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes true" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"
-          fi
           # Settings shows "Version 0.1.0 (1) · abc1234" (John, 2026-11-29).
           # "+" marks a build with uncommitted changes. Runs before signing.
           commit=$(git -C "$SRCROOT" rev-parse --short HEAD 2>/dev/null || true)
@@ -171,39 +145,18 @@ targets:
       # icon lives in App/Sources-iOS/Assets.xcassets.
       - path: App/Resources
         excludes: [Assets.xcassets]
-      - path: App/Sources-iOS
-        excludes: [AppIcon.icon]
-      - App/MacBridge/MacBridging.swift
-      # Icon Composer icon (light, dark, tinted, clear looks) for iOS 26+.
-      # Same name as the asset catalog's AppIcon, which older iOS keeps.
-      # One file, not a folder of resources.
-      - path: App/Sources-iOS/AppIcon.icon
-        type: file
-        buildPhase: resources
+      - App/Sources-iOS
       # Pretendard, Zen Kaku Gothic New and DM Serif Display, with their
-      # OFL licence texts (docs/DESIGN_GUIDE.md "Typefaces").
+      # OFL licence texts (docs/DESIGN_GUIDE.md "Typefaces"). iPhone and
+      # iPad only for now; Apple TV keeps the system font.
       - path: App/Fonts
         buildPhase: resources
     dependencies:
       - package: MangaCore
-      # Read Aloud's Live Activity (docs/READ_ALOUD.md) and Reading Today.
-      - target: MangaReaderiOSWidgets
-      # The list in a held new-chapters notification (docs/COLLECTION.md).
-      - target: MangaReaderiOSNotification
-        platformFilter: iOS
-      # What only AppKit can do on the Mac (docs/MAC.md, "Windows").
-      - target: MacBridge
-        platformFilter: macOS
-        embed: true
-        link: false
-        copy: { destination: plugins }
     info:
       path: App/iOS-Info.plist
       properties:
         CFBundleDisplayName: "ato。Reader$(MR_NAME_SUFFIX)"
-        LSApplicationCategoryType: public.app-category.books
-        # The system's "Wants to Use … to Sign In" prompt shows this one.
-        CFBundleName: "ato。Reader$(MR_NAME_SUFFIX)"
         # VoiceOver reads the Home Screen name as "Ato Reader", and Siri
         # takes "Ato Reader" or "Ato" in App Shortcut phrases (John 2026-12-07).
         CFBundleSpokenName: Ato Reader
@@ -219,15 +172,10 @@ targets:
         MRCloudKitContainer: $(MR_ICLOUD_CONTAINER)
         ANILIST_CLIENT_ID: $(ANILIST_CLIENT_ID)
         MAL_CLIENT_ID: $(MAL_CLIENT_ID)
-        HARDCOVER_CLIENT_ID: $(HARDCOVER_CLIENT_ID)
-        GOOGLE_CLIENT_ID: $(GOOGLE_CLIENT_ID)
         # Short git commit, filled in after each build ("Stamp git commit");
         # shown at the bottom of Settings with the version and build.
         MRGitCommit: ""
         UIApplicationSupportsIndirectInputEvents: true
-        # Read Aloud on the Lock Screen and in the Dynamic Island. An
-        # Info.plist key only: no entitlement, fine for a free Personal Team.
-        NSSupportsLiveActivities: true
         # The bundled fonts (App/Fonts, AppFont in Shared/Design/AppType.swift).
         UIAppFonts:
           - Pretendard-Regular.otf
@@ -246,11 +194,9 @@ targets:
         UIRequiresFullScreen: false
         # Background app refresh checks favorites for new chapters
         # (Auto-Download New Chapters, docs/DOWNLOADS.md §6e). An Info.plist
-        # key only: no entitlement, fine for a free Personal Team. Audio
-        # keeps Read Aloud speaking with the screen locked (docs/READ_ALOUD.md).
+        # key only: no entitlement, fine for a free Personal Team.
         UIBackgroundModes:
           - fetch
-          - audio
         BGTaskSchedulerPermittedIdentifiers:
           - $(PRODUCT_BUNDLE_IDENTIFIER).newChapters
         # iPhone: no upside-down portrait (HIG; Face ID iPhones never rotate
@@ -278,62 +224,18 @@ targets:
         # (VoiceSearch). Recognized on the device where it can be.
         NSMicrophoneUsageDescription: ato。Reader listens only while you search by voice.
         NSSpeechRecognitionUsageDescription: ato。Reader turns what you say into search text.
-        # Camera Look Up (docs/LOOKUP.md): a photo of a printed page, read on the device.
-        NSCameraUsageDescription: ato。Reader uses the camera only when you take a photo of a printed page to look up its Japanese words. The photo stays on this device.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         # Files → On My iPhone → ato。Reader: books put there are the
         # "On This iPhone" Folder server (docs/FOLDERS.md).
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
-        # Open in ato。Reader from another app's share sheet or Files: EPUB,
-        # PDF and comic archives are copied into Books
-        # (docs/BOOKS-AND-PDF.md "Books"). Alternate, so the app never
-        # takes over as the default app for these files.
-        CFBundleDocumentTypes:
-          - CFBundleTypeName: EPUB Book
-            CFBundleTypeRole: Viewer
-            LSHandlerRank: Alternate
-            LSItemContentTypes: [org.idpf.epub-container]
-          - CFBundleTypeName: PDF Document
-            CFBundleTypeRole: Viewer
-            LSHandlerRank: Alternate
-            LSItemContentTypes: [com.adobe.pdf]
-          - CFBundleTypeName: Comic Book Archive
-            CFBundleTypeRole: Viewer
-            LSHandlerRank: Alternate
-            LSItemContentTypes:
-              - com.rustedimac.MangaReader.cbz
-              - com.rustedimac.MangaReader.cbr
-              - com.rustedimac.MangaReader.cb7
-        # The system has no types for comic archives: these name them by
-        # extension and MIME type. Imported, not exported: the app doesn't
-        # own these formats.
-        UTImportedTypeDeclarations:
-          - UTTypeIdentifier: com.rustedimac.MangaReader.cbz
-            UTTypeDescription: Comic Book Archive (ZIP)
-            UTTypeConformsTo: [public.data, public.archive]
-            UTTypeTagSpecification:
-              public.filename-extension: [cbz]
-              public.mime-type: [application/vnd.comicbook+zip, application/x-cbz]
-          - UTTypeIdentifier: com.rustedimac.MangaReader.cbr
-            UTTypeDescription: Comic Book Archive (RAR)
-            UTTypeConformsTo: [public.data, public.archive]
-            UTTypeTagSpecification:
-              public.filename-extension: [cbr]
-              public.mime-type: [application/vnd.comicbook-rar, application/x-cbr]
-          - UTTypeIdentifier: com.rustedimac.MangaReader.cb7
-            UTTypeDescription: Comic Book Archive (7z)
-            UTTypeConformsTo: [public.data, public.archive]
-            UTTypeTagSpecification:
-              public.filename-extension: [cb7]
-              public.mime-type: [application/x-cb7]
     settings:
       base:
         PRODUCT_NAME: MangaReader
         # tools/ios_device_uitest.sh sets these so the on-device test app is
         # a separate app ("ato。Reader Test") and never touches the real
-        # install or its data (docs/IOS_DEVICE.md).
+        # install or its data (docs/IOS_DEVICE_TESTING.md).
         MR_BUNDLE_SUFFIX: ""
         MR_NAME_SUFFIX: ""
         PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader$(MR_BUNDLE_SUFFIX)
@@ -341,123 +243,13 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Brand tint (Quiet tint), generated by tools/make_color_assets.py.
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        # 6 is the Mac at its own text and control sizes (idiom .mac), not a
-        # scaled-down iPad app (docs/MAC.md).
-        TARGETED_DEVICE_FAMILY: "1,2,6"
-        SUPPORTS_MACCATALYST: YES
-        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         CODE_SIGN_STYLE: Automatic
-        # The Mac app is sandboxed and runs locally without a team.
-        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/MangaReaderMac.entitlements
-        "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
-    # Only what a free Personal Team can sign, so every build installs.
+    # No entitlements: a free Personal Team profile can't hold App Groups or
+    # iCloud, and the iOS app must install without the paid membership.
     # project-paid.yml adds iCloud and push.
-    entitlements:
-      path: App/MangaReaderiOS.entitlements
-      properties:
-        # Shared with the widget extension (StatsWidgetSnapshot).
-        com.apple.security.application-groups: [group.com.rustedimac.MangaReader]
-  # AppKit for the Mac app, loaded from its PlugIns (`MacBridging`).
-  MacBridge:
-    type: bundle
-    platform: macOS
-    deploymentTarget: "26.0"
-    sources: [App/MacBridge]
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader.MacBridge
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_NSPrincipalClass: MacBridge
-        CODE_SIGN_IDENTITY: "-"
-        SKIP_INSTALL: YES
-  # The Home Screen widget (docs/COLLECTION.md) and Read Aloud's Live
-  # Activity: Lock Screen and Dynamic Island (docs/READ_ALOUD.md). Only
-  # draws; the app writes the numbers, starts and updates the activity, and
-  # its buttons run in the app (LiveActivityIntent).
-  MangaReaderiOSWidgets:
-    type: app-extension
-    platform: iOS
-    sources:
-      - App/Widgets-iOS
-      - App/Sources-iOS/ReadAloud/ReadAloudActivity.swift
-      # Compiled in, so the extension doesn't link all of MangaCore.
-      - Packages/MangaCore/Sources/MangaCore/Storage/AppGroup.swift
-      - Packages/MangaCore/Sources/MangaCore/Storage/StatsWidgetSnapshot.swift
-      - path: App/Resources/PanelIcons.xcassets
-        buildPhase: resources
-      - path: App/Fonts/Pretendard-Regular.otf
-        buildPhase: resources
-      - path: App/Fonts/Pretendard-SemiBold.otf
-        buildPhase: resources
-      - path: App/Fonts/OFL-Pretendard.txt
-        buildPhase: resources
-    info:
-      path: App/Widgets-iOS-Info.plist
-      properties:
-        CFBundleDisplayName: "ato。Reader"
-        CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.widgetkit-extension
-        UIAppFonts:
-          - Pretendard-Regular.otf
-          - Pretendard-SemiBold.otf
-    entitlements:
-      path: App/Widgets-iOS.entitlements
-      properties:
-        com.apple.security.application-groups: [group.com.rustedimac.MangaReader]
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader$(MR_BUNDLE_SUFFIX).Widgets
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WIDGET_EXTENSION
-        TARGETED_DEVICE_FAMILY: "1,2,6"
-        SUPPORTS_MACCATALYST: YES
-        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
-        CODE_SIGN_STYLE: Automatic
-        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/WidgetsMac.entitlements
-        "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
-  # A new-chapters notification, held: every series with its new chapters
-  # (docs/COLLECTION.md, "Notifications"). Only draws what the notification
-  # carries.
-  MangaReaderiOSNotification:
-    type: app-extension
-    platform: iOS
-    sources:
-      - App/Notification-iOS
-      - App/Sources-iOS/Notifications/ChapterNotificationList.swift
-      - path: App/Fonts/Pretendard-Regular.otf
-        buildPhase: resources
-      - path: App/Fonts/Pretendard-SemiBold.otf
-        buildPhase: resources
-      - path: App/Fonts/OFL-Pretendard.txt
-        buildPhase: resources
-    info:
-      path: App/Notification-iOS-Info.plist
-      properties:
-        CFBundleDisplayName: "ato。Reader"
-        CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.usernotifications.content-extension
-          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationViewController
-          NSExtensionAttributes:
-            # `ChapterNotificationList.category`.
-            UNNotificationExtensionCategory: newChapters
-            UNNotificationExtensionInitialContentSizeRatio: 1
-            # The list says it all; no title and text under it again.
-            UNNotificationExtensionDefaultContentHidden: true
-        UIAppFonts:
-          - Pretendard-Regular.otf
-          - Pretendard-SemiBold.otf
-    dependencies:
-      # Not linked by its import: without it the extension crashes as it opens.
-      - sdk: UserNotificationsUI.framework
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader$(MR_BUNDLE_SUFFIX).Notification
-        TARGETED_DEVICE_FAMILY: "1,2"
-        CODE_SIGN_STYLE: Automatic
   MangaReaderiOSUITests:
     type: bundle.ui-testing
     platform: iOS

@@ -7,9 +7,8 @@ import Foundation
 /// Everything is in page fractions (`TextBox`, 0…1 from the page's
 /// top-left), like the bubble boxes Look Up reads; the page's size in
 /// pixels turns widths into heights where a shape has to stay square.
-/// The first crop is a padded box around the bubble, or the panel around it
-/// where Vision found the panel's drawn border; dragged corners snap to
-/// those borders.
+/// Version 1 is a padded box around the bubble with handles. It doesn't look
+/// for the panel's drawn border.
 public enum SharePanelCrop {
     public enum Corner: CaseIterable, Sendable { case topLeading, topTrailing, bottomLeading, bottomTrailing }
 
@@ -57,18 +56,13 @@ public enum SharePanelCrop {
     }
 
     /// The crop with one corner dragged to a point (page fractions); the
-    /// opposite corner stays put. A point within `snapDistance` of a border
-    /// (`framed` panels) lands on it. Kept inside the window and never
-    /// smaller than `minSide` of its width.
+    /// opposite corner stays put. Kept inside the window and never smaller
+    /// than `minSide` of its width.
     public static func moving(_ crop: TextBox, corner: Corner, to x: Double, y: Double, region: TextBox,
-                              pixelWidth: Double, pixelHeight: Double, borders: [TextBox] = []) -> TextBox {
+                              pixelWidth: Double, pixelHeight: Double) -> TextBox {
         let least = minSide * region.width
-        let toY = pixelHeight > 0 ? pixelWidth / pixelHeight : 1
-        let leastY = least * toY
-        let reach = snapDistance * region.width
-        let sx = snapped(x, to: borders.flatMap { [$0.x, $0.maxX] }, within: reach)
-        let sy = snapped(y, to: borders.flatMap { [$0.y, $0.maxY] }, within: reach * toY)
-        let px = min(max(sx, region.x), region.maxX), py = min(max(sy, region.y), region.maxY)
+        let leastY = pixelHeight > 0 ? least * pixelWidth / pixelHeight : least
+        let px = min(max(x, region.x), region.maxX), py = min(max(y, region.y), region.maxY)
         var x0 = crop.x, x1 = crop.maxX, y0 = crop.y, y1 = crop.maxY
         switch corner {
         case .topLeading, .bottomLeading: x0 = min(px, x1 - least)
@@ -79,56 +73,6 @@ public enum SharePanelCrop {
         case .bottomLeading, .bottomTrailing: y1 = max(py, y0 + leastY)
         }
         return kept(TextBox(x: x0, y: y0, width: x1 - x0, height: y1 - y0), in: region)
-    }
-
-    // MARK: Panel borders
-
-    /// A rectangle Vision found counts as the bubble's panel when it holds
-    /// at least this share of the bubble (bubbles often break the border)...
-    public static let panelHoldsBubble = 0.8
-    /// ...is at least this many times the bubble's area (Look Up's bubble is
-    /// the text; its drawn balloon is often 2 to 3 times that, a panel more)...
-    public static let panelOverBubble = 4.0
-    /// ...and covers less than this share of the window (not the page's edge).
-    public static let panelUnderWindow = 0.9
-    /// Room outside a panel's border, as a share of the window's width, so
-    /// the drawn line stays in the crop.
-    public static let borderRoom = 0.01
-    /// A dragged corner this close to a border (share of the window's width) lands on it.
-    public static let snapDistance = 0.03
-
-    /// The smallest of `rects` (page fractions) that is the bubble's panel,
-    /// or nil. Vision finds both edges of a thick border line: of rectangles
-    /// within `snapDistance` of it on every side, the outermost counts.
-    public static func panel(around bubble: TextBox, among rects: [TextBox], region: TextBox) -> TextBox? {
-        let panels = rects.filter { rect in
-            (rect.intersection(bubble)?.area ?? 0) >= panelHoldsBubble * bubble.area
-                && rect.area >= panelOverBubble * bubble.area
-                && rect.area < panelUnderWindow * region.area
-        }
-        guard let inner = panels.min(by: { $0.area < $1.area }) else { return nil }
-        let reach = snapDistance * region.width
-        return panels.filter { rect in
-            rect.x <= inner.x && rect.y <= inner.y && rect.maxX >= inner.maxX && rect.maxY >= inner.maxY
-                && inner.x - rect.x <= reach && inner.y - rect.y <= reach
-                && rect.maxX - inner.maxX <= reach && rect.maxY - inner.maxY <= reach
-        }.max { $0.area < $1.area }
-    }
-
-    /// A panel with `borderRoom` around it, kept inside the window: the
-    /// first crop when it holds the bubble's panel, and where corners snap.
-    public static func framed(_ panel: TextBox, region: TextBox, pixelWidth: Double, pixelHeight: Double) -> TextBox {
-        let dx = borderRoom * region.width
-        let dy = pixelHeight > 0 ? dx * pixelWidth / pixelHeight : dx
-        let x0 = max(panel.x - dx, region.x), y0 = max(panel.y - dy, region.y)
-        let x1 = min(panel.maxX + dx, region.maxX), y1 = min(panel.maxY + dy, region.maxY)
-        return TextBox(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
-    }
-
-    /// The nearest of `lines` within `reach` of `value`, else `value`.
-    static func snapped(_ value: Double, to lines: [Double], within reach: Double) -> Double {
-        guard let line = lines.min(by: { abs($0 - value) < abs($1 - value) }), abs(line - value) <= reach else { return value }
-        return line
     }
 
     /// The crop slid by an offset (page fractions), its size unchanged,
@@ -154,37 +98,5 @@ public enum SharePanelCrop {
         let x1 = max(x0, min(pixelWidth, Int((box.maxX * w).rounded(.up))))
         let y1 = max(y0, min(pixelHeight, Int((box.maxY * h).rounded(.up))))
         return (x0, y0, x1 - x0, y1 - y0)
-    }
-}
-
-/// Vertical-reader pages joined top to bottom (docs/LOOKUP.md, "Share
-/// Panel"), so a crop can cross the seam between two images of a strip.
-/// Every page is scaled to the widest one's width, as the strip shows them.
-public struct SharePanelStack: Sendable {
-    /// The joined picture's size in pixels.
-    public let width: Int
-    public let height: Int
-    /// Each page's top and height in the joined picture, in pixels.
-    public let parts: [(top: Double, height: Double)]
-
-    public init(sizes: [(width: Int, height: Int)]) {
-        let w = sizes.map(\.width).max() ?? 0
-        var top = 0.0
-        var parts: [(top: Double, height: Double)] = []
-        for size in sizes {
-            let h = size.width > 0 ? Double(size.height) * Double(w) / Double(size.width) : 0
-            parts.append((top, h))
-            top += h
-        }
-        width = w
-        height = Int(top.rounded())
-        self.parts = parts
-    }
-
-    /// A box on page `index` (its own fractions) in the joined picture's fractions.
-    public func box(_ box: TextBox, onPage index: Int) -> TextBox {
-        guard parts.indices.contains(index), height > 0 else { return box }
-        let part = parts[index], h = Double(height)
-        return TextBox(x: box.x, y: (part.top + box.y * part.height) / h, width: box.width, height: box.height * part.height / h)
     }
 }

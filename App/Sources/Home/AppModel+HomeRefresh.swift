@@ -94,8 +94,7 @@ extension AppModel {
         let syncs = syncsProgress(to: server.id)
         return HomeSource(server: client(for: server), includeContinueReading: syncs,
                           localContinueReading: syncs ? [] : localContinueReading(for: server),
-                          untrackedCategoryIDs: state.untrackedCategoryIDs(server: server.id),
-                          localReadDates: syncs ? state.localReadDates(server: server.id, profile: activeProfile.id) : [:])
+                          untrackedCategoryIDs: state.rules.untrackedCategoryIDs(server: server.id))
     }
 
     /// Reloads Home when its last reload started at least `minimumAge`

@@ -79,11 +79,8 @@ public actor LocalArchiveCache {
 
     /// Downloads `request` to a new file in `directory` (streamed to disk,
     /// so a book of any size fits) and returns it, or throws for a status
-    /// that isn't success. The caller moves or deletes the file. `refusal`,
-    /// when given, is thrown for 400 and 403: a server saying this account
-    /// may not download, rather than that the sign-in failed.
-    static func download(_ request: URLRequest, transport: HTTPTransport, into directory: URL,
-                         refusal: (any Error)? = nil) async throws -> URL {
+    /// that isn't success. The caller moves or deletes the file.
+    static func download(_ request: URLRequest, transport: HTTPTransport, into directory: URL) async throws -> URL {
         let fm = FileManager.default
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appendingPathComponent(".download-\(UUID().uuidString)")
@@ -93,10 +90,6 @@ public actor LocalArchiveCache {
         } catch {
             try? fm.removeItem(at: file)
             throw error
-        }
-        if let refusal, response.statusCode == 400 || response.statusCode == 403 {
-            try? fm.removeItem(at: file)
-            throw refusal
         }
         switch response.statusCode {
         case 200..<300: return file
@@ -244,19 +237,6 @@ public actor LocalArchiveCache {
             try? fm.removeItem(at: oldest.0)
             total -= oldest.2
         }
-    }
-
-    /// Removes every book (a server was removed: the names here are hashes,
-    /// so one server's can't be told from another's). A book still being
-    /// fetched stays.
-    public func removeAll() {
-        let busy = Set(inFlight.keys).union(inFlightFolders.keys).union(openingStreams.keys).union(streamingPages.keys)
-        let fm = FileManager.default
-        for name in (try? fm.contentsOfDirectory(atPath: directory.path)) ?? []
-        where !name.hasPrefix(".download-") && !busy.contains(where: { name.hasPrefix($0) }) {
-            try? fm.removeItem(at: directory.appendingPathComponent(name))
-        }
-        packages = [:]
     }
 
     /// A file-system-safe key for a URL (credentials are never in it).

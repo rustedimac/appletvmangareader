@@ -49,41 +49,6 @@ final class PagedViewportTests: XCTestCase {
         XCTAssertEqual(frames[0].height, frames[1].height)
     }
 
-    // MARK: Fold (iPhone Duo held open wide: 951 x 669 pt at 3x)
-
-    func testSpreadMeetsAtTheFoldWhateverThePageShapes() {
-        let narrow = PageSize(width: 690, height: 1000), broad = PageSize(width: 740, height: 1000)
-        for fit in PageFit.allCases {
-            let canvas = SpreadGeometry.canvas(for: [narrow, broad], in: 951, 669, fit: fit, scale: 3,
-                                               fold: SpreadFold(loneSide: .right))
-            let (l, r) = (canvas.frames[0], canvas.frames[1])
-            XCTAssertEqual(l.x + l.width, r.x, accuracy: 1e-9, "touching, \(fit)")
-            XCTAssertEqual(r.x, canvas.size.width / 2, accuracy: 0.34, "on the fold, \(fit)")
-            XCTAssertEqual(l.height, r.height)
-            // Zoom and pan center this extent, so the fold stays put.
-            XCTAssertEqual(canvas.contentOrigin.x + canvas.content.width / 2, canvas.size.width / 2, accuracy: 1e-9)
-        }
-    }
-
-    func testBentScreenOpensAGapAndKeepsPagesOnTheirHalves() {
-        let page = PageSize(width: 703, height: 1000)
-        let frames = SpreadGeometry.canvas(for: [page, page], in: 951, 669, fit: .screen, scale: 3,
-                                           fold: SpreadFold(gap: 24, loneSide: .right)).frames
-        XCTAssertEqual(frames[1].x - (frames[0].x + frames[0].width), 24, accuracy: 1e-9)
-        XCTAssertGreaterThanOrEqual(frames[0].x, 0)
-        XCTAssertLessThanOrEqual(frames[1].x + frames[1].width, 951)
-    }
-
-    func testAPageAloneSitsOnItsOwnHalf() {
-        XCTAssertEqual(SpreadFold.loneSide(page: 0, direction: .leftToRight), .right)
-        XCTAssertEqual(SpreadFold.loneSide(page: 0, direction: .rightToLeft), .left)
-        XCTAssertEqual(SpreadFold.loneSide(page: 9, direction: .leftToRight), .left)
-        XCTAssertEqual(SpreadFold.loneSide(page: 9, direction: .rightToLeft), .right)
-        let left = SpreadGeometry.canvas(for: [tall], in: 951, 669, fit: .screen, scale: 3,
-                                         fold: SpreadFold(loneSide: .left)).frames[0]
-        XCTAssertEqual(left.x + left.width, 475.5, accuracy: 0.34)
-    }
-
     func testEmptyCanvas() {
         XCTAssertEqual(SpreadGeometry.canvas(for: [], in: 100, 50, fit: .width).frames, [])
     }

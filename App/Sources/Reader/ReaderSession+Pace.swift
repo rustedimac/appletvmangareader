@@ -92,7 +92,7 @@ extension ReaderSession {
     func savePace() {
         guard paceNeedsSave else { return }
         paceNeedsSave = false
-        guard !isTutorial, !model.isGuest, belongsToActiveProfile, let store = ReaderPace.store else { return }
+        guard !isTutorial, !model.isGuest, let store = ReaderPace.store else { return }
         store.save(paceBook, profile: model.activeProfile.id)
     }
 }

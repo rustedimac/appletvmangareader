@@ -53,20 +53,6 @@ public struct ReadingPace: Codable, Equatable, Sendable {
 
 /// Time left in a chapter, as the reader shows it.
 public enum TimeLeft {
-    /// Screens left in a book after `page` of `section`: the rest of this
-    /// section, then each later section's screens where it's laid out,
-    /// else the average of the laid-out ones. nil before any layout.
-    public static func bookScreensLeft(section: Int, page: Int, pageCounts: [Int: Int], sectionCount: Int) -> Int? {
-        let known = pageCounts.values.filter { $0 > 0 }
-        guard let here = pageCounts[section], !known.isEmpty else { return nil }
-        let average = Double(known.reduce(0, +)) / Double(known.count)
-        var left = Double(max(0, here - 1 - page))
-        if section + 1 < sectionCount {
-            for later in (section + 1)..<sectionCount { left += pageCounts[later].map(Double.init) ?? average }
-        }
-        return Int(left.rounded())
-    }
-
     /// Whole minutes left for `pagesLeft` pages, rounded up; nil when there
     /// is nothing left to read or no pace yet.
     public static func minutes(pagesLeft: Int, secondsPerPage: Double?) -> Int? {
@@ -199,29 +185,13 @@ public struct ReadingPaceBook: Codable, Equatable, Sendable {
     @discardableResult
     public mutating func add(seconds: Double, pages: Int, series key: String, mode: ReadingMode,
                              now: Double) -> Bool {
-        add(seconds: seconds, pages: pages, series: key, bucket: mode.rawValue, now: now)
-    }
-
-    /// The overall pace of EPUB and text books, where a page is a screen
-    /// of text (`bookKey`).
-    public static let bookBucket = "book"
-
-    /// A book's series key, apart from the same series read as pictures.
-    public static func bookKey(serverID: UUID, seriesID: String) -> String {
-        "book|" + key(serverID: serverID, seriesID: seriesID)
-    }
-
-    /// `add` for a reading mode's or the books' overall `bucket`.
-    @discardableResult
-    public mutating func add(seconds: Double, pages: Int, series key: String, bucket: String,
-                             now: Double) -> Bool {
         var entry = series[key] ?? Entry(pace: ReadingPace(), updated: now)
         guard entry.pace.add(seconds: seconds, pages: pages) else { return false }
         entry.updated = now
         series[key] = entry
-        var all = overall[bucket] ?? ReadingPace()
+        var all = overall[mode.rawValue] ?? ReadingPace()
         all.add(seconds: seconds, pages: pages)
-        overall[bucket] = all
+        overall[mode.rawValue] = all
         if series.count > Self.seriesKept {
             let oldest = series.sorted { $0.value.updated < $1.value.updated }
                 .prefix(series.count - Self.seriesKept)
@@ -233,12 +203,8 @@ public struct ReadingPaceBook: Codable, Equatable, Sendable {
     /// Seconds per page for a series: its own pace once it has enough
     /// samples, otherwise this profile's pace in that reading mode.
     public func secondsPerPage(series key: String, mode: ReadingMode) -> Double? {
-        secondsPerPage(series: key, bucket: mode.rawValue)
-    }
-
-    public func secondsPerPage(series key: String, bucket: String) -> Double? {
         if let own = series[key]?.pace.secondsPerPage { return own }
-        guard let all = overall[bucket], all.samples.count >= Self.overallSamplesNeeded else { return nil }
+        guard let all = overall[mode.rawValue], all.samples.count >= Self.overallSamplesNeeded else { return nil }
         return all.secondsPerPage
     }
 }
@@ -265,18 +231,6 @@ public struct ReadingPaceStore {
     public func save(_ book: ReadingPaceBook, profile: UUID) {
         guard let data = try? JSONEncoder().encode(book) else { return }
         defaults.set(data, forKey: key(profile))
-    }
-
-    /// A server was removed: the pace of each of its series goes. A profile's
-    /// overall pace stays.
-    public func removeServer(_ id: UUID, profiles: [UUID]) {
-        let keys = [ReadingPaceBook.key(serverID: id, seriesID: ""), ReadingPaceBook.bookKey(serverID: id, seriesID: "")]
-        for profile in profiles {
-            var book = self.book(profile: profile)
-            let before = book.series.count
-            book.series = book.series.filter { entry in !keys.contains { entry.key.hasPrefix($0) } }
-            if book.series.count < before { save(book, profile: profile) }
-        }
     }
 
     public func remove(profile: UUID) {

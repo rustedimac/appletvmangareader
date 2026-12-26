@@ -2,8 +2,7 @@ import SwiftUI
 import MangaCore
 
 /// Home rows in the profile's order (`HomeLayout`): Continue Reading,
-/// At a Glance, Favorites, Pick Up Again, Recently Updated, Newly Added and
-/// Up to Date by default.
+/// Favorites, Recently Updated, Newly Added and Up to Date by default.
 /// Server feeds are merged into one row each across servers (`HomeMerge`),
 /// or get one row per server if the profile picked that (Recently Updated
 /// and Newly Added only: Continue Reading is always one row). Home appears
@@ -65,10 +64,9 @@ struct HomeView: View {
                 .padding(.bottom, menuClearance > 0 ? 0 : 60)
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
-                .readableButtons()
             }
             .screenMargins()
-            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1, showsMark: true) {
+            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
                 // iPhone/iPad: in the bar instead of at the end of Home.
                 NavigationLink(value: Route.customize) {
                     Label("Customize Home", panelImage: "rectangle.grid.1x2")
@@ -92,7 +90,7 @@ struct HomeView: View {
                 }
             }
         }
-        .readerCover(item: $reader, onDismiss: {
+        .fullScreenCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
             // with the old page (as the series page does).
             let ref = lastRead
@@ -151,8 +149,8 @@ struct HomeView: View {
     private var content: some View {
         if model.servers.isEmpty {
             BrowseMessage(title: "No servers yet",
-                          message: "Add a Kavita, Komga, Suwayomi or OPDS server to start reading.",
-                          systemImage: "server.rack", offersAddServer: true)
+                          message: "Add a Kavita or Suwayomi server in Settings to start reading.",
+                          systemImage: "server.rack")
         }
         #if os(iOS)
         // Offline: the downloaded series first, and what can't be reached.
@@ -184,26 +182,13 @@ struct HomeView: View {
     @ViewBuilder
     private func rows(for kind: HomeRowKind) -> some View {
         switch kind {
-        case .atAGlance:
-            HomeGlanceRow()
         case .favorites:
             // Only Visible favorites: the rest stay in the Favorites tab.
-            // In the profile's Favorites sort, as in Collection.
-            let favorites = model.sortedFavorites.map(\.series).filter { model.showsOnHome($0) }
+            let favorites = model.favorites.map(\.series).filter { model.showsOnHome($0) }
             if !favorites.isEmpty {
                 let row = HomeRowCap.shelf(favorites, hasMore: false, limit: rowLimit)
                 SeriesShelf(title: kind.title, series: row.shown, identifier: "favorites", showsServer: isMultiServer,
                             showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
-                    // Every poster here is a favorite: no heart.
-                    .environment(\.hidesFavoriteMark, true)
-            }
-        case .pickUpAgain:
-            let waiting = model.pickUpAgainSeries
-            if !waiting.isEmpty {
-                let row = HomeRowCap.shelf(waiting, hasMore: false, limit: rowLimit)
-                SeriesShelf(title: kind.title, series: row.shown, identifier: "pickUpAgain", showsServer: isMultiServer,
-                            showsPlace: true, onRemove: { model.removeFromContinueReading($0.ref, row: kind) },
-                            removesFrom: kind, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries
@@ -221,12 +206,6 @@ struct HomeView: View {
                     let onSeeAll = seeAll(kind, title: kind.title, if: row.seeAll)
                     if showsCards(feed) {
                         continueCards(title: kind.title, series: row.shown, identifier: feed.rawValue, onSeeAll: onSeeAll)
-                    } else if Platform.isTV, feed == .continueReading, let first = row.shown.first {
-                        // Apple TV: the first entry as the wide card, the
-                        // rest as posters (look job 12).
-                        SeriesShelf(title: kind.title, series: Array(row.shown.dropFirst()), identifier: feed.rawValue,
-                                    showsServer: isMultiServer, showsPlace: true, onRemove: removeFromContinueReading,
-                                    onSeeAll: onSeeAll, lead: AnyView(leadCard(first)))
                     } else {
                         SeriesShelf(title: kind.title, series: row.shown, identifier: feed.rawValue,
                                     showsServer: isMultiServer, showsPlace: true,
@@ -269,19 +248,6 @@ struct HomeView: View {
         feed == .continueReading && model.continueReadingStyle == .card
     }
 
-    /// Apple TV Home's first Continue Reading entry, as a card whose cover
-    /// lines up with the posters beside it.
-    private func leadCard(_ series: SeriesSummary) -> some View {
-        ContinueReadingCard(series: series, width: ContinueCardMetrics.tvWidth, showsServer: isMultiServer,
-                            onRemove: { removeFromContinueReading(series) },
-                            onOpenSeries: { path.append(series) },
-                            onResume: { route in
-                                lastRead = route.series.ref
-                                reader = route
-                            })
-            .padding(.top, -ContinueCardMetrics.padding)
-    }
-
     private func continueCards(title: String, series: [SeriesSummary], identifier: String,
                                onSeeAll: (() -> Void)?) -> some View {
         // Continue Reading is always one row for every server, so cards
@@ -320,11 +286,7 @@ struct HomeView: View {
     private var hasAnyRow: Bool {
         model.homeLayout.visibleRows.contains { kind in
             switch kind {
-            // A line about reading, not series: "Nothing here yet" still
-            // explains an empty Home.
-            case .atAGlance: return false
             case .favorites: return !model.favorites.isEmpty
-            case .pickUpAgain: return !model.pickUpAgainSeries.isEmpty
             case .caughtUp: return !model.caughtUpSeries.isEmpty
             case .continueReading, .recentlyUpdated, .newlyAdded:
                 guard let feed = kind.feed else { return false }

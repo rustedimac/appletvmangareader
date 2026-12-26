@@ -23,47 +23,86 @@ import SwiftUI
 // This file is the only place `.glassEffect(` is written; everything else
 // calls these helpers.
 
-/// Liquid Glass, which every supported OS draws (the app needs
-/// iOS/iPadOS/tvOS 26).
+/// Is Liquid Glass drawn on this device? (iOS/iPadOS/tvOS 26 and an SDK
+/// that has it.) Builds with an older SDK, such as CI's Xcode 16, always
+/// take the material path.
 enum Glass {
     /// How dark an information plate is over a page, before the device's
     /// transparency and contrast settings.
     static let infoPlateOpacity: Double = 0.55
+
+    static var isAvailable: Bool {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, tvOS 26.0, *) { return true }
+        #endif
+        return false
+    }
 }
 
 extension View {
     /// The background of chrome that holds controls: Liquid Glass in
-    /// `shape`.
-    func glassChrome<S: Shape>(in shape: S) -> some View {
-        glassEffect(.regular, in: shape) // chrome-ok: shared chrome surface, holds controls
-            #if targetEnvironment(macCatalyst)
-            // In a window behind another the glass loses its rim, and the
-            // reader's bars their edge on a dark page.
-            .overlay { shape.stroke(Color.primary.opacity(0.12), lineWidth: 1).allowsHitTesting(false) }
-            #endif
+    /// `shape` where the OS has it, else `fallback` (a system material).
+    @ViewBuilder
+    func glassChrome<S: Shape>(in shape: S, fallback: Material = .regularMaterial) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, tvOS 26.0, *) {
+            glassEffect(.regular, in: shape) // chrome-ok: shared chrome surface, holds controls
+        } else {
+            background(fallback, in: shape)
+        }
+        #else
+        background(fallback, in: shape)
+        #endif
     }
 
     /// A full-bleed glass surface (drawers, the page scrubber): the glass
     /// fills the view and its safe areas.
-    func glassChromePanel() -> some View {
-        background {
-            Color.clear
-                .glassEffect(.regular, in: Rectangle()) // chrome-ok: shared chrome surface, holds controls
-                .ignoresSafeArea()
+    @ViewBuilder
+    func glassChromePanel(fallback: Material = .regularMaterial) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, tvOS 26.0, *) {
+            background {
+                Color.clear
+                    .glassEffect(.regular, in: Rectangle()) // chrome-ok: shared chrome surface, holds controls
+                    .ignoresSafeArea()
+            }
+        } else {
+            background(fallback)
         }
+        #else
+        background(fallback)
+        #endif
     }
 
     /// Glass in this view fades in and out as the view comes and goes,
     /// instead of morphing into neighbouring glass of its `glassGroup`
-    /// (a panel above a bar).
+    /// (a panel above a bar). Does nothing without Liquid Glass.
+    @ViewBuilder
     func glassMaterializes() -> some View {
-        glassEffectTransition(.materialize)
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, tvOS 26.0, *) {
+            glassEffectTransition(.materialize)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 
     /// Groups neighbouring glass shapes so they blend and morph together,
-    /// as Apple's own bars do.
+    /// as Apple's own bars do. Does nothing without Liquid Glass.
+    @ViewBuilder
     func glassGroup(spacing: CGFloat? = nil) -> some View {
-        GlassEffectContainer(spacing: spacing ?? 20) { self }
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, tvOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing ?? 20) { self }
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 
     /// A flat plate for information over the page or a cover (not a

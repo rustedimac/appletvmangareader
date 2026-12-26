@@ -28,10 +28,6 @@ public protocol MangaServer: Sendable {
     /// only these. Default: none.
     var libraryFilterSupport: LibraryFilterSupport { get }
 
-    /// Whether several pages of `series(in:)` may be asked for at once
-    /// (`WholeCategory`). Default: yes.
-    var loadsPagesInParallel: Bool { get }
-
     /// Series in a category in `sort` order, narrowed by `filter`. Parts
     /// of `filter` outside `libraryFilterSupport` are ignored. The default
     /// ignores the filter, which is right for servers that support none.
@@ -112,13 +108,6 @@ public protocol MangaServer: Sendable {
     /// Page URLs (and sizes, when the server knows them) for a chapter.
     func pages(for chapter: Chapter) async throws -> [PageDescriptor]
 
-    /// The picture for the chapter's tile in a series page's chapter grid
-    /// (`BrowsePreferences.chapterLayout`), only where it costs no more
-    /// than a cover: the server's chapter cover, or a first page whose
-    /// address is known without fetching the chapter. Nil otherwise (the
-    /// tile shows its title). Wrapper servers must forward it.
-    func chapterCoverURL(for chapter: Chapter) async -> URL?
-
     /// Saves reading progress. `page` is zero-based.
     func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws
 
@@ -133,25 +122,13 @@ public protocol MangaServer: Sendable {
     /// list. The default saves each chapter's progress as completed.
     func markRead(chapters: [Chapter], libraryID: String?) async throws
 
-    /// Adds what the server needs to fetch an image URL it returned (covers
-    /// and pages): auth headers, or Kavita's key.
+    /// Adds any auth headers the server needs to fetch an image URL it
+    /// returned (covers and pages).
     func authorize(_ request: URLRequest) -> URLRequest
 
     /// The genres and tags used on the server, for the content filter
     /// settings. Not limited by `categoryScope`.
     func contentFacets() async throws -> ContentFacets
-
-    /// The writers and artists credited on the server, for Search's Authors
-    /// and Artists list. Empty where the server can't list them.
-    func people() async throws -> [Person]
-
-    /// The publishers on the server, for Search's Publishers list. Empty
-    /// where the server can't filter by publisher (`.publishers`).
-    func publishers() async throws -> [String]
-
-    /// The language codes of the server's series, as it spells them, for
-    /// Search's Language list (`.languages`).
-    func languages() async throws -> [String]
 
     /// Ids of the library series `filter` hides (genres, tags, age rating).
     /// Empty when the filter is inactive. Throws rather than guessing, so
@@ -163,29 +140,11 @@ public protocol MangaServer: Sendable {
     /// `hiddenSeriesIDs(for:)` once for each level the filter uses
     /// (`ContentFilter.part(_:)`); `ContentFilteredServer` caches it.
     func seriesGate(for filter: ContentFilter) async throws -> SeriesGate
-
-    /// How the server says a series reads, for a summary that doesn't say
-    /// (one saved before the app kept it, or listed before the server's
-    /// libraries were). Default: what the summary says.
-    func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle?
 }
 
 public extension MangaServer {
-    func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? { series.serverReadingStyle }
-
-    /// None: finding a first page through `pages(for:)` opens the chapter
-    /// (Calibre downloads the book, Suwayomi may have to fetch it from its
-    /// source), too much for every tile of a grid.
-    func chapterCoverURL(for chapter: Chapter) async -> URL? { nil }
-
     /// Backends without genre data offer nothing to filter on.
     func contentFacets() async throws -> ContentFacets { ContentFacets() }
-
-    func people() async throws -> [Person] { [] }
-
-    func publishers() async throws -> [String] { [] }
-
-    func languages() async throws -> [String] { [] }
 
     /// A backend that can't tell what a filter hides fails closed: with an
     /// active filter it shows nothing rather than everything.
@@ -229,8 +188,6 @@ public extension MangaServer {
 
     var libraryFilterSupport: LibraryFilterSupport { [] }
 
-    var loadsPagesInParallel: Bool { true }
-
     func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                 filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         try await series(in: category, page: page, pageSize: pageSize, sort: sort)
@@ -260,24 +217,6 @@ public extension MangaServer {
         // JPEG.
         request.setValue(imageAcceptHeader, forHTTPHeaderField: "Accept")
         return authorize(request)
-    }
-
-    /// Runs `fetch` with the request for a page or cover, and once more
-    /// with a new login when the server says the one it carried ran out
-    /// (Suwayomi's lasts five minutes; Stump's runs out too).
-    func withImageRequest<T>(_ url: URL, _ fetch: (URLRequest) async throws -> T) async throws -> T {
-        let request = imageRequest(url)
-        do {
-            return try await fetch(request)
-        } catch MangaError.unauthorized {
-            let renewed = switch unfiltered {
-            case let server as SuwayomiClient: try await server.renewLogin(refused: request)
-            case let server as StumpClient: try await server.renewLogin(refused: request)
-            default: false
-            }
-            guard renewed else { throw MangaError.unauthorized }
-            return try await fetch(imageRequest(url))
-        }
     }
 }
 
@@ -315,9 +254,6 @@ public enum MangaServerFactory {
                                   loginMode: credential?.suwayomiLogin, categoryScope: categoryScope, transport: transport)
         case .komga:
             return KomgaClient(config: config, apiKey: credential?.apiKey, username: credential?.username,
-                               password: credential?.password, categoryScope: categoryScope, transport: transport)
-        case .stump:
-            return StumpClient(config: config, apiKey: credential?.apiKey, username: credential?.username,
                                password: credential?.password, categoryScope: categoryScope, transport: transport)
         case .opds:
             return OPDSClient(config: config, username: credential?.username, password: credential?.password,

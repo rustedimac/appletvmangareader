@@ -4,7 +4,7 @@ public extension ServerKind {
     /// "library" or "category", for counts of one.
     var singularCategoryNoun: String {
         switch self {
-        case .kavita, .komga, .stump, .calibre: return "library"
+        case .kavita, .komga, .calibre: return "library"
         case .opds: return "section"
         case .folder: return "folder"
         case .suwayomi: return "category"
@@ -20,6 +20,6 @@ public extension ServerKind {
     /// Whether the server can't be used without a login (Suwayomi's and
     /// OPDS's are optional).
     var requiresLogin: Bool {
-        self == .kavita || self == .komga || self == .stump
+        self == .kavita || self == .komga
     }
 }

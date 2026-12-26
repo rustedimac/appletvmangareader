@@ -40,8 +40,7 @@ struct WebtoonReaderView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             stripView
-                .pictureAdjustments(session.shownPicture)
-                .dimmedInDarkMode(session)
+                .pictureAdjustments(session.settings.picture)
                 .ignoresSafeArea()
             #if os(iOS)
             // After the picture controls, so only Night (Invert) touches
@@ -50,7 +49,7 @@ struct WebtoonReaderView: View {
                 WebtoonInkLayer(ink: ink, annotations: annotations, revision: annotations.revision,
                                 isAnnotating: annotations.isAnnotating, takesInput: annotations.takesInput,
                                 menuPresented: session.isMenuPresented)
-                    .inkFollowsNight(session.shownPicture)
+                    .inkFollowsNight(session.settings.picture)
                     .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
                     .ignoresSafeArea()
                     .accessibilityHidden(true)
@@ -70,19 +69,11 @@ struct WebtoonReaderView: View {
                 }
                 .animation(.easeInOut(duration: 0.2), value: session.isAutoScrolling)
                 .animation(.easeInOut(duration: 0.2), value: session.isHUDVisible)
-                .onFoldHalf(FoldLine.controlsHalf)
-                // Centred with the bars, which stop at the side bar; this
-                // layer runs under it.
-                .padding(.trailing, FoldLine.controlsHalf == nil ? 0 : FoldLine.current?.trailingInset ?? 0)
             }
         }
         .ignoresSafeArea()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reader.webtoon")
-        #if os(tvOS)
-        // iPhone and iPad say it after VoiceOver's own steps only.
-        .speaksPageTurns(session)
-        #endif
     }
 
     @ViewBuilder
@@ -106,8 +97,6 @@ struct StripState: Equatable {
     var jump: PageJump?
     var autoScrolling: Bool
     var autoScrollLevel: Int
-    /// The half the strip moves to while a folding iPhone is bent.
-    var bentHalf: HorizontalEdge?
 
     @MainActor
     init(session: ReaderSession) {
@@ -119,7 +108,6 @@ struct StripState: Equatable {
         menuPresented = session.isMenuPresented
         autoScrolling = session.isAutoScrolling
         autoScrollLevel = session.autoScrollLevel
-        bentHalf = FoldLine.bentStripHalf
     }
 }
 

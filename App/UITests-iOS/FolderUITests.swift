@@ -3,7 +3,7 @@ import XCTest
 /// Add Server → Folder on iPhone and iPad (docs/FOLDERS.md): the Folder
 /// section comes first, the app's own folder can be picked without the
 /// Files sheet, and a chosen folder hides the address, login and other
-/// address rows. TESTING_GUIDE SRV-16. Also Stump's form.
+/// address rows. TESTING_GUIDE SRV-16.
 final class FolderUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -17,7 +17,7 @@ final class FolderUITests: XCTestCase {
 
     func testOnThisDeviceFolderHidesTheNetworkRows() {
         openAddServer()
-        pickType("Folder")
+        pickFolderType()
 
         let choose = app.buttons["serverEditor.chooseFolder"]
         XCTAssertTrue(choose.waitForExistence(slow: 5), "No Choose a Folder button")
@@ -54,36 +54,12 @@ final class FolderUITests: XCTestCase {
         XCTAssertTrue(app.textFields["serverEditor.address"].waitForExistence(slow: 5))
     }
 
-    /// Stump's form (SRV-01, SRV-14) asks for the API key only. Keeps a
-    /// screenshot in both looks and orientations.
-    func testStumpFormShowsItsAPIKeyField() {
-        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
-        for look in ["light", "dark"] {
-            app.terminate()
-            app.launchArguments = ["-uiTesting", "-uiTestingAppearance", look]
-            app.launch()
-            openAddServer()
-            pickType("Stump")
-            XCTAssertTrue(app.textFields["serverEditor.apiKey"].waitForExistence(slow: 5), "No API key field, \(look)")
-            XCTAssertFalse(app.textFields["serverEditor.username"].exists, "username shown beside the API key")
-            for (name, orientation) in [("portrait", UIDeviceOrientation.portrait), ("landscape", .landscapeLeft)] {
-                XCUIDevice.shared.orientation = orientation
-                sleep(2)
-                let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-                shot.name = "stump-form-\(look)-\(name)"
-                shot.lifetime = .keepAlways
-                add(shot)
-            }
-            XCUIDevice.shared.orientation = .portrait
-        }
-    }
-
     // MARK: Helpers
 
-    /// A server type: a segment, or on an iPhone in portrait an item in
+    /// The Folder type: a segment, or on an iPhone in portrait an item in
     /// the Type menu.
-    private func pickType(_ type: String) {
-        let segment = app.segmentedControls["serverEditor.kind"].buttons[type]
+    private func pickFolderType() {
+        let segment = app.segmentedControls["serverEditor.kind"].buttons["Folder"]
         if segment.waitForExistence(slow: 3) {
             segment.tap()
             return
@@ -91,8 +67,8 @@ final class FolderUITests: XCTestCase {
         let menu = app.buttons["serverEditor.kind"]
         XCTAssertTrue(menu.waitForExistence(slow: 5), "No server type picker:\n\(app.debugDescription)")
         menu.tap()
-        let item = app.buttons[type]
-        XCTAssertTrue(item.waitForExistence(slow: 5), "No \(type) in the Type menu:\n\(app.debugDescription)")
+        let item = app.buttons["Folder"]
+        XCTAssertTrue(item.waitForExistence(slow: 5), "No Folder in the Type menu:\n\(app.debugDescription)")
         item.tap()
     }
 
@@ -105,9 +81,6 @@ final class FolderUITests: XCTestCase {
         // tree, and the Downloads group pushed Add Server below the fold.
         XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
                       "Settings didn't open:\n\(app.debugDescription)")
-        let servers = app.descendants(matching: .any)["settings.servers"]
-        XCTAssertTrue(scrollTo(servers), "Servers row not reachable:\n\(app.debugDescription)")
-        servers.tap()
         XCTAssertTrue(scrollTo(add), "Add Server row not reachable:\n\(app.debugDescription)")
         add.tap()
         XCTAssertTrue(app.textFields["serverEditor.name"].waitForExistence(slow: 5), "Add Server didn't open")

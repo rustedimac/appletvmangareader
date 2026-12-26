@@ -1,16 +1,10 @@
 import Foundation
 
-/// A kind of row on the Home screen. Favorites, Pick Up Again and Up to
-/// Date are one row each; the server feeds get one row per server.
+/// A kind of row on the Home screen. Favorites and Up to Date are one row
+/// each; the server feeds get one row per server.
 public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
     case continueReading
-    /// Today against the daily goal (or today's minutes) and the streak, on
-    /// one line under Continue Reading (`AppState.homeGlance`).
-    case atAGlance
     case favorites
-    /// Series and books started but not read for `PickUpAgain.days`
-    /// (`AppState.pickUpAgain`).
-    case pickUpAgain
     case recentlyUpdated
     case newlyAdded
     case caughtUp
@@ -20,9 +14,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
     public var title: String {
         switch self {
         case .continueReading: return HomeFeed.continueReading.title
-        case .atAGlance: return "At a Glance"
         case .favorites: return "Favorites"
-        case .pickUpAgain: return "Pick Up Again"
         case .recentlyUpdated: return HomeFeed.recentlyUpdated.title
         case .newlyAdded: return HomeFeed.newlyAdded.title
         case .caughtUp: return "Up to Date"
@@ -35,7 +27,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .continueReading: return .continueReading
         case .recentlyUpdated: return .recentlyUpdated
         case .newlyAdded: return .newlyAdded
-        case .atAGlance, .favorites, .pickUpAgain, .caughtUp: return nil
+        case .favorites, .caughtUp: return nil
         }
     }
 }
@@ -132,7 +124,7 @@ public struct HomeLayout: Codable, Hashable, Sendable {
     /// Grid (default) or list for a row opened with See All.
     public var seeAllLayout: HomeGridLayout
 
-    public static let defaultOrder: [HomeRowKind] = [.continueReading, .atAGlance, .favorites, .pickUpAgain, .recentlyUpdated, .newlyAdded, .caughtUp]
+    public static let defaultOrder: [HomeRowKind] = [.continueReading, .favorites, .recentlyUpdated, .newlyAdded, .caughtUp]
     public static let `default` = HomeLayout()
 
     public init(order: [HomeRowKind] = HomeLayout.defaultOrder, hidden: Set<HomeRowKind> = [],
@@ -307,9 +299,6 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     /// default; saved only when off. Home posters keep their
     /// "Server · Library" line instead (John's pick, 2026-12-02).
     public var showsAuthor: Bool
-    /// Shows a heart in the top-left corner of a favorite's poster (John,
-    /// 2026-12-13). On by default; saved only when off.
-    public var showsFavoriteMark: Bool
     /// Keyed by `LibraryKey.storageKey`.
     public var libraries: [String: LibraryOptions]
     /// Sort, grid order and filter for libraries without their own.
@@ -327,25 +316,6 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     /// (the header was tapped there), keyed by `SeriesRef.storageKey`.
     /// Only differences are kept, at most `seriesSectionLimit`.
     public var seriesBookmarksSection: [String: SectionDisclosure]
-    /// Group by Volume (`VolumeSections`) for series without their own
-    /// choice: on, so series whose files carry volumes list them by volume
-    /// (John, 2026-12-08).
-    public var groupsByVolume: Bool
-    /// Series with their own Group by Volume, keyed by
-    /// `SeriesRef.storageKey`, kept until reset; at most
-    /// `seriesSectionLimit`.
-    public var seriesGroupsByVolume: [String: Bool]
-    /// How series pages show chapters (grid or list) unless a series
-    /// has its own: rows.
-    public var chapterLayout: HomeGridLayout
-    /// Series whose chapter layout differs from `chapterLayout`, keyed by
-    /// `SeriesRef.storageKey`. Only differences are kept, at most
-    /// `seriesSectionLimit`.
-    public var seriesChapterLayout: [String: HomeGridLayout]
-    /// Series pages list chapters oldest first when they open; off, newest
-    /// first (the default; John, 2026-12-14). The arrow on a page's
-    /// Chapters line flips it for that visit.
-    public var chaptersOldestFirst: Bool
 
     /// Keeps AppState small (tvOS UserDefaults is about 1 MB).
     public static let caughtUpLimit = 30
@@ -353,19 +323,11 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     public static let seriesSectionLimit = 200
 
     public init(home: HomeLayout = .default, gridDensity: GridDensity = .default,
-                posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, showsAuthor: Bool = true, showsFavoriteMark: Bool = true, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
+                posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, showsAuthor: Bool = true, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
                 caughtUp: [CaughtUpEntry] = [], libraryDefaults: LibraryDefaults = .default,
                 bookmarksSection: SectionDisclosure = .collapsed,
-                seriesBookmarksSection: [String: SectionDisclosure] = [:],
-                groupsByVolume: Bool = true, seriesGroupsByVolume: [String: Bool] = [:],
-                chapterLayout: HomeGridLayout = .list, seriesChapterLayout: [String: HomeGridLayout] = [:],
-                chaptersOldestFirst: Bool = false) {
+                seriesBookmarksSection: [String: SectionDisclosure] = [:]) {
         self.home = home
-        self.chaptersOldestFirst = chaptersOldestFirst
-        self.chapterLayout = chapterLayout
-        self.seriesChapterLayout = seriesChapterLayout
-        self.groupsByVolume = groupsByVolume
-        self.seriesGroupsByVolume = seriesGroupsByVolume
         self.bookmarksSection = bookmarksSection
         self.seriesBookmarksSection = seriesBookmarksSection
         self.libraryDefaults = libraryDefaults
@@ -373,7 +335,6 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         self.posterCaption = posterCaption
         self.showsProgressPercent = showsProgressPercent
         self.showsAuthor = showsAuthor
-        self.showsFavoriteMark = showsFavoriteMark
         self.libraries = libraries
         self.dismissedContinueReading = dismissedContinueReading
         self.caughtUp = caughtUp
@@ -381,7 +342,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
 
     // No `theme` key: Settings > Theme was removed (2026-11-28). A stored
     // "theme" value from an older version is ignored, and dropped on save.
-    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, showsFavoriteMark, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection, groupsByVolume, seriesGroupsByVolume, chapterLayout, seriesChapterLayout, chaptersOldestFirst }
+    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -402,7 +363,6 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         posterCaption = (try? c.decodeIfPresent(PosterCaption.self, forKey: .posterCaption)) ?? .default
         showsProgressPercent = (try? c.decodeIfPresent(Bool.self, forKey: .showsProgressPercent)) ?? false
         showsAuthor = (try? c.decodeIfPresent(Bool.self, forKey: .showsAuthor)) ?? true
-        showsFavoriteMark = (try? c.decodeIfPresent(Bool.self, forKey: .showsFavoriteMark)) ?? true
         // One unreadable entry costs that entry, not the list.
         libraries = c.tolerantDictionary(.libraries)
         dismissedContinueReading = c.tolerantDictionary(.dismissedContinueReading)
@@ -410,11 +370,6 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         libraryDefaults = (try? c.decodeIfPresent(LibraryDefaults.self, forKey: .libraryDefaults)) ?? .default
         bookmarksSection = (try? c.decodeIfPresent(SectionDisclosure.self, forKey: .bookmarksSection)) ?? .collapsed
         seriesBookmarksSection = c.tolerantDictionary(.seriesBookmarksSection)
-        groupsByVolume = (try? c.decodeIfPresent(Bool.self, forKey: .groupsByVolume)) ?? true
-        seriesGroupsByVolume = c.tolerantDictionary(.seriesGroupsByVolume)
-        chapterLayout = (try? c.decodeIfPresent(HomeGridLayout.self, forKey: .chapterLayout)) ?? .list
-        seriesChapterLayout = c.tolerantDictionary(.seriesChapterLayout)
-        chaptersOldestFirst = (try? c.decodeIfPresent(Bool.self, forKey: .chaptersOldestFirst)) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -426,18 +381,12 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         if posterCaption != .default { try c.encode(posterCaption, forKey: .posterCaption) }
         if showsProgressPercent { try c.encode(showsProgressPercent, forKey: .showsProgressPercent) }
         if !showsAuthor { try c.encode(showsAuthor, forKey: .showsAuthor) }
-        if !showsFavoriteMark { try c.encode(showsFavoriteMark, forKey: .showsFavoriteMark) }
         if !libraries.isEmpty { try c.encode(libraries, forKey: .libraries) }
         if !dismissedContinueReading.isEmpty { try c.encode(dismissedContinueReading, forKey: .dismissedContinueReading) }
         if !caughtUp.isEmpty { try c.encode(caughtUp, forKey: .caughtUp) }
         if !libraryDefaults.isDefault { try c.encode(libraryDefaults, forKey: .libraryDefaults) }
         if bookmarksSection != .collapsed { try c.encode(bookmarksSection, forKey: .bookmarksSection) }
         if !seriesBookmarksSection.isEmpty { try c.encode(seriesBookmarksSection, forKey: .seriesBookmarksSection) }
-        if !groupsByVolume { try c.encode(groupsByVolume, forKey: .groupsByVolume) }
-        if !seriesGroupsByVolume.isEmpty { try c.encode(seriesGroupsByVolume, forKey: .seriesGroupsByVolume) }
-        if chapterLayout != .list { try c.encode(chapterLayout, forKey: .chapterLayout) }
-        if !seriesChapterLayout.isEmpty { try c.encode(seriesChapterLayout, forKey: .seriesChapterLayout) }
-        if chaptersOldestFirst { try c.encode(chaptersOldestFirst, forKey: .chaptersOldestFirst) }
     }
 
     /// The series page's Bookmarks section for `series`: its own choice,
@@ -461,29 +410,6 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     public mutating func setBookmarksSectionDefault(_ value: SectionDisclosure) {
         bookmarksSection = value
         seriesBookmarksSection = seriesBookmarksSection.filter { $0.value != value }
-    }
-
-    /// How `series`' page shows its chapters: its own choice, else
-    /// `chapterLayout`.
-    public func chapterLayout(for series: SeriesRef) -> HomeGridLayout {
-        seriesChapterLayout[series.storageKey] ?? chapterLayout
-    }
-
-    /// Remembers `series`' layout; one that matches the default is not an
-    /// override and is dropped.
-    public mutating func setChapterLayout(_ value: HomeGridLayout, for series: SeriesRef) {
-        let key = series.storageKey
-        seriesChapterLayout[key] = value == chapterLayout ? nil : value
-        while seriesChapterLayout.count > Self.seriesSectionLimit,
-              let drop = seriesChapterLayout.keys.filter({ $0 != key }).min() {
-            seriesChapterLayout[drop] = nil
-        }
-    }
-
-    /// Changes the default; series layouts that now match it are dropped.
-    public mutating func setChapterLayoutDefault(_ value: HomeGridLayout) {
-        chapterLayout = value
-        seriesChapterLayout = seriesChapterLayout.filter { $0.value != value }
     }
 
     public func options(for key: LibraryKey) -> LibraryOptions {
@@ -562,8 +488,8 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
             if existing != nil { caughtUp.removeAll { $0.series.ref == ref } }
             return
         }
-        // The listing's counts are from before the reading.
-        let series = SeriesProgressOverride(detail: detail).applied(to: summary ?? detail.summary)
+        var series = summary ?? detail.summary
+        series.unreadCount = 0
         if let existing, existing.chapterCount == detail.chapters.count, existing.series == series { return }
         caughtUp.removeAll { $0.series.ref == ref }
         let date = existing?.chapterCount == detail.chapters.count ? existing!.caughtUpAt : now
@@ -573,19 +499,12 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     }
 
     /// Drops Up to Date series that a server feed shows with unread
-    /// chapters again, or, where the feed's counts are another reader's
-    /// (`listingIsOwn`), with more chapters than before. Returns true if
-    /// anything changed.
+    /// chapters again. Returns true if anything changed.
     @discardableResult
-    public mutating func pruneCaughtUp(seenIn feeds: [SeriesSummary],
-                                       listingIsOwn: (SeriesRef) -> Bool = { _ in true }) -> Bool {
-        let listed = Dictionary(grouping: feeds, by: \.ref)
+    public mutating func pruneCaughtUp(seenIn feeds: [SeriesSummary]) -> Bool {
+        let unread = Set(feeds.filter { ($0.unreadCount ?? 0) > 0 }.map(\.ref))
         let before = caughtUp.count
-        caughtUp.removeAll { entry in
-            (listed[entry.series.ref] ?? []).contains {
-                listingIsOwn($0.ref) ? ($0.unreadCount ?? 0) > 0 : ($0.chapterCount ?? 0) > entry.chapterCount
-            }
-        }
+        caughtUp.removeAll { unread.contains($0.series.ref) }
         return caughtUp.count != before
     }
 
@@ -595,9 +514,6 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         libraries = libraries.filter { !$0.key.hasPrefix(prefix) }
         dismissedContinueReading = dismissedContinueReading.filter { !$0.key.hasPrefix(prefix) }
         caughtUp.removeAll { $0.series.ref.serverID == id }
-        seriesBookmarksSection = seriesBookmarksSection.filter { !$0.key.hasPrefix(prefix) }
-        seriesGroupsByVolume = seriesGroupsByVolume.filter { !$0.key.hasPrefix(prefix) }
-        seriesChapterLayout = seriesChapterLayout.filter { !$0.key.hasPrefix(prefix) }
     }
 
     public var isDefault: Bool { self == BrowsePreferences() }

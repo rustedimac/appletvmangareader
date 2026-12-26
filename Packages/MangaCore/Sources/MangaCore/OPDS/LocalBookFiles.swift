@@ -5,6 +5,9 @@ import FoundationNetworking
 #if canImport(CoreGraphics)
 import CoreGraphics
 #endif
+#if canImport(ImageIO)
+import ImageIO
+#endif
 
 /// EPUB, PDF and plain-text books that a server only offers as a whole file
 /// (OPDS catalogs, Calibre). Each is downloaded once into its own folder in
@@ -253,7 +256,13 @@ public enum LocalPDFRenderer {
         guard let doc = document(in: folder), !doc.isEncrypted || doc.unlockWithPassword(""),
               let page = doc.page(at: index + 1),
               let image = image(of: page, longSide: longSide) else { return nil }
-        return image.jpegData()
+        let out = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(out as CFMutableData, "public.jpeg" as CFString, 1, nil) else {
+            return nil
+        }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return out as Data
     }
     #else
     static func pageSizes(in folder: URL) throws -> [PageSize] {

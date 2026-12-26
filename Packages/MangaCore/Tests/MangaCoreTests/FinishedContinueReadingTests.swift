@@ -44,19 +44,6 @@ final class FinishedContinueReadingTests: XCTestCase {
                        "a new chapter brings it back")
     }
 
-    /// Finished from Home: the listing still has the counts from before.
-    func testUpToDateKeepsTheCountsOfTheFinishedSeries() {
-        var prefs = BrowsePreferences()
-        let listed = series("1", "Willow", unread: 20, pages: 400, read: 380, chapters: 20)
-        let chapters = (0..<20).map { Chapter(id: "\($0)", seriesRef: listed.ref, title: "\($0 + 1)", number: Double($0 + 1),
-                                              pageCount: 20, isRead: true) }
-        let detail = SeriesDetail(summary: listed, synopsis: nil, authors: [], genres: [], status: nil, chapters: chapters)
-        prefs.noteCaughtUp(detail, summary: listed, now: Date(timeIntervalSince1970: 1))
-        XCTAssertEqual(prefs.caughtUp.first?.series.pagesRead, 400)
-        XCTAssertEqual(prefs.caughtUp.first?.series.unreadChapters, 0)
-        XCTAssertEqual(prefs.caughtUp.first.map { PosterBadges(series: $0.series).corner }, .finished)
-    }
-
     func testUpToDateSeriesLeaveContinueReadingUntilReadAgain() {
         var prefs = BrowsePreferences()
         // A summary with no counts, as this profile's own Continue Reading keeps it.
@@ -76,20 +63,6 @@ final class FinishedContinueReadingTests: XCTestCase {
         prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 1, chapters: 4)])
         XCTAssertEqual(prefs.filterContinueReading([s], lastRead: { _ in Date(timeIntervalSince1970: 150) }).map(\.title),
                        ["Willow"])
-    }
-
-    func testAnotherReadersCountsDontEndUpToDate() {
-        var prefs = BrowsePreferences()
-        let s = series("1", "Willow")
-        let chapters = (0..<3).map { Chapter(id: "\($0)", seriesRef: s.ref, title: "\($0 + 1)", number: Double($0 + 1),
-                                             pageCount: 20, isRead: true) }
-        prefs.noteCaughtUp(SeriesDetail(summary: s, synopsis: nil, authors: [], genres: [], status: nil, chapters: chapters),
-                           now: Date(timeIntervalSince1970: 200))
-        XCTAssertFalse(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 3, chapters: 3)], listingIsOwn: { _ in false }))
-        XCTAssertFalse(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 3)], listingIsOwn: { _ in false }),
-                       "a listing without a chapter count says nothing")
-        XCTAssertTrue(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 0, chapters: 4)], listingIsOwn: { _ in false }),
-                      "a fourth chapter came, whoever read it")
     }
 
     func testProfileFilterUsesServerCountsOnlyWhereItSyncs() {

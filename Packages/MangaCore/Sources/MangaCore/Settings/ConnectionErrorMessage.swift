@@ -65,8 +65,6 @@ public enum ConnectionErrorMessage {
             return "Kavita rejected the API key. Copy it again from Kavita → User Settings → 3rd Party Clients: it's the last part of the OPDS URL, after /api/opds/."
         case .komga:
             return "Komga rejected the login. Check the API key, or the email and password."
-        case .stump:
-            return "Stump rejected the login. Check the API key, or the username and password."
         case .suwayomi, .opds:
             return "The server rejected the username or password."
         case .folder:
@@ -86,7 +84,6 @@ public enum ConnectionErrorMessage {
         switch kind {
         case .kavita: return "http://kavita.local:5000"
         case .komga: return "http://komga.local:25600"
-        case .stump: return "http://stump.local:10801"
         case .suwayomi: return "http://suwayomi.local:4567"
         case .opds: return "http://books.local:8083/opds"
         case .calibre: return "http://calibre.local:8080"

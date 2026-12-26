@@ -20,14 +20,10 @@ enum TabReselect {
     }
 
     private static var keyWindow: UIWindow? {
-        #if targetEnvironment(macCatalyst)
-        MacCommands.mainScene?.keyWindow
-        #else
         UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows)
             .first(where: \.isKeyWindow)
-        #endif
     }
 
     /// The on-screen navigation controller of the selected tab: the first

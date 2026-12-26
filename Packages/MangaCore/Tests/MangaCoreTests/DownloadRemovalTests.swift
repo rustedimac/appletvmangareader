@@ -98,28 +98,6 @@ final class DownloadRemovalTests: XCTestCase {
         XCTAssertEqual(index[one]?.owners, [bob])
     }
 
-    func testNothingGoesUnderAnOpenReader() {
-        var index = index()
-        let one = DownloadKey(chapter("12-1", in: lantern))
-        index.markFinished([one], by: alice, at: now)
-        XCTAssertEqual(DownloadRemoval.due(in: index, profile: alice, whileReading: true,
-                                           rule: { _ in .afterFinishing }, now: now), [])
-        XCTAssertEqual(DownloadRemoval.due(in: index, profile: alice, rule: { _ in .afterFinishing }, now: now), [one])
-    }
-
-    /// Downloaded again after the rule took it: a new download, not one
-    /// that was read long ago.
-    func testDownloadingAgainStartsUnread() {
-        var index = index()
-        let one = DownloadKey(chapter("12-1", in: lantern))
-        index.markFinished([one], by: alice, at: now)
-        index.markFinished([one], by: bob, at: now)
-        index.remove([one], owner: alice) // Bob keeps the files
-        index.enqueue([chapter("12-1", in: lantern)], seriesTitle: "Lantern", owner: alice, now: now)
-        XCTAssertEqual(DownloadRemoval.due(in: index, profile: alice, rule: { _ in .afterFinishing }, now: now), [])
-        XCTAssertEqual(index[one]?.finishedAt(bob), now, "Bob's own clock goes on")
-    }
-
     func testOneDayAndOneWeekWaitTheirTime() {
         var index = index()
         let one = DownloadKey(chapter("12-1", in: lantern))

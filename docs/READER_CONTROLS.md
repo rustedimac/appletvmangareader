@@ -61,12 +61,6 @@ Sources read: `main` at dd285e2, plus the branches of the open reader PRs
 **Conflict:** #17 and #45 both claim the click. Whichever merges second must
 choose (section 6, decision D2).
 
-**End card in a list that moves on after a number of chapters** (2026-12-21,
-`ReaderSession.selectPressed`): where the card names the list's next series
-before the series' last chapter, a click of Select keeps reading this series
-(opens the next chapter) instead of showing the bars; turning past the card
-opens the next series.
-
 ### 1.3 Vertical (webtoon) reader
 
 Handled in UIKit (`WebtoonStripController.handlePress`, own pan recognizer).
@@ -76,8 +70,8 @@ Handled in UIKit (`WebtoonStripController.handlePress`, own pan recognizer).
 | Click | Auto-scroll running: stop it. Otherwise retry failed page, else **open options** | Same, decided on release |
 | Hold Select | Same as click | **Open options** even while auto-scrolling (0.5 s) |
 | Play/Pause | **Start/stop auto-scroll** | Same |
-| Swipe up/down | Scroll with momentum; the strip trails the finger evenly (`SmoothFollower`), the roll of a lifting finger is ignored and only a flick coasts (`TouchRelease`). While auto-scrolling: faster/slower | Same |
-| Click up/down | Step `webtoonScrollStep` of a screen (clicks in a row add up with no jump in speed), hold to keep scrolling, let go to ease to a stop. While auto-scrolling: faster/slower | Same |
+| Swipe up/down | Scroll with momentum. While auto-scrolling: faster/slower | Same |
+| Click up/down | Step `webtoonScrollStep` of a screen, hold to keep scrolling. While auto-scrolling: faster/slower | Same |
 | Click left/right | Snap to previous/next page | Same |
 | Back | Close options, else close reader (same bug) | Same |
 
@@ -95,14 +89,7 @@ Handled in UIKit (`WebtoonStripController.handlePress`, own pan recognizer).
 Since chapter navigation (2026-12-03): a click of Down (never a swipe) opens
 the drawer on Contents with the current chapter focused, like page
 thumbnails in the page reader; controller L1 / R1 go to the previous / next
-chapter of the book. Since picture zoom (2026-12-12): holding Select on a
-page with a picture zooms it (clicks step the zoom, left/right pick other
-pictures, Back returns); on other pages a hold does nothing. Since
-book bookmarks (2026-12-15): a click of Up (never a swipe) or a controller's
-Y bookmarks the page, as in the page reader. Since Apple TV highlights
-(2026-12-21): a click of Select on a page with text marks a sentence, the
-arrows move and stretch the mark, Select highlights it, Back drops it. The
-live map is in docs/CONTROLS.md.
+chapter of the book. The live map is in docs/CONTROLS.md.
 
 ### 1.5 Inside the reader options and page scrubber
 
@@ -293,9 +280,7 @@ press never reaches the views. Open choices inside the options are part of
 `back()` too (`menuPicker`). The book reader does the same with
 `BookReaderSession.back()`. Covered by `ReaderBackUITests` (TESTING_GUIDE
 CTL-05). With nothing open, Menu goes to the views as before (page number,
-zoom, play, then close). The catcher also takes Menu while focus is outside
-the reader: for a moment as it opens, focus is still on the series page behind,
-whose navigation went back a page and took the reader with it.
+zoom, play, then close).
 
 ---
 

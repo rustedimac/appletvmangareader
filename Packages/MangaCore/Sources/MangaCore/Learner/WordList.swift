@@ -5,20 +5,7 @@ import Foundation
 /// opened again. Kept per profile on the device (`WordListStoring`).
 public struct WordList: Codable, Hashable, Sendable {
     /// Newest first (by `updatedAt`).
-    public internal(set) var entries: [WordListEntry]
-    /// Tag renames, old name → new (`WordListOrganize.swift`): an automatic
-    /// tag renamed shows its new name on every entry.
-    public var renamedTags: [String: String]?
-    /// Hand-made playlists (`WordPlaylists.swift`), in the order made.
-    public var playlists: [WordPlaylist]?
-    /// Recently Looked Up only: how many lookups each local day
-    /// (`ReadingActivity.dayKey`) had, for Stats (`SavedWords.swift`). Kept
-    /// apart from the entries, which drop off past `recentLimit`.
-    public var lookupDays: [String: Int]?
-    /// The same days' lookups of words with a JLPT level, by level.
-    public var lookupLevels: [String: [Int: Int]]?
-    /// The same days' lookups by word, as it is written.
-    public var lookupWords: [String: [String: Int]]?
+    public private(set) var entries: [WordListEntry]
 
     public init(entries: [WordListEntry] = []) {
         self.entries = entries.sorted(by: WordListEntry.newestFirst)
@@ -59,83 +46,16 @@ public struct WordList: Codable, Hashable, Sendable {
         entries.removeAll { $0.id == id }
     }
 
-    /// Undo for Remove: the entry comes back exactly as it was.
-    public mutating func restore(_ entry: WordListEntry) {
-        entries.removeAll { $0.id == entry.id }
-        entries.append(entry)
-        entries.sort(by: WordListEntry.newestFirst)
-    }
-
-    /// The pages words were saved from on a removed server go. The words
-    /// stay, without their picture, which may be of one of those pages.
+    /// Entries on a server that was removed go with it, like bookmarks.
+    /// An entry with no page left on another server stays.
     public mutating func removeServer(_ server: UUID) {
         for index in entries.indices {
-            let pages = entries[index].appearances.count
             entries[index].appearances.removeAll { $0.series.ref.serverID == server }
-            if entries[index].appearances.count < pages { entries[index].crop = nil }
         }
-    }
-
-    /// Recently Looked Up keeps this many words (docs/WORD_LIST.md).
-    public static let recentLimit = 500
-
-    /// Drops the oldest entries past `limit`.
-    public mutating func keepNewest(_ limit: Int) {
-        if entries.count > limit { entries.removeLast(entries.count - limit) }
-    }
-
-    /// Sets an entry's note. Whitespace alone clears it; otherwise it's kept
-    /// as typed, up to `TextLimit.bookmarkNote`. The entry keeps its place.
-    public mutating func setNote(_ note: String, for id: String) {
-        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
-        let blank = note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        entries[index].note = blank ? nil : String(note.prefix(TextLimit.bookmarkNote.max))
-    }
-
-    /// Send to Anki opened AnkiMobile with the entry. It keeps its place.
-    public mutating func markSentToAnki(_ id: String, at date: Date = Date()) {
-        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
-        entries[index].sentToAnkiAt = date
-    }
-
-    /// A backup's entries merged in: ones not here are added, and one saved
-    /// in both keeps the copy changed last. Nothing is removed. Returns how
-    /// many entries changed.
-    @discardableResult
-    public mutating func merge(_ incoming: [WordListEntry]) -> Int {
-        var changed = 0
-        for new in incoming {
-            if let index = entries.firstIndex(where: { $0.id == new.id }) {
-                // The day first saved is the earlier of the two, whichever
-                // copy wins; not counted as a change.
-                let firstSaved = min(entries[index].createdAt, new.createdAt)
-                entries[index].createdAt = firstSaved
-                if new.updatedAt == entries[index].updatedAt {
-                    // Notes, status and tags don't change the date: same save,
-                    // filled in on the other side.
-                    var e = entries[index]
-                    e.note = e.note ?? new.note
-                    e.status = e.status ?? new.status
-                    e.tags = e.tags ?? new.tags
-                    e.removedTags = e.removedTags ?? new.removedTags
-                    e.sentToAnkiAt = e.sentToAnkiAt ?? new.sentToAnkiAt
-                    if e != entries[index] { entries[index] = e; changed += 1 }
-                    continue
-                }
-                guard new.updatedAt > entries[index].updatedAt else { continue }
-                entries[index] = new
-                entries[index].createdAt = firstSaved
-            } else {
-                entries.append(new)
-            }
-            changed += 1
-        }
-        if changed > 0 { entries.sort(by: WordListEntry.newestFirst) }
-        return changed
     }
 
     /// The list narrowed to a kind and a search (word, reading in either
-    /// kana, meanings, phrase text, translation, note, series and chapter).
+    /// kana, meanings, phrase text, translation, series and chapter).
     public func filtered(_ kind: WordListEntry.Kind?, query: String) -> [WordListEntry] {
         let q = WordListEntry.searchKey(query)
         return entries.filter { e in
@@ -171,25 +91,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     public var meaningLanguage: String
     public var partsOfSpeech: [String]
     public var jlpt: Int?
-    /// A Korean word's KRDict level (`KoreanLevel`: 0 beginner, 1
-    /// intermediate, 2 advanced); nil for Japanese words.
-    public var koreanLevel: Int?
     public var isCommon: Bool
-    /// A word's pitch accent, as the Look Up card showed it.
-    public var pitch: LookupCard.Pitch?
-    /// The person's own note (searchable).
-    public var note: String?
-    /// New, Learning or Known; nil is New.
-    public var status: WordStatus?
-    /// The person's own tags.
-    public var tags: [String]?
-    /// Automatic tags taken off this entry (by their automatic name).
-    public var removedTags: [String]?
-    /// The file name of a small picture of the bubble it was first saved
-    /// from (`FileWordListStore.cropURL`); kept on the device only.
-    public var crop: String?
-    /// When Send to Anki last opened AnkiMobile with it, for Stats.
-    public var sentToAnkiAt: Date?
     /// A phrase's translation, when Translate Sentence was used before saving.
     public var translation: String?
     /// The pages it was seen on, newest first, at most `maxAppearances`.
@@ -204,9 +106,8 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public init(id: String, kind: Kind, language: String, text: String, reading: String? = nil, entryID: Int? = nil,
                 meanings: [String] = [], meaningLanguage: String = "eng", partsOfSpeech: [String] = [],
-                jlpt: Int? = nil, koreanLevel: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil,
-                note: String? = nil, translation: String? = nil, appearances: [WordAppearance] = [], timesSeen: Int = 0,
-                createdAt: Date = Date(), updatedAt: Date? = nil) {
+                jlpt: Int? = nil, isCommon: Bool = false, translation: String? = nil,
+                appearances: [WordAppearance] = [], timesSeen: Int = 0, createdAt: Date = Date(), updatedAt: Date? = nil) {
         self.id = id
         self.kind = kind
         self.language = language
@@ -217,10 +118,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         self.meaningLanguage = meaningLanguage
         self.partsOfSpeech = partsOfSpeech
         self.jlpt = jlpt
-        self.koreanLevel = koreanLevel
         self.isCommon = isCommon
-        self.pitch = pitch
-        self.note = note
         self.translation = translation
         self.appearances = appearances
         self.timesSeen = timesSeen
@@ -235,12 +133,6 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         return "w|\(language)|\(entry)|\(text)|\(reading ?? "")"
     }
 
-    /// One dictionary entry across languages ("ja|1234", "ko|5678"): the
-    /// Japanese and Korean dictionaries number their entries apart.
-    public static func dictionaryKey(language: String, entryID: Int) -> String {
-        "\(language)|\(entryID)"
-    }
-
     /// A phrase's id: its text with spacing and the usual punctuation
     /// differences folded, so the same line saved twice is one entry.
     public static func phraseID(language: String, text: String) -> String {
@@ -249,12 +141,11 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public static func word(language: String = "ja", entryID: Int?, text: String, reading: String?,
                             meanings: [String], meaningLanguage: String, partsOfSpeech: [String] = [],
-                            jlpt: Int? = nil, koreanLevel: Int? = nil, isCommon: Bool = false,
-                            pitch: LookupCard.Pitch? = nil, now: Date = Date()) -> WordListEntry {
+                            jlpt: Int? = nil, isCommon: Bool = false, now: Date = Date()) -> WordListEntry {
         WordListEntry(id: wordID(language: language, entryID: entryID, text: text, reading: reading), kind: .word,
                       language: language, text: text, reading: reading, entryID: entryID, meanings: meanings,
                       meaningLanguage: meaningLanguage, partsOfSpeech: partsOfSpeech, jlpt: jlpt,
-                      koreanLevel: koreanLevel, isCommon: isCommon, pitch: pitch, createdAt: now)
+                      isCommon: isCommon, createdAt: now)
     }
 
     public static func phrase(language: String = "ja", text: String, translation: String? = nil,
@@ -286,11 +177,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         }
         if !newer.partsOfSpeech.isEmpty { partsOfSpeech = newer.partsOfSpeech }
         jlpt = newer.jlpt ?? jlpt
-        koreanLevel = newer.koreanLevel ?? koreanLevel
         isCommon = newer.isCommon || isCommon
-        pitch = newer.pitch ?? pitch
-        // A new crop only comes when this device had no picture for it.
-        crop = newer.crop ?? crop
         if let t = newer.translation, !t.isEmpty { translation = t }
     }
 
@@ -306,14 +193,13 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         // Hiragana first: the width transform would turn katakana half-width.
         let hiragana = JapaneseText.toHiragana(s)
         let folded = (hiragana.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? hiragana).lowercased()
+        let dropped = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
+            .union(CharacterSet(charactersIn: "・〜~!?！？…‥"))
         return String(folded.unicodeScalars.filter { !dropped.contains($0) })
     }
 
-    private static let dropped = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
-        .union(CharacterSet(charactersIn: "・〜~!?！？…‥"))
-
     func matches(_ key: String) -> Bool {
-        var fields = [text, reading ?? "", translation ?? "", note ?? ""] + meanings
+        var fields = [text, reading ?? "", translation ?? ""] + meanings
         for a in appearances { fields += [a.series.title, a.chapterTitle] }
         return fields.contains { Self.searchKey($0).contains(key) }
     }
@@ -371,34 +257,6 @@ public protocol WordListStoring: AnyObject, Sendable {
     func removeProfile(_ profile: UUID)
 }
 
-public extension WordListStoring {
-    /// Moves a profile's list to its new id, into the one already there.
-    func move(from old: UUID, to new: UUID) {
-        let moving = load(profile: old)
-        guard !moving.isEmpty else { return }
-        var list = load(profile: new)
-        list.merge(moving.entries)
-        list.mergePlaylists(moving.playlists ?? [])
-        save(list, profile: new)
-        (self as? FileWordListStore)?.moveCrops(from: old, to: new)
-        removeProfile(old)
-    }
-
-    /// A server was removed: the pages and pictures its words were saved
-    /// from go; the words stay.
-    func removeServer(_ id: UUID, profiles: [UUID]) {
-        for profile in profiles {
-            let list = load(profile: profile)
-            var kept = list
-            kept.removeServer(id)
-            // Nothing changes in a file that can't be read: it loads empty.
-            guard kept != list else { continue }
-            save(kept, profile: profile)
-            (self as? FileWordListStore)?.pruneCrops(keeping: kept, profile: profile)
-        }
-    }
-}
-
 /// Word Lists as one JSON file per profile:
 ///
 ///     <root>/<profile>.json
@@ -419,12 +277,6 @@ public final class FileWordListStore: WordListStoring, @unchecked Sendable {
         guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         else { return nil }
         return base.appendingPathComponent("WordList", isDirectory: true)
-    }
-
-    /// `Application Support/WordList/Recent`: Recently Looked Up, one list
-    /// per profile like the Word List, never in backups.
-    public static func recentRoot() -> URL? {
-        defaultRoot()?.appendingPathComponent("Recent", isDirectory: true)
     }
 
     private func url(_ profile: UUID) -> URL {
@@ -460,44 +312,6 @@ public final class FileWordListStore: WordListStoring, @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         try? files.removeItem(at: url(profile))
         try? files.removeItem(at: url(profile).appendingPathExtension("unreadable"))
-        try? files.removeItem(at: crops(profile))
-    }
-
-    // MARK: Bubble crops
-
-    /// `<root>/Crops/<profile>/`: one small picture per entry, never in backups.
-    private func crops(_ profile: UUID) -> URL {
-        root.appendingPathComponent("Crops", isDirectory: true).appendingPathComponent(profile.uuidString, isDirectory: true)
-    }
-
-    public func cropURL(_ name: String, profile: UUID) -> URL {
-        crops(profile).appendingPathComponent(name)
-    }
-
-    /// Names are UUIDs, so none is in both folders.
-    func moveCrops(from old: UUID, to new: UUID) {
-        lock.lock(); defer { lock.unlock() }
-        guard let names = try? files.contentsOfDirectory(atPath: crops(old).path) else { return }
-        try? files.createDirectory(at: crops(new), withIntermediateDirectories: true)
-        for name in names { try? files.moveItem(at: cropURL(name, profile: old), to: cropURL(name, profile: new)) }
-    }
-
-    /// Writes a crop; returns its file name for `WordListEntry.crop`.
-    public func saveCrop(_ data: Data, profile: UUID) -> String? {
-        let name = UUID().uuidString + ".jpg"
-        let folder = crops(profile)
-        try? files.createDirectory(at: folder, withIntermediateDirectories: true)
-        return (try? data.write(to: folder.appendingPathComponent(name), options: .atomic)) == nil ? nil : name
-    }
-
-    /// Deletes crops no entry of `list` names (removed entries, once their
-    /// Undo is long gone: the app calls this when it loads the list).
-    public func pruneCrops(keeping list: WordList, profile: UUID) {
-        let kept = Set(list.entries.compactMap(\.crop))
-        let names = (try? files.contentsOfDirectory(atPath: crops(profile).path)) ?? []
-        for name in names where !kept.contains(name) {
-            try? files.removeItem(at: cropURL(name, profile: profile))
-        }
     }
 }
 

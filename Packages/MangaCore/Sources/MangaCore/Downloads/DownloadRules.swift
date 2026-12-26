@@ -1,7 +1,4 @@
 import Foundation
-#if canImport(FoundationNetworking)
-import FoundationNetworking
-#endif
 
 /// What the series page's Download menu means (docs/DOWNLOADS.md §1).
 public enum DownloadChoice: Hashable, Sendable {
@@ -88,22 +85,14 @@ public struct DownloadSettings: Codable, Equatable, Sendable {
     public var allowsCellular: Bool = false
     /// Megabytes downloads may use; 0 means no limit.
     public var limitMB: Int = 2000
-    /// Look-Ahead Cache: how many chapters ahead of the one being read to keep
-    /// on the device (`LookAheadCache.choices`); 0 is Off.
-    public var lookAheadCache: Int = LookAheadCache.off
 
     public static let limits: [Int] = [1000, 2000, 5000, 10000, 20000, 0]
     public static let storageKey = "downloadSettings"
 
-    public init(allowsCellular: Bool = false, limitMB: Int = 2000, lookAheadCache: Int = LookAheadCache.off) {
+    public init(allowsCellular: Bool = false, limitMB: Int = 2000) {
         self.allowsCellular = allowsCellular
         self.limitMB = limitMB
-        self.lookAheadCache = LookAheadCache.nearest(lookAheadCache)
     }
-
-    /// Whether this entry's pages may use cellular: a chapter some
-    /// Look-Ahead Cache holds may, whatever the setting says.
-    public func allowsCellular(for entry: DownloadEntry) -> Bool { allowsCellular || !entry.cachedFor.isEmpty }
 
     /// Nil for No Limit.
     public var limitBytes: Int? { limitMB > 0 ? limitMB * 1_000_000 : nil }
@@ -118,7 +107,6 @@ public struct DownloadSettings: Codable, Equatable, Sendable {
         allowsCellular = c.tolerant(.allowsCellular, default: false)
         let limit = c.tolerant(.limitMB, default: 2000)
         limitMB = limit >= 0 ? limit : 2000
-        lookAheadCache = LookAheadCache.nearest(c.tolerant(.lookAheadCache, default: LookAheadCache.off))
     }
 
     public static func load(from defaults: UserDefaults = .standard) -> DownloadSettings {
@@ -173,33 +161,5 @@ public struct DownloadNetwork: Equatable, Sendable {
     /// only when the person allowed it.
     public func allowsDownloads(_ settings: DownloadSettings) -> Bool {
         isOnline && !isConstrained && (!isCellular || settings.allowsCellular)
-    }
-
-    /// What a waiting download waits for: "Waiting for Wi-Fi".
-    public var awaited: String { !isOnline ? "network" : isConstrained ? "Low Data Mode to end" : "Wi-Fi" }
-
-    /// The Look-Ahead Cache downloads on cellular too, whatever Download over
-    /// Cellular says (the stops on a ride are often cellular only), but
-    /// never in Low Data Mode.
-    public var allowsLookAheadCache: Bool { isOnline && !isConstrained }
-
-    /// Whether this entry may download now: a chapter some Look-Ahead Cache
-    /// holds follows the cache's rule, a plain download the download rule.
-    public func allows(_ entry: DownloadEntry, settings: DownloadSettings) -> Bool {
-        entry.cachedFor.isEmpty ? allowsDownloads(settings) : allowsLookAheadCache
-    }
-}
-
-public extension URLRequest {
-    /// A page or book request that keeps the queue's network rule by
-    /// itself, since iOS runs it while the app is suspended.
-    func forDownload(allowsCellular: Bool) -> URLRequest {
-        var request = self
-        request.allowsCellularAccess = allowsCellular
-        #if canImport(Darwin)
-        request.allowsExpensiveNetworkAccess = allowsCellular // Personal Hotspot
-        request.allowsConstrainedNetworkAccess = false // Low Data Mode
-        #endif
-        return request
     }
 }

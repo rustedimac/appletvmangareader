@@ -34,20 +34,13 @@ final class SettingsSwitchStabilityUITests: XCTestCase {
     }
 
     func testSettingsSubpageSwitchesKeepRowsAboveInPlace() {
-        // Add Server is on the Servers page (Settings > Servers > Add Server).
-        for path in [["settings.readerDefaults", "readerDefaults.allReaders"], ["settings.readerDefaults", "readerDefaults.manga"],
-                     ["settings.readerDefaults", "readerDefaults.books"], ["settings.customizeHome"], ["settings.downloads"],
-                     ["settings.notifications"],
-                     ["settings.servers", "settings.addServer"]] {
+        for page in ["settings.readerDefaults", "settings.customizeHome", "settings.downloads", "settings.addServer"] {
             openSettings()
-            guard path.allSatisfy({ open($0) }) else { continue }
-            let page = path.last ?? ""
+            guard open(page) else { continue }
             let flipped = checkSwitches(page: page)
             XCTAssertFalse(flipped.isEmpty, "\(page): no switches found:\n\(app.debugDescription)")
-            for _ in path {
-                app.backButton().tap()
-                sleep(1)
-            }
+            app.backButton().tap()
+            sleep(1)
         }
     }
 

@@ -31,7 +31,10 @@ final class SeriesPlacementClientTests: XCTestCase {
 
     func testKavitaFeedsCarryDates() async throws {
         let client = kavita()
-        mock.on("POST", "api/Series/on-deck", body: loadFixture("kavita-on-deck-dates"))
+        mock.on("POST", "api/Series/on-deck", body: """
+        [{"id":1,"name":"Paper Kites","libraryId":2,"latestReadDate":"2026-11-24T10:00:00Z"},
+         {"id":2,"name":"Salt Road","libraryId":2,"latestReadDate":"0001-01-01T00:00:00"}]
+        """)
         mock.on("POST", "api/Series/recently-added-v2", body: #"[{"id":3,"name":"Moth Lantern","libraryId":2,"created":"2026-11-20T08:00:00Z"}]"#)
         mock.on("POST", "api/Series/recently-updated-series", body: #"[{"seriesId":4,"seriesName":"Iron Orchard","libraryId":2,"created":"2026-11-22T08:00:00Z"}]"#)
         let reading = try await client.feed(.continueReading, limit: 10)
@@ -51,7 +54,12 @@ final class SeriesPlacementClientTests: XCTestCase {
     }
 
     func testSuwayomiDetailNamesEveryCategoryAndTheSource() async throws {
-        mock.onGraphQL("manga(id", body: loadFixture("suwayomi-manga-categories-source"))
+        mock.onGraphQL("manga(id", body: """
+        {"data":{"manga":{"id":4,"title":"Velvet Comet","unreadCount":0,
+         "categories":{"nodes":[{"id":2,"name":"Reading"},{"id":5,"name":"Webtoon"}]},
+         "source":{"displayName":"Example Source (EN)","name":"Example Source"},
+         "chapters":{"nodes":[]}}}}
+        """)
         let detail = try await suwayomi().seriesDetail("4")
         XCTAssertEqual(detail.placement?.categories, ["Reading", "Webtoon"])
         XCTAssertEqual(detail.placement?.source, "Example Source (EN)")
@@ -62,7 +70,10 @@ final class SeriesPlacementClientTests: XCTestCase {
     }
 
     func testSuwayomiMangaInNoCategoryIsInDefault() async throws {
-        mock.onGraphQL("manga(id", body: loadFixture("suwayomi-manga-no-category"))
+        mock.onGraphQL("manga(id", body: """
+        {"data":{"manga":{"id":4,"title":"Velvet Comet","categories":{"nodes":[]},
+         "source":{"displayName":"Local source"},"chapters":{"nodes":[]}}}}
+        """)
         let detail = try await suwayomi().seriesDetail("4")
         XCTAssertEqual(detail.placement, SeriesPlacement(categories: ["Default"]), "the local source isn't named")
     }

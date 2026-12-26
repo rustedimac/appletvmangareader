@@ -58,7 +58,7 @@ struct ReaderDirectionCue: View {
                         .font(.system(size: Self.arrowSize, weight: .bold))
                         .offset(nudgeOffset(cue))
                     Text(cue.label)
-                        .font(AppFont.ui(.callout, weight: .semibold))
+                        .font(.callout.weight(.semibold))
                         .lineLimit(1) // full-text: fixed label
                         .fixedSize()
                 }
@@ -73,7 +73,7 @@ struct ReaderDirectionCue: View {
                 .transition(.opacity)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(cue.label)
-                .uiTestValue(cue.rawValue)
+                .accessibilityValue(cue.rawValue)
                 .accessibilityIdentifier("reader.directionCue")
                 .onAppear {
                     nudged = false

@@ -20,17 +20,12 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     private let memory: MemoryImageCache
     private let coalescer = FetchCoalescer()
     private let limiter: DownloadLimiter
-    /// Kept covers are checked one at a time, apart from `limiter`, so a
-    /// server that's off never holds up what's on screen.
-    private let checkLimiter = DownloadLimiter(limit: 1)
     /// Per-attempt timeout and automatic retries for downloads.
     let retryPolicy: RetryPolicy
     private let retrySleep: @Sendable (TimeInterval) async throws -> Void
     private let lock = NSLock()
     private var pixelSizes: [String: PageSize] = [:]
     private var prefetchTasks: [String: Task<Void, Never>] = [:]
-    /// When each kept cover was last checked (`checkAgain`).
-    private var checkedAt: [String: Date] = [:]
     private var memoryWarningObserver: NSObjectProtocol?
 
     /// - Parameters:
@@ -71,14 +66,6 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         if let memoryWarningObserver { NotificationCenter.default.removeObserver(memoryWarningObserver) }
     }
 
-    /// Starts the fragment of a full page's URL wanted only as a small tile
-    /// (a chapter grid), followed by the chapter's id. The cache keeps a
-    /// small JPEG of it instead of the page, under its own key, so the
-    /// reader never gets the small copy. Fragments aren't sent to the server.
-    static let tileFragment = "tile-"
-    /// Pixels a tile's copy still fills.
-    static let tileSize = CGSize(width: 384, height: 576)
-
     /// `Library/Caches/ImagePipeline`.
     public static var defaultDiskDirectory: URL { DiskImageCache.defaultDirectory() }
 
@@ -99,7 +86,6 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         let target = Self.bucketed(targetSize)
         let key = Self.memoryKey(url, targetSize: target, scaling: scaling)
         if let hit = memory.image(forKey: key) {
-            checkAgain(url, server: server)
             if ImageStats.isOn { ImageStats.served("memory", original: hit.pixelSize, decoded: hit.decodedSize, target: target) }
             return hit
         }
@@ -112,7 +98,6 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         try Task.checkCancellation()
         let image = try ImageDecoder.decode(data, targetSize: target, scaling: scaling)
         store(image, key: key, url: url)
-        checkAgain(url, server: server)
         if ImageStats.isOn { ImageStats.served(source, original: image.pixelSize, decoded: image.decodedSize, target: target) }
         return image
     }
@@ -233,7 +218,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         chapterCache?.dropOlderThumbnails()
     }
 
-    /// Empties the memory and disk caches (a server was removed).
+    /// Empties the memory and disk caches (Settings → "Clear image cache").
     public func clearAll() {
         memory.removeAll()
         disk?.removeAll()
@@ -252,9 +237,6 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     /// download keeps its own copy), and only bytes ImageIO can read are
     /// returned.
     public func downloadPage(_ url: URL, server: MangaServer) async throws -> Data {
-        // Already on the device (a CBZ or PDF read here); a PDF still
-        // arriving tries a page again instead of calling it missing.
-        if url.isFileURL { return try await Self.readFile(url) }
         let key = Self.cacheKey(url)
         if let cached = chapterCache?.data(for: key) ?? disk?.data(for: key) { return cached }
         let data = try await retryPolicy.run(timingEachAttempt: false, sleep: retrySleep) { [self] _ in
@@ -301,7 +283,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
             // Each attempt holds a download slot only while it runs, and the
             // time limit starts once it has one, so waiting behind other
             // downloads never counts as a timeout.
-            var data = try await retryPolicy.run(timingEachAttempt: false, sleep: self.retrySleep) { [self] _ in
+            let data = try await retryPolicy.run(timingEachAttempt: false, sleep: self.retrySleep) { [self] _ in
                 await limiter.acquire(key: key, high: high)
                 let result: Result<Data, Error>
                 do {
@@ -316,10 +298,6 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
                 await limiter.release()
                 return try result.get()
             }
-            if url.fragment?.hasPrefix(Self.tileFragment) == true,
-               let small = try? ImageDecoder.decode(data, targetSize: Self.tileSize, scaling: .fill).cgImage.jpegData() {
-                data = small
-            }
             // Only keep bytes ImageIO can read, so a login page or error
             // body never gets cached as an image.
             if let size = ImageDecoder.pixelSize(of: data) {
@@ -331,46 +309,15 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         }
     }
 
-    /// A cover replaced on its server keeps its address, so one kept for
-    /// over a day is asked for again behind the one shown, once a day at
-    /// most. What comes shows the next time the cover is drawn; a failure
-    /// leaves the kept one.
-    private func checkAgain(_ url: URL, server: MangaServer) {
-        // A folder's addresses change with the file, and a tile is a whole
-        // page on the server.
-        guard url.scheme != FolderURL.scheme, url.fragment?.hasPrefix(Self.tileFragment) != true else { return }
-        let key = Self.cacheKey(url)
-        guard let disk, disk.isOld(key) else { return }
-        let isDue = lock.withLock {
-            if let last = checkedAt[key], -last.timeIntervalSinceNow < DiskImageCache.trustedFor { return false }
-            checkedAt[key] = Date()
-            return true
-        }
-        guard isDue else { return }
-        Task(priority: .utility) { [self] in
-            await checkLimiter.acquire(key: key, high: false)
-            let fresh = try? await RetryPolicy.withTimeout(retryPolicy.attemptTimeout) { [self] in
-                try await fetch(url, server: server)
-            }
-            await checkLimiter.release()
-            guard let fresh, let size = ImageDecoder.pixelSize(of: fresh) else { return }
-            disk.store(fresh, for: key)
-            recordSize(size, url: url)
-            memory.removeAll(forKeysStarting: key + "|")
-        }
-    }
-
     func fetch(_ url: URL, server: MangaServer) async throws -> Data {
-        try await server.withImageRequest(url) { request in
-            let (data, response) = try await Signposts.asyncInterval("Image download") {
-                try await transport.send(request)
-            }
-            switch response.statusCode {
-            case 200..<300: return data
-            case 401, 403: throw MangaError.unauthorized
-            case 404: throw MangaError.notFound
-            default: throw MangaError.http(status: response.statusCode, body: String(decoding: data.prefix(200), as: UTF8.self))
-            }
+        let (data, response) = try await Signposts.asyncInterval("Image download") {
+            try await transport.send(server.imageRequest(url))
+        }
+        switch response.statusCode {
+        case 200..<300: return data
+        case 401, 403: throw MangaError.unauthorized
+        case 404: throw MangaError.notFound
+        default: throw MangaError.http(status: response.statusCode, body: String(decoding: data.prefix(200), as: UTF8.self))
         }
     }
 
@@ -399,8 +346,8 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         lock.unlock()
     }
 
-    /// The URL without an `apiKey` (book pictures have one), so the cache
-    /// survives key changes and different profiles share entries.
+    /// The URL without Kavita's `apiKey`, so the cache survives key changes
+    /// and different profiles share entries.
     static func cacheKey(_ url: URL) -> String {
         guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let items = components.queryItems, items.contains(where: { $0.name.lowercased() == "apikey" }) else {

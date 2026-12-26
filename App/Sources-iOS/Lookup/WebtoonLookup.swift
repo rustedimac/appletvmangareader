@@ -52,8 +52,8 @@ struct WebtoonLookupLayer: View {
             if let session, isActive(session) {
                 Color.clear
                     .overlay(alignment: .topLeading) { LookupPageOverlay(lookup: session.lookup, page: page, size: geo.size, reportsPlacement: false) }
-                    .task(id: ScanKey(page: page, loaded: image != nil, voiceOver: voiceOver, lookUp: session.settings.lookUp)) {
-                        guard let image, session.settings.lookUp else { return }
+                    .task(id: ScanKey(page: page, loaded: image != nil, voiceOver: voiceOver)) {
+                        guard let image else { return }
                         session.lookup.register(page: page, source: .strip(image))
                         if voiceOver { await session.lookup.recognizeForVoiceOver(page: page) }
                     }
@@ -63,14 +63,12 @@ struct WebtoonLookupLayer: View {
     }
 
     private func isActive(_ session: ReaderSession) -> Bool {
-        // A PDF's pages show their highlights with Look Up off too.
-        !session.isTutorial && !page.isEmpty && (session.settings.lookUp || session.chapter.format == .pdf)
+        !session.isTutorial && !page.isEmpty && session.settings.lookUp
     }
 
     private struct ScanKey: Hashable {
         var page: String
         var loaded: Bool
         var voiceOver: Bool
-        var lookUp: Bool
     }
 }

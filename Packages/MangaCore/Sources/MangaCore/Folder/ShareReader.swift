@@ -28,13 +28,10 @@ final class ShareReader: @unchecked Sendable {
     private let lock = NSLock()
     private var blocks: [Int: Data] = [:]
     private var _bytesRead = 0
-    /// Reads have stopped: one failed (`readError`) or `limit` was reached.
-    /// For the thread doing the reads, once it's done.
-    private(set) var failed = false
-    private(set) var readError: Error?
+    private var failed = false
 
     init(size: Int, limit: Int, minimumRead: Int = ShareReader.blockSize, read: @escaping Reader) {
-        self.size = min(size, 1 << 50) // More than any file; the block sums can't overflow.
+        self.size = size
         self.limit = limit
         self.minimumRead = max(Self.blockSize, minimumRead)
         self.read = read
@@ -69,17 +66,8 @@ final class ShareReader: @unchecked Sendable {
                 runEnd += 1
             }
             let start = b * bs, stop = min(size, (runEnd + 1) * bs)
-            guard _bytesRead + (stop - start) <= limit else {
+            guard _bytesRead + (stop - start) <= limit, let data = fetch(start..<stop), data.count == stop - start else {
                 failed = true
-                return 0
-            }
-            let data: Data
-            do {
-                data = try fetch(start..<stop)
-                guard data.count == stop - start else { throw FolderError("The file ended early.") }
-            } catch {
-                failed = true
-                readError = error
                 return 0
             }
             _bytesRead += data.count
@@ -104,17 +92,17 @@ final class ShareReader: @unchecked Sendable {
         return copied
     }
 
-    private func fetch(_ range: Range<Int>) throws -> Data {
-        final class Box: @unchecked Sendable { var result: Result<Data, Error> = .failure(CancellationError()) }
+    private func fetch(_ range: Range<Int>) -> Data? {
+        final class Box: @unchecked Sendable { var data: Data? }
         let box = Box()
         let done = DispatchSemaphore(value: 0)
         let read = self.read
         Task.detached {
-            do { box.result = .success(try await read(range)) } catch { box.result = .failure(error) }
+            box.data = try? await read(range)
             done.signal()
         }
         done.wait()
-        return try box.result.get()
+        return box.data
     }
 
     // MARK: Running blocking work

@@ -8,11 +8,11 @@ import Foundation
 ///
 /// A Kavita login is either a username and password (the app signs in and
 /// keeps an auth key, never the password; see `KavitaClient.signIn`) or a
-/// pasted API key / OPDS URL. A Komga or Stump login is an API key or an
-/// email or username and password (`komgaMethod`). Suwayomi, OPDS and Calibre have no sign-in
+/// pasted API key / OPDS URL. A Komga login is an API key or an email and
+/// password (`komgaMethod`). Suwayomi, OPDS and Calibre have no sign-in
 /// choice: a username and password only when the server asks for one.
 public struct ServerDraft: Equatable, Sendable {
-    /// How a Kavita, Komga or Stump login signs in.
+    /// How a Kavita or Komga login signs in.
     public enum SignInMethod: String, CaseIterable, Sendable, Identifiable {
         case password
         case apiKey
@@ -30,7 +30,7 @@ public struct ServerDraft: Equatable, Sendable {
         public static func choices(for kind: ServerKind) -> [SignInMethod] {
             switch kind {
             case .kavita: return [.password, .apiKey]
-            case .komga, .stump: return [.apiKey, .password]
+            case .komga: return [.apiKey, .password]
             case .suwayomi, .opds, .calibre, .freeLibrary, .folder: return []
             }
         }
@@ -49,7 +49,7 @@ public struct ServerDraft: Equatable, Sendable {
     public var password: String
     public var syncProgress: Bool
     public var kavitaMethod: KavitaSignInMethod
-    /// Komga and Stump: an API key (recommended) or the password. Only the
+    /// Komga: an API key (recommended) or the email and password. Only the
     /// chosen method's fields count.
     public var komgaMethod: SignInMethod
     /// The profile's saved login when editing. An untouched form keeps it.
@@ -186,7 +186,7 @@ public struct ServerDraft: Equatable, Sendable {
     /// The server's base URL. Adds `http://` when no scheme was typed and
     /// drops a trailing slash. For Kavita, an OPDS URL resolves to its base.
     /// The API path people often copy from the browser (`/api/opds/`,
-    /// `/api/graphql`, `/api/v1`) is dropped for every server with its own API.
+    /// `/api/graphql`, `/api/v1`) is dropped for Kavita, Suwayomi and Komga.
     public var resolvedURL: URL? {
         if kind == .kavita, let parsed = KavitaOPDS.parse(address) { return parsed.baseURL }
         if kind == .folder, let local = Self.folderURL(address) { return local }
@@ -210,19 +210,17 @@ public struct ServerDraft: Equatable, Sendable {
     public static func addressHelp(for kind: ServerKind) -> String {
         switch kind {
         case .kavita:
-            return "The address you open Kavita at in a browser, for example http://kavita.local:5000. The full OPDS URL from Kavita → User Settings → 3rd Party Clients works too."
+            return "The address you open Kavita at in a browser, for example http://kavita.local:5000. The full OPDS URL from Kavita → User Settings → 3rd Party Clients works too: it ends in /api/opds/ and your key, and signs in with that key."
         case .komga:
             return "The address you open Komga at in a browser, for example http://komga.local:25600."
-        case .stump:
-            return "The address you open Stump at in a browser, for example http://stump.local:10801."
         case .suwayomi:
             return "The address you open Suwayomi at in a browser, for example http://suwayomi.local:4567."
         case .opds:
             return "The catalog URL, for example http://books.local:8083/opds. Just the address works for most servers, Calibre-Web included."
         case .calibre:
-            return "Calibre's content server, for example http://calibre.local:8080 (Connect/share → Start Content server). For Calibre-Web, choose OPDS."
+            return "The address of Calibre's content server, for example http://calibre.local:8080 (in Calibre: Connect/share → Start Content server). For Calibre-Web, choose OPDS instead."
         case .folder:
-            return "The folder's WebDAV address on your NAS, for example https://nas.local:5006/manga. Each folder in it becomes a library or a series."
+            return "The WebDAV address of the folder on your NAS, for example https://nas.local:5006/manga (Synology: WebDAV Server package; QNAP, TrueNAS and Nextcloud have WebDAV too). Each folder in it becomes a library or a series."
         case .freeLibrary:
             return ""
         }
@@ -234,7 +232,6 @@ public struct ServerDraft: Equatable, Sendable {
         case .kavita: return [["api", "opds"], ["api"]]
         case .suwayomi: return [["api", "graphql"], ["api", "v1"], ["api"]]
         case .komga: return [["api", "v1"], ["api", "v2"], ["api"]]
-        case .stump: return [["api", "graphql"], ["api", "v2"], ["api"], ["opds", "v1.2", "catalog"], ["opds", "v2.0", "catalog"]]
         case .calibre: return [["ajax"], ["opds"]]
         case .opds, .freeLibrary, .folder: return []
         }
@@ -279,10 +276,6 @@ public struct ServerDraft: Equatable, Sendable {
         if kind == .komga {
             if komgaMethod == .apiKey, resolvedAPIKey.isEmpty { return "Enter the API key from Komga → Account Settings → API Keys." }
             if komgaMethod == .password, user.isEmpty || password.isEmpty { return "Enter both your Komga email and password." }
-        }
-        if kind == .stump {
-            if komgaMethod == .apiKey, resolvedAPIKey.isEmpty { return "Enter the API key from Stump → Settings → API Keys." }
-            if komgaMethod == .password, user.isEmpty || password.isEmpty { return "Enter both your Stump username and password." }
         }
         return nil
     }
@@ -330,7 +323,7 @@ public struct ServerDraft: Equatable, Sendable {
         case .opds, .calibre, .folder:
             let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
             return user.isEmpty ? nil : ServerCredential(username: user, password: password)
-        case .komga, .stump:
+        case .komga:
             // Only the chosen method counts; the other's fields are hidden.
             if komgaMethod == .apiKey {
                 let key = resolvedAPIKey
@@ -370,22 +363,6 @@ public extension AppState {
     /// Profiles that write their reading progress to a server.
     func profilesSyncing(to server: UUID) -> [Profile] {
         profiles.filter { serverSettings(profile: $0.id, server: server).syncProgressToServer }
-    }
-
-    /// The one profile whose progress syncs with a server that keeps a
-    /// single progress for everyone (Suwayomi); the first in profile order
-    /// if several still do.
-    func progressOwner(of server: UUID) -> UUID? { profilesSyncing(to: server).first?.id }
-
-    /// Makes `owner` the only profile syncing progress with `server`, or
-    /// none with nil. The others keep their progress in the app.
-    mutating func setProgressOwner(_ owner: UUID?, server: UUID) {
-        for profile in profiles {
-            var settings = serverSettings(profile: profile.id, server: server)
-            guard settings.syncProgressToServer != (profile.id == owner) else { continue }
-            settings.syncProgressToServer = profile.id == owner
-            setServerSettings(settings, profile: profile.id, server: server)
-        }
     }
 
     /// A name for a new profile that isn't taken yet: "Profile 2", "Profile 3"...

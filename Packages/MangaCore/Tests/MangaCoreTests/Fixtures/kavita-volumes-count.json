@@ -1,7 +1,0 @@
-[
-  {"id":20,"minNumber":-100000,"name":"-100000","chapters":[
-    {"id":202,"range":"12","minNumber":12,"sortOrder":12,"pages":20,"volumeId":20},
-    {"id":201,"range":"11","minNumber":11,"sortOrder":11,"pages":20,"volumeId":20}
-  ]},
-  {"id":10,"minNumber":1,"name":"1","chapters":[{"id":100,"range":"-100000","minNumber":-100000,"pages":180,"volumeId":10}]}
-]

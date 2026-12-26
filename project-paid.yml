@@ -53,5 +53,3 @@ targets:
     settings:
       base:
         MR_ICLOUD_CONTAINER: iCloud.com.rustedimac.MangaReader
-        # The Mac app's entitlements have no iCloud (docs/MAC.md).
-        "MR_ICLOUD_CONTAINER[sdk=macosx*]": ""

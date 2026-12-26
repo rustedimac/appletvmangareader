@@ -27,29 +27,17 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
     let focusKey: (Tab) -> String
     let trackIdentifier: String
 
-    var body: some View {
-        FocusReader(focus) { focused in
-            // Tabs too wide for the page (a large text size) scroll
-            // sideways instead of widening the page past the screen.
-            ViewThatFits(in: .horizontal) {
-                bar(focused: focused)
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal) { bar(focused: focused) }
-                        .scrollIndicators(.never)
-                        .scrollClipDisabled()
-                        // Opens with the open tab in view.
-                        .onChange(of: selection.id, initial: true) { proxy.scrollTo(selection.id) }
-                }
-            }
-        }
+    /// Whether one of the tabs has focus.
+    private var isFocusInBar: Bool {
+        guard let key = focus.wrappedValue else { return false }
+        return tabs.contains { focusKey($0) == key }
     }
 
-    private func bar(focused: String?) -> some View {
+    var body: some View {
         HStack(spacing: SectionTabMetrics.tabSpacing) {
             ForEach(tabs) { tab in
                 Button { selection = tab } label: { Text(title(tab)) }
-                    .buttonStyle(SectionTabStyle(isSelected: selection == tab,
-                                                 labelHorizontal: SectionTabMetrics.labelHorizontal(tabCount: tabs.count)))
+                    .buttonStyle(SectionTabStyle(isSelected: selection == tab))
                     #if os(tvOS)
                     // Until focus is in the bar, only the open tab can take
                     // it, so focus arriving from above or below lands there
@@ -58,7 +46,7 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
                     // flashed Chapters before Settings). Once inside, every
                     // tab is reachable with Left and Right. The style draws
                     // the same either way.
-                    .disabled(selection != tab && !tabs.contains { focusKey($0) == focused })
+                    .disabled(!isFocusInBar && selection != tab)
                     #endif
                     .focused(focus, equals: focusKey(tab))
                     .accessibilityLabel(title(tab))
@@ -75,7 +63,7 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
         // so a stray click doesn't switch sections. (`defaultFocus` isn't
         // consulted when focus arrives from the tab bar above.) A fallback:
         // the other tabs can't take focus from outside the bar (above).
-        .onChange(of: focused) { old, new in
+        .onChange(of: focus.wrappedValue) { old, new in
             let keys = Set(tabs.map(focusKey))
             let open = focusKey(selection)
             guard let new, keys.contains(new), new != open, !(old.map(keys.contains) ?? false) else { return }
@@ -92,40 +80,33 @@ enum SectionTabMetrics {
     static let tabSpacing: CGFloat = Space.xs
     /// Track padding around the tabs.
     static let trackInset: CGFloat = Space.xs
-    /// On the Mac the track is as tall as the bar's Search button (36 pt).
-    static let tabHeight: CGFloat = Platform.isMac ? 28 : Size.minTarget
-    /// Tab label padding: tighter with four tabs or more, so a reader
-    /// drawer's Settings / Chapters / Bookmarks / Search stays inside it.
-    static func labelHorizontal(tabCount: Int) -> CGFloat {
-        tabCount >= 4 ? Space.m : Space.m + Space.xs
-    }
+    /// Tab label padding.
+    static let labelHorizontal: CGFloat = Space.m + Space.xs
 }
 
 /// One tab: text only, one line, a capsule fill for the open and focused
 /// states. No checkmarks or circles: those mean "a value you pick".
 private struct SectionTabStyle: ButtonStyle {
     let isSelected: Bool
-    let labelHorizontal: CGFloat
 
     func makeBody(configuration: Configuration) -> some View {
-        SectionTabLabel(configuration: configuration, isSelected: isSelected, labelHorizontal: labelHorizontal)
+        SectionTabLabel(configuration: configuration, isSelected: isSelected)
     }
 }
 
 private struct SectionTabLabel: View {
     let configuration: ButtonStyleConfiguration
     let isSelected: Bool
-    let labelHorizontal: CGFloat
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
         configuration.label
-            .font(AppFont.ui(.callout, weight: isSelected || isFocused ? .semibold : .medium))
+            .font(.callout.weight(isSelected || isFocused ? .semibold : .medium))
             .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .foregroundStyle(foreground)
-            .padding(.horizontal, labelHorizontal)
-            .frame(minHeight: SectionTabMetrics.tabHeight)
+            .padding(.horizontal, SectionTabMetrics.labelHorizontal)
+            .frame(minHeight: Size.minTarget)
             .background(Capsule().fill(fill))
             .shadow(color: .black.opacity(isFocused ? 0.25 : 0), radius: 12, y: 6)
             .scaleEffect(configuration.isPressed ? 0.96 : (isFocused ? 1.04 : 1))

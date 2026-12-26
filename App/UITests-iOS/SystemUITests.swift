@@ -17,10 +17,10 @@ final class SystemUITests: XCTestCase {
     /// Waits for Settings, then scrolls to the Servers group (it sits below
     /// the Profile and Downloads groups, and forms build rows lazily).
     private func waitForServersRow(in app: XCUIApplication) -> Bool {
-        let servers = app.buttons["settings.servers"]
+        let add = app.buttons["settings.addServer"]
         guard app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10) else { return false }
-        for _ in 0..<6 where !servers.exists { app.swipeUp() }
-        return servers.waitForExistence(slow: 5)
+        for _ in 0..<6 where !add.exists { app.swipeUp() }
+        return add.waitForExistence(slow: 5)
     }
 
     /// Scrolls until the element is on screen (forms load rows lazily).
@@ -51,9 +51,6 @@ final class SystemUITests: XCTestCase {
         let app = launchSettings()
         XCTAssertTrue(waitForServersRow(in: app), "No Add Server row:\n\(app.debugDescription)")
         XCTAssertFalse(app.buttons["settings.controls"].exists, "Remote help shouldn't show on iOS")
-        let servers = app.buttons["settings.servers"]
-        reveal(servers, in: app)
-        servers.tap()
         let add = app.buttons["settings.addServer"]
         reveal(add, in: app)
         add.tap()

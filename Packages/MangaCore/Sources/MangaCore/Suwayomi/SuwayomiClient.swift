@@ -8,8 +8,7 @@ import FoundationNetworking
 ///
 /// Auth (see docs/PROGRESS_SYNC.md): none, HTTP basic auth, or, for servers
 /// in `UI_LOGIN` mode, the `login` mutation and Bearer tokens. Tokens are
-/// refreshed, or the client logs in again, when the server answers 401,
-/// for pages and covers too (`MangaServer.withImageRequest`).
+/// refreshed, or the client logs in again, when the server answers 401.
 public final class SuwayomiClient: MangaServer, @unchecked Sendable {
     public let config: ServerConfig
     let transport: HTTPTransport
@@ -70,9 +69,22 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
     }
 
     func rawGraphQL<T: Decodable>(_ query: String, variables: [String: JSONValue], client: HTTPClient) async throws -> T {
-        // Partial answers count: one failing field (a source that's down,
-        // say) doesn't fail the whole list.
-        try await client.graphQL(query, variables: variables, allowsPartial: true)
+        let body = GraphQLRequest(query: query, variables: variables)
+        let request = try client.request("POST", "api/graphql", body: HTTPClient.encoder.encode(body))
+        let data = try await client.send(request)
+        let response = try HTTPClient.decode(GraphQLResponse<T>.self, from: data)
+        if let errors = response.errors, !errors.isEmpty {
+            let messages = errors.map(\.message)
+            if messages.contains(where: { $0.localizedCaseInsensitiveContains("unauthorized") }) {
+                throw MangaError.unauthorized
+            }
+            // Partial answer: the data still decoded, so one failing field
+            // (a source that's down, say) doesn't fail the whole list.
+            if let value = response.data { return value }
+            throw MangaError.graphQL(messages)
+        }
+        guard let value = response.data else { throw MangaError.decoding("GraphQL response had no data") }
+        return value
     }
 
     // MARK: Login (UI_LOGIN)
@@ -107,21 +119,8 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 return
             }
         }
-        // The old tokens stay until then: another request may have just
-        // renewed them, and this sign-in may fail.
+        tokens.clear()
         try await signIn()
-    }
-
-    /// For a page or cover this server refused: makes sure there's a newer
-    /// login than the one it carried. False when signing in doesn't help.
-    // shortcut: pages refused together each renew it (six at most); share
-    // one renewal if a server ever limits sign-ins.
-    func renewLogin(refused request: URLRequest) async throws -> Bool {
-        guard loginMode == .token, username != nil, request.url.map(config.isOwnAddress) == true else { return false }
-        // Another request may have renewed it meanwhile.
-        guard request.value(forHTTPHeaderField: "Authorization") == authHeaders["Authorization"] else { return true }
-        do { try await renewToken() } catch MangaError.graphQL { return false }  // a wrong password
-        return true
     }
 
     /// Works out how a server takes this username and password: the
@@ -264,9 +263,6 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
             declarations += ", $ids: [Int!]"
             filter += ", mangaId: {in: $ids}"
         }
-        // Marking chapters unread stamps them as just read: unread ones on their first page are left out.
-        // shortcut: so is a new series put down on its first page; ask this device's own progress if that is missed.
-        if requireRead { filter += ", not: {isRead: {equalTo: false}, lastPageRead: {equalTo: 0}}" }
         let r: Response = try await graphQL(
             "query(\(declarations)) { chapters(filter: {\(filter)}, orderBy: \(orderBy), orderByType: DESC, first: $first) { nodes { lastReadAt fetchedAt manga { \(Self.listFields) } } } }",
             variables: variables
@@ -349,7 +345,6 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 var unreadCount: Int?
                 var categories: Nodes<SuwayomiMangaDTO.CategoryRef>?
                 var source: Source?
-                var inLibraryAt: FlexibleNumber?
                 var chapters: Nodes<SuwayomiChapterDTO>
             }
             struct Source: Decodable { var displayName: String?; var name: String? }
@@ -357,7 +352,7 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         }
         guard let id = Int(seriesID) else { throw MangaError.notFound }
         let r: Response = try await graphQL(
-            "query($id: Int!) { manga(id: $id) { id title description author artist genre status thumbnailUrl unreadCount inLibraryAt categories { nodes { id name } } source { displayName name } chapters { nodes { \(SuwayomiChapterDTO.fields) } } } }",
+            "query($id: Int!) { manga(id: $id) { id title description author artist genre status thumbnailUrl unreadCount categories { nodes { id name } } source { displayName name } chapters { nodes { \(SuwayomiChapterDTO.fields) } } } }",
             variables: ["id": .int(id)]
         )
         let m = r.manga
@@ -376,11 +371,6 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         )
         let placement = Self.placement(categories: m.categories, source: m.source?.displayName ?? m.source?.name)
         detail.placement = placement.isEmpty ? nil : placement
-        detail.serverAddedAt = Self.date(m.inLibraryAt)
-        if let artist = m.artist, !artist.isEmpty {
-            detail.writers = [m.author].compactMap { $0 }.filter { !$0.isEmpty }
-            detail.artists = [artist]
-        }
         return detail
     }
 
@@ -397,16 +387,6 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         return r.fetchChapterPages.pages.enumerated().compactMap { index, path in
             resolve(path).map { PageDescriptor(index: index, url: $0) }
         }
-    }
-
-    /// The first page of a chapter on Suwayomi's own disk, kept as a small
-    /// tile (`ImagePipeline.tileFragment`). Nil for the rest: Suwayomi
-    /// would have to fetch those from the source site. The id keeps a saved
-    /// tile from standing in for another chapter once Suwayomi renumbers
-    /// `sourceOrder`.
-    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
-        guard chapter.isDownloaded == true, let index = chapter.sourceOrder else { return nil }
-        return resolve("/api/v1/manga/\(chapter.seriesRef.seriesID)/chapter/\(index)/page/0#\(ImagePipeline.tileFragment)\(chapter.id)")
     }
 
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
@@ -497,10 +477,6 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                               coverURL: resolve(m.thumbnailUrl), unreadCount: m.unreadCount,
                               categoryIDs: Self.categoryIDs(m.categories))
         s.authors = m.authors
-        if let artist = m.artist?.trimmingCharacters(in: .whitespacesAndNewlines), !artist.isEmpty {
-            s.writers = [m.author].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-            s.artists = [artist]
-        }
         return s
     }
 
@@ -532,8 +508,6 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
     func summary(_ m: SuwayomiGridManga) -> SeriesSummary {
         var s = summary(m.manga)
         s.chapterCount = m.chapterCount
-        s.serverAddedAt = m.date(for: .recentlyAdded)
-        s.latestChapterAt = m.date(for: .recentlyUpdated)
         return s
     }
 
@@ -565,12 +539,7 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 lastReadAt: (c.lastReadAt?.value).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 > 1e11 ? $0 / 1000 : $0) : nil },
                 group: c.scanlator,
                 // Suwayomi sends -1 for "no number".
-                chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil },
-                // Sources write it in the name ("Vol.2 Ch.11").
-                volume: c.name.flatMap { FolderChapterName($0).volume },
-                sourceOrder: c.sourceOrder,
-                isDownloaded: c.isDownloaded,
-                addedAt: date(c.fetchedAt)
+                chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil }
             )
         }
     }
@@ -597,7 +566,7 @@ struct SuwayomiMangaDTO: Decodable {
 }
 
 struct SuwayomiChapterDTO: Decodable {
-    static let fields = "id name chapterNumber scanlator sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate fetchedAt isDownloaded"
+    static let fields = "id name chapterNumber scanlator sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate"
     var id: Int
     var name: String?
     var chapterNumber: Double?
@@ -610,9 +579,6 @@ struct SuwayomiChapterDTO: Decodable {
     var lastReadAt: FlexibleNumber?
     var pageCount: Int?
     var uploadDate: FlexibleNumber?
-    var isDownloaded: Bool?
-    /// When Suwayomi found the chapter, in seconds.
-    var fetchedAt: FlexibleNumber?
 }
 
 /// Access and refresh tokens for `UI_LOGIN` servers. Read synchronously by
@@ -628,6 +594,8 @@ final class SuwayomiTokens: @unchecked Sendable {
     func set(access: String, refresh: String) {
         lock.withLock { self.access = access; self.refresh = refresh }
     }
+
+    func clear() { lock.withLock { access = nil; refresh = nil } }
 }
 
 struct Nodes<T: Decodable>: Decodable {
@@ -645,33 +613,12 @@ struct GraphQLResponse<T: Decodable>: Decodable {
     var errors: [GraphQLError]?
 }
 
-extension HTTPClient {
-    /// Posts to `api/graphql` (Suwayomi, Stump). With `allowsPartial`, an
-    /// answer that has errors but whose data still decodes is returned.
-    func graphQL<T: Decodable>(_ query: String, variables: [String: JSONValue], allowsPartial: Bool) async throws -> T {
-        let body = GraphQLRequest(query: query, variables: variables)
-        let request = try request("POST", "api/graphql", body: Self.encoder.encode(body))
-        let response = try Self.decode(GraphQLResponse<T>.self, from: try await send(request))
-        if let errors = response.errors, !errors.isEmpty {
-            let messages = errors.map(\.message)
-            if messages.contains(where: { $0.localizedCaseInsensitiveContains("unauthorized") }) {
-                throw MangaError.unauthorized
-            }
-            if allowsPartial, let value = response.data { return value }
-            throw MangaError.graphQL(messages)
-        }
-        guard let value = response.data else { throw MangaError.decoding("GraphQL response had no data") }
-        return value
-    }
-}
-
 public enum JSONValue: Encodable, Hashable, Sendable {
     case int(Int)
     case double(Double)
     case string(String)
     case bool(Bool)
     case array([JSONValue])
-    case object([String: JSONValue])
     case null
 
     public func encode(to encoder: Encoder) throws {
@@ -682,7 +629,6 @@ public enum JSONValue: Encodable, Hashable, Sendable {
         case .string(let v): try c.encode(v)
         case .bool(let v): try c.encode(v)
         case .array(let v): try c.encode(v)
-        case .object(let v): try c.encode(v)
         case .null: try c.encodeNil()
         }
     }

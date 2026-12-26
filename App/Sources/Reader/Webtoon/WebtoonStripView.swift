@@ -16,46 +16,18 @@ final class WebtoonScrollView: UIScrollView {
     /// is. Worked out when asked, not on every scrolled frame.
     override var accessibilityValue: String? {
         get {
-            guard UITestingSeed.isUITesting else { return nil }
             var base = "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))"
             if let zoom = zoomReport?() { base += "; " + zoom }
-            if isFinished?() == true { base += "; finished" }
             guard let meter = meterReport?() else { return base }
             return base + "; meter: " + meter
         }
         set {}
     }
 
-    /// Where the reader is, as VoiceOver says it: the name of what has
-    /// focus on Apple TV.
-    var spokenPage: (() -> String?)?
-    override var accessibilityLabel: String? {
-        get { spokenPage?() }
-        set {}
-    }
-
-    #if os(iOS)
-    /// VoiceOver, Switch Control and Voice Control: a step on or back.
-    var onAccessibilityStep: ((_ forward: Bool) -> Void)?
-
-    /// Three fingers: the page follows them, as in any scroll view. The
-    /// system's own answer needs its scrolling on, and it is off here.
-    override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
-        switch direction {
-        case .up, .next: onAccessibilityStep?(true)
-        case .down, .previous: onAccessibilityStep?(false)
-        default: return false
-        }
-        return true
-    }
-    #endif
-
     /// The frame-rate meter's numbers, when it's on (`FrameMeter`), for UI tests.
     var meterReport: (() -> String)?
     /// "zoom=2.00" while pinched in (iPhone/iPad), for UI tests.
     var zoomReport: (() -> String?)?
-    /// Whether the chapter on screen counts as read to its end, for UI tests.
-    var isFinished: (() -> Bool)?
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let rest = presses.filter { !(onPress?($0.type, true) ?? false) }
@@ -254,7 +226,7 @@ final class WebtoonPageView: UIView {
         isAccessibilityElement = true
         spinner.stopAnimating()
         backgroundColor = .clear
-        accessibilityValue = UITestingSeed.isUITesting ? "loaded" : nil
+        accessibilityValue = "loaded"
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         tileLayers.forEach { $0.removeFromSuperlayer() }
@@ -354,9 +326,9 @@ final class WebtoonPageFailureView: UIView {
         icon.tintColor = .secondaryLabel
         icon.contentMode = .scaleAspectFit
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .title2)
-        titleLabel.font = AppFont.uiFont(.headline)
+        titleLabel.font = .preferredFont(forTextStyle: .headline)
         titleLabel.textColor = .label
-        messageLabel.font = AppFont.uiFont(.callout)
+        messageLabel.font = .preferredFont(forTextStyle: .callout)
         messageLabel.textColor = .secondaryLabel
         messageLabel.numberOfLines = 2
         for label in [titleLabel, messageLabel] { label.textAlignment = .center }
@@ -376,7 +348,7 @@ final class WebtoonPageFailureView: UIView {
         #if os(tvOS)
         let label = PaddedLabel()
         label.text = "Try Again"
-        label.font = AppFont.uiFont(.headline)
+        label.font = .preferredFont(forTextStyle: .headline)
         label.textColor = .black
         label.backgroundColor = .white
         label.layer.masksToBounds = true
@@ -391,7 +363,7 @@ final class WebtoonPageFailureView: UIView {
         config.cornerStyle = .capsule
         config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 36, bottom: 10, trailing: 36)
         config.attributedTitle = AttributedString("Try Again", attributes: AttributeContainer(
-            [.font: AppFont.uiFont(.headline)]))
+            [.font: UIFont.preferredFont(forTextStyle: .headline)]))
         let button = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in self?.onRetry?() })
         button.accessibilityIdentifier = "reader.webtoon.retry"
         return button
@@ -450,27 +422,15 @@ final class WebtoonBreakView: UIView {
     private let nextLabel = UILabel()
     /// "Next chapter is from <group>" (`ReleaseHandoff`), under Next.
     private let releaseLabel = UILabel()
-    /// In a list that moves on after a number of chapters: the list's next
-    /// series, under Next. Scrolling on keeps reading this series.
-    private let nextSeriesButton = UIButton(type: .system)
-    private var onNextSeries: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
-        nextSeriesButton.titleLabel?.font = AppFont.uiFont(.headline)
-        nextSeriesButton.titleLabel?.numberOfLines = 2
-        nextSeriesButton.titleLabel?.textAlignment = .center
-        nextSeriesButton.isHidden = true
-        nextSeriesButton.accessibilityIdentifier = "reader.webtoon.break.nextSeries"
-        nextSeriesButton.addAction(UIAction { [weak self] _ in self?.onNextSeries?() }, for: .primaryActionTriggered)
-        nextSeriesButton.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(nextSeriesButton)
-        finishedLabel.font = AppFont.uiFont(.callout)
+        finishedLabel.font = .preferredFont(forTextStyle: .callout)
         finishedLabel.textColor = .secondaryLabel
-        nextLabel.font = AppFont.uiFont(.title3)
+        nextLabel.font = .preferredFont(forTextStyle: .title3)
         nextLabel.textColor = .label
-        releaseLabel.font = AppFont.uiFont(.callout)
+        releaseLabel.font = .preferredFont(forTextStyle: .callout)
         releaseLabel.textColor = .tintColor
         releaseLabel.accessibilityIdentifier = "reader.webtoon.break.release"
         for label in [finishedLabel, nextLabel, releaseLabel] {
@@ -485,9 +445,6 @@ final class WebtoonBreakView: UIView {
             nextLabel.topAnchor.constraint(equalTo: centerYAnchor, constant: 6),
             releaseLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
             releaseLabel.topAnchor.constraint(equalTo: nextLabel.bottomAnchor, constant: 8),
-            nextSeriesButton.centerXAnchor.constraint(equalTo: centerXAnchor),
-            nextSeriesButton.topAnchor.constraint(equalTo: nextLabel.bottomAnchor, constant: 8),
-            nextSeriesButton.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 20),
         ])
         isAccessibilityElement = true
         accessibilityIdentifier = "reader.webtoon.break"
@@ -495,67 +452,34 @@ final class WebtoonBreakView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    /// `nextSeries`: where the list moves on, the next series' title; nil
-    /// anywhere else.
-    func configure(finished finishedTitle: String?, next nextTitle: String, releaseNote: String? = nil,
-                   nextSeries: String? = nil, onNextSeries: (() -> Void)? = nil) {
+    func configure(finished finishedTitle: String?, next nextTitle: String, releaseNote: String? = nil) {
         finishedLabel.text = finishedTitle.map { "Finished \($0)" }
         nextLabel.text = "Next: \(nextTitle)"
         releaseLabel.text = releaseNote
-        // Like the end card: the next series takes the release note's place.
-        releaseLabel.isHidden = releaseNote == nil || nextSeries != nil
-        self.onNextSeries = onNextSeries
-        nextSeriesButton.setTitle(nextSeries.map { "Next Series: \($0)" }, for: .normal)
-        nextSeriesButton.isHidden = nextSeries == nil
-        // One element for the labels; with the button, its parts read (and
-        // focus) on their own.
-        isAccessibilityElement = nextSeries == nil
+        releaseLabel.isHidden = releaseNote == nil
         accessibilityLabel = [nextTitle, releaseNote].compactMap { $0 }.joined(separator: ", ")
     }
 }
 
-/// Footer after the series' last chapter: "No more chapters", or in a
-/// list's Start Reading the list's next series, which a tap (Select on
-/// Apple TV) opens.
+/// Footer after the series' last chapter.
 final class WebtoonEndView: UIView {
     private let label = UILabel()
-    private let nextButton = UIButton(type: .system)
-    private var onNext: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         label.text = "No more chapters"
-        label.font = AppFont.uiFont(.title3)
+        label.font = .preferredFont(forTextStyle: .title3)
         label.textColor = .secondaryLabel
         label.textAlignment = .center
-        nextButton.titleLabel?.font = AppFont.uiFont(.headline)
-        nextButton.titleLabel?.numberOfLines = 2
-        nextButton.titleLabel?.textAlignment = .center
-        nextButton.isHidden = true
-        nextButton.accessibilityIdentifier = "reader.webtoon.nextSeries"
-        nextButton.addAction(UIAction { [weak self] _ in self?.onNext?() }, for: .primaryActionTriggered)
-        let stack = UIStackView(arrangedSubviews: [label, nextButton])
-        stack.axis = .vertical
-        stack.alignment = .center
-        stack.spacing = 12
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(stack)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
         NSLayoutConstraint.activate([
-            stack.centerXAnchor.constraint(equalTo: centerXAnchor),
-            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
-            stack.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 20),
+            label.centerXAnchor.constraint(equalTo: centerXAnchor),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
-        label.isAccessibilityElement = true
-        label.accessibilityIdentifier = "reader.webtoon.end"
-    }
-
-    /// `nextSeries`: the list's next series, nil when there is none.
-    func configure(nextSeries: String?, onNext: (() -> Void)?) {
-        self.onNext = onNext
-        // Like the paged card: the next series in place of "No more chapters".
-        label.isHidden = nextSeries != nil
-        nextButton.setTitle(nextSeries.map { "Next Series: \($0)" }, for: .normal)
-        nextButton.isHidden = nextSeries == nil
+        isAccessibilityElement = true
+        accessibilityIdentifier = "reader.webtoon.end"
+        accessibilityLabel = "No more chapters"
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -567,14 +491,6 @@ final class WebtoonEndView: UIView {
 /// scrolling. Motion is timed by the clock, not by frame count, so a slow
 /// frame never shortens a step, and the position is tracked below a pixel
 /// so slow auto-scroll still moves smoothly.
-///
-/// Clicks, holds and (Apple TV) touch-surface drags all move one target,
-/// and the strip follows it with `SmoothFollower`, so its speed never jumps
-/// from one frame to the next: a click mid-glide, a click turning into a
-/// hold, a hold letting go and uneven touch samples all blend (John,
-/// 2026-12-08: "it skips around as I scroll down both using touchpad and
-/// buttons"). Before, each click restarted an ease-out at full speed and a
-/// hold started at a viewport a second from a standstill.
 @MainActor
 final class WebtoonScrollDriver {
     weak var scrollView: UIScrollView?
@@ -605,10 +521,10 @@ final class WebtoonScrollDriver {
         didSet { if stickVelocity != 0 { start() } }
     }
     private(set) var target: CGFloat?
-    /// Follows `target` (nil when nothing chases it).
-    private var follower: SmoothFollower?
     /// The unrounded position; the scroll view gets it snapped to pixels.
     private var exactY: CGFloat = 0
+    private var glideFrom: CGFloat = 0
+    private var glideStart: CFTimeInterval = 0
     private var holdDirection: CGFloat = 0
     /// Momentum after a swipe, in points per second.
     private var flingVelocity: CGFloat = 0
@@ -616,20 +532,11 @@ final class WebtoonScrollDriver {
     private var lastTick: CFTimeInterval = 0
     /// The display link's timestamp at the previous frame (0 at a start).
     private var lastFrame: CFTimeInterval = 0
-    /// The offset the previous frame showed, for `onMotion`.
-    private var lastShownOffset: CGFloat = 0
-    /// Each frame while moving: how far the strip moved since the previous
-    /// frame, in points, whoever moved it (the meter's jump count).
-    var onMotion: ((CGFloat) -> Void)?
     private var link: CADisplayLink?
     /// How long a press must be held before it turns into continuous scrolling.
     let holdDelay: CFTimeInterval = 0.5
-    /// About how long one click's glide takes (the follower's smooth time).
-    let glideDuration: CFTimeInterval = 0.16
-    /// Apple TV touch surface: how closely the strip trails the finger. Short
-    /// enough to feel attached, long enough to even out touch samples that
-    /// arrive unevenly against the frames.
-    let fingerSmoothing: CFTimeInterval = 0.05
+    /// How long one click's glide takes.
+    let glideDuration: CFTimeInterval = 0.25
 
     private final class Proxy: NSObject {
         weak var driver: WebtoonScrollDriver?
@@ -669,41 +576,12 @@ final class WebtoonScrollDriver {
     }
 
     func glide(to y: CGFloat) {
-        chase(y, smoothing: glideDuration)
-    }
-
-    /// Apple TV touch surface: the strip trails the finger's spot closely.
-    func follow(to y: CGFloat) {
-        chase(y, smoothing: fingerSmoothing)
-    }
-
-    /// Moves the target; the strip keeps whatever speed it has and blends
-    /// toward it (a coast after a swipe carries on into the glide).
-    private func chase(_ y: CGFloat, smoothing: CFTimeInterval) {
         guard let scrollView else { return }
-        let carried = flingVelocity
         flingVelocity = 0
         target = min(max(0, y), maxOffset())
-        if var f = follower {
-            f.smoothTime = smoothing
-            follower = f
-        } else {
-            let at = link == nil ? scrollView.contentOffset.y : exactY
-            follower = SmoothFollower(position: Double(at), velocity: Double(carried), smoothTime: smoothing)
-        }
+        glideFrom = scrollView.contentOffset.y
+        glideStart = CACurrentMediaTime()
         start()
-    }
-
-    /// Ends a touch-surface drag: eases into `y` and stops there, or coasts
-    /// at `velocity` (points per second) when it's a flick.
-    func release(at y: CGFloat, velocity: CGFloat) {
-        if velocity != 0 {
-            target = nil
-            follower = nil
-            fling(velocity: velocity)
-        } else {
-            chase(y, smoothing: glideDuration)
-        }
     }
 
     func beginHold(forward: Bool) {
@@ -717,18 +595,12 @@ final class WebtoonScrollDriver {
         guard holdDirection != 0 else { return }
         let wasContinuous = CACurrentMediaTime() - holdStart >= holdDelay
         holdDirection = 0
-        // A long hold eases to a stop from its speed, without coming back;
-        // a click keeps gliding to its target.
-        if wasContinuous, let f = follower {
-            target = min(max(0, CGFloat(f.stopTarget)), maxOffset())
-        } else if wasContinuous, target == nil {
-            stopIfIdle()
-        }
+        // A long hold stops where it is; a click keeps gliding to its target.
+        if wasContinuous, target == nil { stopIfIdle() }
     }
 
     func stop() {
         target = nil
-        follower = nil
         flingVelocity = 0
         holdDirection = 0
         autoLevel = nil
@@ -743,7 +615,7 @@ final class WebtoonScrollDriver {
     func shift(by delta: CGFloat) {
         guard delta != 0, let t = target else { return }
         target = t + delta
-        follower?.position += Double(delta)
+        glideFrom += delta
     }
 
     private func start() {
@@ -763,7 +635,6 @@ final class WebtoonScrollDriver {
 
     private func stopIfIdle() {
         if target == nil && holdDirection == 0 && flingVelocity == 0 && autoLevel == nil && stickVelocity == 0 && !interacting {
-            follower = nil
             link?.invalidate()
             link = nil
             onIdle?()
@@ -772,12 +643,8 @@ final class WebtoonScrollDriver {
 
     private func tick(_ link: CADisplayLink) {
         guard let scrollView else { stop(); return }
-        if lastFrame > 0 {
-            onFrame?(link.timestamp - lastFrame, link.targetTimestamp - link.timestamp)
-            onMotion?(scrollView.contentOffset.y - lastShownOffset)
-        }
+        if lastFrame > 0 { onFrame?(link.timestamp - lastFrame, link.targetTimestamp - link.timestamp) }
         lastFrame = link.timestamp
-        lastShownOffset = scrollView.contentOffset.y
         // Positions are for the moment this frame reaches the screen, and
         // steps are measured between those moments, so every frame moves by
         // the same amount at a steady rate (the time this code happens to
@@ -789,28 +656,24 @@ final class WebtoonScrollDriver {
         // Something else moved the strip (a swipe, a re-layout): follow it.
         if abs(exactY - scrollView.contentOffset.y) >= 1 / scale { exactY = scrollView.contentOffset.y }
         var y = exactY
-        let holding = holdDirection != 0 && now - holdStart >= holdDelay
-        if holding {
-            // A hold moves the target on from the click's step it started
-            // with, faster the longer it's held; the strip follows it.
+        if holdDirection != 0, now - holdStart >= holdDelay {
             let speed = WebtoonScrolling.holdSpeed(heldFor: now - holdStart - holdDelay,
                                                    viewport: Double(scrollView.bounds.height))
-            let from = target ?? y
-            target = min(max(0, from + holdDirection * CGFloat(speed) * CGFloat(dt)), maxOffset())
-        }
-        if target != nil, follower == nil {
-            follower = SmoothFollower(position: Double(y), smoothTime: glideDuration)
-        }
-        if let t = target, var f = follower {
-            f.position = Double(y)
-            f.step(toward: Double(t), dt: dt)
-            y = CGFloat(f.position)
-            if !holding, !interacting, f.hasSettled(at: Double(t)) {
+            y += holdDirection * CGFloat(speed) * CGFloat(dt)
+            // A hold never ends up short of the click's step it started with.
+            if let t = target {
+                let p = min(1, max(0, (now - glideStart) / glideDuration))
+                let glideY = glideFrom + (t - glideFrom) * CGFloat(1 - pow(1 - p, 3))
+                y = holdDirection > 0 ? max(y, glideY) : min(y, glideY)
+                if p >= 1 { target = nil }
+            }
+        } else if let t = target {
+            let p = min(1, max(0, (now - glideStart) / glideDuration))
+            let eased = 1 - pow(1 - p, 3)
+            y = glideFrom + (t - glideFrom) * CGFloat(eased)
+            if p >= 1 {
                 y = t
                 target = nil
-                follower = nil
-            } else {
-                follower = f
             }
         } else if flingVelocity != 0 {
             y += flingVelocity * CGFloat(dt)

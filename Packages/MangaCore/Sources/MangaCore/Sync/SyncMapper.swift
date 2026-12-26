@@ -9,14 +9,13 @@ import Foundation
 ///   toggle), favorites, reading progress, default reader settings and
 ///   per-series reader settings, and browse preferences (Home rows, poster
 ///   size, per-library sort and reading style), whether the profile
-///   finished the first-run welcome, bookmarks, ratings, book reader settings, the
+///   finished the first-run welcome, bookmarks, book reader settings, the
 ///   Favorites sort and the webtoon auto-scroll speed, the reading log
 ///   (day totals and per-series sittings) and History choices (Collection tab),
 ///   the profile's own lists of series (Collection > Lists) and their default sort,
 /// - whether the built-in Free Library was removed.
 ///
-/// Secrets stay in the device's Keychain, and a server whose address holds
-/// one stays on the device (`serversKeptOnThisDevice`). New features add a `Domain` to
+/// Secrets stay in the device's Keychain. New features add a `Domain` to
 /// `domains` with their own kind; nothing else in sync has to change.
 public enum SyncMapper {
     /// A kind of record: how to read it from state and write it back.
@@ -30,8 +29,6 @@ public enum SyncMapper {
         let same: (Data, Data) -> Bool
         /// Whether this build can read the payload.
         let readable: (Data) -> Bool
-        /// The payload with only what this build reads of it.
-        let known: (Data) -> Data?
         /// A timestamp the value carries itself, used for records this device
         /// never synced before (so a device joining sync doesn't stamp
         /// everything "now" and overwrite the cloud).
@@ -62,7 +59,6 @@ public enum SyncMapper {
                values: { values($0).mapValues { encode($0) } },
                same: { a, b in a == b || (decode(V.self, a).map { $0 == decode(V.self, b) } ?? false) },
                readable: { decode(V.self, $0) != nil },
-               known: { decode(V.self, $0).map { encode($0) } },
                natural: { decode(V.self, $0).flatMap(natural) },
                apply: { state, id, data, effects in
                    if let data {
@@ -81,9 +77,6 @@ public enum SyncMapper {
     struct SyncedServerSettings: Codable, Equatable {
         var syncProgressToServer: Bool
         var selectedCategoryIDs: [String]?
-        /// Whether the record says which libraries: `null` is all of them,
-        /// a missing field no choice, which leaves the device's own alone.
-        var saysLibraries = true
         /// Whether the profile turned the server off. Optional, so records
         /// from older builds still read.
         var turnedOff: Bool?
@@ -94,32 +87,9 @@ public enum SyncMapper {
             turnedOff = s.turnedOff
         }
 
-        private enum CodingKeys: String, CodingKey { case syncProgressToServer, selectedCategoryIDs, turnedOff }
-
-        init(from decoder: Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            syncProgressToServer = try c.decode(Bool.self, forKey: .syncProgressToServer)
-            selectedCategoryIDs = try c.decodeIfPresent([String].self, forKey: .selectedCategoryIDs)
-            saysLibraries = c.contains(.selectedCategoryIDs)
-            turnedOff = try c.decodeIfPresent(Bool.self, forKey: .turnedOff)
-        }
-
-        func encode(to encoder: Encoder) throws {
-            var c = encoder.container(keyedBy: CodingKeys.self)
-            try c.encode(syncProgressToServer, forKey: .syncProgressToServer)
-            if saysLibraries { try c.encode(selectedCategoryIDs, forKey: .selectedCategoryIDs) }
-            try c.encodeIfPresent(turnedOff, forKey: .turnedOff)
-        }
-
-        /// Records from before `null` was written count as unchanged.
-        static func == (a: Self, b: Self) -> Bool {
-            a.syncProgressToServer == b.syncProgressToServer && a.selectedCategoryIDs == b.selectedCategoryIDs
-                && a.turnedOff == b.turnedOff
-        }
-
         func apply(to s: inout ProfileServerSettings) {
             s.syncProgressToServer = syncProgressToServer
-            if saysLibraries { s.selectedCategoryIDs = selectedCategoryIDs.map(Set.init) }
+            s.selectedCategoryIDs = selectedCategoryIDs.map(Set.init)
             s.turnedOff = turnedOff
         }
     }
@@ -134,11 +104,6 @@ public enum SyncMapper {
         var seconds: Int
         var pages: Int
         var chapters: Int
-        /// Centimetres scrolled in the vertical reader; absent when none.
-        var centimetres: Int?
-        /// Text read in a book; absent when none.
-        var words: Int?
-        var characters: Int?
 
         init(series: String, session: ReadingSession) {
             self.series = series
@@ -147,10 +112,6 @@ public enum SyncMapper {
             seconds = Int(session.seconds.rounded())
             pages = session.pages
             chapters = session.chapters
-            let scrolled = Int((session.metres * 100).rounded())
-            centimetres = scrolled > 0 ? scrolled : nil
-            words = session.text.words > 0 ? session.text.words : nil
-            characters = session.text.characters > 0 ? session.text.characters : nil
         }
 
         /// The sitting for this device's log, adding the series to its list.
@@ -158,9 +119,7 @@ public enum SyncMapper {
             let s = min(max(start, 0), 1439)
             return ReadingSession(series: activity.index(forSeries: series), start: s,
                                   end: min(max(end, s), 1439), seconds: Double(max(seconds, 0)),
-                                  pages: max(pages, 0), chapters: max(chapters, 0),
-                                  metres: Double(max(centimetres ?? 0, 0)) / 100,
-                                  text: BookText(words: max(words ?? 0, 0), characters: max(characters ?? 0, 0)))
+                                  pages: max(pages, 0), chapters: max(chapters, 0))
         }
     }
 
@@ -189,16 +148,10 @@ public enum SyncMapper {
     // MARK: Domains
 
     static let domains: [Domain] = [
-        // Books stays on the device its books were opened on: its files
-        // aren't in iCloud, so another device would show it empty
-        // (`BooksLibrary`).
         domain(.server, order: 0, ServerConfig.self,
-               values: { state in
-                   Dictionary(state.servers.filter { !BooksLibrary.isBooks($0) }.map { ($0.id.uuidString, $0) },
-                              uniquingKeysWith: { a, _ in a })
-               },
+               values: { Dictionary($0.servers.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { a, _ in a }) },
                apply: { state, id, value, effects in
-                   guard let uuid = UUID(uuidString: id), !BooksLibrary.isBooks(uuid) else { return }
+                   guard let uuid = UUID(uuidString: id) else { return }
                    if var value {
                        value.id = uuid
                        if state.server(uuid) != nil { state.updateServer(value) } else { state.addServer(value) }
@@ -255,12 +208,9 @@ public enum SyncMapper {
                values: { perProfile($0) { d in
                    d.progress.mapValues { p in
                        var marks: [String: ReadMark] = [:]
-                       for c in p.unreadChapterIDs {
-                           // Past page 0 the reader went on after marking it unread.
-                           marks[c] = ReadMark(read: false, at: c == p.chapterID && p.page > 0 ? p.lastAtPlace : p.updatedAt)
-                       }
+                       for c in p.unreadChapterIDs { marks[c] = ReadMark(read: false, at: p.updatedAt) }
                        for c in p.readChapterIDs { marks[c] = ReadMark(read: true, at: p.updatedAt) }
-                       return SyncedProgress(chapterID: p.chapterID, page: p.page, positionAt: p.lastAtPlace, marks: marks,
+                       return SyncedProgress(chapterID: p.chapterID, page: p.page, positionAt: p.updatedAt, marks: marks,
                                              ignoresServerProgress: p.ignoresServerProgress ? true : nil)
                    }
                } },
@@ -273,20 +223,12 @@ public enum SyncMapper {
                                                                   updatedAt: value.positionAt)
                        p.chapterID = value.chapterID
                        p.page = value.page
-                       p.updatedAt = value.marks.values.map(\.at).reduce(value.positionAt, max)
-                       p.placeAt = value.hasPlace && value.positionAt != p.updatedAt ? value.positionAt : nil
+                       p.updatedAt = value.positionAt
                        p.readChapterIDs = value.readChapterIDs
                        // Every unread mark means "marked unread somewhere";
                        // keep it so the server's read state doesn't win.
                        p.unreadChapterIDs = value.unreadChapterIDs
                        p.ignoresServerProgress = value.ignoresServerProgress ?? false
-                       // Another device's later mark replaced the one made here.
-                       if let old = d.progress[key], !old.markTimes.isEmpty {
-                           p.markTimes = old.markTimes.filter { chapter, _ in
-                               old.readChapterIDs.contains(chapter) == p.readChapterIDs.contains(chapter)
-                                   && old.unreadChapterIDs.contains(chapter) == p.unreadChapterIDs.contains(chapter)
-                           }
-                       }
                        d.progress[key] = p
                    }
                }),
@@ -297,12 +239,6 @@ public enum SyncMapper {
                apply: { state, id, value, _ in
                    guard let profile = UUID(uuidString: id) else { return }
                    data(&state, profile) { $0.defaultReaderSettings = value ?? .default }
-               }),
-        domain(.pdfReaderDefaults, order: 23, ReaderSettings.self,
-               values: { state in state.profileData.compactMapValues { $0.pdfReaderSettings } },
-               apply: { state, id, value, _ in
-                   guard let profile = UUID(uuidString: id) else { return }
-                   data(&state, profile) { $0.pdfReaderSettings = value }
                }),
         domain(.readerOverride, order: 6, ReaderSettingsOverride.self,
                values: { perProfile($0) { $0.readerOverrides } },
@@ -348,17 +284,6 @@ public enum SyncMapper {
                        guard var value, value.id == key else { return }
                        value.needsUpload = local?.needsUpload ?? true
                        d.bookmarks.append(value)
-                   }
-               }),
-        domain(.rating, order: 24, SeriesRating.self, natural: { $0.ratedAt },
-               values: { perProfile($0) { d in
-                   Dictionary(d.ratings.map { ($0.series.ref.storageKey, $0) }, uniquingKeysWith: { a, _ in a })
-               } },
-               apply: { state, id, value, _ in
-                   guard let (profile, key) = split(id) else { return }
-                   data(&state, profile) { d in
-                       d.ratings.removeAll { $0.series.ref.storageKey == key }
-                       if let value { d.ratings.append(value) }
                    }
                }),
         domain(.bookSettings, order: 10, BookSettings.self,
@@ -495,36 +420,6 @@ public enum SyncMapper {
                        d.readingLists = lists.isEmpty ? nil : lists
                    }
                }),
-        domain(.readingListSkipsFinished, order: 20, Bool.self,
-               values: { state in state.profileData.compactMapValues { $0.readingLists?.skipsFinished } },
-               apply: { state, id, value, _ in
-                   guard let profile = UUID(uuidString: id) else { return }
-                   data(&state, profile) { d in
-                       var lists = d.readingLists ?? ReadingLists()
-                       lists.skipsFinished = value
-                       d.readingLists = lists.isEmpty ? nil : lists
-                   }
-               }),
-        domain(.readingListMoveOnAfter, order: 21, Int.self,
-               values: { state in state.profileData.compactMapValues { $0.readingLists?.moveOnAfter } },
-               apply: { state, id, value, _ in
-                   guard let profile = UUID(uuidString: id) else { return }
-                   data(&state, profile) { d in
-                       var lists = d.readingLists ?? ReadingLists()
-                       lists.moveOnAfter = value.map(ListMoveOn.clamped)
-                       d.readingLists = lists.isEmpty ? nil : lists
-                   }
-               }),
-        domain(.readingListOffersFavorites, order: 22, Bool.self,
-               values: { state in state.profileData.compactMapValues { $0.readingLists?.offersFavorites } },
-               apply: { state, id, value, _ in
-                   guard let profile = UUID(uuidString: id) else { return }
-                   data(&state, profile) { d in
-                       var lists = d.readingLists ?? ReadingLists()
-                       lists.offersFavorites = value
-                       d.readingLists = lists.isEmpty ? nil : lists
-                   }
-               }),
     ]
 
     static let byKind: [SyncKind: Domain] = Dictionary(uniqueKeysWithValues: domains.map { ($0.kind, $0) })
@@ -534,34 +429,12 @@ public enum SyncMapper {
     // MARK: Public API
 
     /// key → (kind, payload) for everything in the state that syncs.
-    /// `keptHere`: also what never leaves this device, to compare with.
-    /// `synced`: what the cloud already has (`AppState.toSync`).
-    public static func payloads(from state: AppState, keptHere: Bool = false,
-                                synced: [String: SyncRecord] = [:]) -> [String: (kind: SyncKind, payload: Data)] {
-        let state = keptHere ? state : state.toSync(alreadyIn: synced).withoutLoginsInCovers
+    public static func payloads(from state: AppState) -> [String: (kind: SyncKind, payload: Data)] {
         var out: [String: (kind: SyncKind, payload: Data)] = [:]
         for d in domains {
             for (id, payload) in d.values(state) { out[SyncRecord.key(d.kind, id)] = (d.kind, payload) }
         }
         return out
-    }
-
-    /// `payload`, made from this device's state, with the fields of the version
-    /// it replaces that this build doesn't know. Only the outermost ones.
-    static func keepingUnknownFields(of old: Data, in payload: Data, kind: SyncKind) -> Data {
-        func fields(_ data: Data?) -> [String: Any]? { data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] }
-        guard let before = fields(old), let known = fields(byKind[kind]?.known(old)), var now = fields(payload) else { return payload }
-        var kept = payload
-        for (key, value) in before where known[key] == nil && now[key] == nil {
-            now[key] = value
-            // An old field that is read but not written anymore isn't unknown: it would undo the change.
-            if let more = try? JSONSerialization.data(withJSONObject: now, options: .sortedKeys), samePayload(kind, more, payload) {
-                kept = more
-            } else {
-                now[key] = nil
-            }
-        }
-        return kept
     }
 
     /// Whether two payloads (nil = deleted) mean the same thing.
@@ -592,21 +465,11 @@ public enum SyncMapper {
             effects.credentialMoves = patch.remap.credentialMoves(in: state)
             patch.remap.apply(to: &state)
         }
-        // Only records can overwrite what stays here, and looking for it takes
-        // a while in a big library.
-        let kept = patch.records.isEmpty ? [] : state.serversKeptOnThisDevice
-        let before = kept.isEmpty ? nil : state
         let sorted = patch.records.compactMap { r in byKind[r.kind].map { (r, $0) } }
             .sorted { $0.1.order < $1.1.order }
         for (record, domain) in sorted {
             domain.apply(&state, record.id, record.payload, &effects)
             effects.appliedCount[record.kind, default: 0] += 1
-        }
-        if let before { state.putBack(keptServers: kept, from: before, oldWins: true) }
-        if let keeps = patch.keepsMarkTimes { state.keepMarkTimes(keeps) }
-        state.forgetMarkTimes(patch.sentMarkTimes)
-        if patch.renewsReadingLog {
-            for profile in state.profileData.keys { state.profileData[profile]?.activity?.deviceID = UUID().uuidString }
         }
         return effects
     }
@@ -622,16 +485,9 @@ struct SyncedReadingList: Codable, Equatable {
     var name: String
     var items: [Item]
     var sort: ReadingListSort?
-    /// Nil: no place of its own, so it goes last.
-    var order: Int?
+    var order: Int
     var createdAt: Date
     var modifiedAt: Date?
-    /// A smart list's rules (it has no items).
-    var rules: SmartListRules?
-    /// Start Reading passes over finished series (nil: the default).
-    var skipsFinished: Bool?
-    /// When reading moves on to the next series (nil: the default).
-    var moveOnAfter: Int?
 
     init(_ list: ReadingList, series: [String: SeriesSummary]) {
         name = list.name
@@ -641,12 +497,9 @@ struct SyncedReadingList: Codable, Equatable {
             series[item.ref.storageKey].map { Item(series: $0, addedAt: item.addedAt) }
         }
         sort = list.sort
-        order = list.order >= ReadingList.lastOrder ? nil : list.order
+        order = list.order
         createdAt = list.createdAt
         modifiedAt = list.modifiedAt
-        rules = list.rules
-        skipsFinished = list.skipsFinished
-        moveOnAfter = list.moveOnAfter
     }
 
     func list(id: UUID) -> ReadingList {
@@ -654,8 +507,7 @@ struct SyncedReadingList: Codable, Equatable {
         let unique = items.filter { seen.insert($0.series.ref).inserted }
         return ReadingList(id: id, name: ReadingList.cleanName(name) ?? ReadingList.untitledName,
                            items: unique.map { ReadingListItem(ref: $0.series.ref, addedAt: $0.addedAt) },
-                           sort: sort, order: min(order ?? ReadingList.lastOrder, ReadingList.lastOrder), createdAt: createdAt, modifiedAt: modifiedAt, rules: rules,
-                           skipsFinished: skipsFinished, moveOnAfter: moveOnAfter)
+                           sort: sort, order: order, createdAt: createdAt, modifiedAt: modifiedAt)
     }
 }
 
@@ -664,26 +516,12 @@ public struct SyncPatch: Sendable {
     public var remap: SyncRemap
     public var records: [SyncRecord]
 
-    /// From now on this device's reading time counts under a new id.
-    public var renewsReadingLog: Bool
-
-    /// Sync went on (or off): this device keeps when marks are made (or not).
-    public var keepsMarkTimes: Bool?
-    /// The times of marks a sync has sent (`AppState.markTimes`).
-    public var sentMarkTimes: [String: [String: Date]]
-
-    public init(remap: SyncRemap = SyncRemap(), records: [SyncRecord] = [], renewsReadingLog: Bool = false,
-                keepsMarkTimes: Bool? = nil, sentMarkTimes: [String: [String: Date]] = [:]) {
+    public init(remap: SyncRemap = SyncRemap(), records: [SyncRecord] = []) {
         self.remap = remap
         self.records = records
-        self.renewsReadingLog = renewsReadingLog
-        self.keepsMarkTimes = keepsMarkTimes
-        self.sentMarkTimes = sentMarkTimes
     }
 
-    public var isEmpty: Bool { changesNothingShown && keepsMarkTimes == nil && sentMarkTimes.isEmpty }
-    /// At most `markTimes` change, which no screen shows.
-    public var changesNothingShown: Bool { remap.isEmpty && records.isEmpty && !renewsReadingLog }
+    public var isEmpty: Bool { remap.isEmpty && records.isEmpty }
 }
 
 /// What applying a patch did that the app must follow up on outside

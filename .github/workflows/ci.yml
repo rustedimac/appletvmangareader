@@ -28,12 +28,9 @@ on:
 # Merges to main share one group with cancel-in-progress off: a running
 # check always finishes, and a newer merge replaces an older one still
 # waiting, since the newer commit contains its changes (newest merge only,
-# 2026-12-09; the daily full run checks every merge of the day). Its jobs only
-# build, on the Mac runner kept for quick jobs (label mangareader-core): one
-# waited 9 hours in the app tests' line on 2026-12-22 and held up every later
-# merge's check.
+# 2026-12-09; the daily full run checks every merge of the day).
 concurrency:
-  group: ci-${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'main-check' || github.head_ref && format('pr-{0}:{1}', github.event.pull_request.head.repo.full_name, github.head_ref) || format('{0}-{1}', github.ref, github.run_id) }}
+  group: ci-${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'main' || github.head_ref && format('pr-{0}:{1}', github.event.pull_request.head.repo.full_name, github.head_ref) || format('{0}-{1}', github.ref, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -46,13 +43,11 @@ jobs:
     name: Choose jobs
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
-    # 5 for the quiet-push wait plus the choosing.
-    timeout-minutes: 10
+    timeout-minutes: 5
     # Reads the other runs' jobs to share PR jobs between the Mac and
     # GitHub's runners (tools/ci_route.py).
     permissions:
       actions: read
-      checks: read  # tools/ci_route.py reads why a GitHub job ended with no runner
       contents: read
     outputs:
       core: ${{ steps.pick.outputs.core }}
@@ -81,14 +76,6 @@ jobs:
             printf 'core=true\ntvos=true\nios=true\n' >> "$GITHUB_OUTPUT"
           fi
           cat "$GITHUB_OUTPUT"
-      # A new push to an open PR waits 5 quiet minutes before any macOS job
-      # starts: a push that follows within that time cancels this run while
-      # it still costs nothing (John, 2026-12-21, CI write audit: in a week
-      # 98 Mac UI jobs were cancelled by a newer push after they had started,
-      # 26 of them by a push within 5 minutes). A PR's first run doesn't wait.
-      - name: Wait for a quiet push
-        if: github.event.action == 'synchronize' && (steps.pick.outputs.core == 'true' || steps.pick.outputs.tvos == 'true' || steps.pick.outputs.ios == 'true')
-        run: sleep 300
       # Same-repository PRs, merges and manual runs while the Mac runner is
       # on: each job goes where it should finish first, and to the Mac only
       # while it's online (John, 2026-12-09). CI_RUNNERS_TOKEN (optional
@@ -127,9 +114,6 @@ jobs:
       # Settings apply as they change; only the server form has Save.
       - run: python3 tools/check_save_buttons.py
       - run: python3 tools/check_switch_rows.py
-      - run: python3 tools/check_series_menu.py
-      # App text uses the app typefaces, not the system font (tools/check_fonts.py).
-      - run: python3 tools/check_fonts.py
       # Cut-off text always says where the whole text is (tools/check_full_text.py).
       - run: python3 tools/check_full_text.py
       # Settings are rows, not side-by-side chips; labels never wrap.
@@ -142,18 +126,12 @@ jobs:
       - run: python3 tools/check_secure_fields.py
       # Apple TV text at least body size in settings, 23 pt anywhere (tools/check_tv_text_size.py).
       - run: python3 tools/check_tv_text_size.py
-      # The Acknowledgements screen matches docs/CREDITS.md (tools/check_credits.py).
-      - run: python3 tools/check_credits.py --self-test && python3 tools/check_credits.py
       # App icon and Top Shelf images: Apple sizes, opaque where required (tools/check_brand_assets.py).
       - run: python3 tools/check_brand_assets.py
       # Every test class is named in docs/TESTING_GUIDE.md; check IDs unique.
       - run: python3 tools/check_testing_guide.py
-      # Every docs page is in docs/README.md, links resolve, no reversed-rule wording (tools/check_docs.py).
-      - run: python3 tools/check_docs.py
       # Icons draw through the Panel router, never an SF Symbol directly (tools/check_panel_icons.py).
       - run: python3 tools/check_panel_icons.py
-      # How Korean meanings find their JMdict words (tools/learner-dict/build.py).
-      - run: python3 tools/learner-dict/build.py --self-test
       # The Mac's queue script compiles and its rules hold (tools/mac_slot.py).
       - run: python3 tools/mac_slot.py self-test
       - run: python3 tools/hang_guard.py self-test
@@ -172,16 +150,12 @@ jobs:
     concurrency:
       group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && 'mac-main-core' || format('core-{0}', github.run_id) }}
       cancel-in-progress: false
-    # Runs on the maintainer's Mac when Choose jobs sends it there
-    # (MAC_RUNNER "on", the Mac online), on the one runner kept for it
-    # (label mangareader-core; John, 2026-12-22: these 3 minutes waited up
-    # to 5 hours behind app tests): plain swift test, no simulator. Forks,
-    # and any run with MAC_RUNNER off, use GitHub.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.core_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-core"]') || 'xcode-27' }}
-    # On GitHub the limit leaves room for a slow VM and for jobs queued past
-    # its 5 runners (#503); hangs still stop after 15 silent minutes
-    # (tools/hang_guard.py).
-    timeout-minutes: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.core_where == 'mac') && 15 || 90 }}
+    # Runs on the maintainer's Mac (label mangareader-mac) when Choose jobs
+    # sends it there (MAC_RUNNER "on", the Mac online, its line short):
+    # plain swift test, no simulator. Forks, and any run with MAC_RUNNER
+    # off, use GitHub.
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.core_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
@@ -194,9 +168,8 @@ jobs:
         run: |
           echo "Ran on GitHub's \`$ImageOS\` runner ($RUNNER_NAME), not the Mac (tools/ci_route.py)." >> "$GITHUB_STEP_SUMMARY"
           x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
-          # The app needs iOS/tvOS 26, so an older Xcode can't build it.
-          [ -n "$x" ] || { echo "::error::No Xcode 27 on this runner ($ImageOS); the app needs the iOS/tvOS 26+ SDK."; exit 1; }
-          sudo xcode-select -s "$x"
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
           xcodebuild -version
       - name: swift test
         working-directory: Packages/MangaCore
@@ -220,29 +193,21 @@ jobs:
     # the newer commit contains its changes (John, 2026-12-01: "Newest main
     # only"). Elsewhere every run keeps its own group.
     concurrency:
-      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && 'main-tvos-build' || format('app-{0}', github.run_id) }}
+      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && 'mac-main-tvos' || format('app-{0}', github.run_id) }}
       cancel-in-progress: false
     # Runs on the maintainer's Mac (self-hosted runner, label
     # mangareader-mac, tools/mac_runner_setup.sh) when Choose jobs sends it
     # there: the repository variable MAC_RUNNER is "on", the Mac is online
-    # and its line is shorter than GitHub's (tools/ci_route.py). A merge only
-    # builds, so it takes the quick jobs' runner (mangareader-core). Forks stay
+    # and its line is shorter than GitHub's (tools/ci_route.py). Forks stay
     # on GitHub. Set MAC_RUNNER to anything else to send everything back to
     # GitHub. See docs/CI.md.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.tvos_where == 'mac') && fromJSON(github.event_name == 'push' && '["self-hosted","macOS","mangareader-core"]' || '["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.tvos_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     # Tests run one at a time on purpose: parallel simulator clones made
     # each test 2-5x slower on these 3-core runners (PR #42). This job runs
     # only the smoke set (the full suite is the daily run's), so it stops at
     # 60 minutes (2026-12-09): a smoke job takes about 30 minutes with its
     # build on GitHub, so a longer one is stuck, not slow. See docs/CI.md.
-    # On GitHub the limit leaves room for a slow VM and for jobs queued past
-    # its 5 runners (#503); hangs still stop after 15 silent minutes
-    # (tools/hang_guard.py).
-    # On the Mac the limit also covers the wait for a simulator slot, which
-    # isn't stuck time: with 2 slots (John's trial, 2026-12-21) PR 709's and
-    # 711's iOS jobs waited behind 6 others and hit the old 60 while still
-    # queued, ending "cancelled". Hangs are tools/hang_guard.py's job.
-    timeout-minutes: 150
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -258,9 +223,6 @@ jobs:
           base=HEAD^1; git cat-file -e HEAD^1 2>/dev/null || base=HEAD
           only=$(python3 tools/select_ui_tests.py $base)
           echo "only=$only" >> "$GITHUB_OUTPUT"
-          # Merges to main build only (John 2026-12-21, CI write audit): the
-          # PR ran these tests, and the daily full run tests every merge.
-          if [ "${{ github.event_name }}" = "push" ]; then echo "build_only=true" >> "$GITHUB_OUTPUT"; fi
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         # The xcode-27 image (every GitHub-hosted run since 2026-12-06): its
@@ -271,9 +233,8 @@ jobs:
         run: |
           echo "Ran on GitHub's \`$ImageOS\` runner ($RUNNER_NAME), not the Mac (tools/ci_route.py)." >> "$GITHUB_STEP_SUMMARY"
           x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
-          # The app needs iOS/tvOS 26, so an older Xcode can't build it.
-          [ -n "$x" ] || { echo "::error::No Xcode 27 on this runner ($ImageOS); the app needs the iOS/tvOS 26+ SDK."; exit 1; }
-          sudo xcode-select -s "$x"
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
           xcodebuild -version
       # The Mac: its own Xcode; stop early on a full disk (docs/CI.md, disk
       # filled 2026-11-28), and use its one dedicated CI simulator.
@@ -321,10 +282,6 @@ jobs:
             | grep --line-buffered -E "error:|\*\* (BUILD|TEST)"
           status=${PIPESTATUS[0]}
           if [ $status -ne 0 ]; then tail -80 build/build.log; exit $status; fi
-          if [ "${{ steps.tests.outputs.build_only }}" = "true" ]; then
-            echo "Merge to main: built; the daily full run tests it."
-            exit 0
-          fi
           wait $sims_pid
           set -e
           UDID=$(python3 -c '
@@ -432,24 +389,18 @@ jobs:
     # tvOS job's rule; forks stay on GitHub), with the tvOS job's guards:
     # disk check, dedicated "CI ..." simulators per runner,
     # tools/mac_slot.py, cleanup.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.ios_where == 'mac') && fromJSON(github.event_name == 'push' && '["self-hosted","macOS","mangareader-core"]' || '["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
     # for 17 with none failing, and hit the old 60. Smoke sets only now
-    # (2026-12-09), so 60 is a stuck job, not a slow one, on the Mac.
-    # GitHub's VMs run UI tests about 3x slower: an iPhone pass (38 min)
-    # plus an iPad layout class pass ran past 60 there with no failure
-    # (PR #421, 2026-12-13), so GitHub gets 120. Hangs still stop after
-    # 15 silent minutes (tools/hang_guard.py).
-    # 180 on GitHub: room for a slow VM and a wait past its 5 runners.
-    # Mac: 150, since the limit covers the slot wait (see the tvOS job).
-    timeout-minutes: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.ios_where == 'mac') && 150 || 180 }}
+    # (2026-12-09), so 60 is a stuck job, not a slow one.
+    timeout-minutes: 60
     # Merges: only the newest merge's iOS job waits (John 2026-12-06,
-    # like the tvOS job). A running suite finishes; a newer merge replaces an
+    # mac-main-ios like mac-main-tvos). A running suite finishes; a newer merge replaces an
     # older waiting one, since it contains its changes. On 2026-12-05, 20
     # merge suites (75-180 min each on GitHub) queued ahead of every PR job.
     concurrency:
-      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'main-ios-build' || format('ios-{0}', github.run_id) }}
+      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && (vars.MAC_RUNNER == 'on' && 'mac-main-ios' || 'gh-main-ios') || format('ios-{0}', github.run_id) }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
@@ -468,8 +419,6 @@ jobs:
           base=HEAD^1; git cat-file -e HEAD^1 2>/dev/null || base=HEAD
           only=$(python3 tools/select_ui_tests.py --ios $base)
           echo "only=$only" >> "$GITHUB_OUTPUT"
-          # Merges build only (see the tvOS job).
-          if [ "${{ github.event_name }}" = "push" ]; then echo "build_only=true" >> "$GITHUB_OUTPUT"; fi
           ipad=""
           for c in $(grep -vE '^(#|$)' tools/ios_ipad_ui_tests.txt); do
             if git diff --name-only $base HEAD | grep -qx "App/UITests-iOS/$c.swift"; then
@@ -488,9 +437,8 @@ jobs:
         run: |
           echo "Ran on GitHub's \`$ImageOS\` runner ($RUNNER_NAME), not the Mac (tools/ci_route.py)." >> "$GITHUB_STEP_SUMMARY"
           x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
-          # The app needs iOS/tvOS 26, so an older Xcode can't build it.
-          [ -n "$x" ] || { echo "::error::No Xcode 27 on this runner ($ImageOS); the app needs the iOS/tvOS 26+ SDK."; exit 1; }
-          sudo xcode-select -s "$x"
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
           xcodebuild -version
       - name: Check the Mac
         if: runner.environment == 'self-hosted'
@@ -530,21 +478,6 @@ jobs:
             | grep --line-buffered -E "error:|\*\* (BUILD|TEST)"
           status=${PIPESTATUS[0]}
           if [ $status -ne 0 ]; then tail -80 build/ios-build.log; exit $status; fi
-          # The Mac app is the same target (docs/MAC.md): build only.
-          "${BUILD[@]}" xcodebuild build \
-            -project MangaReader.xcodeproj \
-            -scheme MangaReaderiOS \
-            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
-            -derivedDataPath "$DD" \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
-            2>&1 | tee build/mac-build.log \
-            | grep --line-buffered -E "error:|\*\* (BUILD|TEST)"
-          status=${PIPESTATUS[0]}
-          if [ $status -ne 0 ]; then tail -80 build/mac-build.log; exit $status; fi
-          if [ "${{ steps.tests.outputs.build_only }}" = "true" ]; then
-            echo "Merge to main: built; the daily full run tests it."
-            exit 0
-          fi
           wait $sims_pid
           set -e
           # Mac: a dedicated
@@ -552,10 +485,14 @@ jobs:
           # Xcode can run, to test the current OS look (Liquid Glass); made
           # again when a newer runtime is installed. Never the maintainer's own.
           SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          # Newest-runtime simulators on the Mac and on the xcode-27 image
+          # (an older Xcode would get the image's oldest-safe one).
+          NEWEST="$MAC"
+          [ "${SDK%%.*}" -ge 27 ] && NEWEST=1
           pick_sim() {
-            python3 - "$RUNNER_TEMP/sims.json" "$1" "$N" "$SDK" <<'PY'
+            python3 - "$RUNNER_TEMP/sims.json" "$1" "$NEWEST" "$N" "$SDK" <<'PY'
           import json, re, subprocess, sys
-          path, kind, n, sdk = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+          path, kind, mac, n, sdk = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
           devs = json.load(open(path))["devices"]
           # Plain numbered iPhones only (iPhone-17, iPhone-17-Pro), judged by
           # the device type ID, not the display name: the foldable's ID is
@@ -563,6 +500,11 @@ jobs:
           std = lambda t: not t["name"].startswith("iPhone") or re.search(r"\.iPhone-\d+(-Pro)?$", t["identifier"]) is not None
           num = lambda t: int(m.group()) if (m := re.search(r"\d+", t["name"])) else 0
           key = lambda t: (std(t), num(t), "Pro" in t["name"], t["name"])
+          if not mac:
+              c = [(r, x) for r, v in devs.items() if "iOS-18" in r for x in v if x["name"].startswith(kind)]
+              c.sort(key=lambda t: (t[0], "Pro" in t[1]["name"], t[1]["name"]))
+              print(c[-1][1]["udid"] if c else "")
+              sys.exit()
           name = "CI " + kind + n
           ver = lambda s: tuple(int(p) for p in s.split(".")[:2])
           rts = [r for r in json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "iOS", "-j"]))["runtimes"]
@@ -619,18 +561,12 @@ jobs:
           fi
           warm_up() {
             local sim=$1 app
-            app=$(ls -d "$DD"/Build/Products/Debug-iphonesimulator/MangaReader.app 2>/dev/null | head -1)
+            app=$(ls -d "$DD"/Build/Products/Debug-iphonesimulator/MangaReaderiOS.app 2>/dev/null | head -1)
             [ -n "$app" ] || return 0
             xcrun simctl install "$sim" "$app" 2>/dev/null || return 0
             xcrun simctl launch "$sim" com.rustedimac.MangaReader > /dev/null 2>&1 || true
             sleep 15
             xcrun simctl terminate "$sim" com.rustedimac.MangaReader 2>/dev/null || true
-            # Until a restart, a new simulator drops a just installed app's
-            # notifications.
-            if [[ "$ONLY" == *ChapterNotificationUITests* ]]; then
-              xcrun simctl shutdown "$sim" 2>/dev/null || true
-              xcrun simctl bootstatus "$sim" -b > /dev/null
-            fi
           }
           flaky() {
             local log=$1
@@ -751,6 +687,6 @@ jobs:
               groups: ['MangaCore unit tests', 'tvOS app build and UI tests', 'iOS app build and smoke tests'],
               failed: process.env.FAILED === 'true',
               ran: process.env.RAN === 'true',
-              what: 'Build check of a merge',
+              what: 'Smoke check of a merge',
               tests: false,
             });

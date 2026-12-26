@@ -21,15 +21,6 @@ final class ShortcutRouter {
     #if os(iOS)
     /// The open chapter's ink, for Start and Stop Annotating.
     @ObservationIgnored weak var annotations: ReaderAnnotations?
-    /// "Words from This Series" in the reader options: the series' tag, to
-    /// open the Word List on once the reader has closed.
-    @ObservationIgnored var wordsAfterReader: String?
-
-    func readerClosed() {
-        guard let tag = wordsAfterReader else { return }
-        wordsAfterReader = nil
-        send(.words(tag: tag))
-    }
     #endif
 
     /// What to show next. Each command is new, even for the same screen.
@@ -70,12 +61,6 @@ struct ShortcutCommand: Equatable {
         case link(DeepLink)
         /// "Who's reading?"
         case pickProfile
-        /// A recap page on Collection > Stats (Home's At a Glance row).
-        case recap(StatsYearRoute)
-        #if os(iOS)
-        /// Collection > Word List narrowed to one tag ("Words from This Series").
-        case words(tag: String)
-        #endif
     }
 
     let id = UUID()
@@ -131,9 +116,5 @@ extension AppModel {
 /// for the same section, so asking again goes back to its top screen.
 struct CollectionRequest: Equatable {
     let section: CollectionSection
-    /// A recap page to open on Stats.
-    var recap: StatsYearRoute?
-    /// The one tag to narrow the Word List to.
-    var wordTag: String?
     let id = UUID()
 }

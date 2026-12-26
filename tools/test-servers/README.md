@@ -31,7 +31,7 @@ Suwayomi has no login. API keys are created per install. Keep them in
 | Komga | 1.30.2 | 25600 | REST `/api/v1`, OPDS `/opds/v1.2/catalog`, `/opds/v2/catalog` |
 | Kavita | 0.9.1.4 | 5005 | REST `/api`, OPDS `/api/opds/<opds auth key>` |
 | Suwayomi-Server | v2.4.2373 | 4567 | GraphQL `/api/graphql` (local source only) |
-| Stump | 0.1.14, 0.1.16 | 10801 | GraphQL `/api/graphql`, REST `/api/v2`, OPDS `/opds/v1.2/catalog`, `/opds/v2.0/catalog` (or just the host) |
+| Stump | 0.1.14 | 10801 | OPDS `/opds/v1.2/catalog`, `/opds/v2.0/catalog` (or just the host) |
 | calibre content server | 9.19 | 8080 | `/ajax/*`, OPDS `/opds`; Digest login; library id `library` |
 | Calibre-Web | 0.6.27 | 8083 | OPDS `/opds` (Basic login) |
 | Codex | 1.9.24 | 9810 | OPDS `/opds/v1.2/`, `/opds/v2.0/` |
@@ -156,17 +156,12 @@ Calibre-Web and Codex.
 - Owner account: `POST /api/v2/auth/register {"username":"tester","password":"mangatest1"}`.
   The first user becomes the server owner. `/api/v1/*` only serves the web
   app's HTML.
-- Log in: `POST /api/v2/auth/login` (keep the cookie), or add
-  `?generate_token=true` and send the `accessToken` as a Bearer token. An
-  API key (`createApiKey`, or Settings → API Keys) works as a Bearer token
-  too; Basic auth is only for OPDS. A cookie beats a Bearer token.
+- Log in: `POST /api/v2/auth/login` (keep the cookie). GraphQL at
+  `/api/graphql` needs the cookie; Basic auth isn't accepted there.
 - Libraries:
   `mutation { createLibrary(input:{name:"Manga", path:"…/content/Manga", scanAfterPersist:true}) { id } }`.
-  ComicInfo and `series.json` are only read with `config.processMetadata` on
-  when the library is created. Rescan with `scanLibrary(id:)`; remove missing files with `cleanLibrary(id:)`.
-- Docker: `mirror.gcr.io/aaronleopold/stump`, `/config` and `/data` mounted.
-  It includes PDFium, so PDFs import.
-- On the Mac, PDFs fail to import ("PDFium is not configured or available") unless
+  Rescan with `scanLibrary(id:)`; remove missing files with `cleanLibrary(id:)`.
+- PDFs fail to import ("PDFium is not configured or available") unless
   PDFium is installed. EPUBs import, and OPDS-PSE streams them as 83
   rendered pages.
 

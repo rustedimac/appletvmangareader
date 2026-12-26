@@ -65,20 +65,6 @@ final class AutoDownloadNewTests: XCTestCase {
                                                isFavorite: true))
     }
 
-    func testFirstFavoriteOfferIsAskedOncePerProfileAndOnlyWhileOff() {
-        var state = AppState()
-        XCTAssertTrue(state.offersAutoDownload(profile: alice))
-        state.markAutoDownloadOffered(profile: alice)
-        XCTAssertFalse(state.offersAutoDownload(profile: alice))
-        // Not Now stays answered after the switch goes on and off again.
-        state.setAutoDownloadNewDefault(true, profile: alice)
-        state.setAutoDownloadNewDefault(false, profile: alice)
-        XCTAssertFalse(state.offersAutoDownload(profile: alice))
-        // A profile that turned it on in Settings is never asked.
-        state.setAutoDownloadNewDefault(true, profile: bob)
-        XCTAssertFalse(state.offersAutoDownload(profile: bob))
-    }
-
     func testDecodingIsTolerant() throws {
         let prefs = try JSONDecoder().decode(DownloadPreferences.self, from: Data(
             #"{"autoDownloadNew": "yes", "autoDownloadNewOverrides": {"a|1": true, "a|2": 3}, "keepNextUnread": 3}"#.utf8))

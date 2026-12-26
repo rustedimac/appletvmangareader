@@ -87,8 +87,6 @@ final class FreeLibraryUITests: XCTestCase {
         select(remove, .up)
         let confirm = app.buttons["freeLibrary.confirmRemove"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        let message = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'highlights, drawings, tracker links'")).firstMatch
-        XCTAssertTrue(message.exists, "Remove Free Library doesn't say what goes with it")
         select(confirm, .right)
 
         let add = app.element("settings.addFreeLibrary")

@@ -8,69 +8,34 @@ extension AppModel {
     /// Removes a series from History until it's read again.
     func hideFromHistory(_ ref: SeriesRef) {
         let profile = activeProfile.id
-        let old = state.hiddenFromHistory(ref, profile: profile)
         update { $0.hideFromHistory(ref, profile: profile) }
-        offerUndo("Removed from History") { [weak self] in
-            self?.update { $0.setHiddenFromHistory(ref, at: old, profile: profile) }
-        }
     }
 
-    /// Settings > Clear History & Stats: clears what `choices` picks.
-    func clearHistoryAndStats(_ choices: ClearChoices) {
-        guard !choices.isEmpty else { return }
+    /// Settings > Clear History & Stats.
+    func clearHistoryAndStats() {
         let profile = activeProfile.id
-        if choices.readingTime {
-            // Time counted but not yet logged goes with the log.
-            readingClock = ReadingClock()
-            pendingReading = .zero
-            pendingText = .zero
-        }
-        update { $0.clearHistoryAndStats(profile: profile, choices: choices) }
+        readingClock = ReadingClock()
+        pendingReading = .zero
+        update { $0.clearHistoryAndStats(profile: profile) }
     }
 }
 
 /// Collection > History: every series the profile has read, newest first,
-/// under Today, Yesterday, Last 7 Days and Earlier, with a search box over
-/// them (title, author, server). Picking one opens its
+/// under Today, Yesterday, Last 7 Days and Earlier. Picking one opens its
 /// series page; holding select (long press on iPhone and iPad) offers
 /// Remove from History, which leaves progress alone.
 struct HistorySection: View {
     @Environment(AppModel.self) private var model
     @Binding var path: NavigationPath
-    /// Apple TV asks before Remove from History (John 2026-12-13); iPhone
-    /// and iPad remove at once and offer Undo.
-    @State private var confirmsRemove: HistoryEntry?
-    @State private var query = ""
 
     var body: some View {
-        list
-            .confirmDestructive("Remove \u{201C}\(confirmsRemove?.series.title ?? "")\u{201D} from History?",
-                                isPresented: Binding(get: { confirmsRemove != nil },
-                                                     set: { if !$0 { confirmsRemove = nil } }),
-                                action: "Remove", actionID: "history.confirmRemove",
-                                message: "Its progress stays. It comes back when you read it again.") {
-                if let entry = confirmsRemove { model.hideFromHistory(entry.series.ref) }
-            }
-    }
-
-    @ViewBuilder
-    private var list: some View {
-        let all = model.history
-        let groups = DayGroup.make(all.filter {
-            $0.matches(query, serverName: model.state.server($0.series.ref.serverID)?.name)
-        }, date: \.readAt)
-        if all.isEmpty {
+        let groups = HistoryGroup.make(model.history)
+        if groups.isEmpty {
             BrowseMessage(title: "Nothing read yet",
                           message: "Series you read show up here, the most recent first.",
                           systemImage: "clock")
         } else {
             LazyVStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
-                BookmarkSearchField(query: $query, identifier: "history.search", prompt: "Search History")
-                if groups.isEmpty {
-                    Text("Nothing in History matches \u{201C}\(query)\u{201D}.")
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("history.noMatch")
-                }
                 ForEach(groups) { group in
                     VStack(alignment: .leading, spacing: 12) {
                         RowCardHeader(group.title)
@@ -96,26 +61,24 @@ struct HistorySection: View {
                 PosterImage(url: entry.series.coverURL, server: model.client(for: entry.series.ref),
                             title: entry.series.title, blurred: model.isBlurred(entry.series))
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                     .accessibilityHidden(true)
                 // Title and detail wrap on narrow phones rather than lose
                 // the series name or server to the date column.
-                ValueRowStack {
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(entry.series.title).fullTextOnFocus(HistoryMetrics.textLines)
-                        Text(detail(entry))
-                            .font(AppFont.ui(.callout))
-                            .foregroundStyle(.secondary)
-                            .fullTextOnFocus(HistoryMetrics.textLines)
-                    }
-                    .layoutPriority(1)
-                    Spacer(minLength: Space.s)
-                    Text(DayGroup<HistoryEntry>.when(entry.readAt))
-                        .font(AppFont.ui(.callout))
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(entry.series.title).fullTextOnFocus(HistoryMetrics.textLines)
+                    Text(detail(entry))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1) // full-text: fixed label
-                        .fixedSize()
+                        .fullTextOnFocus(HistoryMetrics.textLines)
                 }
+                .layoutPriority(1)
+                Spacer(minLength: Space.s)
+                Text(when(entry.readAt))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1) // full-text: fixed label
+                    .fixedSize()
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, platformValue(tv: 0, touch: Space.xs))
@@ -124,11 +87,10 @@ struct HistorySection: View {
         .accessibilityIdentifier("history.\(entry.series.ref.seriesID)")
         // Apple TV: Play/Pause opens the reader, Select the series page.
         .playOpensReader(entry.series)
-        .seriesMenu(entry.series, title: [entry.series.title, detail(entry)]) {
+        .contextMenu {
+            FullTextSection(entry.series.title, detail(entry))
             Button("Go to Series") { path.append(entry.series) }
-            Button("Remove from History", role: .destructive) {
-                if Platform.isTV { confirmsRemove = entry } else { model.hideFromHistory(entry.series.ref) }
-            }
+            Button("Remove from History", role: .destructive) { model.hideFromHistory(entry.series.ref) }
         }
     }
 
@@ -143,6 +105,19 @@ struct HistorySection: View {
             parts.append(server.name)
         }
         return parts.joined(separator: " · ")
+    }
+
+    /// The time for today and yesterday, the weekday within the week, the
+    /// date before that.
+    private func when(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) || calendar.isDateInYesterday(date) {
+            return date.formatted(date: .omitted, time: .shortened)
+        }
+        if let week = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: Date())), date >= week {
+            return date.formatted(.dateTime.weekday(HistoryMetrics.weekday))
+        }
+        return date.formatted(date: .abbreviated, time: .omitted)
     }
 }
 
@@ -160,15 +135,14 @@ enum HistoryMetrics {
     #endif
 }
 
-/// Rows under a heading by how long ago they happened (History, Updates).
-struct DayGroup<Entry>: Identifiable {
+/// History entries under a heading by how long ago they were read.
+struct HistoryGroup: Identifiable {
     let id: String
     let title: String
-    let entries: [Entry]
+    let entries: [HistoryEntry]
 
-    /// Keeps the order; empty groups are left out.
-    static func make(_ entries: [Entry], date: (Entry) -> Date, now: Date = Date(),
-                     calendar: Calendar = .current) -> [DayGroup] {
+    /// Keeps the newest-first order; empty groups are left out.
+    static func make(_ entries: [HistoryEntry], now: Date = Date(), calendar: Calendar = .current) -> [HistoryGroup] {
         let today = calendar.startOfDay(for: now)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
         let week = calendar.date(byAdding: .day, value: -6, to: today) ?? today
@@ -179,21 +153,8 @@ struct DayGroup<Entry>: Identifiable {
             ("earlier", "Earlier", { $0 < week }),
         ]
         return buckets.compactMap { bucket in
-            let items = entries.filter { bucket.test(date($0)) }
-            return items.isEmpty ? nil : DayGroup(id: bucket.id, title: bucket.title, entries: items)
+            let items = entries.filter { bucket.test($0.readAt) }
+            return items.isEmpty ? nil : HistoryGroup(id: bucket.id, title: bucket.title, entries: items)
         }
-    }
-
-    /// The time for today and yesterday, the weekday within the week, the
-    /// date before that.
-    static func when(_ date: Date) -> String {
-        let calendar = Calendar.current
-        if calendar.isDateInToday(date) || calendar.isDateInYesterday(date) {
-            return date.formatted(date: .omitted, time: .shortened)
-        }
-        if let week = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: Date())), date >= week {
-            return date.formatted(.dateTime.weekday(HistoryMetrics.weekday))
-        }
-        return date.formatted(date: .abbreviated, time: .omitted)
     }
 }

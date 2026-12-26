@@ -106,7 +106,7 @@ final class ContentFilterUITests: XCTestCase {
         remote.press(.menu)
         XCTAssertTrue(app.element("profiles.add").waitForExistence(timeout: 10))
         remote.press(.menu)
-        select(app.element("settings.icloud"), maxPresses: 24)
+        select(app.element("settings.icloud"))
         XCTAssertTrue(title.waitForExistence(timeout: 10), "Sync and Backup opened without the PIN")
         XCTAssertEqual(title.label, "Enter the Parental PIN")
     }
@@ -165,100 +165,10 @@ final class ContentFilterUITests: XCTestCase {
 
         let row = app.element("settings.content")
         XCTAssertTrue(row.waitForExistence(timeout: 10), "setting the new PIN didn't return to Settings")
-        select(row, .up)
+        select(row)
         XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
         enter(2, in: app)
         XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "the new PIN didn't open settings")
-    }
-
-    /// Play opens a Blurred series as Select does: only Blurred and Locked
-    /// asks for the PIN.
-    func testPlayOpensABlurredSeriesWithoutThePIN() {
-        let app = launch(["-demoServers", "-demoHistory", "-uiTestingSeed", "coverBlurred", "-uiTestingTab", "history"])
-        XCTAssertTrue(app.element("history.1").waitForExistence(timeout: 15), "History never showed")
-        let row = app.element("history.5")
-        XCTAssertTrue(scrollTo(row), "series 5 isn't in History")
-        XCTAssertTrue(focus(row, .down))
-        remote.press(.playPause)
-        XCTAssertTrue(app.element("reader.paged").waitForExistence(timeout: 15), "Play didn't open the reader")
-        XCTAssertFalse(app.element("pin.title").exists)
-    }
-
-    /// The administrator's login counts until the app is left, as an
-    /// entered PIN does.
-    func testLeavingTheAppEndsAPINReset() {
-        let args = ["-demoServers", "-uiTestingSeed", "pins", "-uiTestingTab", "settings", "-pinResetLogin", "admin:admin"]
-        var app = launch(args)
-        select(app.element("profilePicker.Kid"), .right)
-        select(app.element("settings.forgotPIN"))
-        select(app.element("pinReset.signIn"))
-        XCTAssertTrue(app.element("pinSetup.continue").waitForExistence(timeout: 10), "the admin login didn't open PIN setup")
-        leaveAndReturn(app)
-        XCTAssertTrue(app.element("pinReset.signIn").waitForExistence(timeout: 10), "the login still counts")
-        XCTAssertFalse(app.element("pinSetup.continue").exists)
-        app.terminate()
-
-        // A login typed but not used goes too.
-        app = launch(args)
-        select(app.element("profilePicker.Kid"), .right)
-        select(app.element("settings.forgotPIN"))
-        XCTAssertTrue(app.element("pinReset.signIn").waitForExistence(timeout: 10))
-        leaveAndReturn(app)
-        select(app.element("pinReset.signIn"))
-        XCTAssertTrue(app.element("pinReset.error").waitForExistence(timeout: 10), "the typed password was still there")
-    }
-
-    /// A page opened from behind the PIN closes when the app is left:
-    /// Settings shows its first screen, and the PIN is asked for again.
-    func testLeavingTheAppClosesThePagesBehindThePIN() {
-        let app = launch(["-uiTestingSeed", "pins", "-uiTestingTab", "settings"])
-        select(app.element("profilePicker.Kid"), .right)
-        select(app.element("settings.content"))
-        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
-        enter(1, in: app)
-        select(app.element("content.changePIN"))
-        XCTAssertTrue(app.element("pinSetup.continue").waitForExistence(timeout: 10), "Change Parental PIN didn't open")
-        leaveAndReturn(app)
-        XCTAssertTrue(app.element("settings.content").waitForExistence(timeout: 10), "Settings isn't on its first screen")
-        XCTAssertFalse(app.element("pinSetup.continue").exists, "the page is still open")
-        select(app.element("settings.content"))
-        XCTAssertTrue(waitUntil(app.element("pin.title"), "label == 'Enter the Parental PIN'"), "the PIN isn't asked for again")
-    }
-
-    /// The same for a page the first PIN was set on: locking a library
-    /// asks to set one, then goes back to that page.
-    func testLeavingTheAppClosesAPageTheFirstPINWasSetOn() {
-        let app = launch(["-demoServers", "-uiTestingTab", "settings"])
-        select(app.element("settings.content"))
-        let server = app.element("content.categories.Demo Kavita")
-        XCTAssertTrue(focus(server, .down, maxPresses: 30))
-        remote.press(.select)
-        let all = app.element("content.category.all")
-        XCTAssertTrue(all.waitForExistence(timeout: 10))
-        XCTAssertTrue(focus(all, .down, maxPresses: 10))
-        remote.press(.select)
-        let locked = app.element("settingsPicker.option.Blurred and Locked")
-        XCTAssertTrue(locked.waitForExistence(timeout: 10))
-        select(locked, .down)
-        let setPIN = app.alerts.buttons["Set Parental PIN"].firstMatch
-        XCTAssertTrue(setPIN.waitForExistence(timeout: 10), "no prompt to set a PIN first")
-        select(setPIN)
-        select(app.element("pinSetup.continue"))
-        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
-        enter(1, in: app)
-        XCTAssertTrue(waitUntil(app.element("pin.title"), "label == 'Enter it again'"))
-        enter(1, in: app)
-        XCTAssertTrue(waitUntil(all, "value == 'Blurred and Locked'"), "the library wasn't locked")
-        leaveAndReturn(app)
-        XCTAssertTrue(app.element("settings.content").waitForExistence(timeout: 10), "Settings isn't on its first screen")
-        XCTAssertFalse(all.exists, "the page is still open")
-    }
-
-    private func leaveAndReturn(_ app: XCUIApplication) {
-        remote.press(.home)
-        // Away long enough for the scene to reach the background.
-        _ = app.wait(for: .runningBackgroundSuspended, timeout: 5)
-        app.activate()
     }
 
     func testSetPINOnProfileWithoutOne() {
@@ -479,18 +389,6 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertFalse(app.element("content.genre.Mystery").exists)
         XCTAssertTrue(app.element("content.genre.Adventure").exists)
         XCTAssertTrue(app.element("content.genre.Horror").exists)
-    }
-
-    /// A server added only for this profile is listed under Libraries and
-    /// Categories with the shared ones, whatever Applies To edits; one the
-    /// profile turned off isn't.
-    func testOwnServerListsItsLibraries() {
-        let app = launch(["-uiTestingSeed", "onlyMe", "-uiTestingTab", "settings"])
-        select(app.element("settings.content"))
-        XCTAssertTrue(app.element("content.target").waitForExistence(timeout: 10))
-        XCTAssertTrue(scrollTo(app.element("content.categories.Test Kavita")),
-                      "the profile's own server is missing from Libraries and Categories")
-        XCTAssertFalse(app.element("content.categories.Test Suwayomi").exists, "turned off for this profile")
     }
 
     /// Moves focus down until `element` is on screen (rows below the fold

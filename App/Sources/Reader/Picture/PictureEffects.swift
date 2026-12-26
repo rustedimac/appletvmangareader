@@ -27,13 +27,6 @@ extension View {
 }
 
 extension View {
-    /// Dim in Dark Mode: the page at 80% while the app is dark, as pictures
-    /// in books are (`BookSettings.pictureBrightness`). Not while comparing
-    /// with the original.
-    func dimmedInDarkMode(_ session: ReaderSession) -> some View {
-        modifier(DimInDark(on: session.settings.dimsInDarkMode && !session.comparesOriginal))
-    }
-
     /// Ink follows Night (Invert) with the page, so it keeps the same
     /// contrast with the artwork (John, 2026-12-07); the other picture
     /// controls never recolor it. Saved ink and exports stay as drawn.
@@ -48,16 +41,6 @@ extension PictureSettings {
     /// brightness replaces there (`ReaderScreenBrightness`); the saved
     /// value stays for Apple TV.
     var onThisDevice: PictureSettings { Platform.isTV ? self : withoutBrightness }
-}
-
-private struct DimInDark: ViewModifier {
-    @Environment(\.appIsDark) private var appIsDark
-    let on: Bool
-
-    func body(content: Content) -> some View {
-        // Always applied, like the tint, so the switch never rebuilds the page.
-        content.colorMultiply(Color(white: on && appIsDark ? 0.8 : 1))
-    }
 }
 
 private struct InvertIf: ViewModifier {
@@ -214,12 +197,9 @@ final class PictureProcessor: @unchecked Sendable {
 /// Explanations shown with the page tone and old-scan clean-up choices,
 /// in the reader options and Default Reader Settings alike.
 enum PictureFootnotes {
-    static let tint = "Warm is soft cream paper. Sepia is browner, like an old print."
-    static let tone = "For old scans. Whiten Paper clears yellowed or gray paper. Restore Faded Scan also darkens faded ink."
-    static let denoise = "Smooths scan grain and blocky JPEG patches."
-    static let upscaling = Platform.isTV
-        ? "Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art."
-        : "Sharp (Lanczos) enlarges low-resolution scans to fill the screen with crisper line art."
+    static let tint = "Warm gives every page soft cream paper. Sepia turns pages brown and cream, like an old print. Easier on the eyes for long or night reading."
+    static let tone = "For old scans only. Whiten Paper turns yellowed or gray paper white; pages that are already white stay as they are. Restore Faded Scan also darkens faded ink on black-and-white pages."
+    static let denoise = "Smooths scan grain and blocky JPEG patches on old or heavily compressed scans."
     /// Both clean-up rows at once, under them in the iPhone and iPad options.
-    static let cleanUp = "Scan Clean-Up is for yellowed, gray or faded scans. Noise Reduction smooths grain and blocky JPEG patches."
+    static let cleanUp = "Scan Clean-Up is for old scans: Whiten Paper turns yellowed or gray paper white (pages already white stay as they are); Restore Faded Scan also darkens faded ink. Noise Reduction smooths scan grain and blocky JPEG patches."
 }

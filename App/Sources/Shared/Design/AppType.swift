@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The app's typefaces on every platform (docs/DESIGN_GUIDE.md
+/// The app's typefaces on iPhone and iPad (docs/DESIGN_GUIDE.md
 /// "Typefaces"). The fonts are bundled in `App/Fonts/` and registered by
-/// each app's Info.plist (`UIAppFonts`):
+/// the iOS Info.plist (`UIAppFonts`):
 ///
 /// - **Pretendard**: the whole UI, Latin and Korean.
 /// - **Zen Kaku Gothic New**: the UI when the app runs in Japanese, so
@@ -18,11 +18,10 @@ import SwiftUI
 /// weight, so pass `weight:` instead. Numbers that change while you watch
 /// (counters, percentages, times), the tab bar's labels and the A-Z index
 /// stay in the system font: `numbers(_:weight:)` gives SF with
-/// monospaced digits. On Apple TV each style takes the system's own size
-/// and weight for that style (29 pt Medium body and so on).
+/// monospaced digits.
 ///
-/// Bold Text: the system thickens only its own font, so the two UI
-/// families draw two weights heavier while it is on (`BoldText`).
+/// Apple TV keeps the system font for now (its own look job wires these
+/// in), so every function here returns the system style on tvOS.
 enum AppFont {
     /// A bundled family.
     enum Family {
@@ -38,32 +37,15 @@ enum AppFont {
         return language.hasPrefix("ja") ? .zenKakuGothicNew : .pretendard
     }()
 
-    /// The family for text in a reading language: Zen Kaku Gothic New for
-    /// Japanese, Pretendard for Korean (Zen Kaku has no Hangul).
-    static func family(forText language: String) -> Family {
-        language.hasPrefix("ko") ? .pretendard : .zenKakuGothicNew
-    }
-
     /// UI text in `style`, scaled with Dynamic Type. `weight` defaults to
-    /// the style's own (semibold for `.headline`, regular otherwise; on
-    /// Apple TV the system's weight for the style).
-    /// `family: .zenKakuGothicNew` is for Japanese text in any UI
-    /// language (Look Up, Word List): Pretendard has kana but no kanji, so
-    /// one word would draw in two fonts.
-    static func ui(_ style: Font.TextStyle, weight: Font.Weight? = nil, family: Family = uiFamily) -> Font {
+    /// the style's own (semibold for `.headline`, regular otherwise).
+    static func ui(_ style: Font.TextStyle, weight: Font.Weight? = nil) -> Font {
+        #if os(iOS)
         let weight = weight ?? defaultWeight(style)
-        return .custom(faceName(family, weight), size: pointSize(style), relativeTo: style)
-    }
-
-    /// `ui(_:weight:)` as a UIFont, for UIKit labels and for measuring text
-    /// SwiftUI draws with `ui`. `traits` sets the text size to scale to
-    /// (the current one when nil).
-    static func uiFont(_ style: Font.TextStyle, weight: Font.Weight? = nil, family: Family = uiFamily,
-                       compatibleWith traits: UITraitCollection? = nil) -> UIFont {
-        let size = pointSize(style)
-        let base = UIFont(name: faceName(family, weight ?? defaultWeight(style)), size: size)
-            ?? .systemFont(ofSize: size)
-        return UIFontMetrics(forTextStyle: uiTextStyle(style)).scaledFont(for: base, compatibleWith: traits)
+        return .custom(faceName(uiFamily, weight), size: pointSize(style), relativeTo: style)
+        #else
+        return .system(style, weight: weight)
+        #endif
     }
 
     /// A page or section title: DM Serif Display, or the UI font semibold
@@ -75,29 +57,19 @@ enum AppFont {
 
     /// DM Serif Display in `style` for a title known to be Latin text.
     static func brandTitle(_ style: Font.TextStyle) -> Font {
-        .custom(faceName(.dmSerifDisplay, .regular), size: pointSize(style), relativeTo: style)
+        #if os(iOS)
+        return .custom(faceName(.dmSerifDisplay, .regular), size: pointSize(style), relativeTo: style)
+        #else
+        return .system(style, weight: .bold)
+        #endif
     }
 
     /// Numbers that change in place (counters, percentages, times): the
     /// system font with monospaced digits, so they don't jitter. Zen Kaku
     /// Gothic New has no tabular figures, so these stay SF on purpose.
     static func numbers(_ style: Font.TextStyle, weight: Font.Weight? = nil) -> Font {
-        #if targetEnvironment(macCatalyst)
-        // The Mac's own styles go down to 10 pt; these match the words beside them.
-        Font.system(size: pointSize(style), weight: weight ?? defaultWeight(style)).monospacedDigit()
-        #else
         Font.system(style, weight: weight).monospacedDigit()
-        #endif
     }
-
-    #if os(iOS)
-    /// Text of a picture made to share, which has one size on every device:
-    /// the iPhone's sizes on the Mac too. `digits` as in `numbers`.
-    static func shared(_ style: Font.TextStyle, weight: Font.Weight = .regular, digits: Bool = false) -> Font {
-        digits ? Font.system(size: touchSize(style), weight: weight).monospacedDigit()
-            : .custom(faceName(uiFamily, weight), size: touchSize(style), relativeTo: style)
-    }
-    #endif
 
     /// True when every letter in `text` is one DM Serif Display draws
     /// (Basic Latin through Latin Extended-B, and Latin Extended
@@ -118,7 +90,7 @@ enum AppFont {
     /// family doesn't bundle draw the nearest heavier face (CSS's rule for
     /// weights above 500), and nothing lighter than Regular is bundled.
     static func faceName(_ family: Family, _ weight: Font.Weight) -> String {
-        let step = weightStep(weight) + (BoldText.shared.isOn ? 200 : 0)
+        let step = weightStep(weight)
         switch family {
         case .pretendard:
             switch step {
@@ -145,6 +117,7 @@ enum AppFont {
         "DMSerifDisplay-Regular",
     ]
 
+    #if os(iOS)
     /// Debug builds stop at launch when a bundled face didn't register
     /// (a font file missing from App/Fonts or UIAppFonts), instead of
     /// quietly drawing the system font.
@@ -154,6 +127,7 @@ enum AppFont {
         assert(missing.isEmpty, "Fonts not registered (App/Fonts, UIAppFonts): \(missing)")
         #endif
     }
+    #endif
 
     private static func weightStep(_ weight: Font.Weight) -> Int {
         switch weight {
@@ -170,83 +144,12 @@ enum AppFont {
     }
 
     private static func defaultWeight(_ style: Font.TextStyle) -> Font.Weight {
-        #if os(tvOS)
-        tvSystem[style]?.weight ?? .regular
-        #else
         style == .headline ? .semibold : .regular
-        #endif
-    }
-
-    #if os(tvOS)
-    /// The system's size and weight for each style (Medium for most),
-    /// looked up once: every text on screen asks each time it redraws, and
-    /// asking UIKit for a font and its traits is slow on an Apple TV.
-    private static let tvSystem: [Font.TextStyle: (size: CGFloat, weight: Font.Weight)] = {
-        Dictionary(uniqueKeysWithValues: Font.TextStyle.allCases.map { style in
-            // At the default text size: `relativeTo:` scales it from there.
-            let font = UIFont.preferredFont(forTextStyle: tvStyle(style),
-                                            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large))
-            let traits = font.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any]
-            let raw = traits?[.weight] as? CGFloat ?? 0
-            let weight: Font.Weight = raw >= UIFont.Weight.bold.rawValue ? .bold
-                : raw >= UIFont.Weight.semibold.rawValue ? .semibold
-                : raw >= UIFont.Weight.medium.rawValue ? .medium : .regular
-            return (style, (font.pointSize, weight))
-        })
-    }()
-    #endif
-
-    /// UIKit's style for `style`.
-    private static func uiTextStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
-        #if os(tvOS)
-        tvStyle(style)
-        #else
-        style == .largeTitle ? .largeTitle : tvStyle(style)
-        #endif
-    }
-
-    /// UIKit's style for `style`; Apple TV has no large title, so it takes
-    /// title 1, the largest.
-    private static func tvStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
-        switch style {
-        case .largeTitle, .title: .title1
-        case .title2: .title2
-        case .title3: .title3
-        case .headline: .headline
-        case .subheadline: .subheadline
-        case .callout: .callout
-        case .footnote: .footnote
-        case .caption: .caption1
-        case .caption2: .caption2
-        default: .body
-        }
     }
 
     /// The system's point size for `style` at the default (Large) text
-    /// size; `relativeTo:` scales it from there. Apple TV's are read from
-    /// the system. The Mac's body is its own 13 pt, not the iPhone's 17
-    /// (docs/MAC.md "Text sizes").
+    /// size on iPhone and iPad; `relativeTo:` scales it from there.
     static func pointSize(_ style: Font.TextStyle) -> CGFloat {
-        #if os(tvOS)
-        tvSystem[style]?.size ?? 29
-        #elseif targetEnvironment(macCatalyst)
-        switch style {
-        case .largeTitle: 26
-        case .title: 22
-        case .title2: 17
-        case .title3, .headline: 15
-        case .subheadline, .footnote: 12
-        case .caption, .caption2: 11
-        default: 13
-        }
-        #else
-        touchSize(style)
-        #endif
-    }
-
-    #if !os(tvOS)
-    /// The iPhone's and iPad's sizes.
-    private static func touchSize(_ style: Font.TextStyle) -> CGFloat {
         switch style {
         case .largeTitle: 34
         case .title: 28
@@ -260,34 +163,5 @@ enum AppFont {
         case .caption2: 11
         default: 17
         }
-    }
-    #endif
-}
-
-/// Settings > Accessibility > Bold Text. Observed, so a view that asks for
-/// a font redraws when the switch changes.
-@Observable final class BoldText {
-    static let shared = BoldText()
-    private(set) var isOn = UIAccessibility.isBoldTextEnabled
-
-    private init() {
-        NotificationCenter.default.addObserver(forName: UIAccessibility.boldTextStatusDidChangeNotification,
-                                               object: nil, queue: .main) { [weak self] _ in
-            self?.isOn = UIAccessibility.isBoldTextEnabled
-        }
-    }
-}
-
-extension View {
-    /// Apple TV (tvOS 27 has Larger Text): an icon in a place of a fixed
-    /// size (a row's icon column) grows with the person's text size up to
-    /// `largest`, so it stays inside it.
-    /// Nothing on iPhone and iPad.
-    @ViewBuilder func tvLargestText(_ largest: DynamicTypeSize) -> some View {
-        #if os(tvOS)
-        dynamicTypeSize(...largest)
-        #else
-        self
-        #endif
     }
 }

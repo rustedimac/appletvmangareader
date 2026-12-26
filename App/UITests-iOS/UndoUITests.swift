@@ -58,12 +58,6 @@ final class UndoUITests: XCTestCase {
         if tabBar.exists {
             XCTAssertLessThanOrEqual(bar.frame.maxY, tabBar.frame.minY + 1, "The notice covers the tab bar")
         }
-        // iPad: the floating menu row must not cover the notice (or Undo).
-        let menu = element("ipadMenu.tabs")
-        if menu.exists {
-            XCTAssertLessThanOrEqual(bar.frame.maxY, menu.frame.minY, "The iPad menu covers the notice")
-            XCTAssertTrue(button.isHittable, "Undo is under the iPad menu")
-        }
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "undo-notice"
         shot.lifetime = .keepAlways

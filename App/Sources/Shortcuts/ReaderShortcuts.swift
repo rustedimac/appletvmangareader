@@ -48,19 +48,14 @@ struct ReaderCommandIntent: AppIntent {
 }
 
 extension ShortcutRouter {
-    /// A Blurred series' chapter isn't named: its title can be the book's.
-    private func spokenTitle(_ reader: ReaderSession) -> String {
-        model?.isBlurred(reader.series) == true ? "" : reader.chapter.title
-    }
-
     /// Carries out a reader command and returns what to say.
     func runReaderCommand(_ command: ReaderCommand) async -> String {
         guard let reader, !reader.isTutorial else { return ReaderCommand.noReader }
         switch command {
         case .nextChapter:
-            return await reader.nextChapter() ? ReaderCommand.opened(spokenTitle(reader)) : ReaderCommand.lastChapter
+            return await reader.nextChapter() ? ReaderCommand.opened(reader.chapter.title) : ReaderCommand.lastChapter
         case .previousChapter:
-            return await reader.previousChapter() ? ReaderCommand.opened(spokenTitle(reader)) : ReaderCommand.firstChapter
+            return await reader.previousChapter() ? ReaderCommand.opened(reader.chapter.title) : ReaderCommand.firstChapter
         case .bookmarkPage:
             guard reader.loadState == .loaded, reader.pageCount > 0, reader.edge == nil else { return ReaderCommand.noPage }
             if reader.isShowingBookmarkedPage { return ReaderCommand.alreadyBookmarked }

@@ -16,10 +16,6 @@ public struct WordMatch: Sendable, Equatable {
     /// Dictionary form outwards (Deinflection.steps).
     public var steps: [DeinflectionStep]
     public var score: Double
-    /// A word on a Korean page (`KoreanWordFinder.tokens`): its KRDict match.
-    /// The rest stands in for it so Look Up's chips work the same; `entry`
-    /// carries no JMdict data and its id is the KRDict number, negated.
-    public var korean: KoreanMatch? = nil
 }
 
 public struct LookupToken: Sendable, Equatable, Identifiable {
@@ -44,7 +40,7 @@ public struct LookupToken: Sendable, Equatable, Identifiable {
     public var isWord: Bool { match != nil }
     /// Japanese the dictionary doesn't know (a name, a rare word, a
     /// misread): still a badge in the panel, with its kanji.
-    public var isUnknownJapanese: Bool { match == nil && (JapaneseText.hasJapanese(surface) || KoreanText.hasHangul(surface)) }
+    public var isUnknownJapanese: Bool { match == nil && JapaneseText.hasJapanese(surface) }
 }
 
 public struct RubySpan: Sendable, Equatable {

@@ -150,8 +150,7 @@ public struct PageText: Codable, Hashable, Sendable {
     /// (`PageTextGrouping.columnOrder`).
     /// 5: lines in one drawn balloon form one bubble (`BalloonFinder`).
     /// 6: bubbles keep the page's furigana (`PageTextBubble.furigana`).
-    /// 7: Korean lines are kept, with their spaces (`isLookUpText`).
-    public static let currentVersion = 7
+    public static let currentVersion = 6
 
     public var version: Int
     public var bubbles: [PageTextBubble]
@@ -170,9 +169,9 @@ public struct PageText: Codable, Hashable, Sendable {
 }
 
 public enum PageTextGrouping {
-    /// Lines with no Japanese or Korean (page numbers, Latin credits) are left out.
+    /// Lines that are mostly not Japanese (page numbers, Latin credits) are left out.
     public static func isLookUpText(_ text: String) -> Bool {
-        text.contains { JapaneseText.isJapanese($0) || KoreanText.isHangul($0) }
+        text.contains(where: JapaneseText.isJapanese)
     }
 
     /// The size of a line's characters across the line (a column's glyph
@@ -381,23 +380,10 @@ extension PageTextGrouping {
     static func withoutSpaces(_ line: PageTextLine) -> PageTextLine {
         var text = ""
         var boxes: [TextBox?] = []
-        // Korean writes spaces between words: they stay (one each), and the
-        // line ends in one, so a bubble's lines don't run into each other.
-        let korean = KoreanText.hasHangul(line.text)
-        for (i, character) in line.text.enumerated() {
-            if character.isWhitespace {
-                guard korean, !text.isEmpty, text.last != " " else { continue }
-                text.append(" ")
-                boxes.append(nil)
-                continue
-            }
+        for (i, character) in line.text.enumerated() where !character.isWhitespace {
             text.append(character)
             let box = i < line.characterBoxes.count ? line.characterBoxes[i] : nil
             boxes.append(box.flatMap { $0.area > 0 ? $0 : nil })
-        }
-        if korean, !text.isEmpty, text.last != " " {
-            text.append(" ")
-            boxes.append(nil)
         }
         var out = line
         out.text = text

@@ -79,28 +79,6 @@ final class ServerAddressTests: XCTestCase {
         XCTAssertTrue(net.hosts.isEmpty)
     }
 
-    /// The cover's key follows the server's own addresses, and never goes
-    /// to one the server no longer has.
-    func testKavitaCoversFollowTheServersAddresses() throws {
-        let client = KavitaClient(config: config, apiKey: "KEY", transport: FlakyNetwork())
-        let saved = try XCTUnwrap(client.coverURL(seriesID: 5))
-        let away = ServerAddressRouter.rewrite(saved, for: config, to: remote)
-        XCTAssertEqual(client.authorize(URLRequest(url: away)).url?.absoluteString,
-                       "https://manga.example.com/kavita/api/Image/series-cover?apiKey=KEY&seriesId=5")
-        // Saved before the server's address was edited.
-        let old = try XCTUnwrap(URL(string: "http://kavita.old:5000/api/Image/series-cover?seriesId=5"))
-        XCTAssertEqual(client.imageRequest(old).url?.absoluteString,
-                       "http://kavita.home:5000/api/Image/series-cover?apiKey=KEY&seriesId=5")
-        // The same host, but a path was added to the address, or taken away.
-        let bare = "http://kavita.home:5000", nested = bare + "/manga"
-        for (before, now) in [(bare, nested), (nested, bare), (nested, nested + "/")] {
-            let edited = ServerConfig(id: UUID(), kind: .kavita, name: "Kavita", baseURL: try XCTUnwrap(URL(string: now)))
-            let cover = try XCTUnwrap(URL(string: before + "/api/Image/series-cover?seriesId=5"))
-            XCTAssertEqual(KavitaClient(config: edited, apiKey: "KEY", transport: FlakyNetwork()).imageRequest(cover).url?.absoluteString,
-                           (now == bare ? bare : nested) + "/api/Image/series-cover?apiKey=KEY&seriesId=5")
-        }
-    }
-
     // MARK: Saved shape
 
     func testOldJSONWithoutAlternatesStillDecodes() throws {
@@ -152,21 +130,6 @@ final class ServerAddressTests: XCTestCase {
         XCTAssertEqual(ServerAddressRouter.rewrite(elsewhere, for: config, to: remote), elsewhere)
         let lookalike = URL(string: "http://kavita.home:50001/api")!
         XCTAssertEqual(ServerAddressRouter.rewrite(lookalike, for: config, to: remote), lookalike)
-    }
-
-    /// A catalog also links beside the address typed: the folders every address ends in aren't part of it.
-    func testRewriteMovesLinksBesideTheAddress() {
-        let nas = URL(string: "http://nas.home:25600/opds/v1.2/catalog")!
-        let web = URL(string: "https://books.example.com/komga/opds/v1.2/catalog/")!
-        let c = ServerConfig(kind: .opds, name: "K", baseURL: nas, alternateURLs: [web])
-        let series = URL(string: "http://nas.home:25600/opds/v1.2/series/1?page=2")!
-        let there = ServerAddressRouter.rewrite(series, for: c, to: web)
-        XCTAssertEqual(there.absoluteString, "https://books.example.com/komga/opds/v1.2/series/1?page=2")
-        XCTAssertEqual(ServerAddressRouter.rewrite(there, for: c, to: nas), series)
-        XCTAssertEqual(ServerAddressRouter.rewrite(nas, for: c, to: web).absoluteString,
-                       "https://books.example.com/komga/opds/v1.2/catalog")
-        let lookalike = URL(string: "http://nas.home:256001/opds/v1.2/series")!
-        XCTAssertEqual(ServerAddressRouter.rewrite(lookalike, for: c, to: web), lookalike)
     }
 
     // MARK: Choosing an address
