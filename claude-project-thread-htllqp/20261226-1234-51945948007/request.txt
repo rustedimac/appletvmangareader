@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: BookPageBarUITests/testPDFSearchOpensAPage ReaderAnnotationsUITests/testUndoGesturesAndUndoableClearPage
+Commit: a2a17f8615edd31f22e246674581a20db2b5ed2a
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51945948007
+Tests passed: no (exit 65)
