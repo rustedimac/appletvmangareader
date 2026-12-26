@@ -205,3 +205,58 @@ final class DesignAuditMoreUseUITests: XCTestCase {
         press(.down, 8); step("5-down8"); remote.press(.up, forDuration: 2); step("6-held-up"); press(.menu); step("7-back"); press(.menu); step("8-back")
     }
 }
+
+/// Steps to read: every press of the remote from the opened app to the first
+/// page, by the shortest way found. Each route notes its count (never merged).
+final class DesignAuditStepsUITests: XCTestCase {
+    private let remote = XCUIRemote.shared
+    private var app: XCUIApplication!
+    private var steps: [String] = []
+    override func setUp() { continueAfterFailure = true }
+    private func begin(_ args: [String]) {
+        steps = []; app?.terminate(); app = XCUIApplication(); app.launchArguments = ["-uiTesting", "-demoServers", "-demoProgress"] + args
+        app.launch(); Thread.sleep(forTimeInterval: 8); steps.append("(starts on \(focusedDescription()))")
+    }
+    private func press(_ b: XCUIRemote.Button, _ name: String) { remote.press(b); steps.append(name); Thread.sleep(forTimeInterval: 0.6) }
+    private func go(_ id: String, _ b: XCUIRemote.Button, _ name: String, _ max: Int = 14) {
+        for _ in 0..<max { if isFocused(app.element(id)) { return }; press(b, name) }
+        if !isFocused(app.element(id)) { steps.append("NOT ON \(id) but \(focusedDescription())") }
+    }
+    private func end(_ route: String) {
+        let page = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page'")).firstMatch
+        let ok = page.waitForExistence(timeout: 20)
+        let a = XCTAttachment(string: "\(route): \(steps.count - 1) presses, reading \(ok): \(steps.joined(separator: " > "))")
+        a.name = "steps-\(route)-count"; a.lifetime = .keepAlways; add(a)
+        let s = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); s.name = "steps-\(route)"; s.lifetime = .keepAlways; add(s)
+    }
+    func testResume() {
+        begin(["-demoContinueReading"])
+        if focusedDescription().contains("Home") || focusedDescription().isEmpty { press(.down, "down") }
+        press(.select, "select"); end("resume-card")
+        begin(["-demoContinueReading"])
+        if focusedDescription().contains("Home") || focusedDescription().isEmpty { press(.down, "down") }
+        press(.right, "right"); press(.playPause, "play"); end("resume-second")
+    }
+    func testNewChapter() {
+        begin(["-demoFavorites", "-demoUpdates"])
+        if !focusedDescription().contains("Home") { press(.up, "up") }
+        press(.right, "right"); press(.right, "right"); press(.down, "down")
+        steps.append("NOW ON \(focusedDescription())"); press(.right, "right"); go("updates.1", .down, "down", 6); press(.select, "select"); end("new-updates")
+        begin(["-demoFavorites", "-demoUpdates"])
+        let row = app.element("shelf.recentlyUpdated")
+        for _ in 0..<8 { if row.exists, row.frame.midY < 560, row.frame.midY > 40, focusedDescription().contains("poster") { break }; press(.down, "down") }
+        press(.playPause, "play"); end("new-home")
+    }
+    func testOlderTitle() {
+        begin([]); if !focusedDescription().contains("Home") { press(.up, "up") }
+        press(.right, "right"); press(.right, "right"); press(.right, "right")
+        steps.append("NOW ON \(focusedDescription())"); press(.down, "down")
+        app.searchFields.firstMatch.typeText("Lan"); steps.append("Lan typed"); Thread.sleep(forTimeInterval: 3)
+        for _ in 0..<8 where !focusedDescription().contains("search.suggestion.title") { press(.down, "down") }
+        press(.playPause, "play"); end("older-search")
+        begin([]); if !focusedDescription().contains("Home") { press(.up, "up") }
+        press(.right, "right"); press(.down, "down"); steps.append("NOW ON \(focusedDescription())"); press(.select, "select"); Thread.sleep(forTimeInterval: 4)
+        for _ in 0..<6 { press(.down, "down") }
+        press(.playPause, "play"); end("older-library")
+    }
+}

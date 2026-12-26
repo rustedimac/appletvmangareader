@@ -520,3 +520,53 @@ final class DesignAuditMoreUseUITests: AuditCase {
         if find("settings.manageProfiles") { sleep(1); step("3-profiles"); if tap("profiles.add") { sleep(1); step("4-new-profile"); let n = el("profileEditor.name"); if n.exists { n.tap(); n.typeText("Kid") }; step("5-named"); down(); step("6-more"); tap("profileEditor.add"); sleep(1); step("7-added") } }
     }
 }
+
+/// Steps to read: every tap, swipe, letter typed and menu choice from the
+/// opened app to the first page. Each route notes its count (never merged).
+final class DesignAuditStepsUITests: AuditCase {
+    private var steps: [String] = []
+    private func begin(_ args: [String]) { tag = "steps"; steps = []; launch(["-demoServers", "-demoProgress"] + args); posterReady(); sleep(2) }
+    private func did(_ what: String) { steps.append(what); sleep(2) }
+    private func press(_ id: String, _ what: String) { if tap(id, wait: 10) { did(what) } else { steps.append("FAILED \(what)") } }
+    private func firstPoster() -> XCUIElement { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch }
+    private func end(_ route: String) {
+        let page = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page'")).firstMatch
+        let ok = page.waitForExistence(slow: 15); snap("steps-\(route)", tree: false)
+        let a = XCTAttachment(string: "\(route): \(steps.count) steps, reading \(ok): \(steps.joined(separator: " > "))")
+        a.name = "steps-\(route)-count"; a.lifetime = .keepAlways; add(a)
+    }
+    /// Last read.
+    func testResume() {
+        begin(["-demoOnDeck"])
+        // Each tab draws its own bar; the one on screen.
+        let bar = app.descendants(matching: .any).matching(identifier: "onDeck.open").allElementsBoundByIndex.first { $0.isHittable }
+        if let bar { bar.tap(); did("On Deck bar") }; end("resume-ondeck")
+        begin(["-demoContinueReading"]); let p = firstPoster(); if p.exists { p.tap(); did("first cover") }; press("series.continue", "Continue"); end("resume-cover")
+        begin(["-demoContinueReading", "-continueReadingStyle", "card"])
+        let r = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'continueCard.resume.'")).firstMatch
+        if r.waitForExistence(slow: 8) { r.tap(); did("Resume on the card") }; end("resume-card")
+    }
+    /// A new chapter of a favorite.
+    func testNewChapter() {
+        begin(["-demoFavorites", "-demoUpdates"]); tab("Collection"); did("Collection"); press("collection.sections", "sections menu")
+        let u = app.buttons["Updates"].firstMatch; if u.waitForExistence(slow: 5) { u.tap(); did("Updates") }; press("updates.1", "its row"); end("new-updates")
+        begin(["-demoFavorites", "-demoUpdates"]); let row = el("shelf.recentlyUpdated"); let h = app.windows.firstMatch.frame.maxY
+        for _ in 0..<6 where !(row.exists && row.frame.maxY < h - 260) { drag(0.75, 0.35); did("scroll") }
+        let y = row.frame.maxY, c = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex.first { $0.frame.minY > y - 10 && $0.isHittable }
+        if let c { c.tap(); did("its cover") }; press("series.continue", "Continue"); end("new-home")
+    }
+    /// An older title, by name and through the library.
+    func testOlderTitle() {
+        begin([]); tab("Search"); did("Search tab"); snap("steps-search-open", tree: false)
+        let f = app.searchFields.firstMatch, up = app.keyboards.firstMatch.waitForExistence(slow: 3)
+        if !up { f.tap(); did("search field") }
+        f.typeText("Lan"); did("L"); did("a"); did("n")
+        let s = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'search.suggestion.title.'")).firstMatch
+        if s.waitForExistence(slow: 12) { s.tap(); did("the title") }; press("series.continue", "Continue"); end("older-search")
+        begin([]); tab("Library"); did("Library tab"); snap("steps-library-open", tree: false)
+        let server = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Demo Kavita'")).firstMatch
+        if !firstPoster().exists, server.waitForExistence(slow: 8) { server.tap(); did("the server") }
+        drag(0.8, 0.2); did("scroll"); let c = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex.last { $0.isHittable }
+        if let c { c.tap(); did("the cover") }; press("series.continue", "Continue"); end("older-library")
+    }
+}
