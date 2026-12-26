@@ -18,4 +18,3 @@ BookVoiceOverUITests
 BookFixedLayoutUITests
 BookRightToLeftUITests
 MultiSelectUITests
-IPadShellUITests

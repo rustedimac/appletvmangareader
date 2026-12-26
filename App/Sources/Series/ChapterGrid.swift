@@ -9,7 +9,7 @@ struct ChapterGrid<Tile: View>: View {
     @Environment(AppModel.self) private var model
     let chapters: [Chapter]
     @ViewBuilder let tile: (Chapter) -> Tile
-    /// The width the grid has, measured; 0 until the first layout, and on the Mac.
+    /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
     @Environment(\.isLargeCanvas) private var isLargeCanvas
 
@@ -23,8 +23,8 @@ struct ChapterGrid<Tile: View>: View {
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { Platform.isMac ? 0 : $0.size.width } action: { available = $0 }
-        .environment(\.posterWidth, Platform.isMac ? nil : fit.posterWidth)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+        .environment(\.posterWidth, fit.posterWidth)
         .environment(\.layoutDirection, .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
@@ -61,7 +61,7 @@ struct ChapterTile: View {
         VStack(alignment: .leading, spacing: Space.m) {
             button { cover }
             title
-                .offset(y: isFocused ? PosterMetrics.focusedTitleDrop(forWidth: width ?? PosterMetrics.width) : 0)
+                .offset(y: isFocused ? PosterMetrics.focusedTitleDrop(forWidth: width) : 0)
                 .animation(.easeOut(duration: 0.2), value: isFocused)
         }
         #else
@@ -72,11 +72,11 @@ struct ChapterTile: View {
             }
             .contentShape(Rectangle())
             // Long-press lifts only the cover into the menu's preview.
-            .contentShape(.contextMenuPreview, TopRect())
+            .contentShape(.contextMenuPreview, TopRect(height: width * 1.5))
         }
         .disabled(!isAvailable)
         .opacity(isAvailable ? 1 : 0.45)
-        .selectionRing(selection?.isSelected(chapter.id) == true)
+        .selectionRing(selection?.isSelected(chapter.id) == true, coverHeight: width * 1.5)
         #endif
     }
 
@@ -99,7 +99,7 @@ struct ChapterTile: View {
 
     private var cover: some View {
         ChapterCover(chapter: chapter, server: server, blurred: blurred)
-            .coverSize(width)
+            .frame(width: width, height: width * 1.5)
             .clipped()
             .overlay(alignment: .topTrailing) {
                 if chapter.isRead { FinishedTag() }
@@ -126,11 +126,11 @@ struct ChapterTile: View {
     /// Two lines tall whatever the title, so every row of tiles lines up.
     private var title: some View {
         Text(chapter.title)
-            .textStyle(PosterMetrics.titleRole(forWidth: width ?? PosterMetrics.width))
+            .textStyle(PosterMetrics.titleRole(forWidth: width))
             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
             .lineLimit(2, reservesSpace: true) // full-text: long-press menu
             .fixedSize(horizontal: false, vertical: true)
-            .posterCaptionWidth(width)
+            .frame(width: width, alignment: .leading)
     }
 
     /// How far into a started chapter; nil when unread, read, or its

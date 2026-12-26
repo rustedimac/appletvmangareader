@@ -128,20 +128,15 @@ private extension View {
     }
 }
 
-/// On the Mac a chart scrolled out of sight could keep its old size when the
-/// window was resized: once the new width rests, it's a new chart.
+/// On the Mac a chart could keep its old size when the window was resized:
+/// a new width makes it a new chart.
 struct ChartFollowsWindow: ViewModifier {
     @State private var width: CGFloat = 0
-    @State private var settled: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
-            .id(settled)
+            .id(width)
             .onGeometryChange(for: CGFloat.self) { Platform.isMac ? $0.size.width : 0 } action: { width = $0 }
-            .task(id: width) {
-                if settled != 0, (try? await Task.sleep(for: RemoteImage.settling)) == nil { return }
-                settled = width
-            }
     }
 }
 

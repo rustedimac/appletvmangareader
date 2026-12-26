@@ -19,23 +19,6 @@ extension View {
     }
 }
 
-extension EnvironmentValues {
-    /// How far the reader is raised to keep the held bubble clear of the panel.
-    @Entry var lookupRaise: CGFloat = 0
-}
-
-extension View {
-    /// The reader's bars and notices: only the page goes up for Look Up.
-    /// Raised with it, the top bar ran under the clock.
-    func staysWhileLookupRaisesPage() -> some View { modifier(StaysWhileLookupRaisesPage()) }
-}
-
-private struct StaysWhileLookupRaisesPage: ViewModifier {
-    @Environment(\.lookupRaise) private var raise
-
-    func body(content: Content) -> some View { content.offset(y: raise) }
-}
-
 enum LookupPanelMetrics {
     /// The side panel's width on iPad.
     static let sideWidth: CGFloat = 380
@@ -109,7 +92,6 @@ private struct ReaderLookupPresentation: ViewModifier {
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
                     if UITestingSeed.isUITesting { contentFrame = frame }
                 }
-                .environment(\.lookupRaise, side ? 0 : shift)
                 .offset(y: side ? 0 : -shift)
             // The side panel's room beside the page. The panel itself is
             // drawn over this space (below), so it stays put when the room

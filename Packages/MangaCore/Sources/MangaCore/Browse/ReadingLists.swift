@@ -999,13 +999,12 @@ public enum ListMoveOn {
         return (index - start + 1) % chapters == 0
     }
 
-    /// "Last Chapter", "1 Chapter", "3 Chapters", after "Next Series After"
-    /// (short, so the Settings row shows both on an iPhone).
+    /// "After Last Chapter", "After 1 Chapter", "After 3 Chapters".
     public static func label(_ chapters: Int) -> String {
         switch chapters {
-        case afterLastChapter: return "Last Chapter"
-        case 1: return "1 Chapter"
-        default: return "\(chapters) Chapters"
+        case afterLastChapter: return "After Last Chapter"
+        case 1: return "After 1 Chapter"
+        default: return "After \(chapters) Chapters"
         }
     }
 }

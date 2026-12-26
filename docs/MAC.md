@@ -36,17 +36,9 @@ code; this page lists only what differs.
   makes that size the largest one too.
 - The **series page** shows the chapters beside the details once the page is
   900 pt wide.
-- **One row at the top** of the main window and Settings (`sharesTitleBar`): the
-  window's buttons sit in the sidebar's card, level with the sidebar button, the
-  page's title and Search. The split view starts above the window's top, because
-  the system puts the card a title bar's height under it. No `NSToolbar`: with
-  one, macOS takes every click in that row. `MacBridge.setButtons` places the
-  buttons, and again whenever AppKit lays the title bar out. With the sidebar
-  hidden they keep a strip of their own: the page's bar leaves them no room.
 - **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
   part shows the iPad's own pages and rows (`IOSSettingsRoot.macPage`), so a new
-  setting goes in the iPad's row and shows here too. Always 720 pt
-  wide with a 208 pt sidebar; only its height changes, as in System Settings.
+  setting goes in the iPad's row and shows here too.
 - Each page draws its **own bar**, as on iPad (`preferredBehavioralStyle = .pad`,
   `PageTitleAppearance`), under a title bar with no text. In the window's
   toolbar, titles can't find their content line, a linked page keeps the main
@@ -62,23 +54,8 @@ code; this page lists only what differs.
   when the profile changes or their server is removed. Continue (`OpensReader.continues`) only brings an
   open window forward; a chapter or bookmark somebody picks opens in it. The
   window's own buttons close it, so the reader's bar has no ✕, and swipes don't
-  close it.
-- **In a window the bars sit beside the page** (`readerBarsDocked`). They are
-  38 pt rows above and below it, always there, on the page's own background;
-  the top one is the window's title bar. The spaces that fit a page count the
-  rows in. A small window has one row, on top, without the slider.
-- **In full screen** the page has the whole screen. The bars come over it when
-  the pointer moves (more than the few points of a click) and go two seconds
-  after it rests, unless it's on one. A page turn sends them away at once. A
-  click on the page keeps them up until the next one
-  (MangaCore `FullScreenBars`).
-- **A click turns no page.** Settings > Reader > Click to Turn Manga Pages
-  brings the click zones back for manga, never for books, on this Mac only
-  (`ReaderSettings.activeTapZones`). While it's off a double-click zooms
-  anywhere on a page, so Double-Click to Zoom is only on or off.
-- **Text in a book is picked like in any app** (`BookTextHold`): drag from
-  letter to letter, double-click a word, triple-click a paragraph; ⌘C copies,
-  a click or Escape clears. What else to do with it is in the right-click menu.
+  close it. They sit level with the reader's top bar, which takes the title
+  bar's place.
 - What closes a reader calls `ReaderDismiss`: SwiftUI's `dismiss` does nothing
   while that window is the app's only one. SwiftUI doesn't call `onDisappear`
   when a window closes, and keeps its views in memory, so a reading window
@@ -87,50 +64,9 @@ code; this page lists only what differs.
   controller and Siri's reader commands go to the window in front.
 - A reading window has no `defaultSize`: SwiftUI sets it a moment after the
   window has taken its place. The window stays invisible until then.
-- `pageWidth` tells the margin rules whether a page fills its room: 0 in the
-  main window and its covers, infinite in a sheet (`MacCovers`) and in
-  Settings.
-- The main window opens at 1280 × 820, then at the size and place it was left
-  at (`keepsMainWindowPlace`). macOS doesn't keep them, and a `defaultSize`
-  isn't used for the window the app starts with but overwrites the saved one.
-- A sidebar row draws its own fill (`MacSidebarRow`), the soft tint in front,
-  behind and under a cover. The system's is the accent in front and grey
-  elsewhere, and it replaces a `listRowBackground` once a row is picked.
-- The pointer tints what it's over: `hoverFill` in the shared button styles
-  (rows, chips, posters, bar icons) and sidebar rows, `FormRowHover` for every
-  Settings form. A new control that isn't one of these styles needs it too. A
-  pressed control dims to 0.6 (`pressDim`).
-- A full-screen cover fades in place (`FadingCover`, in every `fullScreenCover`
-  here; `clearCover` for one the page shows through); the system's slides over
-  the whole window. One that animates itself
-  also needs `interactiveDismissDisabled()` (`CoverViewer`).
-- Go to Series and a link to a series this profile knows are the main window's
-  next page, with Back (`MacSeriesRequest`). A link that asks for a PIN or
-  another profile first still covers the window.
+- `pageWidth` tells the margin rules how wide a page is beside the sidebar.
 - `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
   sets it (`project.yml`), so the iPad keeps one window.
-
-## Resizing
-
-A drag of a window's edge passes every width, so what follows the width counts
-at each pixel. An empty page beside the sidebar already takes most of a 60 Hz
-frame, in UIKit's own layout.
-
-- No plain width in the environment or in a `@State` near the top of a window:
-  every page, bar and text under it is made again. Keep the answer that's
-  needed (a `Bool`), or an object only its readers follow (`LiveWidth`).
-- Work a layout out in the layout pass (`MarginRule`'s `GeometryReader` for
-  the reading column, adaptive grid columns, `MacShelfPoster`), not from
-  `onGeometryChange`: that lays the page out twice, first with the last
-  width's numbers.
-- Posters are as wide as their column (`posterWidth` is nil), so a new width
-  moves them without drawing them again.
-- Pictures, the series page's backdrop and Stats' charts are made for the new
-  size once it has rested 200 ms (`RemoteImage.settling`), and are stretched
-  until then.
-
-To measure, step a window through its sizes in a Release build and count the
-main thread's time, or the process's instructions when the Mac is busy.
 
 ## Text sizes
 
@@ -192,8 +128,9 @@ from there. Each series remembers its space, and its size and place in it.
 - **Keep on Top** (⌥⌘T) floats a window above other apps, but not above another
   app in full screen. Settings > Files > Keep Small Windows on Top is what a
   small space starts with.
-- Under 520 pt wide or 420 pt tall the two rows become one, along the top
-  beside the window's buttons, with the Space button in place of Play and Pages.
+- Under 520 pt wide or 420 pt tall the two bars become one along the bottom,
+  with the Space button in place of Play and Pages, and a book's text starts
+  higher.
 - Window level, saved frames, the window's buttons and full screen go through
   `MacBridge.bundle` (`App/MacBridge`), because Mac Catalyst can't call AppKit.
 
@@ -210,8 +147,9 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - `MacPageScroll` turns scrolls into page turns, for the page and book readers.
   A sideways one is handed on as the one-finger drag it stands for. The
   vertical reader's own pan takes scrolls (`WebtoonStripController`).
-- The pointer hides two seconds after it stops on the page
-  (Settings > Reader > Hide Pointer While Reading).
+- The pointer hides two seconds after it stops while the bars are away
+  (Settings > Reader > Hide Pointer While Reading). In full screen the bars
+  come and go with it, and stay while it's on one.
 
 ## What the Mac leaves out
 

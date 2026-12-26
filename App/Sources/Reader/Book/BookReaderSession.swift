@@ -166,11 +166,6 @@ final class BookReaderSession {
             highlightPick = nil
             return true
         }
-        #else
-        if textSelection != nil {
-            clearTextSelection()
-            return true
-        }
         #endif
         if note != nil {
             note = nil
@@ -1677,17 +1672,6 @@ extension BookReaderSession {
             place = (web.section, .words(found.words, ordinal: found.ordinal))
         }
         BookReadAloud.shared.play(from: self, at: place)
-    }
-
-    /// A column of text, not a picture or a link in it.
-    func isText(at point: CGPoint, in view: UIView) -> Bool {
-        guard loadState == .loaded, edge == nil, !isMenuPresented, panel == nil, let web = currentWebSection,
-              picture(at: point, in: view) == nil, link(at: point, in: view) == nil else { return false }
-        let size = web.viewport
-        let columns = BookPageGeometry.make(viewport: size, columns: settings.columns(width: size.width, height: size.height),
-                                            margins: settings.margins)
-        let local = view.convert(point, to: web.webView)
-        return columns.origins.contains { CGRect(origin: $0, size: columns.columnSize).contains(local) }
     }
 
     /// Look Up on the picked text, else on the word at `point`.

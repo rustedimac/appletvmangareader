@@ -28,8 +28,6 @@ import Foundation
 
     /// Moves the window with the pointer, from the press being handled now.
     func drag(_ window: NSObject)
-    /// The pointer's shape: the I-beam over text, or the arrow.
-    func setTextPointer(_ isOverText: Bool)
 
     func toggleFullScreen(_ window: NSObject)
 

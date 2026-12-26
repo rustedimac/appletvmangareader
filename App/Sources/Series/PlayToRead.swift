@@ -173,7 +173,7 @@ struct PlayReaderView: View {
     }
 
     /// In a list's Start Reading: the list's next series once this one's
-    /// last chapter (or the list's Next Series After count) is open, which opens at its Continue chapter (the first
+    /// last chapter (or the list's Move to Next Series count) is open, which opens at its Continue chapter (the first
     /// unread one) in place of this reader.
     private var upNext: ReaderUpNext? {
         guard let queue else { return nil }

@@ -173,12 +173,7 @@ struct BookmarkSearchField: View {
             }
             #endif
         }
-        #if targetEnvironment(macCatalyst)
-        // Round and as tall as Search in the bar above it.
-        .padding(.horizontal, Space.m)
-        .frame(minHeight: 36)
-        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
-        #elseif os(iOS)
+        #if os(iOS)
         .padding(.horizontal, Space.s)
         .frame(minHeight: Size.minTarget)
         .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: Radius.small))

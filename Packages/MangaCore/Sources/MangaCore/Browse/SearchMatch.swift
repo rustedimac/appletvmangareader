@@ -36,27 +36,6 @@ public enum SearchMatch {
         return 3
     }
 
-    /// Whether the text has the phrase as whole words, as a quoted search
-    /// on Google does: "chronicles 1" isn't in "Chronicles 17". Scripts
-    /// written without spaces (Japanese, Chinese, Korean endings, Thai: all
-    /// from U+0E00 up) have no word edges to check, so there it may start
-    /// or end anywhere.
-    public static func containsPhrase(_ text: String, _ phrase: String) -> Bool {
-        let t = fold(text), p = fold(phrase)
-        guard let head = p.first, let tail = p.last else { return false }
-        func oneWord(_ a: Character, _ b: Character) -> Bool {
-            [a, b].allSatisfy { isWordCharacter($0) && $0.unicodeScalars.first!.value < 0x0E00 }
-        }
-        var searchStart = t.startIndex
-        while let r = t.range(of: p, range: searchStart..<t.endIndex) {
-            let startsWord = r.lowerBound == t.startIndex || !oneWord(t[t.index(before: r.lowerBound)], head)
-            let endsWord = r.upperBound == t.endIndex || !oneWord(tail, t[r.upperBound])
-            if startsWord && endsWord { return true }
-            searchStart = t.index(after: r.lowerBound)
-        }
-        return false
-    }
-
     /// Whether a person's name matches: the query anywhere in it.
     public static func nameMatches(_ name: String, query: String) -> Bool {
         let q = fold(query)

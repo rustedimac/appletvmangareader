@@ -194,19 +194,6 @@ final class ImageCachingTests: XCTestCase {
         XCTAssertEqual(transport.count(url.absoluteString), 1)
     }
 
-    func testAPictureDecodedForAnotherSizeCanStandIn() async throws {
-        let transport = ImageTransport()
-        let url = URL(string: "http://stub/cover/1")!, other = URL(string: "http://stub/cover/10")!
-        for address in [url, other] { transport.serve(address.absoluteString, data: makePNG(width: 500, height: 800)) }
-        let pipeline = ImagePipeline(transport: transport, diskDirectory: nil)
-        XCTAssertNil(pipeline.cachedImageAtAnySize(for: url))
-        _ = try await pipeline.load(other, server: server, targetSize: nil)
-        XCTAssertNil(pipeline.cachedImageAtAnySize(for: url), "an address that only starts the same")
-        _ = try await pipeline.load(url, server: server, targetSize: CGSize(width: 64, height: 64))
-        let large = try await pipeline.load(url, server: server, targetSize: CGSize(width: 320, height: 512))
-        XCTAssertEqual(pipeline.cachedImageAtAnySize(for: url)?.decodedSize, large.decodedSize, "the largest")
-    }
-
     func testCancellingOneWaiterKeepsTheSharedDownload() async throws {
         let transport = ImageTransport()
         transport.delay = 300_000_000

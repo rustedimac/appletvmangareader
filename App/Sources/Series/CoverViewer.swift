@@ -103,10 +103,6 @@ struct CoverViewer: View {
         .onExitCommand(perform: close)
         #else
         .closesOnEscape(close)
-        // Not closed by the system: it slid down, dim and all, on Escape on the
-        // Mac. Should it do so anyway, the cover fades where it is.
-        .interactiveDismissDisabled()
-        .background { FadingCover() }
         #endif
     }
 
@@ -157,7 +153,7 @@ struct CoverViewer: View {
 
     private func pinchBegan(_ value: PinchRecognizer.Value) {
         guard coverSize != .zero, areaSize != .zero else { return }
-        if pull != 0 { withMotion(.spring(duration: 0.25)) { pull = 0 } }
+        if pull != 0 { withAnimation(.spring(duration: 0.25)) { pull = 0 } }
         dragStart = nil
         // Scale from the fingers' first spread, so a quick pinch isn't cut short.
         let pinch = PinchZoom(start: transform(zoom: zoom, offset: offset),
@@ -238,7 +234,7 @@ struct CoverViewer: View {
                                                height: Double(screenHeight)) {
                     close()
                 } else {
-                    withMotion(.spring(duration: 0.25)) { pull = 0 }
+                    withAnimation(.spring(duration: 0.25)) { pull = 0 }
                 }
             }
     }
@@ -257,53 +253,13 @@ struct CoverViewer: View {
     }
 }
 
-#if os(iOS)
-/// The cover this is in fades in place when UIKit shows or closes it, instead
-/// of sliding over the whole window.
-struct FadingCover: UIViewControllerRepresentable {
-    /// Also as it opens, for a cover presented with no animation (`MacCovers`).
-    var fadesIn = false
-
-    func makeUIViewController(context: Context) -> Probe {
-        let probe = Probe()
-        probe.fadesIn = fadesIn
-        return probe
-    }
-
-    func updateUIViewController(_ controller: Probe, context: Context) {}
-
-    final class Probe: UIViewController {
-        var fadesIn = false
-
-        override func didMove(toParent parent: UIViewController?) {
-            super.didMove(toParent: parent)
-            var cover = parent
-            while let up = cover?.parent { cover = up }
-            cover?.modalTransitionStyle = .crossDissolve
-            guard fadesIn, let view = cover?.view else { return }
-            fadesIn = false
-            view.alpha = 0
-            DispatchQueue.main.async { UIView.animate(withDuration: 0.2) { view.alpha = 1 } }
-        }
-    }
-}
-#endif
-
-#if !targetEnvironment(macCatalyst)
-extension View {
-    /// A cover the page behind shows through (the Mac's is in `MacCovers`).
-    func clearCover<Cover: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Cover) -> some View {
-        fullScreenCover(isPresented: isPresented) { content().presentationBackground(.clear) }
-    }
-}
-#endif
-
 extension View {
     /// Shows `CoverViewer` over everything (tab bar included) while
     /// `isPresented`, with no slide-up: the viewer animates itself.
     func coverViewer(isPresented: Binding<Bool>, url: URL?, server: MangaServer?, title: String) -> some View {
-        clearCover(isPresented: isPresented) {
+        fullScreenCover(isPresented: isPresented) {
             CoverViewer(url: url, server: server, title: title)
+                .presentationBackground(.clear)
         }
         .transaction(value: isPresented.wrappedValue) { $0.disablesAnimations = true }
     }

@@ -81,8 +81,7 @@ struct MacCommands: Commands {
     static weak var mainScene: UIWindowScene?
 
     /// The page before, in the main window.
-    /// `key`: ⌘←, which is a text field's own while typing.
-    static func goBack(key: Bool = true) {
+    private static func goBack() {
         func pages(_ controller: UIViewController) -> UINavigationController? {
             for child in controller.children.reversed() {
                 if let found = pages(child) { return found }
@@ -92,13 +91,13 @@ struct MacCommands: Commands {
         }
         guard let window = mainScene?.keyWindow else { return }
         // While typing, the key is the text's: to the start of the line.
-        if key, let text = editedText(in: window), let caret = text.selectedTextRange?.start {
+        if let text = editedText(in: window), let caret = text.selectedTextRange?.start {
             let start = text.tokenizer.position(from: caret, toBoundary: .line, inDirection: .storage(.backward)) ?? caret
             text.selectedTextRange = text.textRange(from: start, to: start)
             return
         }
         guard let root = window.rootViewController, root.presentedViewController == nil else { return }
-        pages(root)?.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
+        pages(root)?.popViewController(animated: true)
     }
 
     private static func editedText(in view: UIView) -> UITextInput? {
@@ -126,10 +125,7 @@ private struct MacReaderItems: View {
         Divider()
         Group {
             Button("Next Chapter") { reader?.jumpChapter(forward: true) }.keyboardShortcut("]")
-            // The key only with a reader in front: greyed out, the item still took
-            // it from the main window's Back.
-            Button("Previous Chapter") { reader?.jumpChapter(forward: false) }
-                .keyboardShortcut(reader == nil ? nil : KeyboardShortcut("["))
+            Button("Previous Chapter") { reader?.jumpChapter(forward: false) }.keyboardShortcut("[")
         }
         .disabled(reader?.isReady != true)
         Divider()
@@ -161,8 +157,7 @@ enum MacReader {
     case pages(ReaderSession)
     case book(BookReaderSession)
 
-    /// `toggle`: a double-click, in or back out.
-    enum Zoom { case closer, away, fit, toggle }
+    enum Zoom { case closer, away, fit }
 
     var isBook: Bool { if case .book = self { true } else { false } }
 
@@ -218,7 +213,7 @@ enum MacReader {
             switch zoom {
             case .closer: session.updateSettings(session.saved.larger())
             case .away: session.updateSettings(session.saved.smaller())
-            case .fit, .toggle: break
+            case .fit: break
             }
         }
     }
@@ -279,49 +274,42 @@ struct MacPageMenu: View {
 
     var body: some View {
         if let reader = window.reader, reader.isReady {
-            if case .book(let session) = reader, let picked = session.textSelection {
-                Button("Look Up") { window.lookUp?() }
-                if picked.start != nil {
-                    Button("Highlight") { session.highlightSelection() }
+            if let marked = reader.isBookmarked {
+                Button(marked ? "Remove Bookmark" : "Bookmark This Page") { reader.toggleBookmark() }
+            }
+            switch reader {
+            case .pages(let session):
+                if session.edge == nil {
+                    Button("Share Page…") { window.sharesPage = true }
                 }
-                Button("Copy") { UIPasteboard.general.string = picked.text }
+            case .book(let session):
+                if let picked = session.textSelection {
+                    Button("Copy Text") {
+                        UIPasteboard.general.string = picked.text
+                        session.clearTextSelection()
+                    }
+                }
+            }
+            Divider()
+            if reader.canLookUp {
+                Button("Look Up") { window.lookUp?() }
+            }
+            switch reader {
+            case .pages:
+                if reader.canZoom {
+                    Button("Zoom In") { reader.zoom(.closer) }
+                    Button("Fit to Window") { reader.zoom(.fit) }
+                }
+            case .book(let session):
+                Button("Read Word by Word") { window.pick(.oneWord) }
                 if session.readAloudBook != nil, session.edge == nil {
-                    Divider()
                     Button("Read Aloud from Here") { window.readAloud?() }
                 }
-            } else {
-                page(reader)
             }
+            Divider()
+            Button("Reader Options…") { reader.showOptions() }
+            Button("Close Window") { window.close?() }
         }
-    }
-
-    @ViewBuilder
-    private func page(_ reader: MacReader) -> some View {
-        if let marked = reader.isBookmarked {
-            Button(marked ? "Remove Bookmark" : "Bookmark This Page") { reader.toggleBookmark() }
-        }
-        if case .pages(let session) = reader, session.edge == nil {
-            Button("Share Page…") { window.sharesPage = true }
-        }
-        Divider()
-        if reader.canLookUp {
-            Button("Look Up") { window.lookUp?() }
-        }
-        switch reader {
-        case .pages:
-            if reader.canZoom {
-                Button("Zoom In") { reader.zoom(.closer) }
-                Button("Fit to Window") { reader.zoom(.fit) }
-            }
-        case .book(let session):
-            Button("Read Word by Word") { window.pick(.oneWord) }
-            if session.readAloudBook != nil, session.edge == nil {
-                Button("Read Aloud from Here") { window.readAloud?() }
-            }
-        }
-        Divider()
-        Button("Reader Options…") { reader.showOptions() }
-        Button("Close Window") { window.close?() }
     }
 }
 

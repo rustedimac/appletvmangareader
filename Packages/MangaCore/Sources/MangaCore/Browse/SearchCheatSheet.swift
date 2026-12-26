@@ -8,7 +8,7 @@ public enum SearchCheatSheet {
 
     public static let groups: [(title: String, entries: [Entry])] = [
         ("Combine Words", [
-            .init(example: "\"night train\"", meaning: "These whole words together, in this order"),
+            .init(example: "\"night train\"", meaning: "These words together, in this order"),
             .init(example: "lantern OR harbor", meaning: "Either one. OR and NOT only count in capitals"),
             .init(example: "-genre:horror", meaning: "Leaves these out. NOT genre:horror does the same"),
             .init(example: "(lantern OR harbor) is:unread", meaning: "Parentheses keep a choice together"),

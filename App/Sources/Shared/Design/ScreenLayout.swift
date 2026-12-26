@@ -139,7 +139,7 @@ enum ReadingFallback {
 extension EnvironmentValues {
     /// This screen's side margin (`Layout.contentMargin`), set by
     /// `screenMargins()` so rows and chips inside can line up with it.
-    @Entry var contentMargin = LiveWidth.safeSide
+    @Entry var contentMargin: CGFloat = Layout.safeSide
     /// True on a page with the grouped background, where row cards use the
     /// grouped card color.
     @Entry var isGroupedPage = false
@@ -169,27 +169,13 @@ extension EnvironmentValues {
     /// The page is one of two side by side on an open folding iPhone
     /// (`SettingsPanes`).
     @Entry var isFoldHalf = false
-    /// Mac: 0 on a page that fills its window's room or its cover, infinite
-    /// in a sheet or on a page that never takes the reading column. Nil: a
-    /// page is as wide as the window.
+    /// Mac: the width a page beside the sidebar has. A narrower one is a
+    /// sheet. Nil: a page is as wide as the window.
     @Entry var pageWidth: CGFloat?
     #if targetEnvironment(macCatalyst)
     /// Search in a page's bar (`MacSearchItem`); nil on Search.
     @Entry var macSearch: MacSearch?
     #endif
-}
-
-/// A width in the environment that follows the window (`contentMargin`). An
-/// object, so dragging a window's edge redraws only the few views that read
-/// it: a plain value there redoes every text and button under it at each
-/// pixel. Read and set on the main actor only.
-@Observable
-final class LiveWidth: @unchecked Sendable {
-    var value: CGFloat
-
-    init(_ value: CGFloat) { self.value = value }
-
-    static let safeSide = LiveWidth(Layout.safeSide)
 }
 
 #if os(iOS)
@@ -198,39 +184,6 @@ final class LiveWidth: @unchecked Sendable {
 /// rules. Content always starts at the content margin, under the large
 /// title; on wide windows the spare width goes to the trailing side.
 private struct MarginRule: ViewModifier {
-    let kind: RuledMargins.Kind
-    @State private var room = RuledMargins.Room()
-
-    func body(content: Content) -> some View {
-        #if targetEnvironment(macCatalyst)
-        switch kind {
-        case .readingForm, .readingScroll:
-            // The column's margins change with every width: worked out in the
-            // same layout pass. Measured and handed back, the page was laid out
-            // twice, first with the last width's. Only around a form or a
-            // scroll view, which fill their room as a `GeometryReader` does.
-            GeometryReader {
-                content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity) // a page still loading stays in the middle
-                    .modifier(RuledMargins(kind: kind, room: RuledMargins.Room($0)))
-            }
-        default:
-            measured(content)
-        }
-        #else
-        measured(content)
-        #endif
-    }
-
-    private func measured(_ content: Content) -> some View {
-        content
-            .modifier(RuledMargins(kind: kind, room: room))
-            .onGeometryChange(for: RuledMargins.Room.self) { RuledMargins.Room($0) } action: { room = $0 }
-    }
-}
-
-/// `MarginRule`'s margins for the `room` a page has.
-private struct RuledMargins: ViewModifier {
     enum Kind {
         /// The content margin on both sides.
         case screen
@@ -258,27 +211,14 @@ private struct RuledMargins: ViewModifier {
         /// The inset both sides have (an iPhone in landscape), not a side
         /// bar's on one side.
         var sideSafeArea: CGFloat { min(leadingSafeArea, trailingSafeArea) }
-
-        init() {}
-
-        nonisolated init(_ proxy: GeometryProxy) {
-            // The proxy's size is already inside the safe area (beside
-            // an iPad sidebar: 853 pt wide with a 280 pt leading inset
-            // in a 1,133 pt window), so the insets aren't subtracted.
-            available = proxy.size.width
-            leadingSafeArea = proxy.safeAreaInsets.leading
-            trailingSafeArea = proxy.safeAreaInsets.trailing
-            width = available + leadingSafeArea + trailingSafeArea
-        }
     }
 
     let kind: Kind
-    let room: Room
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ipadTabMenuClearance) private var menuClearance
     @Environment(\.isFoldHalf) private var isFoldHalf
     @Environment(\.pageWidth) private var pageWidth
-    @State private var line = LiveWidth(Layout.safeSide)
+    @State private var room = Room()
 
     func body(content: Content) -> some View {
         let margin = Layout.contentMargin(width: room.width, sizeClass: sizeClass,
@@ -290,8 +230,18 @@ private struct RuledMargins: ViewModifier {
             // ended at the window's bottom, under the menu).
             .modifier(BottomClearance(height: menuClearance))
             // Strips and rows inside line up with the column's edge.
-            .environment(\.contentMargin, line)
-            .onChange(of: leadingLine(margin: margin), initial: true) { line.value = $1 }
+            .environment(\.contentMargin, leadingLine(margin: margin))
+            .onGeometryChange(for: Room.self) { proxy in
+                // The proxy's size is already inside the safe area (beside
+                // an iPad sidebar: 853 pt wide with a 280 pt leading inset
+                // in a 1,133 pt window), so the insets aren't subtracted.
+                Room(available: proxy.size.width,
+                     leadingSafeArea: proxy.safeAreaInsets.leading,
+                     trailingSafeArea: proxy.safeAreaInsets.trailing,
+                     width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing)
+            } action: { newRoom in
+                room = newRoom
+            }
     }
 
     @ViewBuilder
@@ -337,8 +287,8 @@ private struct RuledMargins: ViewModifier {
         Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= (pageWidth ?? wholeWindow) - 1
     }
 
-    /// A wide settings page on the Mac (Add Server from Welcome): the cards sit
-    /// in the middle, under the page's title.
+    /// A wide Settings window on the Mac: the cards sit in the middle, under
+    /// the page's title.
     private var settingsInset: CGFloat? {
         Platform.isMac ? Layout.centeredColumnInset(available: room.available, sizeClass: sizeClass) : nil
     }
@@ -702,8 +652,7 @@ struct ListRowButtonStyle: ButtonStyle {
             .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)
             .contentShape(Rectangle())
-            .hoverFill(past: Space.s)
-            .pressDim(configuration.isPressed, touch: 0.55)
+            .opacity(configuration.isPressed ? 0.55 : 1)
     }
 }
 #endif
@@ -722,8 +671,7 @@ struct CardButtonStyle: ButtonStyle {
             .background(Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground),
                         in: RoundedRectangle(cornerRadius: Radius.card))
             .contentShape(RoundedRectangle(cornerRadius: Radius.card))
-            .hoverFill(RoundedRectangle(cornerRadius: Radius.card))
-            .pressDim(configuration.isPressed, touch: 0.55)
+            .opacity(configuration.isPressed ? 0.55 : 1)
     }
 }
 #endif
@@ -802,8 +750,8 @@ private struct EdgeToEdgeStrip: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollIndicators(.never)
-            .contentMargins(.horizontal, margin.value, for: .scrollContent)
-            .padding(.horizontal, -margin.value)
+            .contentMargins(.horizontal, margin, for: .scrollContent)
+            .padding(.horizontal, -margin)
     }
 }
 #endif
@@ -840,10 +788,9 @@ struct ChipButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .chipFace(selected: isSelected, tentative: isTentative, tint: tint)
-            .hoverFill(Capsule())
             .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
             .contentShape(Rectangle())
-            .pressDim(configuration.isPressed, touch: 0.6)
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 

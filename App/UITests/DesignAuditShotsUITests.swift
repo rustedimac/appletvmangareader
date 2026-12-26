@@ -67,8 +67,7 @@ final class DesignAuditShotsUITests: XCTestCase {
     /// Shuffle opens nothing, so focus stays on it; after a panel closes it is on the chips.
     private func focusIcon(_ i: Int) -> Bool {
         let ids = ["library.random", "library.options", "library.collections.readingList", "library.collections.collection", "library.collections.smartFilter", "library.chooseCategories"]
-        let on = { ids.contains { self.app.element($0).exists && self.isFocused(self.app.element($0)) } }
-        for _ in 0..<3 where !on() { press(.up); press(.right, 7); press(.left) }
+        for _ in 0..<3 where !ids.contains(where: { app.element($0).exists && isFocused(app.element($0)) }) { press(.up); press(.right, 7); press(.left) }
         return focusOn(ids[i], .right, 6)
     }
     func testSettingsEnd() {

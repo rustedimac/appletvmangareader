@@ -86,21 +86,7 @@ final class SearchQueryTests: XCTestCase {
         check("server:kavita hand", true)
         check("nothing OR hand", true)
         check("\"hand left\"", false)              // a phrase keeps its order
-        check("\"left han\"", false)               // and holds whole words
-        check("title:\"left hand\"", true)
         check("genre:romance hand", true)          // the app can't tell: that part is skipped
-    }
-
-    /// A quoted phrase holds whole words, as on Google (John 2026-12-25).
-    func testPhraseIsWholeWords() {
-        for (phrase, title, expected) in [("Ember Chronicles 1", "Ember Chronicles 1", true),
-                                          ("Ember Chronicles 1", "Ember Chronicles 17", false),
-                                          ("chronicles 1", "Ember Chronicles 17: Chronicles 1", true),
-                                          ("ember", "September", false), ("ender", "Ender's Game", true),
-                                          ("cafe", "Night Café", true), ("dune:", "Dune: Messiah", true),
-                                          ("海道", "東海道の旅", true), ("第1", "第10巻", false), ("", "Ember", false)] {
-            XCTAssertEqual(SearchMatch.containsPhrase(title, phrase), expected, "\(phrase) in \(title)")
-        }
     }
 
     /// `writer:` and `artist:` look in their own role when the listing

@@ -156,7 +156,6 @@ private struct ReaderPageMenu: ViewModifier {
             }
             .animation(.easeOut(duration: 0.2), value: openHighlight)
             .onChange(of: session.currentPage) { pdf.clear() }
-            .onAppear { session.lookup.pdfText = pdf }
             .onChange(of: session.chapter.id) {
                 pdf.clear()
                 openHighlight = nil

@@ -251,12 +251,7 @@ struct PDFSelectionOverlay: View {
                         // held on a word, it picks again (`PDFTextHoldLayer`).
                         Color.clear
                             .contentShape(Rectangle())
-                            #if targetEnvironment(macCatalyst)
-                            // The drag that picked it would clear it at once.
-                            .onTapGesture { selection.clear() }
-                            #else
                             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in selection.clear() })
-                            #endif
                             .accessibilityHidden(true)
                         menu(picked)
                             .fixedSize()
@@ -341,15 +336,12 @@ struct PDFTextHoldLayer: UIViewRepresentable {
     func makeUIView(context: Context) -> BookTextHold { BookTextHold() }
 
     func updateUIView(_ view: BookTextHold, context: Context) {
-        #if targetEnvironment(macCatalyst)
-        view.readingWindow = context.environment[MacReadingWindowModel.self]
-        #endif
         let session = session, selection = selection, canHold = canHold, spot = spot
         view.canStart = { [weak view] point in
             guard let view, canHold, let at = spot(view.convert(point, to: nil)) else { return false }
             return selection.word(at: at, in: session) != nil
         }
-        view.onPress = { [weak view] point, extend, _ in
+        view.onPress = { [weak view] point, extend in
             guard let view, let at = spot(view.convert(point, to: nil)) else { return }
             if extend {
                 selection.extend(to: at)
@@ -360,8 +352,6 @@ struct PDFTextHoldLayer: UIViewRepresentable {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 selection.safeArea = view.window?.safeAreaInsets ?? .zero
                 selection.begin(found.word, page: found.page, point: found.point, spot: at)
-            } else {
-                selection.clear()
             }
         }
         view.onEnd = {

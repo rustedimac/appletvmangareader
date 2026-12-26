@@ -172,9 +172,6 @@ public enum ReaderMenuGroup: String, CaseIterable, Sendable, Identifiable {
     /// iPhone and iPad, a PDF with its file on the device: the voice, speed
     /// and highlight (docs/READ_ALOUD.md).
     case readAloud
-    /// iPhone and iPad, last: the connected game controller's buttons and
-    /// keyboard's keys. No settings in it.
-    case controls
 
     public var id: String { rawValue }
 
@@ -186,7 +183,6 @@ public enum ReaderMenuGroup: String, CaseIterable, Sendable, Identifiable {
         case .annotations: return "Annotations"
         case .picture: return "Picture"
         case .readAloud: return "Read Aloud"
-        case .controls: return "Controls"
         }
     }
 }

@@ -58,13 +58,6 @@ final class MemoryImageCache: @unchecked Sendable {
         }
     }
 
-    /// The largest image whose key starts with `prefix`.
-    func largest(keyPrefix prefix: String) -> LoadedImage? {
-        lock.withLock {
-            entries.filter { $0.key.hasPrefix(prefix) }.max { $0.value.cost < $1.value.cost }?.value.image
-        }
-    }
-
     /// Stores `image`; an image bigger than the whole limit isn't kept.
     func set(_ image: LoadedImage, forKey key: String, cost: Int) {
         guard cost <= costLimit else { return }

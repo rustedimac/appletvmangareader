@@ -124,42 +124,16 @@ extension View {
     }
 }
 
-extension View {
-    /// How a control answers a press: one dim that fades on the Mac; `touch`,
-    /// each control's own, at once where a finger covers it.
-    func pressDim(_ pressed: Bool, touch: Double = 0.6) -> some View {
-        #if targetEnvironment(macCatalyst)
-        animation(.easeOut(duration: 0.12)) { $0.opacity(pressed ? 0.6 : 1) }
-        #else
-        opacity(pressed ? touch : 1)
-        #endif
-    }
-
-    /// The Mac: a faint fill while the pointer is over it (`HoverFill`), `past`
-    /// its sides so a row's text doesn't touch the fill's edge.
-    func hoverFill(_ shape: some Shape = RoundedRectangle(cornerRadius: Radius.small), past: CGFloat = 0) -> some View {
-        #if targetEnvironment(macCatalyst)
-        modifier(HoverFill(shape: shape, past: past))
-        #else
-        self
-        #endif
-    }
-}
-
 /// Touch feedback for tiles: dims and shrinks slightly while pressed. On
 /// iPad the pointer lifts the tile, as system buttons react to it (HIG
-/// "Pointing devices"; docs/HIG_AUDIT.md I3); on the Mac it tints it.
+/// "Pointing devices"; docs/HIG_AUDIT.md I3).
 struct PressDimButtonStyle: ButtonStyle {
-    /// How far the Mac's tint reaches past the sides.
-    var past: CGFloat = Space.xs
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .hoverFill(past: past)
-            .pressDim(configuration.isPressed, touch: 0.7)
+            .opacity(configuration.isPressed ? 0.7 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-            #if os(iOS) && !targetEnvironment(macCatalyst)
+            #if os(iOS)
             .hoverEffect(.lift)
             #endif
     }
@@ -199,11 +173,6 @@ extension GridDensity {
         largeCanvas && self != .large ? max(points, LargeCanvas.gridPosterWidth) : points
         #endif
     }
-
-    /// The size posters are drawn at: Large at the accessibility text
-    /// sizes on iPhone and iPad, where a title under a smaller cover breaks
-    /// after five letters.
-    func fitting(_ textSize: DynamicTypeSize) -> GridDensity { textSize.stacksRows ? .large : self }
 
     /// Gap between posters on this device.
     var spacingPoints: CGFloat {
@@ -381,7 +350,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     MacSearchItem(search: macSearch)
                     #endif
                 }
-                .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         }
     }
 }
@@ -433,8 +402,7 @@ private struct BarIconButtonStyle: ButtonStyle {
             .foregroundStyle(.primary)
             .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
             .contentShape(Rectangle())
-            .hoverFill(Circle())
-            .pressDim(configuration.isPressed, touch: 0.4)
+            .opacity(configuration.isPressed ? 0.4 : 1)
     }
 }
 
@@ -462,18 +430,6 @@ enum BrowseBarMetrics {
     /// (measured, iOS 27).
     static func barEdge(width: CGFloat, sizeClass: UserInterfaceSizeClass?) -> CGFloat {
         sizeClass == .regular ? 10 : Layout.contentMargin(width: width, sizeClass: sizeClass)
-    }
-
-    /// The bar's width for `titleRoom`. On the Mac in 40 pt steps: each new
-    /// one draws the page and its bar again, and a drag of the window's edge
-    /// passes every width.
-    nonisolated static func barWidth(_ geometry: GeometryProxy) -> CGFloat {
-        let width = geometry.size.width
-        #if targetEnvironment(macCatalyst)
-        return (width / 40).rounded(.down) * 40
-        #else
-        return width
-        #endif
     }
 
     /// The width left for the title after the back button and `actionCount`
@@ -546,9 +502,6 @@ private struct BarTitleLabel: View {
     let room: CGFloat
     var showsMark = false
     @State private var shift: CGFloat = 0
-    /// The Mac shows a page at once: its title waits for its place, a frame
-    /// later, instead of jumping there.
-    @State private var isPlaced = !Platform.isMac
     @State private var showsWhole = false
     @Environment(\.titleOnReadingColumn) private var onReadingColumn
     @Environment(\.isFoldHalf) private var isFoldHalf
@@ -616,14 +569,12 @@ private struct BarTitleLabel: View {
         // (measuring the moved text fed the shift back into itself until it
         // ran off the screen).
         label
-            .opacity(isPlaced ? 1 : 0)
             .offset(x: shift)
             .background(BarSlotProbe(onReadingColumn: onReadingColumn, isFoldHalf: isFoldHalf) { needed in
                 let target = Self.shift(needed: needed, isLarge: isLarge)
                 // Half a point of dead band: a re-measure that lands on the
                 // same line changes nothing.
                 if abs(target - shift) >= 0.5 { shift = target }
-                isPlaced = true
             })
     }
 

@@ -64,8 +64,7 @@ private struct RowSwipe: ViewModifier {
                         .onTapGesture { settle(0) }
                 }
             }
-            // The Mac's pointer tint reaches past the row's sides (`hoverFill`).
-            .clipShape(Rectangle().inset(by: Platform.isMac ? -Space.s : 0))
+            .clipped()
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .gesture(RowSwipeRecognizer(enabled: enabled, isOpen: offset > 0, edge: edge, changed: { dx in
                 if openRow != id { openRow = id }
@@ -88,7 +87,7 @@ private struct RowSwipe: ViewModifier {
 
     private func settle(_ to: CGFloat) {
         if to > 0 { openRow = id } else if openRow == id { openRow = nil }
-        withMotion(.snappy(duration: 0.25)) { offset = to }
+        withAnimation(.snappy(duration: 0.25)) { offset = to }
     }
 }
 

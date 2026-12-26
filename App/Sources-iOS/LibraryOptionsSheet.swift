@@ -249,8 +249,8 @@ struct LibraryOptionsSheet: View {
         } header: {
             HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                 Text(scope.isOwn ? scope.own : scope.usingDefaults)
-                    // The header's own grey: `.secondary` on top of it is fainter.
                     .font(AppFont.ui(.footnote))
+                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if scope.isOwn {
                     Button {

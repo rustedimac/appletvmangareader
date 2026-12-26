@@ -29,11 +29,10 @@ struct MangaReaderApp: App {
         WindowGroup(id: MacWindow.main, for: String.self) { _ in
             LaunchRoot(launch: launch) { RootView() }
                 .windowMinimum(MacWindowMetrics.mainMinimum)
-                .keepsMainWindowPlace()
         } defaultValue: {
             MacWindow.main
         }
-        // No default size: SwiftUI sets it a moment after `keepsMainWindowPlace`.
+        .defaultSize(MacWindowMetrics.main)
         .commands { MacCommands(launch: launch) }
         #else
         WindowGroup { LaunchRoot(launch: launch) { RootView() } }
