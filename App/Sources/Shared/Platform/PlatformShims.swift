@@ -137,9 +137,10 @@ extension View {
 
     /// The Mac: a faint fill while the pointer is over it (`HoverFill`), `past`
     /// its sides so a row's text doesn't touch the fill's edge.
-    func hoverFill(_ shape: some Shape = RoundedRectangle(cornerRadius: Radius.small), past: CGFloat = 0) -> some View {
+    /// `edge`: a selected cover's plate instead.
+    func hoverFill(_ shape: some Shape = RoundedRectangle(cornerRadius: Radius.small), past: CGFloat = 0, edge: EdgeInsets? = nil) -> some View {
         #if targetEnvironment(macCatalyst)
-        modifier(HoverFill(shape: shape, past: past))
+        modifier(HoverFill(shape: shape, edge: edge ?? EdgeInsets(top: 0, leading: -past, bottom: 0, trailing: -past)))
         #else
         self
         #endif
@@ -302,6 +303,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSearch) private var macSearch
+    @Environment(\.macDetails) private var macDetails
     #endif
     let title: String
     let alwaysTitled: Bool
@@ -378,7 +380,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
                     #if targetEnvironment(macCatalyst)
-                    MacSearchItem(search: macSearch)
+                    MacSearchItem(search: macSearch, details: macDetails)
                     #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }
@@ -404,7 +406,7 @@ private struct RemovesSystemTitle: ViewModifier {
 /// as a pushed page's own bar button (the series page's Download): the
 /// group's 44 pt frame inside the system's item padding drew a wider pill
 /// (Collection's Downloads, John 2026-12-01).
-private struct BarActionGroup<Actions: View>: View {
+struct BarActionGroup<Actions: View>: View {
     let actions: Actions
     let isSingle: Bool
 

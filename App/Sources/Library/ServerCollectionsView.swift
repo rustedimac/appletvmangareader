@@ -112,6 +112,9 @@ private struct CollectionPoster: View {
                 ReadingListView(server: server, list: collection)
             } else {
                 CollectionSeriesView(server: server, collection: collection)
+                    #if targetEnvironment(macCatalyst)
+                    .macSeriesPage()
+                    #endif
             }
         } label: {
             label()

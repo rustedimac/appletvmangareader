@@ -611,6 +611,15 @@ final class BookPageBarUITests: XCTestCase {
         XCTAssertEqual(highlight.label, "Edit Highlight")
         highlight.tap()
         XCTAssertTrue(card.waitForExistence(slow: 5))
+        // Escape closes the card, not the book.
+        app.typeKey("\u{241B}", modifierFlags: [])
+        wait(card, "exists == false")
+        XCTAssertTrue(pdfPage.exists, "Escape closed the reader")
+
+        word.press(forDuration: 0.9)
+        XCTAssertTrue(menu.waitForExistence(slow: 5))
+        highlight.tap()
+        XCTAssertTrue(card.waitForExistence(slow: 5))
         XCTAssertTrue(element("book.highlight.color.green").isSelected)
         element("book.highlight.remove").tap()
         wait(card, "exists == false")

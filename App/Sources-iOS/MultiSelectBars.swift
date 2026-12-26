@@ -305,7 +305,7 @@ struct SelectionFailure: Equatable {
     }
 }
 
-private extension View {
+extension View {
     func selectionFailureAlert(_ failure: Binding<SelectionFailure?>) -> some View {
         alert(failure.wrappedValue?.title ?? "",
               isPresented: Binding(get: { failure.wrappedValue != nil }, set: { if !$0 { failure.wrappedValue = nil } })) {

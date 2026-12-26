@@ -1,0 +1,491 @@
+#if targetEnvironment(macCatalyst)
+import SwiftUI
+import MangaCore
+
+/// The details beside the covers: the selected series' chapters and what it is,
+/// drawn small for a column at the window's right (docs/MAC.md, "Details beside
+/// the covers"). Loading, read marks, downloads and menus are the series page's.
+struct SeriesPanel: View {
+    @Environment(AppModel.self) private var model
+    let page: MacSeriesPage
+    /// What's drawn: at most five a second while an arrow is held, so the
+    /// covers keep up. A single step shows at once.
+    @State private var drawn: [SeriesSummary]?
+    @State private var drawnAt = ContinuousClock.now
+
+    var body: some View {
+        let selected = drawn ?? page.selected
+        VStack(spacing: 0) {
+            if selected.count > 1 {
+                SeveralSeriesPanel(page: page, series: selected)
+            } else if let series = selected.first {
+                if model.asksPIN(toOpen: series) {
+                    LockedSeriesPanel(series: series)
+                } else {
+                    SeriesDetailContent(series: series, panel: page)
+                }
+                Button("Open Series Page") { page.openPage(series) }
+                    .font(TextStyle.detail)
+                    .foregroundStyle(.tint)
+                    .frame(maxWidth: .infinity, minHeight: SeriesPanelMetrics.footer)
+                    .overlay(alignment: .top) { Divider() }
+                    .accessibilityIdentifier("beside.openPage")
+            } else {
+                Text("Select a cover to see its chapters and details here.")
+                    .font(AppFont.ui(.body))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .padding(Space.l)
+            }
+        }
+        .frame(width: SeriesPanelMetrics.width)
+        // A new series is a new panel: nothing of the last one stays.
+        .id(selected.count > 1 ? nil : selected.first?.ref)
+        .task(id: page.selected) {
+            try? await Task.sleep(until: drawnAt + .milliseconds(200))
+            guard !Task.isCancelled else { return }
+            drawn = page.selected
+            drawnAt = .now
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("beside")
+    }
+}
+
+enum SeriesPanelMetrics {
+    static let width: CGFloat = 320
+    static let edge: CGFloat = Space.l
+    static let cover: CGFloat = 96
+    static let row: CGFloat = 28
+    static let button: CGFloat = 30
+    static let footer: CGFloat = MacWindowMetrics.countLine
+}
+
+/// Cover, title and what the grid already knows about the series.
+private struct PanelHead: View {
+    @Environment(AppModel.self) private var model
+    let series: SeriesSummary
+    var author: Text?
+    /// Status and format; blank until they're known, so nothing moves.
+    var kind = ""
+    var read = ""
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Space.m) {
+            PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
+                        blurred: model.isBlurred(series))
+                .coverSize(SeriesPanelMetrics.cover)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(series.title)
+                    .font(AppFont.title(.title2, for: series.title))
+                    .lineLimit(4) // full-text: tooltip
+                    .fixedSize(horizontal: false, vertical: true)
+                    .help(series.title)
+                    .accessibilityIdentifier("beside.title")
+                (author ?? Text(series.authorLine ?? " ")).foregroundStyle(.tint)
+                Group {
+                    Text(kind.isEmpty ? " " : kind)
+                    Text(read.isEmpty ? " " : read).accessibilityIdentifier("beside.read")
+                }
+                .foregroundStyle(.secondary)
+            }
+            .font(AppFont.ui(.body))
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding([.horizontal, .top], SeriesPanelMetrics.edge)
+    }
+}
+
+/// A series behind the parental PIN: what its cover in the grid shows, no more.
+private struct LockedSeriesPanel: View {
+    let series: SeriesSummary
+
+    var body: some View {
+        PanelHead(series: series)
+        Text("This series asks for the parental PIN. Open its page to enter it.")
+            .font(AppFont.ui(.body))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(SeriesPanelMetrics.edge)
+    }
+}
+
+private struct SeveralSeriesPanel: View {
+    @Environment(AppModel.self) private var model
+    let page: MacSeriesPage
+    let series: [SeriesSummary]
+
+    var body: some View {
+        let unread = series.compactMap { model.current($0).unreadChapterCount }.reduce(0, +)
+        let unfavorites = series.allSatisfy { model.isFavorite($0.ref) }
+        VStack(spacing: Space.s) {
+            ZStack {
+                let top = Array(series.prefix(3))
+                ForEach(Array(top.enumerated().reversed()), id: \.element.ref) { index, item in
+                    PosterImage(url: item.coverURL, server: model.client(for: item.ref), title: item.title,
+                                blurred: model.isBlurred(item))
+                        .coverSize(112)
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+                        .rotationEffect(.degrees(Double(index) * 5))
+                        .offset(x: CGFloat(index) * 26 - CGFloat(top.count - 1) * 13, y: CGFloat(index) * 6)
+                }
+            }
+            .frame(height: 210)
+            .accessibilityHidden(true)
+            Text("\(series.count) series").font(AppFont.title(.title2, for: "series"))
+                .accessibilityIdentifier("beside.several")
+            Text("\(unread) unread chapters").foregroundStyle(.secondary)
+            VStack(spacing: Space.s) {
+                button("Mark as Read", "checkmark.circle") { page.mark(series, read: true, model) }
+                button(unfavorites ? "Remove from Favorites" : "Add to Favorites", unfavorites ? "heart.slash" : "heart") {
+                    model.setFavorites(series, !unfavorites)
+                }
+                Menu { AddSeriesToListItems(page: page, series: series) } label: { label("Add to List…", "text.badge.plus") }
+                    .buttonStyle(.plain)
+                if model.downloads?.canDownload == true {
+                    button("Download Unread", "arrow.down.circle") { page.download(.unread, of: series, model) }
+                }
+            }
+            .padding(.top, Space.m)
+            .padding(.horizontal, SeriesPanelMetrics.edge * 2)
+            Spacer(minLength: 0)
+        }
+        .font(AppFont.ui(.body))
+        .padding(.top, SeriesPanelMetrics.edge)
+    }
+
+    private func button(_ title: String, _ image: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { label(title, image) }.buttonStyle(.plain)
+    }
+
+    private func label(_ title: String, _ image: String) -> some View {
+        Label(title, panelImage: image)
+            .frame(maxWidth: .infinity, minHeight: SeriesPanelMetrics.button)
+            .background(Color(uiColor: .secondarySystemFill), in: Capsule())
+            .hoverFill(Capsule())
+            .contentShape(Capsule())
+    }
+}
+
+extension AppModel {
+    /// The series with the counts and progress its poster shows now.
+    func current(_ series: SeriesSummary) -> SeriesSummary {
+        let counted = series.withCount(seriesCounts.count(for: series.ref))
+        return withCurrentProgress(hidesServerProgress(counted.ref.serverID) ? GuestSession.withoutServerProgress(counted) : counted)
+    }
+}
+
+// MARK: One series
+
+extension SeriesDetailContent {
+    @ViewBuilder
+    var panelPage: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            PanelHead(series: summary, author: authorLinks, kind: kind, read: readLine)
+            panelActions
+            Picker("Show", selection: $panelTab) {
+                ForEach(PanelTab.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, SeriesPanelMetrics.edge)
+            .accessibilityIdentifier("beside.tabs")
+            if let detail {
+                switch panelTab {
+                case .chapters: PanelChapters(content: self, detail: shown(detail))
+                case .details: panelDetails(detail)
+                }
+            } else if let errorMessage {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    Text("Couldn't load this series").fontWeight(.semibold)
+                    Text(errorMessage).foregroundStyle(.secondary)
+                    Button("Try Again") { Task { await load() } }
+                }
+                .font(AppFont.ui(.body))
+                .padding(.horizontal, SeriesPanelMetrics.edge)
+                Spacer(minLength: 0)
+            } else {
+                Spacer(minLength: 0)
+            }
+        }
+        .environment(\.openURL, OpenURLAction { url in
+            guard let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first?.value else { return .systemAction }
+            show(.search(name))
+            return .handled
+        })
+    }
+
+    /// Each author a link to their series.
+    private var authorLinks: Text? {
+        guard let credits = detail?.credits, !credits.isEmpty else { return nil }
+        var names = AttributedString()
+        for name in credits.flatMap(\.names) {
+            if !names.characters.isEmpty { names += AttributedString(", ") }
+            var link = AttributedString(name)
+            link.link = Self.lookupURL(name)
+            names += link
+        }
+        return Text(names)
+    }
+
+    private var kind: String {
+        guard let detail else { return "" }
+        let format = detail.summary.format ?? series.format
+        return [format.flatMap { $0 == .images ? nil : $0.displayName }, detail.status].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    private var readLine: String {
+        if let detail {
+            let shown = shown(detail)
+            return "\(shown.readCount) of \(shown.chapters.count) read"
+        }
+        // What its poster knows, until the chapters are here.
+        let known = model.current(series)
+        guard let count = known.chapterCount, let unread = known.unreadChapterCount, unread <= count else { return "" }
+        return "\(count - unread) of \(count) read"
+    }
+
+    private var panelActions: some View {
+        let action = detail.map(shown)?.continueAction
+        let favorite = model.isFavorite(series.ref)
+        return HStack(spacing: Space.s) {
+            Button {
+                if let action { open(action.chapter, continues: !action.chapter.isRead) } // Read Again starts over
+            } label: {
+                Label(action?.label ?? "Read", panelImage: "play.fill")
+                    .lineLimit(1) // full-text: tooltip
+                    .font(AppFont.ui(.body, weight: .semibold))
+                    .foregroundStyle(AppColor.onTintFill)
+                    .frame(maxWidth: .infinity, minHeight: SeriesPanelMetrics.button)
+                    .background(AppColor.tintFill, in: Capsule())
+                    .hoverFill(Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(action?.label ?? "")
+            .disabled(action == nil || model.downloads.map { downloads in
+                downloads.isShowingSavedCopy(series.ref) && action.map { !downloads.isReadableOffline($0.chapter) } == true
+            } ?? false)
+            .accessibilityIdentifier("beside.continue")
+            Button { model.toggleFavorite(summary) } label: { round(favorite ? "heart.fill" : "heart") }
+                .buttonStyle(.plain)
+                .help(favorite ? "Remove from Favorites" : "Add to Favorites")
+                .accessibilityLabel(favorite ? "Remove from Favorites" : "Add to Favorites")
+                .accessibilityIdentifier("beside.favorite")
+            if let downloads = model.downloads, downloads.canDownload, !isBooks {
+                Menu {
+                    if let detail { downloadMenuItems(detail, downloads: downloads, offline: downloads.isShowingSavedCopy(series.ref)) }
+                } label: { round("arrow.down") }
+                    .buttonStyle(.plain)
+                    .disabled(detail == nil)
+                    .help("Download")
+                    .accessibilityLabel("Download")
+                    .accessibilityIdentifier("beside.download")
+            }
+        }
+        .padding(.horizontal, SeriesPanelMetrics.edge)
+    }
+
+    private func round(_ image: String) -> some View {
+        Image(panelName: image)
+            .frame(width: SeriesPanelMetrics.button + Space.s, height: SeriesPanelMetrics.button)
+            .background(Color(uiColor: .secondarySystemFill), in: Capsule())
+            .hoverFill(Capsule())
+            .contentShape(Capsule())
+    }
+
+    // MARK: Details
+
+    private func panelDetails(_ detail: SeriesDetail) -> some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: Space.m) {
+                if let synopsis = detail.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
+                    ExpandableText(text: synopsis, collapsedLines: 6, identifier: "beside.synopsis", uiFont: AppFont.uiFont(.body))
+                }
+                SwiftUI.Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Space.m, verticalSpacing: Space.s) {
+                    fact("Status", detail.status)
+                    fact("Type", (detail.summary.format ?? series.format ?? .images).browseTitle)
+                    fact("Server", model.state.server(series.ref.serverID)?.name)
+                    fact("Library", placement?.categories.joined(separator: ", "))
+                    fact("Added", detail.serverAddedDate?.formatted(.dateTime.year().month().day()))
+                    fact("Lists", model.readingLists.filter { $0.contains(series.ref) }.map(\.name).joined(separator: ", "))
+                    fact("Language", detail.language.flatMap(SeriesFacts.languageName))
+                }
+                if !detail.genres.isEmpty {
+                    TagChips(tags: detail.genres) { show(.genre($0, serverID: series.ref.serverID)) }
+                }
+                if model.showsTrackers, model.hasActiveTracker, !model.hidesActivity(of: series.ref) {
+                    Button("Tracking…") { showsTracking = true }
+                }
+            }
+            .font(AppFont.ui(.body))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, SeriesPanelMetrics.edge)
+            .padding(.bottom, Space.l)
+        }
+        .accessibilityIdentifier("beside.details")
+    }
+
+    @ViewBuilder
+    private func fact(_ name: String, _ value: String?) -> some View {
+        if let value, !value.isEmpty {
+            GridRow {
+                Text(name).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+                Text(value).textSelection(.enabled)
+            }
+        }
+    }
+}
+
+enum PanelTab: String, CaseIterable, Identifiable {
+    case chapters = "Chapters"
+    case details = "Details"
+    var id: String { rawValue }
+}
+
+// MARK: Chapters
+
+/// The chapters as one dense list, starting at the one to read next.
+private struct PanelChapters: View {
+    @Environment(AppModel.self) private var model
+    let content: SeriesDetailContent
+    let detail: SeriesDetail
+
+    var body: some View {
+        // In reading order: it opens at the chapter to read, the next ones below.
+        let chapters = detail.chapters
+        let upToFirstUnread = detail.chapterIDsUpToFirstUnread
+        let start = detail.continueAction?.chapter.id
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                LazyVStack(spacing: 0) {
+                    ForEach(chapters) { chapter in
+                        PanelChapterRow(content: content, detail: detail, chapter: chapter,
+                                        hasUnreadBefore: !upToFirstUnread.contains(chapter.id))
+                    }
+                }
+                .padding(.horizontal, Space.s)
+                .padding(.bottom, Space.s)
+            }
+            .onAppear {
+                // Two read ones stay above it.
+                if let start, let at = chapters.firstIndex(where: { $0.id == start }), at > 2 {
+                    proxy.scrollTo(chapters[at - 2].id, anchor: .top)
+                }
+            }
+        }
+        .onChange(of: chapters.map(\.id), initial: true) { _, ids in
+            guard let page = content.panel else { return }
+            page.chapters.blocks = { [.init(ids: ids, columns: 1)] }
+            page.chapters.keepShown()
+            page.openChapter = { id in chapters.first { $0.id == id }.map { content.open($0) } }
+        }
+        .onDisappear { content.panel?.chapters.clear() }
+        .accessibilityIdentifier("beside.chapters")
+    }
+}
+
+private struct PanelChapterRow: View {
+    @Environment(AppModel.self) private var model
+    let content: SeriesDetailContent
+    let detail: SeriesDetail
+    let chapter: Chapter
+    let hasUnreadBefore: Bool
+    @State private var isOver = false
+
+    /// What the row's menu acts on: every selected chapter, or this one.
+    private var targets: [Chapter] {
+        guard let selected = content.panel?.chapters.selected, selected.contains(chapter.id) else { return [chapter] }
+        return detail.chapters.filter { selected.contains($0.id) }
+    }
+
+    var body: some View {
+        if let page = content.panel {
+            let isSelected = page.chapters.isSelected(chapter.id)
+            let download = content.downloadContext(chapter, detail: detail)
+            HStack(spacing: Space.s) {
+                mark.frame(width: SeriesPageMetrics.hereRing)
+                Text(chapter.title)
+                    .foregroundStyle(isSelected ? AppColor.onTintSoft : chapter.isRead ? .secondary : .primary)
+                    .lineLimit(1) // full-text: tooltip
+                Spacer(minLength: Space.xs)
+                if let download, isOver, download.canDownload, !download.state.isOnDevice {
+                    Button(action: download.download) { Image(panelName: "arrow.down.circle") }
+                        .buttonStyle(.plain)
+                        .help("Download")
+                } else {
+                    if download?.state.isOnDevice == true {
+                        Image(panelName: "arrow.down.circle").imageScale(.small)
+                            .accessibilityLabel("Downloaded")
+                    }
+                    Text(length).textStyle(.badge, digits: true)
+                }
+            }
+            .foregroundStyle(isSelected ? AppColor.onTintSoft : .secondary)
+            .font(AppFont.ui(.body))
+            .padding(.horizontal, Space.s)
+            .frame(height: SeriesPanelMetrics.row)
+            .background(isSelected ? AppColor.tintSoft : .clear, in: RoundedRectangle(cornerRadius: Radius.small))
+            .hoverFill()
+            .onHover { isOver = $0 }
+            .contentShape(Rectangle())
+            .opacity(download?.isAvailable == false ? 0.45 : 1)
+            .help(chapter.title)
+            .contextMenu { menu(page) }
+            .environment(\.chapterDownload, download)
+            .gesture(MacPress { page.chapters.press(chapter.id, $1) } released: { page.chapters.release() })
+            .gesture(MacDoubleClick { content.open(chapter) })
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { page.chapters.frames[chapter.id] = $0 }
+            .onDisappear { page.chapters.frames[chapter.id] = nil }
+            .id(chapter.id)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(chapter.title)
+            .accessibilityValue([chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress", length]
+                .joined(separator: ", "))
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { page.chapters.press(chapter.id, []) }
+            .accessibilityAction(named: "Read") { content.open(chapter) }
+            .accessibilityIdentifier("beside.chapter.\(chapter.id)")
+        }
+    }
+
+    /// The series page's chapter menu; on one of several selected, for all.
+    @ViewBuilder
+    private func menu(_ page: MacSeriesPage) -> some View {
+        let targets = targets
+        FullTextSection(chapter.title, chapter.detailLine(group: ReleaseGroups.name(of: chapter)),
+                        copy: "\(content.summary.title) \(chapter.title)")
+        ChapterMenuItems(chapter: chapter, hasUnreadBefore: hasUnreadBefore,
+                         markRead: { content.markSelected(targets, read: true) },
+                         markUnread: { content.markSelected(targets, read: false) },
+                         markPreviousRead: {
+                             content.bulk(.read(detail.chapters(before: chapter).filter { !$0.isRead }, previous: true))
+                         },
+                         prefix: "chapter.menu")
+        if targets.count > 1, let downloads = model.downloads, downloads.canDownload, !content.isBooks {
+            Button { downloads.download(targets, of: detail) } label: {
+                Label("Download \(targets.count) Chapters", panelImage: "arrow.down.circle")
+            }
+        }
+    }
+
+    /// "32 p", or "13 of 32" on the one being read.
+    private var length: String {
+        guard chapter.pageCount > 0, chapter.format?.isText != true else { return "" }
+        if case .inProgress(let page, _) = chapter.readState { return "\(page) of \(chapter.pageCount)" }
+        return chapter.isRead ? "" : "\(chapter.pageCount) p"
+    }
+
+    @ViewBuilder private var mark: some View {
+        switch chapter.readState {
+        case .unread:
+            Circle().fill(AppColor.progressOnPage)
+                .frame(width: SeriesPageMetrics.unreadDot, height: SeriesPageMetrics.unreadDot)
+        case .inProgress(let page, let count):
+            ProgressRing(fraction: count.map { Double(page) / Double(max(1, $0)) } ?? 0, diameter: SeriesPageMetrics.hereRing)
+        case .read: Color.clear.frame(height: 1)
+        }
+    }
+}
+#endif

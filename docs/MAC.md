@@ -217,6 +217,32 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - The pointer hides two seconds after it stops on the page
   (Settings > Reader > Hide Pointer While Reading).
 
+## Selecting covers
+
+- `macSeriesPage()` makes a page of covers one where they are selected
+  (`MacSeriesPage`). `seriesNavigation` puts it on every stack's root and on the
+  pages it pushes; any other page of covers that is pushed needs its own.
+- A grid, list or shelf says what it holds with `macBlock`, each cover is
+  `macSelectable`. A slot is a block and a series: Home can show one series twice.
+- The rules are MangaCore's `PointerSelection`. iPhone's and iPad's Select mode
+  (`SelectionSession`) isn't used on the Mac.
+- `MacPageKeys` is the page's first responder. It leaves the keys to a text field.
+- UIKit gives a right-click to no gesture: `MacBridge` tells of it before the menu
+  opens (`onSecondaryPress`), and the page selects what's under it.
+- A cover watches only its own mark (`MacSelection.isSelected`), so a step of the
+  selection redraws two covers and not the page. Keep what reads the whole
+  selection in views of its own.
+
+## Details beside the covers
+
+- `SeriesPanel` is the series page in a narrow layout: `SeriesDetailContent` with
+  `panel` set, so loading, read marks, downloads and menus are the same code. Add
+  what both need there, and only layout in `SeriesPanel.swift`.
+- It loads 250 ms after the selection rests. Until then it shows what the cover
+  in the grid knows.
+- A page narrower than `MacSeriesPage.roomWidth` has no room for it.
+- A series behind the parental PIN shows what its cover shows, no more.
+
 ## What the Mac leaves out
 
 - Slide for Brightness: an app can't dim a Mac's screen.

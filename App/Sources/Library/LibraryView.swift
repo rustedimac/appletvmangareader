@@ -33,7 +33,7 @@ struct LibraryView: View {
             // The pushed value is a snapshot; show the server as it is now,
             // so an edit in Settings (address, login) applies right away.
             .navigationDestination(for: ServerConfig.self) { ServerLibraryRoutePage(route: ServerLibraryRoute(serverID: $0.id)) }
-            .seriesNavigation(path: $path)
+            .seriesNavigation(path: $path, keepsDetails: !model.servers.isEmpty)
         }
         .resetsNavigationWhenLeft(path: $path)
     }
@@ -259,8 +259,9 @@ struct ServerLibraryView: View {
                 // Again after an edit: Settings is a window beside this one.
                 .onChange(of: server, initial: true) { macRefresh.run = { Task { await refresh() } } }
                 #endif
-                .environment(\.seriesSelection, selection)
-                .environment(\.openSeriesSwipe, $openSwipeRow)
+                // The Mac's covers are selected without a mode (`macSeriesPage`).
+                .environment(\.seriesSelection, Platform.isMac ? nil : selection)
+                .environment(\.openSeriesSwipe, Platform.isMac ? nil : $openSwipeRow)
                 .onScrollPhaseChange { _, phase in if phase == .interacting { openSwipeRow = nil } }
                 // While selecting, a sideways slide that starts on a series
                 // picks the series it passes; list rows may also start on
@@ -416,9 +417,11 @@ struct ServerLibraryView: View {
         }
         if showsListButtons { listButtons }
         Menu {
-            Button { selection.begin() } label: { Label("Select", panelImage: "checkmark.square") }
-                .disabled(selection.items.isEmpty)
-                .accessibilityIdentifier("library.select")
+            if !Platform.isMac {
+                Button { selection.begin() } label: { Label("Select", panelImage: "checkmark.square") }
+                    .disabled(selection.items.isEmpty)
+                    .accessibilityIdentifier("library.select")
+            }
             Button { Task { await refresh() } } label: { Label("Refresh", panelImage: "arrow.clockwise") }
                 .accessibilityIdentifier("library.refresh")
             Divider()
@@ -941,7 +944,7 @@ private struct CategoryGridView: View {
                         .accessibilityIdentifier("library.booksLeftOut")
                 }
                 SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.menuDefaultReaderSettings.direction), focus: $focused,
-                           display: display, reservedSlots: reservedSlots) { index in
+                           display: display, reservedSlots: reservedSlots, total: total, hasMore: total == nil && pager.hasMore) { index in
                     if index >= pager.items.count {
                         // A blank poster came on screen: load pages until
                         // they reach it (a fast scroll can go far ahead).
@@ -1006,6 +1009,12 @@ private struct CategoryGridView: View {
             Task { await perform(request) }
             #endif
         }
+    }
+
+    /// The library's own count, while the grid shows all of it.
+    private var total: Int? {
+        guard filter.isEmpty, pager.hasMore else { return nil }
+        return model.libraryStats(for: server)?.seriesCount(in: category.id).map { max($0, pager.items.count) }
     }
 
     /// Apple TV: blank posters after the loaded ones, up to the library's

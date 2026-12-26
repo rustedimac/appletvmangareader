@@ -88,7 +88,11 @@ struct HomeView: View {
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .customize: BrowseSettingsView()
-                case .grid(let grid): HomeRowGridView(route: grid)
+                case .grid(let grid):
+                    HomeRowGridView(route: grid)
+                        #if targetEnvironment(macCatalyst)
+                        .macSeriesPage()
+                        #endif
                 }
             }
         }

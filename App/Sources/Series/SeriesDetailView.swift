@@ -38,12 +38,20 @@ struct SeriesDetailView: View {
 }
 
 /// The series page itself, once `SeriesDetailView` lets it show.
-private struct SeriesDetailContent: View {
-    @Environment(AppModel.self) private var model
+struct SeriesDetailContent: View {
+    @Environment(AppModel.self) var model
     let series: SeriesSummary
+    #if targetEnvironment(macCatalyst)
+    /// Beside the covers of this page instead of on its own (`panelPage`).
+    var panel: MacSeriesPage?
+    @AppStorage("mac.detailsTab") var panelTab = PanelTab.chapters
+    private var isPanel: Bool { panel != nil }
+    #else
+    private let isPanel = false
+    #endif
 
-    @State private var detail: SeriesDetail?
-    @State private var errorMessage: String?
+    @State var detail: SeriesDetail?
+    @State var errorMessage: String?
     /// The chapter order for this visit once the sort arrow flipped it;
     /// until then the profile's Chapter Order (`newestFirst`).
     @State private var newestFirstOverride: Bool?
@@ -52,7 +60,7 @@ private struct SeriesDetailContent: View {
     /// Apple TV: a change to many chapters' read marks waiting for OK.
     @State private var confirmBulk: BulkMark?
     /// Which libraries/categories of its server the series is in.
-    @State private var placement: SeriesPlacement?
+    @State var placement: SeriesPlacement?
     #if os(iOS)
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
@@ -71,7 +79,7 @@ private struct SeriesDetailContent: View {
     /// The cover enlarged over the page.
     @State private var showsCover = false
     /// The Tracking sheet (AniList / MyAnimeList links).
-    @State private var showsTracking = false
+    @State var showsTracking = false
     @State private var asksHideActivity = false
     /// Asks for a new list's name (More > Add to List > New List).
     @State private var listPrompt: ListNamePrompt?
@@ -131,7 +139,7 @@ private struct SeriesDetailContent: View {
     /// A change to many chapters' read marks at once. On iPhone and iPad it
     /// happens right away with Undo at the bottom of the screen; on Apple
     /// TV it asks first (docs/CONTROLS.md, "Undo and confirmations").
-    private enum BulkMark: Identifiable {
+    enum BulkMark: Identifiable {
         /// Chapters to mark read: every unread one, or the ones before a
         /// chapter (Mark Previous as Read).
         case read([Chapter], previous: Bool)
@@ -230,10 +238,19 @@ private struct SeriesDetailContent: View {
     @State private var isWide = false
 
     var body: some View {
+        #if targetEnvironment(macCatalyst)
+        if panel != nil { asks(panelPage) } else { asks(ownPage) }
+        #else
+        asks(ownPage)
+        #endif
+    }
+
+    private var ownPage: some View {
         page
         // iPad: the whole page on the reading column, centered; iPhone and
         // compact iPad windows: the screen margins.
-        .iPadReadingScrollColumn(columnMax: isWide ? MacSeriesMetrics.wide : IPadShellLayout.columnMax)
+        // The Mac: as wide as the title row, like the covers it came from.
+        .iPadReadingScrollColumn(columnMax: Platform.isMac ? .infinity : IPadShellLayout.columnMax)
         #if targetEnvironment(macCatalyst)
         .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
         .macPageValue(\.macSeries, macActions)
@@ -262,20 +279,22 @@ private struct SeriesDetailContent: View {
             if now == .cover, let old, isHeaderField(old) { coverReturn = old }
         })
         #endif
-        .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
-        .navigationDestination(item: $libraryPage) { ServerLibraryRoutePage(route: $0) }
         #if os(iOS)
         // The heart beside the "…" menu, in the top bar (John, 2026-12-04:
         // Favorite and Tracking as buttons on the page were redundant).
         .toolbar {
             if !chapterSelection.isActive {
+                #if targetEnvironment(macCatalyst)
                 // The Mac draws a primary action after Search.
-                ToolbarItemGroup(placement: Platform.isMac ? .topBarTrailing : .primaryAction) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    BarActionGroup(actions: Group { favoriteButton; moreMenu }, isSingle: false)
+                }
+                MacSearchItem(search: macSearch)
+                #else
+                ToolbarItemGroup(placement: .primaryAction) {
                     favoriteButton
                     moreMenu
                 }
-                #if targetEnvironment(macCatalyst)
-                MacSearchItem(search: macSearch)
                 #endif
             }
         }
@@ -290,6 +309,26 @@ private struct SeriesDetailContent: View {
             chapterSelection.keepOnly(chapterSelection.items)
             place = nil // sorted the other way: another chapter is there now
         }
+        #endif
+    }
+
+    /// What the page can ask or open, and its loading: the Mac's details beside
+    /// the covers (`SeriesPanel`) have the same.
+    private func asks(_ content: some View) -> some View {
+        content
+        .navigationDestination(item: $query) {
+            SeriesQueryView(query: $0)
+                #if targetEnvironment(macCatalyst)
+                .macSeriesPage()
+                #endif
+        }
+        .navigationDestination(item: $libraryPage) {
+            ServerLibraryRoutePage(route: $0)
+                #if targetEnvironment(macCatalyst)
+                .macSeriesPage()
+                #endif
+        }
+        #if os(iOS)
         .confirmDestructive(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads,
                             action: "Delete Downloads", actionID: "series.download.deleteConfirm",
                             message: "They can be downloaded again.") {
@@ -311,7 +350,11 @@ private struct SeriesDetailContent: View {
         #if os(iOS)
         .onAppear { WordListModel.shared.bind(model) } // for "Words from This Series"
         #endif
-        .task { await load() }
+        .task {
+            // Not while the arrows go from cover to cover.
+            if isPanel, (try? await Task.sleep(for: .milliseconds(250))) == nil { return }
+            await load()
+        }
         .readerCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
             // with the old page.
@@ -393,8 +436,8 @@ private struct SeriesDetailContent: View {
         .font(AppFont.ui(.body))
         .contentMargins(.bottom, Space.xl, for: .scrollContent)
         #if targetEnvironment(macCatalyst)
-        // The cover starts clear of the bar.
-        .contentMargins(.top, Space.m, for: .scrollContent)
+        // The cover and its shadow start clear of the bar.
+        .contentMargins(.top, Space.xl, for: .scrollContent)
         #endif
         // Text scrolled up fades out under the bar's buttons, as the List's
         // edge effect did.
@@ -462,7 +505,7 @@ private struct SeriesDetailContent: View {
 
     /// The selection's Mark as Read or Unread: done at once, with Undo, like
     /// one chapter's (`markOne`).
-    private func markSelected(_ chapters: [Chapter], read: Bool) {
+    func markSelected(_ chapters: [Chapter], read: Bool) {
         let changed = read ? chapters.filter { !$0.isRead } : chapters.filter { $0.isRead || $0.lastPageRead > 0 }
         guard !changed.isEmpty else { return }
         let snapshot = model.progressSnapshot(series.ref)
@@ -537,7 +580,7 @@ private struct SeriesDetailContent: View {
             ? Color.primary.opacity(SeriesBackdropMetrics.metaOpacity) : Color.secondary
     }
 
-    private var summary: SeriesSummary {
+    var summary: SeriesSummary {
         // Keep the summary we navigated with (it has the library id and
         // cover), but take a better title from detail when there is one.
         var s = series
@@ -881,7 +924,7 @@ private struct SeriesDetailContent: View {
 
     private static let lookupScheme = "atoreader-lookup"
 
-    private static func lookupURL(_ text: String) -> URL? {
+    static func lookupURL(_ text: String) -> URL? {
         var parts = URLComponents()
         parts.scheme = lookupScheme
         parts.host = "search"
@@ -936,7 +979,7 @@ private struct SeriesDetailContent: View {
     }
 
     /// Opens a tag's series or a search's results on top of this page.
-    private func show(_ next: SeriesQuery) {
+    func show(_ next: SeriesQuery) {
         if let openSeriesQuery { openSeriesQuery(next) } else { query = next }
     }
 
@@ -1039,7 +1082,7 @@ private struct SeriesDetailContent: View {
     #endif
 
     /// Status, format and how much is read, each kept whole when wrapping.
-    private func metaDetails(_ detail: SeriesDetail) -> [String] {
+    func metaDetails(_ detail: SeriesDetail) -> [String] {
         var parts: [String] = []
         if let status = detail.status, !status.isEmpty { parts.append(MetaLine.whole(status)) }
         if let format = (detail.summary.format ?? series.format), format != .images { parts.append(MetaLine.whole(format.displayName)) }
@@ -1113,7 +1156,7 @@ private struct SeriesDetailContent: View {
     @State private var macActions = MacSeriesActions()
 
     private var macShown: MacSeriesActions.Shown {
-        var shown = MacSeriesActions.Shown(isFavorite: model.isFavorite(series.ref))
+        var shown = MacSeriesActions.Shown(count: 1, isFavorite: model.isFavorite(series.ref))
         guard let detail else { return shown }
         shown.isRead = detail.chapters.allSatisfy(\.isRead)
         shown.canMark = !detail.chapters.isEmpty
@@ -1190,54 +1233,58 @@ private struct SeriesDetailContent: View {
 
     @ViewBuilder
     private var moreMenu: some View {
-        if let detail {
+        // On the Mac in its place from the start, not once the page is in.
+        if Platform.isMac || detail != nil {
             Menu {
-                // The series long-press menu's order (docs/CONTROLS.md):
-                // Add to List, then the whole-series marks.
-                AddToListMenu(series: summary, prompt: $listPrompt) // series-menu-ok: page menu, same order
-                Button {
-                    markSeriesRead(detail)
-                } label: {
-                    Label("Mark Series as Read", panelImage: "checkmark.circle") // series-menu-ok: the series page "…" menu
-                }
-                .disabled(detail.chapters.allSatisfy(\.isRead))
-                .accessibilityIdentifier("series.more.read")
-                Button {
-                    markSeriesUnread(detail)
-                } label: {
-                    Label("Mark Series as Unread", panelImage: "circle") // series-menu-ok: the series page "…" menu
-                }
-                .disabled(!detail.hasProgress)
-                .accessibilityIdentifier("series.more.unread")
-                if !model.isGuest { rateMenu }
-                let hidesActivity = model.hidesActivity(of: series.ref)
-                // Not when nothing here is kept anyway: a guest, or a Not
-                // Tracked library.
-                if !model.isGuest, !model.state.isUntracked(summary) {
-                    // Turning it on says first what it stops.
-                    Toggle(isOn: Binding(get: { hidesActivity }, set: { hides in
-                        if hides { asksHideActivity = true } else { model.setHidesActivity(false, of: series.ref) }
-                    })) {
-                        Label("Hide Activity", panelImage: "eye.slash")
-                    }
-                    .accessibilityIdentifier("series.more.hideActivity")
-                }
-                // Only with a tracker signed in (docs/TRACKERS.md).
-                if model.showsTrackers && model.hasActiveTracker && !hidesActivity {
+                if let detail {
+                    // The series long-press menu's order (docs/CONTROLS.md):
+                    // Add to List, then the whole-series marks.
+                    AddToListMenu(series: summary, prompt: $listPrompt) // series-menu-ok: page menu, same order
                     Button {
-                        showsTracking = true
+                        markSeriesRead(detail)
                     } label: {
-                        Label("Tracking", panelImage: "chart.line.uptrend.xyaxis")
+                        Label("Mark Series as Read", panelImage: "checkmark.circle") // series-menu-ok: the series page "…" menu
                     }
-                    .accessibilityIdentifier("series.more.tracking")
+                    .disabled(detail.chapters.allSatisfy(\.isRead))
+                    .accessibilityIdentifier("series.more.read")
+                    Button {
+                        markSeriesUnread(detail)
+                    } label: {
+                        Label("Mark Series as Unread", panelImage: "circle") // series-menu-ok: the series page "…" menu
+                    }
+                    .disabled(!detail.hasProgress)
+                    .accessibilityIdentifier("series.more.unread")
+                    if !model.isGuest { rateMenu }
+                    let hidesActivity = model.hidesActivity(of: series.ref)
+                    // Not when nothing here is kept anyway: a guest, or a Not
+                    // Tracked library.
+                    if !model.isGuest, !model.state.isUntracked(summary) {
+                        // Turning it on says first what it stops.
+                        Toggle(isOn: Binding(get: { hidesActivity }, set: { hides in
+                            if hides { asksHideActivity = true } else { model.setHidesActivity(false, of: series.ref) }
+                        })) {
+                            Label("Hide Activity", panelImage: "eye.slash")
+                        }
+                        .accessibilityIdentifier("series.more.hideActivity")
+                    }
+                    // Only with a tracker signed in (docs/TRACKERS.md).
+                    if model.showsTrackers && model.hasActiveTracker && !hidesActivity {
+                        Button {
+                            showsTracking = true
+                        } label: {
+                            Label("Tracking", panelImage: "chart.line.uptrend.xyaxis")
+                        }
+                        .accessibilityIdentifier("series.more.tracking")
+                    }
+                    #if os(iOS)
+                    SeriesWordsMenuItem(series: series.ref)
+                    #endif
+                    groupByVolumeSection(detail)
                 }
-                #if os(iOS)
-                SeriesWordsMenuItem(series: series.ref)
-                #endif
-                groupByVolumeSection(detail)
             } label: {
                 Label("More", panelImage: "ellipsis")
             }
+            .disabled(detail == nil)
             #if os(tvOS)
             .focused($focus, equals: .more)
             #endif
@@ -1265,7 +1312,7 @@ private struct SeriesDetailContent: View {
 
     /// The detail as the page shows it: only the picked release's chapters
     /// (docs/RELEASE_GROUPS.md), or all of them.
-    private func shown(_ detail: SeriesDetail) -> SeriesDetail {
+    func shown(_ detail: SeriesDetail) -> SeriesDetail {
         detail.filtered(by: model.releaseChoice(for: series.ref))
     }
 
@@ -1613,7 +1660,7 @@ private struct SeriesDetailContent: View {
 
     #if os(iOS)
     /// What the row needs for its download control.
-    private func downloadContext(_ chapter: Chapter, detail: SeriesDetail) -> ChapterDownloadContext? {
+    func downloadContext(_ chapter: Chapter, detail: SeriesDetail) -> ChapterDownloadContext? {
         guard let downloads = model.downloads else { return nil }
         let offline = downloads.isShowingSavedCopy(series.ref)
         // Books download as one file, from servers that hand them out. A
@@ -1636,7 +1683,7 @@ private struct SeriesDetailContent: View {
 
     /// The series is in Books (`BooksLibrary`): its books are files the app
     /// copied in, so there's nothing to download and Delete Book removes one.
-    private var isBooks: Bool { BooksLibrary.isBooks(series.ref.serverID) }
+    var isBooks: Bool { BooksLibrary.isBooks(series.ref.serverID) }
 
     /// Delete Book, confirmed: the copy goes, and the page closes when its
     /// series went with it.
@@ -1685,7 +1732,7 @@ private struct SeriesDetailContent: View {
     /// Settings (the series' own settings, one submenu so the menu fits on a
     /// phone without scrolling; John, 2026-12-14), and Delete Downloads.
     @ViewBuilder
-    private func downloadMenuItems(_ detail: SeriesDetail, downloads: DownloadManager, offline: Bool) -> some View {
+    func downloadMenuItems(_ detail: SeriesDetail, downloads: DownloadManager, offline: Bool) -> some View {
         Section {
             ForEach(DownloadChoice.menu, id: \.self) { choice in
                 let picked = choice.chapters(in: detail)
@@ -1948,7 +1995,7 @@ private struct SeriesDetailContent: View {
         #endif
     }
 
-    private func open(_ chapter: Chapter, page: Int? = nil, bookOffset: Int? = nil, continues: Bool = false) {
+    func open(_ chapter: Chapter, page: Int? = nil, bookOffset: Int? = nil, continues: Bool = false) {
         guard let detail else { return }
         #if os(tvOS)
         chapterHold.stopJumping()
@@ -1964,7 +2011,7 @@ private struct SeriesDetailContent: View {
 
     /// A many-chapter change: Apple TV asks first, iPhone and iPad do it
     /// and offer Undo.
-    private func bulk(_ mark: BulkMark) {
+    func bulk(_ mark: BulkMark) {
         if Platform.isTV {
             confirmBulk = mark
         } else {
@@ -2003,7 +2050,7 @@ private struct SeriesDetailContent: View {
     /// One chapter's Mark as Read / Unread: done at once, with Undo on
     /// iPhone and iPad (Mark as Unread clears a half-read chapter's page,
     /// which Undo puts back).
-    private func markOne(_ chapter: Chapter, read: Bool) {
+    func markOne(_ chapter: Chapter, read: Bool) {
         let snapshot = model.progressSnapshot(series.ref)
         if read { markRead([chapter]) } else { markUnread([chapter]) }
         let libraryID = summary.libraryID
@@ -2050,7 +2097,7 @@ private struct SeriesDetailContent: View {
         }
     }
 
-    private func load() async {
+    func load() async {
         let profile = model.activeProfile.id
         do {
             let firstLoad = detail == nil
@@ -2061,7 +2108,7 @@ private struct SeriesDetailContent: View {
             DownloadsDemo.seedStatesIfNeeded(loaded, model: model)
             #endif
             errorMessage = nil
-            if firstLoad { focus = .primary }
+            if firstLoad, !isPanel { focus = .primary }
             if let client = model.client(for: series.ref),
                let found = await client.placement(for: series, detail: loaded) {
                 placement = found
@@ -2081,8 +2128,8 @@ enum SeriesPageMetrics {
     /// Tags shown before "+N" (the authors always show on Apple TV).
     static let collapsedTags = 3
     /// Synopsis lines when closed; the last shows only its top half, over
-    /// the down arrow (`ExpandableText`).
-    static let synopsisLines = 3
+    /// the down arrow (`ExpandableText`). The Mac has the room, and More.
+    static let synopsisLines = Platform.isMac ? 12 : 3
     /// Chapter row marks (the Look mockup): the unread dot and the
     /// you-are-here ring.
     static let unreadDot = platformValue(tv: 14, touch: 8)
@@ -2594,8 +2641,6 @@ private struct BackToItem<Field: Hashable>: ViewModifier {
 private enum MacSeriesMetrics {
     static let details: CGFloat = 300
     static let gap: CGFloat = 40
-    /// Details, gap and a 700 pt chapter column.
-    static let wide: CGFloat = 1040
 }
 
 #if os(iOS)

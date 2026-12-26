@@ -11,7 +11,7 @@ enum MacHover {
 
 struct HoverFill<Fill: Shape>: ViewModifier {
     let shape: Fill
-    let past: CGFloat
+    let edge: EdgeInsets
     @State private var isOver = false
     @Environment(\.isEnabled) private var isEnabled
 
@@ -22,7 +22,7 @@ struct HoverFill<Fill: Shape>: ViewModifier {
                     .animation(.easeOut(duration: MacHover.duration)) {
                         $0.opacity(isOver && isEnabled ? MacHover.opacity : 0)
                     }
-                    .padding(.horizontal, -past)
+                    .padding(edge)
                     .allowsHitTesting(false)
             }
             .onHover { isOver = $0 }

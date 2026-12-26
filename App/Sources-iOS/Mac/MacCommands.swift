@@ -49,16 +49,26 @@ final class MacSeriesActions: MacPageActions {
     var isShown = false
 
     struct Shown: Equatable {
+        /// The series page's own, or how many covers are selected.
+        var count = 0
         var isFavorite = false
         var isRead = false
         var canMark = false
         var canDownload = false
+        /// The details beside the covers are shown; nil: this page has none.
+        var details: Bool?
     }
 
     var shown = Shown()
     @ObservationIgnored var favorite: () -> Void = {}
     @ObservationIgnored var mark: () -> Void = {}
     @ObservationIgnored var download: () -> Void = {}
+    @ObservationIgnored var toggleDetails: () -> Void = {}
+    /// A new list with the selected covers; nil on a series page.
+    @ObservationIgnored var newList: (() -> Void)?
+
+    /// "Mark Series as Read", "Mark 3 Series as Read".
+    var series: String { shown.count > 1 ? "\(shown.count) Series" : "Series" }
 }
 
 extension MacKey {
@@ -101,7 +111,7 @@ struct MacCommands: Commands {
     @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
 
     private var refresh: MacAction? { refreshed?.isShown == true ? refreshed : nil }
-    private var series: MacSeriesActions? { seriesPage?.isShown == true ? seriesPage : nil }
+    private var series: MacSeriesActions? { seriesPage?.isShown == true && seriesPage?.shown.count != 0 ? seriesPage : nil }
     private var model: AppModel? { launch.model?.isPickingProfile == false ? launch.model : nil }
     private var reader: MacReader? { window?.reader }
 
@@ -114,7 +124,9 @@ struct MacCommands: Commands {
         // One main window, back after it was closed.
         CommandGroup(replacing: .newItem) {
             Button("Main Window") { openWindow(id: MacWindow.main, value: MacWindow.main) }
-            Button("New List…") { listPrompt?.wrappedValue = .new(adding: nil) }
+            Button(series?.newList == nil ? "New List…" : "New List with Selection…") {
+                if let new = series?.newList { new() } else { listPrompt?.wrappedValue = .new(adding: nil) }
+            }
                 .macKey(.newList)
                 .disabled(listPrompt == nil)
             Divider()
@@ -133,6 +145,10 @@ struct MacCommands: Commands {
         }
         SidebarCommands()
         CommandGroup(after: .sidebar) {
+            let details = seriesPage?.isShown == true ? seriesPage?.shown.details : nil
+            Button(details == true ? "Hide Details" : "Show Details") { seriesPage?.toggleDetails() }
+                .macKey(.details)
+                .disabled(details == nil)
             Button("Refresh") { refresh?.run() }
                 .macKey(.refresh)
                 .disabled(refresh == nil)
@@ -162,7 +178,7 @@ struct MacCommands: Commands {
             Button(series?.shown.isFavorite == true ? "Remove from Favorites" : "Add to Favorites") { series?.favorite() }
                 .macKey(.favorite)
                 .disabled(series == nil)
-            Button(series?.shown.isRead == true ? "Mark Series as Unread" : "Mark Series as Read") { series?.mark() } // series-menu-ok: the menu bar
+            Button(series?.shown.isRead == true ? "Mark \(series?.series ?? "") as Unread" : "Mark \(series?.series ?? "Series") as Read") { series?.mark() } // series-menu-ok: the menu bar
                 .macKey(.markRead)
                 .disabled(series?.shown.canMark != true)
             Button("Download Next 5 Unread") { series?.download() }
@@ -212,7 +228,7 @@ struct MacCommands: Commands {
         pages(root)?.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
-    private static func editedText(in view: UIView) -> UITextInput? {
+    static func editedText(in view: UIView) -> UITextInput? {
         if view.isFirstResponder, view is UITextField || view is UITextView { return view as? UITextInput }
         for child in view.subviews {
             if let text = editedText(in: child) { return text }

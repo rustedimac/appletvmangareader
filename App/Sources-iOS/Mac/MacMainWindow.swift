@@ -327,8 +327,20 @@ private struct WindowTitle: ViewModifier {
 /// The Search button at the end of every page's bar.
 struct MacSearchItem: ToolbarContent {
     let search: MacSearch?
+    var details: MacDetailsButton?
 
     var body: some ToolbarContent {
+        if let details {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: details.toggle) { Image(systemName: "sidebar.right") } // system-symbol: the pair of the sidebar's own button
+                    .tint(details.isOn ? .accentColor : .primary)
+                    .disabled(!details.isEnabled)
+                    .help(details.isOn ? "Hide Details" : "Show Details")
+                    .accessibilityLabel(details.isOn ? "Hide Details" : "Show Details")
+                    .accessibilityIdentifier("mac.details")
+            }
+        }
         if let search {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
@@ -367,6 +379,8 @@ enum MacWindowMetrics {
     static let main = CGSize(width: 1280, height: 820)
     static let mainMinimum = CGSize(width: 800, height: 600)
     static let settingsSidebar: CGFloat = 208
+    /// The line under the covers.
+    static let countLine: CGFloat = 28
     static let settingsRowsTop: CGFloat = 36
     /// A page this wide splits the series page and has the Search field.
     static let widePage: CGFloat = 900
