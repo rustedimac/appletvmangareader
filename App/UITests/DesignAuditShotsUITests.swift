@@ -49,13 +49,27 @@ final class DesignAuditShotsUITests: XCTestCase {
             press(.down, 2); snap("library-4focused-cover"); press(.down, 3); snap("library-5scrolled")
             press(.right, 8); snap("library-6letters")
             press(.menu); Thread.sleep(forTimeInterval: 1.5); snap("library-7after-back")
-            let options = app.element("library.options")
-            if options.exists {
-                press(.up, 2); press(.right, 7); snap("library-8icons")
-                if focusOn("library.options", .left, 8) {
-                    press(.select); Thread.sleep(forTimeInterval: 1); snap("library-9sort-view"); press(.right); snap("library-10sort"); press(.right); snap("library-11display")
-                }
-            } else { note("no options icon") }
+        }
+    }
+    func testLibraryPanels() {
+        looks { l in
+            launch(demo + ["-demoLongTitle", "-uiTestingTab", "library"], l); Thread.sleep(forTimeInterval: 6)
+            press(.down); press(.select); Thread.sleep(forTimeInterval: 4)
+            press(.up); press(.right, 7); snap("library-8icons")
+            press(.left, 6); snap("library-9icons-left")
+            for i in 0..<6 {
+                press(.select); Thread.sleep(forTimeInterval: 1); snap("library-10icon\(i)")
+                press(.menu); Thread.sleep(forTimeInterval: 1); press(.right)
+            }
+        }
+    }
+    func testSeriesLongTitle() {
+        looks { l in
+            launch(["-demoServers", "-demoProgress", "-demoLongTitle", "-demoManyTags", "-demoAuthors", "-uiTestingOpenLink", "series:Demo Suwayomi:7"], l)
+            Thread.sleep(forTimeInterval: 8); snap("series-9long-title")
+            guard l == "light" else { return }
+            press(.right, 2); press(.select); Thread.sleep(forTimeInterval: 1); snap("series-10more")
+            press(.menu); press(.up); press(.select); Thread.sleep(forTimeInterval: 1); snap("series-11description")
         }
     }
     func testSeries() {
@@ -89,7 +103,7 @@ final class DesignAuditShotsUITests: XCTestCase {
             remote.holdPlayPause(); Thread.sleep(forTimeInterval: 2); snap("options-1open")
             press(.select); Thread.sleep(forTimeInterval: 1); snap("options-2choices"); press(.menu)
             for i in 3...8 { press(.down, 3); snap("options-\(i)down") }
-            for name in ["display", "touch", "picture"] {
+            for name in ["display", "touch"] {
                 let head = app.element("reader.menu.section.\(name)")
                 guard head.exists, focusOn("reader.menu.section.\(name)", .up, 16) else { note("no \(name)"); continue }
                 press(.select); press(.down, 2); snap("options-9\(name)-open"); _ = focusOn("reader.menu.section.\(name)", .up, 16); press(.select)
