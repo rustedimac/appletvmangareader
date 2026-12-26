@@ -707,9 +707,12 @@ struct StatsSection: View {
     }
 
     /// Tiles in columns. On iPhone and iPad, tiles that fit on one row
-    /// share its whole width.
+    /// share its whole width; on the Mac see `StatsTileGrid`.
     @ViewBuilder
     private func tileRow<Tiles: View>(count: Int, @ViewBuilder tiles: () -> Tiles) -> some View {
+        #if targetEnvironment(macCatalyst)
+        StatsTileGrid(count: count, tiles: tiles)
+        #else
         let content = tiles()
         let grid = LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
                                                 alignment: .leading)],
@@ -725,6 +728,7 @@ struct StatsSection: View {
                 grid
             }
         }
+        #endif
     }
 
     /// Reading, Paused and Finished, each only when it counts a series;
@@ -1040,7 +1044,7 @@ struct StatsTileButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .opacity(configuration.isPressed ? 0.6 : 1)
+                .pressDim(configuration.isPressed, touch: 0.6)
                 .scaleEffect(isFocused ? 1.04 : 1)
                 .shadow(color: .black.opacity(isFocused ? 0.3 : 0), radius: 12, y: 6)
                 .animation(.easeOut(duration: 0.15), value: isFocused)
@@ -1101,6 +1105,27 @@ struct WeekDots: View {
     static let line: CGFloat = platformValue(tv: 2.5, touch: 1.5)
     static let ringGap: CGFloat = platformValue(tv: 3, touch: 2)
 }
+
+#if targetEnvironment(macCatalyst)
+/// Tiles side by side: up to four fill the row, or two by two where four don't
+/// fit, so a row isn't half empty and the fourth isn't left alone.
+private struct StatsTileGrid<Tiles: View>: View {
+    let count: Int
+    @ViewBuilder let tiles: Tiles
+    /// Kept, not worked out in the layout: `ViewThatFits` lays the tiles out
+    /// twice at every pixel of a window's edge.
+    @State private var fitsFour = true
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: StatsMetrics.gap, alignment: .leading),
+                                 count: fitsFour ? max(1, min(count, 4)) : 2),
+                  alignment: .leading, spacing: StatsMetrics.gap) { tiles }
+            .onGeometryChange(for: Bool.self) {
+                $0.size.width >= 4 * StatsMetrics.tileMinWidth + 3 * StatsMetrics.gap
+            } action: { fitsFour = $0 }
+    }
+}
+#endif
 
 enum StatsMetrics {
     static let tileMinWidth: CGFloat = platformValue(tv: 300, touch: 150)

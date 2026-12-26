@@ -201,6 +201,7 @@ struct MacWordView: View {
                 .font(AppFont.ui(.callout, weight: .semibold))
                 .frame(width: 32, height: 32)
                 .contentShape(Rectangle())
+                .hoverFill(Circle())
         }
         .buttonStyle(.plain)
         .help(label)

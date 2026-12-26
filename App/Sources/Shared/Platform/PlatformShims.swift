@@ -124,16 +124,42 @@ extension View {
     }
 }
 
+extension View {
+    /// How a control answers a press: one dim that fades on the Mac; `touch`,
+    /// each control's own, at once where a finger covers it.
+    func pressDim(_ pressed: Bool, touch: Double = 0.6) -> some View {
+        #if targetEnvironment(macCatalyst)
+        animation(.easeOut(duration: 0.12)) { $0.opacity(pressed ? 0.6 : 1) }
+        #else
+        opacity(pressed ? touch : 1)
+        #endif
+    }
+
+    /// The Mac: a faint fill while the pointer is over it (`HoverFill`), `past`
+    /// its sides so a row's text doesn't touch the fill's edge.
+    func hoverFill(_ shape: some Shape = RoundedRectangle(cornerRadius: Radius.small), past: CGFloat = 0) -> some View {
+        #if targetEnvironment(macCatalyst)
+        modifier(HoverFill(shape: shape, past: past))
+        #else
+        self
+        #endif
+    }
+}
+
 /// Touch feedback for tiles: dims and shrinks slightly while pressed. On
 /// iPad the pointer lifts the tile, as system buttons react to it (HIG
-/// "Pointing devices"; docs/HIG_AUDIT.md I3).
+/// "Pointing devices"; docs/HIG_AUDIT.md I3); on the Mac it tints it.
 struct PressDimButtonStyle: ButtonStyle {
+    /// How far the Mac's tint reaches past the sides.
+    var past: CGFloat = Space.xs
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .hoverFill(past: past)
+            .pressDim(configuration.isPressed, touch: 0.7)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-            #if os(iOS)
+            #if os(iOS) && !targetEnvironment(macCatalyst)
             .hoverEffect(.lift)
             #endif
     }
@@ -407,7 +433,8 @@ private struct BarIconButtonStyle: ButtonStyle {
             .foregroundStyle(.primary)
             .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
             .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.4 : 1)
+            .hoverFill(Circle())
+            .pressDim(configuration.isPressed, touch: 0.4)
     }
 }
 
@@ -519,6 +546,9 @@ private struct BarTitleLabel: View {
     let room: CGFloat
     var showsMark = false
     @State private var shift: CGFloat = 0
+    /// The Mac shows a page at once: its title waits for its place, a frame
+    /// later, instead of jumping there.
+    @State private var isPlaced = !Platform.isMac
     @State private var showsWhole = false
     @Environment(\.titleOnReadingColumn) private var onReadingColumn
     @Environment(\.isFoldHalf) private var isFoldHalf
@@ -586,12 +616,14 @@ private struct BarTitleLabel: View {
         // (measuring the moved text fed the shift back into itself until it
         // ran off the screen).
         label
+            .opacity(isPlaced ? 1 : 0)
             .offset(x: shift)
             .background(BarSlotProbe(onReadingColumn: onReadingColumn, isFoldHalf: isFoldHalf) { needed in
                 let target = Self.shift(needed: needed, isLarge: isLarge)
                 // Half a point of dead band: a re-measure that lands on the
                 // same line changes nothing.
                 if abs(target - shift) >= 0.5 { shift = target }
+                isPlaced = true
             })
     }
 

@@ -768,7 +768,7 @@ private struct SeriesDetailContent: View {
             #endif
             Button {
                 #if os(iOS)
-                if collapsed { withAnimation(.smooth(duration: 0.3)) { showsPlacement = true }; return }
+                if collapsed { withMotion(.smooth(duration: 0.3)) { showsPlacement = true }; return }
                 #endif
                 let route = ServerLibraryRoute(serverID: server.id, category: placement?.categories.first)
                 if let openServerLibrary { openServerLibrary(route) } else { libraryPage = route }
@@ -2082,7 +2082,8 @@ struct SeriesPrimaryButtonStyle: ButtonStyle {
                 .frame(minWidth: Size.buttonMinWidth, minHeight: Size.minTarget)
                 .background(AppColor.tintFill, in: Capsule())
                 .contentShape(Capsule())
-                .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+                .pressDim(isEnabled && configuration.isPressed, touch: 0.7)
+                .opacity(isEnabled ? 1 : 0.4)
         }
     }
 }
@@ -2245,7 +2246,7 @@ private struct ChapterRow: View {
                 #endif
             }
             #if os(iOS)
-            .buttonStyle(PressDimButtonStyle())
+            .buttonStyle(PressDimButtonStyle(past: Space.s))
             // Offline, a chapter that isn't downloaded can't open.
             .disabled(download?.isAvailable == false)
             .opacity(download?.isAvailable == false ? 0.45 : 1)

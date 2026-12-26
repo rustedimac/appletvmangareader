@@ -17,6 +17,9 @@ struct PosterImage: View {
     var contentMode: ContentMode = .fill
     var blurred = false
 
+    /// A row's small cover has no room for its title: "E" over "m", cut off.
+    static func rowTitle(_ title: String) -> String { Platform.isMac ? "" : title }
+
     var body: some View {
         ZStack {
             PosterPlaceholder.fill

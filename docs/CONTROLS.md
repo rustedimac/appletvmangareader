@@ -447,7 +447,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌃⌘D | Look Up at the pointer |
 | ⌘F | Find in the book or PDF; search all servers in the main window |
 | ⌥⌘1 to ⌥⌘6, ⌥⌘T, ⌃⌘F | Reading spaces, Keep on Top, full screen ([MAC.md](MAC.md)) |
-| ⌘1 ⌘2 ⌘3, ⌘← | Home, Library, Collection; back a page |
+| ⌘1 ⌘2 ⌘3, ⌘← or ⌘[ | Home, Library, Collection; back a page (⌘[ is Previous Chapter in a reading window) |
 | ⌘, ⌃⌘S | Settings; the sidebar |
 
 Two-finger swipes turning pages has a switch, Settings > Reader > Two-Finger

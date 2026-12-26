@@ -92,6 +92,8 @@ struct UpdatesSection: View {
     @Binding var path: NavigationPath
     @State private var reading: PlayRequest?
     @State private var isChecking = false
+    /// The check that opening the page starts is over.
+    @State private var hasChecked = false
     @State private var failure: String?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -105,7 +107,10 @@ struct UpdatesSection: View {
                               message: "Favorite a series, and its new chapters show up here.", systemImage: "heart")
             } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    if updates.isEmpty {
+                    if updates.isEmpty, isChecking || !hasChecked, isStale {
+                        BrowseMessage(title: "Checking for new chapters…", systemImage: "arrow.clockwise")
+                            .frame(maxWidth: .infinity)
+                    } else if updates.isEmpty {
                         BrowseMessage(title: "You're up to date", message: checkedLine, systemImage: "checkmark.circle")
                             .frame(maxWidth: .infinity)
                     } else {
@@ -115,7 +120,7 @@ struct UpdatesSection: View {
                 }
             }
         }
-        .task(id: model.contentKey) { await check(maxAge: 3600) }
+        .task(id: model.contentKey) { await check(maxAge: Self.fresh) }
         .readerCover(item: $reading) { request in
             PlayReaderView(series: request.series)
                 .buttonStyle(.automatic) // not the page's `readableButtons()`
@@ -264,10 +269,19 @@ struct UpdatesSection: View {
         return down.isEmpty ? checked : "Can't connect to \(down.formatted(.list(type: .and))). \(checked)"
     }
 
+    /// Favorites checked longer ago than this are checked again when the page opens.
+    private static let fresh: TimeInterval = 3600
+
+    /// Whether there's something new isn't known yet.
+    private var isStale: Bool {
+        !model.state.favoritesNeedingRefresh(profile: model.activeProfile.id, maxAge: Self.fresh).isEmpty
+    }
+
     private func check(maxAge: TimeInterval) async {
         isChecking = true
         await model.refreshStaleFavorites(maxAge: maxAge)
         isChecking = false
+        hasChecked = true
     }
 
     // MARK: Rows
@@ -291,7 +305,7 @@ struct UpdatesSection: View {
     /// A row's cover, title, bold line and quiet line.
     private func label(_ series: SeriesSummary, headline: String, detail: String, isError: Bool = false) -> some View {
         HStack(spacing: Space.m) {
-            PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
+            PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: PosterImage.rowTitle(series.title),
                         blurred: model.isBlurred(series))
                 .frame(width: UpdatesMetrics.coverWidth, height: UpdatesMetrics.coverWidth * 1.5)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.cover))

@@ -137,7 +137,7 @@ public enum ReaderControls {
         ]),
         ("Library", [
             Entry("⌘1 / ⌘2 / ⌘3", "Home, Library or Collection"),
-            Entry("⌘←", "Back"),
+            Entry("⌘← / ⌘[", "Back"),
             Entry("⌘F", "Search all servers"),
             Entry("⌃⌘S", "Show or hide the sidebar"),
             Entry("⌘,", "Settings"),

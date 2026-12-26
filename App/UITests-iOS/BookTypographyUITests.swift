@@ -180,6 +180,31 @@ final class BookTypographyUITests: XCTestCase {
         eachOrientation { shot("book-style-black-narrow-bold") }
     }
 
+    /// A heading isn't stretched to both edges with the justified text, and one
+    /// the book centers is centered again when its styles come back on.
+    func testHeadingAlignment() {
+        func frames() -> (heading: CGRect, text: CGRect) {
+            closeOptions()
+            let heading = app.staticTexts["Chapter I. Down the Rabbit-Hole"].firstMatch
+            let text = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Alice was beginning")).firstMatch
+            XCTAssertTrue(heading.waitForExistence(timeout: 10), "No heading")
+            XCTAssertTrue(text.waitForExistence(timeout: 10), "No first paragraph")
+            defer { app.buttons["reader.chrome.options"].tap() }
+            return (heading.frame, text.frame)
+        }
+        open(["-readerBookStyled"])
+        let centered = frames().heading
+        XCTAssertTrue(element("book.menu").waitForExistence(timeout: 5), "Options didn't open")
+        pick("publisherStyles", "Off")
+        let plain = frames()
+        XCTAssertEqual(plain.heading.minX, plain.text.minX, accuracy: 2, "The heading doesn't start with the text")
+        XCTAssertLessThan(plain.heading.maxX, plain.text.maxX - 2, "The heading is stretched to both edges")
+        XCTAssertGreaterThan(centered.minX, plain.heading.minX + 2, "The book's centered heading isn't centered")
+        XCTAssertTrue(element("book.menu").waitForExistence(timeout: 5), "Options didn't open")
+        pick("publisherStyles", "Default: On")
+        XCTAssertEqual(frames().heading.minX, centered.minX, accuracy: 2, "The heading isn't centered again")
+    }
+
     /// Publisher Styles off keeps a vertical Japanese book vertical, with
     /// its furigana; there's no Hyphenation row for it.
     func testVerticalBookWithoutPublisherStyles() {
