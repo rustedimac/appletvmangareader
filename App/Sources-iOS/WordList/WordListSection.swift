@@ -210,6 +210,7 @@ struct WordListSection: View {
         Label(title, panelImage: image)
             .labelStyle(.iconOnly)
             .imageScale(.large)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(width: Size.minTarget, height: Size.minTarget)
             .contentShape(Rectangle())
     }
@@ -379,7 +380,18 @@ struct WordListSection: View {
 
     // MARK: Filter
 
+    /// Scrolls only where the names don't fit (large text), so a swipe on
+    /// it still turns Collection's pages.
     private var kindChips: some View {
+        ViewThatFits(in: .horizontal) {
+            kindChipRow
+            ScrollView(.horizontal, showsIndicators: false) { kindChipRow }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("wordList.kinds")
+    }
+
+    private var kindChipRow: some View {
         HStack(spacing: Space.s) {
             chip("All", nil)
             chip("Words", .word)
@@ -389,8 +401,6 @@ struct WordListSection: View {
                 .accessibilityAddTraits(showsRecent ? .isSelected : [])
                 .accessibilityIdentifier("wordList.kind.recent")
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("wordList.kinds")
     }
 
     private func chip(_ title: String, _ value: WordListEntry.Kind?) -> some View {
