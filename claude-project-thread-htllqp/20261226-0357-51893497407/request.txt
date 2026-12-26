@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: IPadShellUITests/testSearchSitsOnTheColumn IPadShellUITests/testStatsDaySitsOnTheColumn
+Commit: eb12e05030738e5e64efe93a497d03bbe1d58805
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51893497407
+Tests passed: yes
