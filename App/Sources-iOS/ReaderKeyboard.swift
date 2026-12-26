@@ -76,6 +76,8 @@ enum ReaderKeyboard {
             session.scrollStep(forward: forward)
         case .jumpPage(let forward):
             session.jumpWebtoonPage(forward: forward)
+        case .jumpToEnd(let forward):
+            session.jumpToEnd(forward: forward)
         case .back:
             // One layer at a time, like Menu on Apple TV: picked text, Look Up, the
             // options or Pages, the zoom, auto-scroll or the page timer,
@@ -108,6 +110,8 @@ enum ReaderKeyboard {
         switch action {
         case .turn(let side):
             Task { await session.turn(toward: side) }
+        case .jumpToEnd(let forward):
+            Task { await session.jump(toPosition: forward ? 1 : 0) }
         case .back:
             // One layer at a time: the Chapters or Images panel, then the
             // options, then the book.
@@ -121,6 +125,7 @@ enum ReaderKeyboard {
     /// Word by Word, over the page: Space plays, the arrows are Apple TV's.
     /// In One Sentence (the Mac) every key that turns a page goes on or back.
     private static func perform(_ key: ReaderKey, shift: Bool, words player: BookWordByWord) {
+        if key == .home || key == .end { return }
         #if targetEnvironment(macCatalyst)
         if player.bySentence, key != .escape {
             let back = key == .left || key == .up || key == .pageUp || (key == .space && shift)
@@ -134,6 +139,7 @@ enum ReaderKeyboard {
         case .up: player.step(1)
         case .down: player.step(-1)
         case .escape: player.close()
+        case .home, .end: break
         }
     }
 
@@ -153,6 +159,10 @@ enum ReaderKeyboard {
         case .keyboardPageDown: readerKey = .pageDown
         case .keyboardReturnOrEnter, .keypadEnter: readerKey = .enter
         case .keyboardEscape: readerKey = .escape
+        #if targetEnvironment(macCatalyst)
+        case .keyboardHome: readerKey = .home
+        case .keyboardEnd: readerKey = .end
+        #endif
         default: return nil
         }
         return (readerKey, modifiers.contains(.shift))

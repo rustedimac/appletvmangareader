@@ -110,7 +110,7 @@ struct TapZonesPage: View {
     private func previewPane(height: CGFloat, width: CGFloat, beside: Bool = false) -> some View {
         #if targetEnvironment(macCatalyst)
         // Settings has no page of its own to show the shape of.
-        let window = ReadingSpace.onePage.size
+        let window = ReadingSpace.onePagePage
         #else
         let window = OnDeckZoom.keyWindow?.bounds.size ?? .zero
         #endif

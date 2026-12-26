@@ -43,6 +43,7 @@ struct MacMainView<Page: View>: View {
     @State private var place: MacPlace?
     @State private var isWide = false
     @State private var columns = NavigationSplitViewVisibility.all
+    @State private var listPrompt: ListNamePrompt?
 
     init(tab: Binding<String>, @ViewBuilder page: @escaping (MacPlace, AnyView) -> Page) {
         _tab = tab
@@ -71,12 +72,14 @@ struct MacMainView<Page: View>: View {
         .environment(\.macSearch, place == .search ? nil : MacSearch(isField: isWide) { place = .search })
         .windowTitle(title)
         .focusedSceneValue(\.macTab, $tab)
+        .focusedSceneValue(\.macListPrompt, $listPrompt)
+        .listNamePrompt($listPrompt) { _ in place = .collection(.lists) }
         .background { MacSceneReader { MacCommands.mainScene = $0 } }
         // As in Safari and Finder, beside Go > Back's ⌘←. Here only: in a
         // reading window ⌘[ is Previous Chapter.
         .background {
             Button("Back") { MacCommands.goBack(key: false) }
-                .keyboardShortcut("[")
+                .macKey(.backBracket)
                 .opacity(0)
                 .accessibilityHidden(true)
         }

@@ -84,6 +84,14 @@ extension ReaderSession: ReadAloudReader {
                                   sectionCount: pageCount, language: pdf.language)
     }
 
+    /// The page bar's speaker.
+    func toggleReadAloud() {
+        let player = BookReadAloud.shared
+        if player.isPlaying(chapter: chapter, series: series.ref) { return player.pause() }
+        stopAutoPlay()
+        player.play(from: self)
+    }
+
     var readAloudTitle: String? { currentOutlineStop?.title }
 
     var moves: Int { currentPage }

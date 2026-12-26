@@ -442,14 +442,33 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 
 | Keys | Do |
 | --- | --- |
+| Home, End | The chapter's first, last page; a book's |
 | ⌘] ⌘[ | Next, previous chapter |
-| ⌘+ ⌘− ⌘0 | Zoom in, out, fit; in a book, bigger or smaller text |
-| ⌘C | Copy the picked text |
+| ⌥⌘G | Go to Page, in books with printed page numbers |
+| ⌥⌘P | Pages; in a book, Chapters |
+| ⌥⌘B | Bookmarks |
+| ⌘+ ⌘- ⌘0 | Zoom in, out, fit; in a book, bigger or smaller text |
+| ⇧⌘P | Start or stop the page timer or auto-scroll |
+| ⌥⌘R | Read Aloud or pause, in books and PDFs |
+| ⌥⌘I | Open or close Reader Options |
 | ⌘D | Bookmark this page |
+| ⇧⌘A | Annotate, or stop |
+| ⌃⌘H | Highlight the picked text |
+| ⌘C | Copy the picked text |
 | ⌃⌘D | Look Up at the pointer |
-| ⌘F | Find in the book or PDF; search all servers in the main window |
+| ⌥⌘L | Add the word Look Up shows to the Word List |
 | ⌥⌘1 to ⌥⌘6, ⌥⌘T, ⌃⌘F | Reading spaces, Keep on Top, full screen ([MAC.md](MAC.md)) |
-| ⌘1 ⌘2 ⌘3, ⌘← or ⌘[ | Home, Library, Collection; back a page (⌘[ is Previous Chapter in a reading window) |
+| ⌘F | Find in the book or PDF; search all servers in the main window |
+
+| Keys, main window | Do |
+| --- | --- |
+| ⌘1 ⌘2 ⌘3 | Home, Library, Collection |
+| ⌘4 to ⌘9 | The sidebar's Collection rows, from the top |
+| ⌘← or ⌘[ | Back a page (⌘[ is Previous Chapter in a reading window) |
+| ⌘R | Refresh a library, Favorites or Updates |
+| ⌘N | New List |
+| ⌘Z | Undo, while the notice at the bottom offers it; typed text first |
+| ⌘L, ⇧⌘U, ⇧⌘D | On a series page: Favorite, Mark Series as Read or Unread, Download Next 5 Unread |
 | ⌘, ⌃⌘S | Settings; the sidebar |
 
 Two-finger swipes turning pages has a switch, Settings > Reader > Two-Finger

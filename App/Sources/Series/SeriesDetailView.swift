@@ -236,6 +236,16 @@ private struct SeriesDetailContent: View {
         .iPadReadingScrollColumn(columnMax: isWide ? MacSeriesMetrics.wide : IPadShellLayout.columnMax)
         #if targetEnvironment(macCatalyst)
         .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
+        .macPageValue(\.macSeries, macActions)
+        .onChange(of: macShown, initial: true) { _, shown in
+            macActions.shown = shown
+            macActions.favorite = { model.toggleFavorite(summary) }
+            macActions.mark = {
+                guard let detail else { return }
+                if shown.isRead { markSeriesUnread(detail) } else { markSeriesRead(detail) }
+            }
+            macActions.download = { if let detail { model.downloads?.download(SeriesDownloadState.nextChoice, of: detail) } }
+        }
         #endif
         .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref),
                                  isCovered: reader != nil || showsTracking))
@@ -1099,6 +1109,29 @@ private struct SeriesDetailContent: View {
         }
     }
 
+    #if targetEnvironment(macCatalyst)
+    @State private var macActions = MacSeriesActions()
+
+    private var macShown: MacSeriesActions.Shown {
+        var shown = MacSeriesActions.Shown(isFavorite: model.isFavorite(series.ref))
+        guard let detail else { return shown }
+        shown.isRead = detail.chapters.allSatisfy(\.isRead)
+        shown.canMark = !detail.chapters.isEmpty
+        if let downloads = model.downloads, downloads.canDownload, !isBooks, !downloads.isShowingSavedCopy(series.ref) {
+            shown.canDownload = SeriesDownloadState.nextChoice.chapters(in: detail).contains { !downloads.rowState(for: $0).isOnDevice }
+        }
+        return shown
+    }
+    #endif
+
+    private func markSeriesRead(_ detail: SeriesDetail) {
+        bulk(.read(detail.chapters.filter { !$0.isRead }, previous: false))
+    }
+
+    private func markSeriesUnread(_ detail: SeriesDetail) {
+        bulk(.seriesUnread(hadProgress: detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }))
+    }
+
     private var favoriteButton: some View {
         let favorite = model.isFavorite(series.ref)
         return Button {
@@ -1163,14 +1196,14 @@ private struct SeriesDetailContent: View {
                 // Add to List, then the whole-series marks.
                 AddToListMenu(series: summary, prompt: $listPrompt) // series-menu-ok: page menu, same order
                 Button {
-                    bulk(.read(detail.chapters.filter { !$0.isRead }, previous: false))
+                    markSeriesRead(detail)
                 } label: {
                     Label("Mark Series as Read", panelImage: "checkmark.circle") // series-menu-ok: the series page "…" menu
                 }
                 .disabled(detail.chapters.allSatisfy(\.isRead))
                 .accessibilityIdentifier("series.more.read")
                 Button {
-                    bulk(.seriesUnread(hadProgress: detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }))
+                    markSeriesUnread(detail)
                 } label: {
                     Label("Mark Series as Unread", panelImage: "circle") // series-menu-ok: the series page "…" menu
                 }

@@ -42,6 +42,8 @@ struct PicturePresetsPage: View {
     @Binding var picture: PictureSettings
     @State private var deleting: PicturePreset?
 
+    private static let hold = Platform.isTV ? "press and hold" : Platform.isMac ? "right-click" : "touch and hold"
+
     var body: some View {
         let selected = PicturePreset.matching(picture, in: model.picturePresets)
         Form {
@@ -68,7 +70,7 @@ struct PicturePresetsPage: View {
                     }
                 }
             } footer: {
-                SettingsFooter("Picking a preset copies its settings into these defaults. Save your own from the reader's options; \(Platform.isTV ? "press and hold" : "touch and hold") one to delete it.")
+                SettingsFooter("Picking a preset copies its settings into these defaults. Save your own from the reader's options; \(Self.hold) one to delete it.")
             }
         }
         .settingsPage("Picture Presets", systemImage: "camera.filters")

@@ -87,6 +87,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     var opaqueOptions: Bool = false
     // Internal, not private: a private property would make the memberwise init private.
     @State var showsFullTitle = false
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
     @Environment(\.horizontalSizeClass) var sizeClass
     /// The page's scheme (`readerChrome`), for the popovers this opens.
     @Environment(\.readerScheme) private var readerScheme
@@ -368,6 +371,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         }
         .popover(isPresented: $optionsPresented, arrowEdge: optionsAtBottom ? .bottom : .top) {
             options()
+                #if targetEnvironment(macCatalyst)
+                // The popover is in front of its window: the key that opened it closes it.
+                .focusedSceneValue(\.readingWindow, window)
+                #endif
                 // The panel's full size, for layout UI tests.
                 .background {
                     Color.clear
@@ -904,14 +911,7 @@ struct ReaderPageBar: View {
     private var readAloudButton: some View {
         let player = BookReadAloud.shared
         let reading = player.isPlaying(chapter: session.chapter, series: session.series.ref)
-        return Button {
-            if reading {
-                player.pause()
-            } else {
-                session.stopAutoPlay()
-                player.play(from: session)
-            }
-        } label: {
+        return Button { session.toggleReadAloud() } label: {
             Image(panelName: reading ? "pause.fill" : "speaker.wave.2")
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())

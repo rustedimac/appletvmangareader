@@ -76,7 +76,8 @@ struct BookReaderView: View {
         (hasBarRows || !showsWords(session) && !session.isPictureZoomed
             // Not over the picked text's menu: in full screen the bars come
             // with the pointer on its way there.
-            && (chromeVisible && (session.textSelection == nil || Platform.isMac) || session.isMenuPresented || session.panel != nil))
+            && (chromeVisible && (session.textSelection == nil || Platform.isMac) || session.isMenuPresented || session.panel != nil
+                || session.asksPrintPage))
     }
 
     /// A single tap: a turn or the bars, by the Tap Zones. A tap on a
