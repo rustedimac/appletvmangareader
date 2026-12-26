@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: DesignAuditShotsUITests/testLibraryPanels
+Commit: d080b0e17796dc37cca26b4d89aff2ecaaa56d9d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51952868079
+Tests passed: yes

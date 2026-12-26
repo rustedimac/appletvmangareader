@@ -1,0 +1,59 @@
+Optional(Attributes: Application, 0x1056a04d0, pid: 7175, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1056a04d0, pid: 7175, label: 'Ato Reader'
+    Window (Main), 0x10569f6c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x105691650, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x105682770, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x10569ecb0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10569b1c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x10566c4f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1056cbd90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x1056a4450, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x1056ceb50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x105693f80, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x1056d9450, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x1056cef70, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x1056da310, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x10568e7e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x105690a50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x105690b80, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x105690cb0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x105690de0, {{0.0, 157.0}, {1840.0, 621.0}}
+                                        StaticText, 0x105695f40, {{80.0, 157.0}, {576.0, 58.0}}, identifier: 'collections.title', label: 'Collections · Demo Kavita'
+                                        Other, 0x105696070, {{66.7, 249.0}, {256.7, 465.0}}
+                                          Button, 0x1056961a0, {{66.7, 249.0}, {256.7, 385.0}}, identifier: 'collection.c-1', label: 'Harbor Picks', value: 12 series · Promoted, Focused
+                                            Image, 0x1056962d0, {{152.6, 301.4}, {85.9, 75.9}}, label: 'Folder'
+                                            StaticText, 0x105696400, {{113.5, 425.3}, {162.9, 33.5}}, label: 'Harbor Picks'
+                                          StaticText, 0x105696530, {{80.0, 654.0}, {146.0, 30.0}}, label: 'Harbor Picks'
+                                          StaticText, 0x105696660, {{80.0, 686.0}, {213.0, 28.0}}, label: '12 series · Promoted'
+                                      Other, 0x105696790, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x1056968c0, {{1834.0, 681.0}, {3.0, 336.0}}
+                                      Other, 0x1056969f0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x105696b20, {{1834.0, 681.0}, {3.0, 336.0}}
+                Other, 0x105696c50, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x105696d80, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x105696eb0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x105696fe0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x105697110, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x105697240, {{702.5, 54.5}, {147.0, 51.0}}
+                    Other, 0x105697370, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x1056974a0, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x1056975d0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x1059a5380, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x1059bbc30, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x10599e6d0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x1059a3e60, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x105997030, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x1059b8880, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x1059a46a0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x105994750, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x1059fcaa0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x1059f9060, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x1056a04d0, pid: 7175, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10558dfc0, pid: 7175, label: 'Ato Reader'
+  }
+)
