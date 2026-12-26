@@ -27,7 +27,7 @@ struct PosterImage: View {
                     .textStyle(.caption)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(PosterPlaceholder.text)
-                    .padding(16)
+                    .padding(Platform.isMac ? Space.s : 16) // the Mac's small cover beside the grid
                     // The caption under the cover grows; here a word would break.
                     .dynamicTypeSize(...(Platform.isTV ? DynamicTypeSize.accessibility5 : .large))
             }

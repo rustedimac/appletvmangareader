@@ -42,8 +42,6 @@ private struct ReaderPageMenu: ViewModifier {
     @State private var press: Press?
     /// Text picked on a PDF page.
     @State private var pdf = PDFTextSelection()
-    /// The PDF highlight whose card (colour, note) is open.
-    @State private var openHighlight: UUID?
 
     /// One hold's state, shared with its task (a class, so the task sees a
     /// lift that happens while it reads).
@@ -154,12 +152,12 @@ private struct ReaderPageMenu: ViewModifier {
                     highlightCard
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: openHighlight)
+            .animation(.easeOut(duration: 0.2), value: pdf.openHighlight)
             .onChange(of: session.currentPage) { pdf.clear() }
             .onAppear { session.lookup.pdfText = pdf }
             .onChange(of: session.chapter.id) {
                 pdf.clear()
-                openHighlight = nil
+                pdf.openHighlight = nil
             }
             // The pick sits at fixed screen places: anything that moves the page drops it.
             .onChange(of: session.isZoomed) { pdf.clear() }
@@ -193,30 +191,30 @@ private struct ReaderPageMenu: ViewModifier {
     /// opens the card of the highlight they're in.
     private func highlight(_ picked: PDFTextSelection.Picked) {
         if let existing = highlight(around: picked) {
-            openHighlight = existing.id
+            pdf.openHighlight = existing.id
             return
         }
         let new = BookHighlight(series: session.series, chapterID: session.chapter.id, chapterTitle: session.chapter.title,
                                 section: picked.page, start: picked.range.lowerBound, end: picked.range.upperBound,
                                 text: picked.text, color: .next(after: pdfHighlights))
         session.model.setBookHighlight(new)
-        openHighlight = new.id
+        pdf.openHighlight = new.id
     }
 
     /// The open highlight's card above the bottom bar, as in the book reader;
     /// a tap anywhere else closes it (the note is kept).
     @ViewBuilder
     private var highlightCard: some View {
-        let open = pdfHighlights.first { $0.id == openHighlight }
+        let open = pdfHighlights.first { $0.id == pdf.openHighlight }
         if open != nil {
             Color.clear
                 .contentShape(Rectangle())
                 .ignoresSafeArea()
-                .onTapGesture { openHighlight = nil }
+                .onTapGesture { pdf.openHighlight = nil }
                 .accessibilityHidden(true)
         }
         ReaderPanelSlot(panel: open.map { highlight in
-            AnyView(BookHighlightCard(highlight: highlight) { openHighlight = nil }.id(highlight.id))
+            AnyView(BookHighlightCard(highlight: highlight) { pdf.openHighlight = nil }.id(highlight.id))
         })
         // The page runs under the bars here: keep clear of the bottom bar
         // and the home indicator (the window's, kept when the pick began).

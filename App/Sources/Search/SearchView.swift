@@ -194,7 +194,7 @@ struct SearchView: View {
 
     private func scrolling<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+            ShelfStack(spacing: platformValue(tv: 40, touch: Space.xl)) {
                 content()
             }
             // Mac: results start as far under the field as Browse does.

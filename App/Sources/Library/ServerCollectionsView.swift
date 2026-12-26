@@ -112,6 +112,9 @@ private struct CollectionPoster: View {
                 ReadingListView(server: server, list: collection)
             } else {
                 CollectionSeriesView(server: server, collection: collection)
+                    #if targetEnvironment(macCatalyst)
+                    .macSeriesPage()
+                    #endif
             }
         } label: {
             label()
@@ -205,7 +208,7 @@ struct CollectionSeriesView: View {
                                   systemImage: "tray")
                         .emptyStateFocus()
                 } else {
-                    SeriesGrid(series: pager.items) { index in
+                    SeriesGrid(series: pager.items, hasMore: pager.hasMore) { index in
                         if pager.shouldLoadMore(afterShowing: index) { Task { await loadMore() } }
                     }
                 }

@@ -89,6 +89,9 @@ struct ContinueReadingCards: View {
                     }
                     #endif
                 }
+                #if targetEnvironment(macCatalyst)
+                .macBlock(series, isShelf: true)
+                #endif
                 // Lazy stacks can keep cells at their old size; rebuild (not on
                 // the Mac, as in `SeriesShelf`).
                 .id(Platform.isMac ? 0 : width)
@@ -205,14 +208,14 @@ struct ContinueReadingCard: View {
         }
         #else
         ZStack(alignment: .bottomTrailing) {
-            Button(action: onOpenSeries) {
-                face(card, action: route == nil ? nil : card?.action)
-            }
-            .buttonStyle(PressDimButtonStyle())
+            opener { face(card, action: route == nil ? nil : card?.action) }
             .accessibilityLabel(accessibilityTitle(card))
             .accessibilityValue(accessibilityValue(card))
             .accessibilityIdentifier("continueCard.\(series.ref.seriesID)")
             .seriesMenu(series, title: [series.title, placeLine(card), serverName]) { removeItem }
+            #if targetEnvironment(macCatalyst)
+            .macSelectable(series)
+            #endif
             if let route, let card {
                 // Over the label's hidden copy of the capsule, so the two
                 // buttons aren't nested. The touch area is 44 pt tall.
@@ -235,6 +238,19 @@ struct ContinueReadingCard: View {
         #endif
     }
 
+    #if os(iOS)
+    /// On the Mac a click selects (`macSelectable`).
+    @ViewBuilder
+    private func opener<Content: View>(@ViewBuilder label: () -> Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        label().accessibilityElement(children: .ignore)
+        #else
+        Button(action: onOpenSeries, label: label)
+            .buttonStyle(PressDimButtonStyle())
+        #endif
+    }
+    #endif
+
     /// The card's look: cover, title, where the profile is, the bar, and
     /// what's left (beside the action capsule on iPhone and iPad, above the
     /// bar on Apple TV; `action` nil: no capsule).
@@ -249,6 +265,9 @@ struct ContinueReadingCard: View {
                     .font(Self.titleFont)
                     .foregroundStyle(.primary)
                     .lineLimit(1) // full-text: long-press menu; Apple TV: opens the series page or the reader, which show it whole
+                    #if targetEnvironment(macCatalyst)
+                    .macSelectedName(series.ref)
+                    #endif
                     .accessibilityIdentifier("continueCard.title.\(series.ref.seriesID)")
                 Text(placeLine(card))
                     .font(Self.placeFont)

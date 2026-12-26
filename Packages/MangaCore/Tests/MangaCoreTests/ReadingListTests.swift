@@ -111,6 +111,17 @@ final class ReadingListTests: XCTestCase {
         XCTAssertEqual(titles(s, list, me), ["Star Harbor", "Paper Comet", "Quiet Orchard", "Amber Tide"])
     }
 
+    /// The Mac takes several out at once; they go back in the list's order.
+    func testRestoringSeveralKeepsTheOrder() throws {
+        var (s, me, _, series) = fixture()
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        for (i, one) in series.enumerated() { s.setSeries(one, inReadingList: list, true, profile: me, now: at(Double(i))) }
+        let before = try XCTUnwrap(s.readingList(list, profile: me))
+        for i in [0, 2] { s.setSeries(series[i], inReadingList: list, false, profile: me, now: at(10)) }
+        for i in [0, 2] { s.restoreSeries(series[i], inReadingList: before, profile: me) }
+        XCTAssertEqual(s.readingList(list, profile: me)?.items, before.items)
+    }
+
     func testMoveToTheSamePlaceDoesNotStampTheList() {
         var (s, me, _, series) = fixture()
         let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id

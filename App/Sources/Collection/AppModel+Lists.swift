@@ -326,16 +326,28 @@ extension AppModel {
 
     /// Puts a series in a list or takes it out. Never touches Favorites.
     func setSeries(_ series: SeriesSummary, inList id: UUID, _ member: Bool) {
+        guard member else { return removeSeries([series], fromList: id) }
         let profile = activeProfile.id
-        let old = state.readingList(id, profile: profile)
-        update { $0.setSeries(series, inReadingList: id, member, profile: profile) }
-        if member { offerFavoritesIfDue([series]) }
+        update { $0.setSeries(series, inReadingList: id, true, profile: profile) }
+        offerFavoritesIfDue([series])
         #if os(iOS)
-        if member { saveSeriesPage(series.ref) }
+        saveSeriesPage(series.ref)
         #endif
-        if let old, !member, old.contains(series.ref) {
-            offerUndo("Removed from \u{201C}\(old.name)\u{201D}") { [weak self] in
-                self?.update { $0.restoreSeries(series, inReadingList: old, profile: profile) }
+    }
+
+    /// Takes series out of a list, with one Undo for all.
+    func removeSeries(_ series: [SeriesSummary], fromList id: UUID) {
+        let profile = activeProfile.id
+        guard let old = state.readingList(id, profile: profile) else { return }
+        // In the list's order, so each goes back to its place.
+        let going = old.items.compactMap { item in series.first { $0.ref == item.ref } }
+        guard !going.isEmpty else { return }
+        update { state in
+            for item in going { state.setSeries(item, inReadingList: id, false, profile: profile) }
+        }
+        offerUndo("Removed \(going.count == 1 ? "" : "\(going.count) ")from \u{201C}\(old.name)\u{201D}") { [weak self] in
+            self?.update { state in
+                for item in going { state.restoreSeries(item, inReadingList: old, profile: profile) }
             }
         }
     }

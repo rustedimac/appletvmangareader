@@ -78,7 +78,8 @@ struct IOSMainTabs: View {
             .environment(\.selectionChrome, selectionChrome)
             // Text that labels artwork and the reader's chrome goes one step
             // up on a 13-inch iPad and an iPad mini in landscape.
-            .environment(\.isLargeCanvas, isLargeCanvas)
+            // Not on the Mac: its windows come in every size.
+            .environment(\.isLargeCanvas, isLargeCanvas && !Platform.isMac)
             .onGeometryChange(for: Bool.self) { $0.size.width >= LargeCanvas.minWidth } action: { isLargeCanvas = $0 }
             .overlay {
                 // Not while a page selects: its actions take the bottom.
@@ -191,6 +192,10 @@ struct IOSMainTabs: View {
                 .matchedTransitionSource(id: OnDeckZoom.source, in: seriesZoom)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
+                #if targetEnvironment(macCatalyst)
+                // Above the line that counts the covers.
+                .padding(.bottom, MacWindowMetrics.countLine)
+                #endif
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .ignoresSafeArea(.keyboard)
         }

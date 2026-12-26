@@ -112,7 +112,7 @@ struct HomeGlanceRow: View {
         } label: {
             HStack(spacing: Space.xs) {
                 if let daily = glance.daily {
-                    ProgressRing(fraction: daily.fraction, diameter: HomeGlanceMetrics.ring, color: .accentColor)
+                    ProgressRing(fraction: daily.fraction, diameter: HomeGlanceMetrics.ring)
                 }
                 // Wrapped, "3-day" stays on one line.
                 Text(wraps ? line.replacingOccurrences(of: "-", with: "\u{2011}") : line)
