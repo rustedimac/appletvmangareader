@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: DesignAuditShotsUITests/testHomeSide DesignAuditShotsUITests/testLibrarySide DesignAuditShotsUITests/testSeriesSide DesignAuditShotsUITests/testControlsSide DesignAuditShotsUITests/testOptionsSide DesignAuditShotsUITests/testSettingsSide
+Commit: 439bbe0f9011093afacadeacb2c3276a90ee1aad
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51896303275
+Tests passed: no (exit 65)
