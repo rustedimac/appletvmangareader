@@ -120,6 +120,14 @@ private struct ListNamePromptHost: ViewModifier {
     @Binding var prompt: ListNamePrompt?
     let created: ((ReadingList) -> Void)?
     @State private var name = ""
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macNamesListsInSidebar) private var inSidebar
+
+    /// The Mac's main window: the name is typed in the list's row instead.
+    private func goesToSidebar(_ prompt: ListNamePrompt?) -> Bool { inSidebar && prompt != nil && prompt != .newSmart }
+    #else
+    private func goesToSidebar(_ prompt: ListNamePrompt?) -> Bool { false }
+    #endif
 
     private var isRename: Bool {
         if case .rename = prompt { return true }
@@ -137,7 +145,7 @@ private struct ListNamePromptHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .alert(title,
-                   isPresented: Binding(get: { prompt != nil }, set: { if !$0 { prompt = nil } }),
+                   isPresented: Binding(get: { prompt != nil && !goesToSidebar(prompt) }, set: { if !$0 { prompt = nil } }),
                    presenting: prompt) { prompt in
                 TextField("Name", text: $name) // design-ok: a system alert's own field
                     .accessibilityIdentifier("listName.field")
@@ -154,6 +162,16 @@ private struct ListNamePromptHost: ViewModifier {
                 Button("Cancel", role: .cancel) {}
             }
             .onChange(of: prompt) { _, new in
+                #if targetEnvironment(macCatalyst)
+                if goesToSidebar(new) {
+                    switch new {
+                    case .new(let series): MacLists.shared.make(with: series.map { [$0] } ?? [], model)
+                    case .rename(let id): MacLists.shared.naming = id
+                    default: break
+                    }
+                    return prompt = nil
+                }
+                #endif
                 // Start from the list's own name when renaming, empty otherwise.
                 if case .rename(let id) = new {
                     name = model.readingList(id)?.name ?? ""

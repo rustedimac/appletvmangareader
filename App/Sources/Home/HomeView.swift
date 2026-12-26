@@ -383,6 +383,7 @@ private struct HomeRowStack<Content: View>: View {
         VStack(alignment: .leading, spacing: 40) { content }
         #else
         ShelfStack(spacing: Space.xl) { content }
+            .padding(.top, Platform.isMac ? Space.s : 0) // as far under the title as other pages
         #endif
     }
 }

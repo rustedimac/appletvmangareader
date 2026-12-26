@@ -10,11 +10,13 @@ import MangaCore
 final class MacSelection<ID: Hashable & Sendable> {
     private(set) var rules = PointerSelection<ID>() {
         didSet {
+            changes += 1
             for id in oldValue.selected.symmetricDifference(rules.selected) { marks[id]?.isOn = rules.selected.contains(id) }
             if isEmpty != rules.selected.isEmpty { isEmpty.toggle() }
         }
     }
     private(set) var isEmpty = true
+    @ObservationIgnored private(set) var changes = 0
     /// One per item that asked: a step redraws the items it changes, not all.
     @ObservationIgnored private var marks: [ID: Mark] = [:]
 
@@ -42,10 +44,7 @@ final class MacSelection<ID: Hashable & Sendable> {
     func press(_ id: ID, _ keys: UIKeyModifierFlags, isSecondary: Bool = false) {
         // ⌃-click opens the menu: `secondary` has it.
         if keys.contains(.control) { return }
-        // Out of a search field: the arrows are the covers' now.
-        if UIResponder.withTheKeys is UITextInput {
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        }
+        UIResponder.endTyping() // the arrows are the covers' now
         tookKeys()
         pressed = nil
         if isSecondary {
@@ -68,7 +67,11 @@ final class MacSelection<ID: Hashable & Sendable> {
 
     func clear() { if !selected.isEmpty { rules.clear() } }
     func selectAll() { rules.selectAll(in: blocks()) }
-    func box(_ ids: Set<ID>, adding before: Set<ID>) { rules.box(ids, adding: before) }
+    func box(_ ids: Set<ID>, adding before: Set<ID>) {
+        // Each move of the pointer asks; most change nothing.
+        guard before.union(ids) != selected else { return }
+        rules.box(ids, adding: before)
+    }
 
     /// Lets go of what the page no longer shows.
     func keepShown() {
@@ -225,6 +228,7 @@ struct MacPageKeys: UIViewRepresentable {
     let read: () -> Void
     let clear: () -> Void
     let selectAll: () -> Void
+    let delete: () -> Void
     /// A right-click in the window, before its menu opens.
     let secondary: (_ at: CGPoint, _ isOnPage: Bool) -> Void
     /// Without covers the keys are the page's own: Escape closes one opened
@@ -279,7 +283,8 @@ struct MacPageKeys: UIViewRepresentable {
                  UIKeyCommand(input: arrow, modifierFlags: .shift, action: #selector(arrow(_:)))]
             }
             let all = arrows + [UIKeyCommand(input: "\r", modifierFlags: [], action: #selector(enter)),
-                                UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escape))]
+                                UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escape)),
+                                UIKeyCommand(input: UIKeyCommand.inputDelete, modifierFlags: [], action: #selector(remove))]
             for command in all {
                 command.wantsPriorityOverSystemBehavior = true
                 command.allowsAutomaticMirroring = false
@@ -292,6 +297,7 @@ struct MacPageKeys: UIViewRepresentable {
         }
         @objc private func enter() { keys?.read() }
         @objc private func escape() { keys?.clear() }
+        @objc private func remove() { keys?.delete() }
         override func selectAll(_ sender: Any?) { keys?.selectAll() }
         override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
             action == #selector(selectAll(_:)) || super.canPerformAction(action, withSender: sender)

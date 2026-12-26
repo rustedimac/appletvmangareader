@@ -359,6 +359,7 @@ server behaviour is worth a look.
 | CTL-30 | A | Mac: the bars in full screen | In a reading window in full screen the bars come once the pointer moves more than a few points, go after it rests for 2 s (not while it is on a bar) or the page turns, and a click on the page keeps them up until the next click | `FullScreenBarsTests` |
 | CTL-31 | A | Mac: a key for every action | No two commands in a window share a key, none is macOS's own, and Help > Keyboard Shortcuts lists them all. By hand: each one works, and is greyed out where it doesn't apply | `MacKeyTests` |
 | CTL-32 | A | Mac: selecting covers | Click, ⌘-click, ⇧-click, a box and the arrows select as in Finder, on Home, a library, Search, Favorites, a list and an author's page; the menu and the details beside the covers act on all selected; one Undo for all. By hand: the menu's actions and Undo | `PointerSelectionTests` |
+| CTL-33 | A | Mac: sidebar | A server's libraries open as rows, hidden ones never show or count; every list is a row, named in place; covers dropped on a list, Favorites, Lists or Downloads do what that row says, with one Undo | `CoverDropTests` |
 | CTL-03 | D | Real remote and controller | Siri Remote click, hold, swipe and Back behave as documented; a paired controller does too | manual |
 
 ### 3.9 Progress, sync, backup, saved data

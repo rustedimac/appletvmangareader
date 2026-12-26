@@ -325,7 +325,7 @@ struct AddSeriesToListItems: View {
         ForEach(model.readingLists.filter { !$0.isSmart }) { list in
             Button(list.name) { model.addSeries(series, toList: list.id) }
         }
-        Button { page.asksListName = .new(adding: nil) } label: { Label("New List…", panelImage: "plus") }
+        Button { MacLists.shared.make(with: series, model) } label: { Label("New List", panelImage: "plus") }
     }
 }
 #endif

@@ -25,9 +25,9 @@ code; this page lists only what differs.
 
 ## Windows
 
-- **Main window** (`MacMainView`): a sidebar with Home, each server and each
-  Collection section, and the page beside it, instead of the iPad's floating
-  menu. Pages use the iPad's regular-width layout at every size (1280 × 820 to
+- **Main window** (`MacMainView`): a sidebar with Home, the servers, the
+  Collection sections and the lists, and the page beside it, instead of the
+  iPad's floating menu. Pages use the iPad's regular-width layout at every size (1280 × 820 to
   start, 800 × 600 at the smallest). On Deck floats at the page's bottom
   leading corner, and Search ends every page's bar. There is one: File > Main
   Window brings it back after it was closed.
@@ -42,7 +42,8 @@ code; this page lists only what differs.
   the system puts the card a title bar's height under it. No `NSToolbar`: with
   one, macOS takes every click in that row. `MacBridge.setButtons` places the
   buttons, and again whenever AppKit lays the title bar out. With the sidebar
-  hidden they keep a strip of their own: the page's bar leaves them no room.
+  hidden the page's bar starts after them (`MacBarPlace`, which moves the bar
+  itself: UIKit has no margin that moves the sidebar button and not the page).
 - **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
   part shows the iPad's own pages and rows (`IOSSettingsRoot.macPage`), so a new
   setting goes in the iPad's row and shows here too. Always 720 pt
@@ -218,6 +219,22 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   vertical reader's own pan takes scrolls (`WebtoonStripController`).
 - The pointer hides two seconds after it stops on the page
   (Settings > Reader > Hide Pointer While Reading).
+
+## Sidebar
+
+- `MacPlace` is what a row opens. A server's libraries share its page
+  (`MacPlace.page`), so going from one to another doesn't load it again, and the
+  page has no chips. A server with several leads to one of them (`settled`).
+- The libraries come through `model.client(for:)`, like the page's: one the
+  profile may not see is no row and in no count. They are kept with the
+  `contentKey` they were loaded with, and none show under another.
+- Every list is a row and a page of its own (`MacListPage`); there is no Lists
+  page. Anything that asks for a list's name in the main window (`listNamePrompt`)
+  gets it in the list's row instead (`MacLists.naming`).
+- A list's page is the window's: nothing on it may call `dismiss()`, which would
+  close the window. `MacMainView` goes on to the next list after a delete.
+- Covers dragged onto a row stay in the app (`MacCoverDrag`). Which rows take
+  them, and what a drop adds, is MangaCore's `CoverDrop`.
 
 ## Selecting covers
 

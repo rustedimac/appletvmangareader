@@ -466,7 +466,9 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌘4 to ⌘9 | The sidebar's Collection rows, from the top |
 | ⌘← or ⌘[ | Back a page (⌘[ is Previous Chapter in a reading window) |
 | ⌘R | Refresh a library, Favorites or Updates |
-| ⌘N | New List, with the selected covers |
+| ⌘N | New List, with the selected covers; its name is typed in the sidebar |
+| Return, in the sidebar | Rename the list; a double-click does too |
+| Delete, in a list | Take the selected covers out of it, with Undo |
 | Arrows, ⇧ with an arrow | Move the selection by cover and by row, extend it; they work as soon as a page opens |
 | Return | Read the selected series, or the chapter selected beside the covers |
 | ⌘A, Esc | Select all covers loaded so far, none |
@@ -482,6 +484,12 @@ the selection selects it first; on a selected one the menu acts on all of them.
 The chapters beside the covers work the same way. There is no Select mode, and
 a click doesn't open the series page: the details beside the covers have
 **Open Series Page**.
+
+**The Mac's sidebar.** A click on a server opens its libraries as rows and shows
+the one open last; only the arrow closes them. Covers can be dragged onto
+Favorites, a list (not a smart one), the Lists header (a new list with them) and
+Downloads (their unread chapters). A drop has one Undo, which leaves what was
+there before.
 
 Two-finger swipes turning pages has a switch, Settings > Reader > Two-Finger
 Swipe Turns Pages.
