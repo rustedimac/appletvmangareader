@@ -1,0 +1,19 @@
+Attributes: Other, 0x114285b80, {{377.5, 584.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 1, active L...
+Element subtree:
+ →Other, 0x114285b80, {{377.5, 584.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 1, active L...
+Path to element:
+ →Application, 0x1140de800, pid: 26939, label: 'Ato Reader'
+  ↳Window (Main), 0x119a62800, {{0.0, 0.0}, {756.0, 1158.0}}
+   ↳Other, 0x119a62bc0, {{0.0, 0.0}, {756.0, 1158.0}}
+    ↳Other, 0x119a62a80, {{0.0, 0.0}, {756.0, 1158.0}}
+     ↳Other, 0x119a62940, {{0.0, 0.0}, {756.0, 1158.0}}
+      ↳Other, 0x119a62580, {{0.0, 0.0}, {756.0, 1158.0}}
+       ↳Other, 0x119a62d00, {{0.0, 0.0}, {756.0, 1158.0}}
+        ↳Other, 0x114285b80, {{377.5, 584.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 1, active L...
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  ↪︎Find: Descendants matching type Any
+    ↪︎Find: Elements matching predicate '"reader.annotations.status" IN identifiers'
+      Output: {
+        Other, 0x113ffbd40, {{377.5, 584.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 1, active L...
+      }

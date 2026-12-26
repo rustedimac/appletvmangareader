@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: SettingsRowLayoutUITests ReaderAnnotationsUITests/testUndoGesturesAndUndoableClearPage BookPageBarUITests/testPDFSearchOpensAPage BookPageBarUITests/testAJumpInTheSameSectionEndsAWaitingTurn BookWebProcessUITests
+Commit: 010783a8a20cf12639c870470a2f6daef0d5ae00
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51923961843
+Tests passed: no (exit 65)
