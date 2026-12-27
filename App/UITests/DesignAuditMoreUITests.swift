@@ -101,7 +101,7 @@ final class DesignAuditMoreUITests: XCTestCase {
         looks { l in
             launch(["-demoServers"], l); press(.down)
             for _ in 0..<4 where !focusedDescription().contains("poster") { press(.down) }
-            for _ in 0..<22 where !isFocused(app.element("shelf.seeAll.newlyAdded")) { press(.right) }
+            for _ in 0..<22 where !focusedDescription().contains("shelf.seeAll") { press(.right) }
             snap("more-1row-end"); press(.select); Thread.sleep(forTimeInterval: 3); snap("more-2row-in-full")
             launch(["-demoServers", "-uiTestingOpenLink", "series:Demo Kavita:7"], l)
             if open("series.cover", .left, 6) { snap("more-3cover") }
