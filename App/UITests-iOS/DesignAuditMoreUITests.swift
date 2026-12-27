@@ -251,7 +251,9 @@ final class DesignAuditMoreUITests: AuditCase {
                 ("settings.notifications", "notifications"), ("settings.search", "search"), ("settings.lists", "lists"), ("settings.trackers", "trackers"),
                 ("settings.content", "content"), ("settings.icloud", "sync"), ("settings.historyPrivacy", "history"), ("settings.readingGoals", "goals"),
                 ("settings.guides", "guides"), ("settings.acknowledgements", "credits")]
-            for (id, name) in light ? all : Array(all.prefix(4)) {
+            // Sideways: a sample, so the run ends within GitHub's hour.
+            let sample = ["servers", "downloads", "trackers", "content", "guides", "credits"]
+            for (id, name) in sideways ? all.filter({ light && sample.contains($0.1) }) : light ? all : Array(all.prefix(4)) {
                 launch(at("settings") + ["-trackers"], look); sleep(1)
                 guard find(id, 12) else { continue }
                 sleep(1); snap("pages-1\(name)")
@@ -263,9 +265,9 @@ final class DesignAuditMoreUITests: AuditCase {
                 guard find("settings.readerDefaults", 12), find(row) else { return }
                 sleep(1); snap("pages-3\(name)"); down(); snap("pages-4\(name)-middle"); down(3); snap("pages-5\(name)-end")
             }
-            books("readerDefaults.books", "books")
+            if light || !sideways { books("readerDefaults.books", "books") }
             guard light else { return }
-            books("readerDefaults.pdf", "pdf"); books("readerDefaults.allReaders", "all-readers")
+            if !sideways { books("readerDefaults.pdf", "pdf"); books("readerDefaults.allReaders", "all-readers") }
             launch(at("settings"), look); sleep(1)
             if find("settings.readerDefaults", 12), find("readerDefaults.allReaders"), find("readerDefaults.lookUpDictionary") { sleep(2); snap("pages-6look-up"); down(2); snap("pages-7look-up-end") }
             launch(at("settings"), look); sleep(1)
@@ -273,6 +275,7 @@ final class DesignAuditMoreUITests: AuditCase {
                 if find("settings.server.Demo Kavita") { sleep(1); snap("pages-8one-server"); down(3); snap("pages-9one-server-end"); back() }
                 if find("settings.addServer") { sleep(1); snap("pages-10add-server") }
             }
+            if sideways { return }
             launch(["-uiTestingSeed", "servers", "-uiTestingTab", "settings"], look); sleep(8); snap("pages-11unreachable")
             if find("settings.servers", 12) { sleep(3); snap("pages-12servers-unreachable") }
             launch(at("settings"), look); sleep(1)
