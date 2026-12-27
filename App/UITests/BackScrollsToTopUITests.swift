@@ -159,7 +159,7 @@ final class BackScrollsToTopUITests: XCTestCase {
         // At the top, Back leaves the page.
         remote.press(.menu)
         settle()
-        XCTAssertTrue(server.waitForExistence(timeout: 5), "Back at the top didn't go back to the server list")
+        XCTAssertTrue(app.buttons["library.server.Demo Kavita"].waitForExistence(timeout: 5), "Back at the top didn't go back to the server list")
         XCTAssertFalse(firstChip.exists)
     }
 

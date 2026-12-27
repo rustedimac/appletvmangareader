@@ -115,6 +115,6 @@ final class SectionRowBackUITests: XCTestCase {
         XCTAssertTrue(short.hasFocus, "first Back didn't land on the open library: \(focusedDescription())")
 
         back()
-        XCTAssertTrue(server.waitForExistence(timeout: 5), "second Back didn't go back to the server list")
+        XCTAssertTrue(app.buttons["library.server.Demo Kavita"].waitForExistence(timeout: 5), "second Back didn't go back to the server list")
     }
 }
