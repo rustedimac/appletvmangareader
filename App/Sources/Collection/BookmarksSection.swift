@@ -460,7 +460,7 @@ private final class MacPagePictures {
             func find() -> Chapter? { chapters[ref]?.first { $0.id == target.chapterID } }
             // Suwayomi's each time: what it has downloaded changes.
             if find() == nil || kind == .suwayomi { chapters[ref] = try await client.seriesDetail(ref.seriesID).chapters }
-            guard let chapter = find(), kind.givesSinglePages(of: chapter) else { return nil }
+            guard let chapter = find(), kind.givesSinglePages(of: chapter) else { throw BookmarkTarget.ChapterGone() }
             chapterPages = try await client.pages(for: chapter)
             pages[key] = chapterPages
         }
@@ -557,6 +557,8 @@ extension AppModel {
         }
         var series = series
         series.libraryID = series.libraryID ?? detail.summary.libraryID
+        // Locked since the row was loaded: the PIN is asked for.
+        series.filterLevel = max(series.filterLevel, detail.summary.filterLevel)
         // The reader doesn't wait for the bookmark sync.
         Task { await didLoadSeriesDetail(detail) }
         return ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: page,
