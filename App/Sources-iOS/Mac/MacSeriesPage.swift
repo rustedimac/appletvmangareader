@@ -61,8 +61,9 @@ final class MacSeriesPage {
     var countText: String?
     /// What the rows are, for the line under them.
     private(set) var noun = ("series", "series")
-    /// The tables' headers, over the rows: Updates has two.
-    @ObservationIgnored var headers: [String: CGRect] = [:]
+    /// The tables' headers, over the rows, by the view: Updates has two, and
+    /// after another sort the old one goes once the new one is there.
+    @ObservationIgnored var headers: [UUID: CGRect] = [:]
     func isOnHeader(_ at: CGPoint) -> Bool { headers.values.contains { $0.contains(at) } }
     /// Only a message is on it (a server that's off, an empty list).
     private(set) var isBlank = false

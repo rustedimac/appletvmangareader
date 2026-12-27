@@ -106,6 +106,8 @@ struct UpdatesSection: View {
     /// The series whose new chapters show as rows of their own.
     @State private var opened: Set<SeriesRef> = []
     @State private var chapterReader: ReaderRoute?
+    /// A second click while the first one loads would start the reader over.
+    @State private var isOpening = false
     #endif
 
     var body: some View {
@@ -274,7 +276,10 @@ struct UpdatesSection: View {
 
     /// The chapter picked, not the one Continue opens.
     private func read(_ chapter: FavoriteUpdates.Item, of update: FavoriteUpdate) {
+        guard !isOpening else { return }
+        isOpening = true
         Task {
+            defer { isOpening = false }
             do { chapterReader = try await model.readerRoute(update.series, chapterID: chapter.id) } catch {
                 failure = error is BookmarkTarget.ChapterGone ? "That chapter is no longer on the server."
                     : (error as? LocalizedError)?.errorDescription ?? error.localizedDescription

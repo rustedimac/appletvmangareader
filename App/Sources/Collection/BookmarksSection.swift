@@ -260,6 +260,8 @@ struct MacBookmarks: View {
     @State private var reader: ReaderRoute?
     @State private var errorMessage: String?
     @State private var noteTarget: BookmarkNoteTarget?
+    /// A second double-click while the first one loads would start the reader over.
+    @State private var isOpening = false
 
     private struct Line: Identifiable {
         let target: BookmarkTarget
@@ -353,7 +355,10 @@ struct MacBookmarks: View {
     }
 
     private func open(_ target: BookmarkTarget) {
+        guard !isOpening else { return }
+        isOpening = true
         Task {
+            defer { isOpening = false }
             do {
                 reader = try await model.readerRoute(for: target)
                 errorMessage = nil
