@@ -1,0 +1,64 @@
+Optional(Attributes: Application, 0x107f59ef0, pid: 11549, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x107f59ef0, pid: 11549, label: 'Ato Reader'
+    Window (Main), 0x107f5faf0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x107f69720, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x107f69850, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x107f695d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x107f5ff10, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x107f69980, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x107f69ab0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x107f69be0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x107f69d10, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x107f69e40, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x107f69f70, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x107f6a0a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x107f6a1d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x107f6a300, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x107f6a430, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x107f6a560, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x107f6a690, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x107f6a7c0, {{0.0, 157.0}, {1840.0, 651.0}}
+                                        StaticText, 0x107f6a8f0, {{80.0, 157.0}, {623.0, 58.0}}, identifier: 'collections.title', label: 'Reading Lists · Demo Kavita'
+                                        Other, 0x107f6aa20, {{66.7, 249.0}, {549.3, 495.0}}
+                                          Button, 0x107f6ab50, {{66.7, 249.0}, {256.7, 385.0}}, identifier: 'collection.rl-1', label: 'Demo Reading Order', value: 4 items, Focused
+                                            Image, 0x107f6ac80, {{158.2, 303.7}, {80.3, 70.3}}, label: 'List'
+                                            StaticText, 0x107f6adb0, {{99.0, 408.6}, {191.9, 67.0}}, label: 'Demo Reading Order'
+                                          Button, 0x107f6aee0, {{386.0, 269.0}, {230.0, 345.0}}, identifier: 'collection.rl-2', label: 'Empty List', value: 0 items
+                                            Image, 0x107f6b010, {{468.0, 318.0}, {72.0, 63.0}}, label: 'List'
+                                            StaticText, 0x107f6b140, {{441.0, 427.0}, {120.0, 30.0}}, label: 'Empty List'
+                                          StaticText, 0x107f6b270, {{386.0, 628.0}, {120.0, 30.0}}, label: 'Empty List'
+                                          StaticText, 0x107f6b3a0, {{80.0, 654.0}, {172.0, 60.0}}, label: 'Demo Reading Order'
+                                          StaticText, 0x107f6b4d0, {{386.0, 660.0}, {78.0, 28.0}}, label: '0 items'
+                                          StaticText, 0x107f6b600, {{80.0, 716.0}, {78.0, 28.0}}, label: '4 items'
+                                      Other, 0x107f6b730, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x107f6b860, {{1834.0, 681.0}, {3.0, 336.0}}
+                                      Other, 0x107f6b990, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106e2b150, {{1834.0, 681.0}, {3.0, 336.0}}
+                Other, 0x106e2c5c0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x106e2c6f0, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x106e2c820, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106e2c950, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x106e2ca80, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x106e2cbb0, {{702.5, 54.5}, {147.0, 51.0}}
+                    Other, 0x106e2cce0, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x106e2ce10, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x106e2cf40, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x106e2d070, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x106e2d1a0, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x106e2d2d0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x106e2d400, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x106e2d530, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106e2d660, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x106e2d790, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106e2d8c0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106e2d9f0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106e2db20, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x107f59ef0, pid: 11549, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x107f6bce0, pid: 11549, label: 'Ato Reader'
+  }
+)

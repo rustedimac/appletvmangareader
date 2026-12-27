@@ -1,0 +1,112 @@
+Optional(Attributes: Application, 0x107f08120, pid: 8881, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x107f08120, pid: 8881, label: 'Ato Reader'
+    Window (Main), 0x107f0df70, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x107f08500, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x107f09990, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101ef7680, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x107f09160, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x107f09ac0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x107f09bf0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x107f09d20, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x107f09e50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x107f09f80, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x107f0a0b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x107f0a1e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x107f0c230, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x107f0c360, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x107f0c490, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x107f0c5c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    Image, 0x107f0c6f0, {{-480.0, -459.0}, {2880.0, 1998.0}}
+                                    ScrollView, 0x107f0c820, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x107f0c950, {{0.0, 157.0}, {1840.0, 999.0}}
+                                        Button, 0x107f0ca80, {{100.0, 157.0}, {360.0, 540.0}}, identifier: 'series.cover', label: 'Cover of Pepper&Carrot'
+                                          Image, 0x107f0cbb0, {{-108.0, 157.0}, {776.0, 540.0}}, identifier: 'remoteImage.loaded'
+                                          StaticText, 0x107f0cce0, {{195.0, 412.0}, {170.0, 30.0}}, label: 'Pepper&Carrot'
+                                        Button, 0x107f0ce10, {{520.0, 165.0}, {510.0, 105.0}}, identifier: 'series.title', label: 'Pepper&Carrot'
+                                        Button, 0x107f0cf40, {{520.0, 314.0}, {163.0, 35.0}}, identifier: 'series.author.David Revoy', label: 'David Revoy'
+                                        StaticText, 0x107f04080, {{695.0, 314.0}, {420.0, 35.0}}, identifier: 'series.meta', label: 'CC BY 4.0 · 2014– · 0 of 2 read'
+                                          StaticText, 0x107f041b0, {{695.0, 314.0}, {8.0, 35.0}}, label: '·'
+                                          StaticText, 0x107f042e0, {{711.0, 314.0}, {237.0, 35.0}}, label: 'CC BY 4.0 · 2014–'
+                                          StaticText, 0x107f04410, {{956.0, 314.0}, {8.0, 35.0}}, label: '·'
+                                          StaticText, 0x107f04540, {{972.0, 314.0}, {143.0, 35.0}}, label: '0 of 2 read'
+                                        Button, 0x107f04670, {{522.0, 400.0}, {386.0, 35.0}}, identifier: 'series.location', label: 'Free Library · Webcomics'
+                                          StaticText, 0x107f047a0, {{522.0, 400.0}, {386.0, 35.0}}, label: 'Free Library · Webcomics'
+                                          Image, 0x107f048d0, {{522.0, 402.0}, {30.0, 30.0}}, label: 'Free Library'
+                                        Other, 0x107f04a00, {{520.0, 470.0}, {566.0, 66.0}}, identifier: 'series.tags'
+                                          Button, 0x107f04b30, {{520.0, 470.0}, {160.0, 66.0}}, identifier: 'series.tag.Fantasy', label: 'Fantasy'
+                                          Button, 0x107f04c60, {{720.0, 470.0}, {167.0, 66.0}}, identifier: 'series.tag.Comedy', label: 'Comedy'
+                                          Button, 0x107f04d90, {{927.0, 470.0}, {159.0, 66.0}}, identifier: 'series.tag.All ages', label: 'All ages'
+                                        Button, 0x107f04ec0, {{516.0, 748.0}, {293.0, 74.0}}, identifier: 'series.continue', label: 'Start Reading', Focused
+                                          StaticText, 0x107f04ff0, {{516.0, 748.0}, {293.0, 74.0}}, label: 'Start Reading'
+                                          Image, 0x107f05bc0, {{556.5, 771.8}, {20.3, 25.4}}, label: 'Play'
+                                        Button, 0x107f05cf0, {{835.0, 752.0}, {212.0, 66.0}}, identifier: 'series.favorite', label: 'Favorite', value: off
+                                          StaticText, 0x107f05e20, {{835.0, 752.0}, {212.0, 66.0}}, label: 'Favorite'
+                                          Image, 0x107f05f50, {{867.0, 773.0}, {29.0, 26.0}}, label: 'Heart'
+                                        Button, 0x107f06080, {{1077.0, 752.0}, {174.0, 66.0}}, identifier: 'series.more', label: 'More'
+                                          Other, 0x107f061b0, {{1077.0, 752.0}, {174.0, 66.0}}
+                                            Other, 0x107f062e0, {{1077.0, 752.0}, {174.0, 66.0}}
+                                              Other, 0x107f06410, {{1077.0, 752.0}, {174.0, 66.0}}
+                                                StaticText, 0x107f06540, {{1077.0, 752.0}, {174.0, 66.0}}, label: 'More'
+                                                Image, 0x107f06670, {{1110.0, 781.0}, {28.0, 6.0}}, label: 'More'
+                                        Button, 0x106db20e0, {{520.0, 564.0}, {1100.0, 296.0}}, identifier: 'series.synopsis', label: 'Pepper, a young witch of the Chaosah school, and her cat Carrot get into magical trouble in the world of Hereva. A free and open webcomic, made with free software and funded by its readers.
+
+Pepper&Carrot by David Revoy, www.peppercarrot.com. Licensed under Creative Commons Attribution 4.0 (CC BY 4.0, creativecommons.org/licenses/by/4.0). English translation by the Pepper&Carrot community. Shown unchanged.', value: collapsed
+                                          StaticText, 0x106db1680, {{520.0, 564.0}, {1100.0, 296.0}}, label: 'Pepper, a young witch of the Chaosah school, and her cat Carrot get into magical trouble in the world of Hereva. A free and open webcomic, made with free software and funded by its readers.
+
+Pepper&Carrot by David Revoy, www.peppercarrot.com. Licensed under Creative Commons Attribution 4.0 (CC BY 4.0, creativecommons.org/licenses/by/4.0). English translation by the Pepper&Carrot community. Shown unchanged.'
+                                          StaticText, 0x106db0e40, {{1549.0, 679.0}, {71.0, 35.0}}, label: 'More'
+                                        Other, 0x106dd18d0, {{100.0, 868.0}, {1720.0, 228.0}}
+                                          Button, 0x106dcfee0, {{1609.0, 870.0}, {93.0, 66.0}}, identifier: 'series.chapterLayout', label: 'Show Chapters as Grid', value: List
+                                          Button, 0x106dcea20, {{1726.0, 868.0}, {94.0, 70.0}}, identifier: 'series.sort', label: 'Chapter Order', value: Oldest First
+                                          StaticText, 0x106dd0300, {{100.0, 880.0}, {160.0, 46.0}}, label: 'Chapters'
+                                          Button, 0x106db0820, {{100.0, 950.0}, {1602.0, 67.0}}, identifier: 'chapter.pc:ep01_Potion-of-Flight', label: 'Episode 1: Potion of Flight, 5 pages', value: unread
+                                            StaticText, 0x106db0950, {{194.0, 966.0}, {339.0, 35.0}}, label: 'Episode 1: Potion of Flight'
+                                            StaticText, 0x107f067a0, {{1559.0, 965.0}, {113.0, 37.0}}, label: '5 pages'
+                                          Button, 0x107f068d0, {{1726.0, 951.0}, {94.0, 66.0}}, identifier: 'chapterOptions.pc:ep01_Potion-of-Flight', label: 'Options for Episode 1: Potion of Flight'
+                                            Other, 0x107f06a00, {{1726.0, 951.0}, {94.0, 66.0}}
+                                              Other, 0x107f06b30, {{1726.0, 951.0}, {94.0, 66.0}}
+                                                Other, 0x107f06c60, {{1726.0, 951.0}, {94.0, 66.0}}
+                                                  Image, 0x107f06d90, {{1726.0, 951.0}, {94.0, 66.0}}, label: 'Chapter Options'
+                                          Button, 0x107f06ec0, {{100.0, 1029.0}, {1602.0, 67.0}}, identifier: 'chapter.pc:ep02_Rainbow-potions', label: 'Episode 2: Rainbow potions, 7 pages', value: unread
+                                            StaticText, 0x107f06ff0, {{194.0, 1045.0}, {364.0, 35.0}}, label: 'Episode 2: Rainbow potions'
+                                            StaticText, 0x107f07120, {{1560.0, 1044.0}, {112.0, 37.0}}, label: '7 pages'
+                                          Button, 0x107f07250, {{1726.0, 1030.0}, {94.0, 66.0}}, identifier: 'chapterOptions.pc:ep02_Rainbow-potions', label: 'Options for Episode 2: Rainbow potions'
+                                            Other, 0x107f07380, {{1726.0, 1030.0}, {94.0, 66.0}}
+                                              Other, 0x107f074b0, {{1726.0, 1030.0}, {94.0, 66.0}}
+                                                Other, 0x107f0e370, {{1726.0, 1030.0}, {94.0, 66.0}}
+                                                  Image, 0x107f0e4a0, {{1726.0, 1030.0}, {94.0, 66.0}}, label: 'Chapter Options'
+                                        Other, 0x107f0e5d0, {{80.0, 157.0}, {1760.0, 999.0}}
+                                        Other, 0x107f0e700, {{80.0, 157.0}, {1760.0, 999.0}}
+                                      Other, 0x107f0e830, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x107f0e960, {{1834.0, 333.0}, {3.0, 684.0}}
+                                      Other, 0x107f0ea90, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x107f0ebc0, {{1834.0, 333.0}, {3.0, 684.0}}
+                                    StaticText, 0x107f0ecf0, {{960.0, 1020.0}, {0.0, 0.0}}, identifier: 'series.chapterHoldTrace'
+                Other, 0x107f0ee20, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x107f0ef50, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x106db0a80, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106db2500, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x107f0f080, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x107f0f1b0, {{563.5, 54.5}, {134.0, 51.0}}
+                    Other, 0x107f0f2e0, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x107f0f410, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x107f0f540, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x107f0f670, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x107f0f7a0, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x107f0f8d0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x107f0fa00, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x107f0fb30, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x107f0fc60, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x107f0fd90, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x107f0fec0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x107f0fff0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x107f10120, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x107f08120, pid: 8881, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x107f131d0, pid: 8881, label: 'Ato Reader'
+  }
+)

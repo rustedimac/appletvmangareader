@@ -1,0 +1,78 @@
+Optional(Attributes: Application, 0x107f41230, pid: 11549, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x107f41230, pid: 11549, label: 'Ato Reader'
+    Window (Main), 0x107f6bce0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x107f6d8e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x107f6da10, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x107f6db40, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x107f6d640, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x107f6d770, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x107f6dce0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x107f6de10, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x107f6df40, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x107f6e070, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x107f6e1a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x107f6e2d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x107f6e400, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x107f6e530, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x107f6e660, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x107f6e790, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x107f6e8c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x107f6e9f0, {{0.0, 157.0}, {1840.0, 816.0}}
+                                        StaticText, 0x107f6eb20, {{80.0, 157.0}, {468.0, 58.0}}, identifier: 'collection.title', label: 'Demo Reading Order'
+                                        StaticText, 0x107f6ec50, {{80.0, 223.0}, {470.0, 35.0}}, label: 'Reading List · Demo Kavita · 4 items'
+                                        StaticText, 0x107f6ed80, {{80.0, 266.0}, {742.0, 37.0}}, identifier: 'collection.summary', label: 'Starts three demo series, then goes back to the first.'
+                                        Button, 0x107f6eeb0, {{76.0, 339.0}, {748.0, 74.0}}, identifier: 'readingList.continue', label: 'Start', Focused
+                                          StaticText, 0x107f6efe0, {{76.0, 339.0}, {748.0, 74.0}}, label: 'Start'
+                                          Image, 0x107f6f110, {{402.7, 362.9}, {20.1, 25.1}}, label: 'Play'
+                                        Button, 0x107f6f240, {{80.0, 449.0}, {1482.0, 104.0}}, identifier: 'readingList.entry.rl-1-0', label: '1, Chapter 1, Ember Chronicles 1', value: unread
+                                          StaticText, 0x107f6f370, {{184.0, 464.0}, {127.0, 35.0}}, label: 'Chapter 1'
+                                          StaticText, 0x107f6f4a0, {{140.0, 483.0}, {20.0, 37.0}}, label: '1'
+                                          StaticText, 0x107f6f5d0, {{184.0, 503.0}, {253.0, 35.0}}, label: 'Ember Chronicles 1'
+                                        Button, 0x107f6f700, {{1586.0, 468.0}, {94.0, 66.0}}, identifier: 'readingList.series.rl-1-0', label: 'Go to Ember Chronicles 1'
+                                        Button, 0x107f6f830, {{80.0, 569.0}, {1482.0, 104.0}}, identifier: 'readingList.entry.rl-1-1', label: '2, Chapter 1, Harbor Chronicles 2', value: unread
+                                          StaticText, 0x107f6f960, {{184.0, 584.0}, {127.0, 35.0}}, label: 'Chapter 1'
+                                          StaticText, 0x107f6fa90, {{140.0, 603.0}, {20.0, 37.0}}, label: '2'
+                                          StaticText, 0x107f6fbc0, {{184.0, 623.0}, {264.0, 35.0}}, label: 'Harbor Chronicles 2'
+                                        Button, 0x107f6fcf0, {{1586.0, 588.0}, {94.0, 66.0}}, identifier: 'readingList.series.rl-1-1', label: 'Go to Harbor Chronicles 2'
+                                        Button, 0x107f6fe20, {{80.0, 689.0}, {1482.0, 104.0}}, identifier: 'readingList.entry.rl-1-2', label: '3, Chapter 1, Lantern Chronicles 3', value: unread
+                                          StaticText, 0x107f6ff50, {{184.0, 704.0}, {127.0, 35.0}}, label: 'Chapter 1'
+                                          StaticText, 0x107f70080, {{140.0, 723.0}, {20.0, 37.0}}, label: '3'
+                                          StaticText, 0x107f701b0, {{184.0, 743.0}, {274.0, 35.0}}, label: 'Lantern Chronicles 3'
+                                        Button, 0x107f702e0, {{1586.0, 708.0}, {94.0, 66.0}}, identifier: 'readingList.series.rl-1-2', label: 'Go to Lantern Chronicles 3'
+                                        Button, 0x107f70410, {{80.0, 809.0}, {1482.0, 104.0}}, identifier: 'readingList.entry.rl-1-3', label: '4, Chapter 2, Ember Chronicles 1', value: unread
+                                          StaticText, 0x107f70540, {{184.0, 824.0}, {131.0, 35.0}}, label: 'Chapter 2'
+                                          StaticText, 0x107f70670, {{140.0, 843.0}, {20.0, 37.0}}, label: '4'
+                                          StaticText, 0x107f707a0, {{184.0, 863.0}, {253.0, 35.0}}, label: 'Ember Chronicles 1'
+                                        Button, 0x107f708d0, {{1586.0, 828.0}, {94.0, 66.0}}, identifier: 'readingList.series.rl-1-3', label: 'Go to Ember Chronicles 1'
+                                      Other, 0x107f70a00, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x107f70b30, {{1834.0, 577.0}, {3.0, 440.0}}
+                                      Other, 0x107f70c60, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x107f70d90, {{1834.0, 577.0}, {3.0, 440.0}}
+                Other, 0x107f70ec0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x107f70ff0, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x107f71120, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x107f71250, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x107f71380, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x107f714b0, {{702.5, 54.5}, {147.0, 51.0}}
+                    Other, 0x107f715e0, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x107f71710, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x107f71840, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x107f71970, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x107f71aa0, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x107f71bd0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x107f71d00, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x107f71e30, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x107f71f60, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x107f72090, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x107f721c0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x107f722f0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x107f72420, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x107f41230, pid: 11549, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x106dd14f0, pid: 11549, label: 'Ato Reader'
+  }
+)

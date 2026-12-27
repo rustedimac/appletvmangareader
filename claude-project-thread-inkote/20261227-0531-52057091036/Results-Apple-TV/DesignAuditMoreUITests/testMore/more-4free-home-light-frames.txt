@@ -1,0 +1,108 @@
+Optional(Attributes: Application, 0x101e29ce0, pid: 8881, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101e29ce0, pid: 8881, label: 'Ato Reader'
+    Window (Main), 0x101ee9fd0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101ee9b70, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101eed1b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101eeb010, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101eec970, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101eecd90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101eede10, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x101eee230, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x101e0fd30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x101e0f910, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x101eea3b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x101ee9330, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x101eed9f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x101ef8120, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x101ef8250, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x101ef8380, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x101ef84b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x101ef85e0, {{0.0, 157.0}, {1840.0, 1352.0}}
+                                        Other, 0x101ef8710, {{0.0, 157.0}, {1920.0, 563.0}}, identifier: 'shelfRow.recentlyUpdated'
+                                          StaticText, 0x101ef8840, {{80.0, 157.0}, {310.0, 46.0}}, identifier: 'shelf.recentlyUpdated', label: 'Recently Updated'
+                                          ScrollView, 0x101ef8970, {{0.0, 211.0}, {1920.0, 509.0}}
+                                            Other, 0x101ef8aa0, {{80.0, 211.0}, {230.0, 509.0}}
+                                              Other, 0x101ef8bd0, {{80.0, 241.0}, {230.0, 449.0}}
+                                                Button, 0x101ef8d00, {{80.0, 241.0}, {230.0, 345.0}}, identifier: 'poster.pepper-and-carrot', label: 'Pepper&Carrot'
+                                                  Image, 0x101ef8e30, {{-53.0, 241.0}, {496.0, 345.0}}, identifier: 'remoteImage.loaded'
+                                                  StaticText, 0x101ef8f60, {{110.0, 399.0}, {170.0, 30.0}}, label: 'Pepper&Carrot'
+                                                StaticText, 0x101ef9090, {{80.0, 600.0}, {170.0, 60.0}}, identifier: 'poster.title.pepper-and-carrot', label: 'Pepper&Carrot'
+                                                StaticText, 0x101ef91c0, {{80.0, 662.0}, {221.0, 28.0}}, identifier: 'poster.place.pepper-and-carrot', label: 'Free Library · Webcomics'
+                                        Other, 0x101df30b0, {{0.0, 760.0}, {1920.0, 563.0}}, identifier: 'shelfRow.newlyAdded'
+                                          StaticText, 0x101ef92f0, {{80.0, 760.0}, {232.0, 46.0}}, identifier: 'shelf.newlyAdded', label: 'Newly Added'
+                                          ScrollView, 0x101ef9420, {{0.0, 814.0}, {1920.0, 509.0}}
+                                            Other, 0x101ef9550, {{80.0, 814.0}, {3844.0, 509.0}}
+                                              Other, 0x101ef9680, {{80.0, 844.0}, {1898.0, 449.0}}
+                                                Button, 0x106dd0720, {{80.0, 844.0}, {230.0, 345.0}}, identifier: 'poster.pepper-and-carrot', label: 'Pepper&Carrot'
+                                                  Image, 0x106dd0c90, {{-53.0, 844.0}, {496.0, 345.0}}, identifier: 'remoteImage.loaded'
+                                                  StaticText, 0x106d6f590, {{110.0, 1002.0}, {170.0, 30.0}}, label: 'Pepper&Carrot'
+                                                Button, 0x106d66b60, {{358.0, 844.0}, {230.0, 345.0}}, identifier: 'poster.dreams-of-the-rarebit-fiend', label: 'Dreams of the Rarebit Fiend'
+                                                  Image, 0x106d65f00, {{342.0, 844.0}, {262.0, 345.0}}, identifier: 'remoteImage.loaded'
+                                                  StaticText, 0x106d652a0, {{390.0, 987.0}, {167.0, 60.0}}, label: 'Dreams of the Rarebit Fiend'
+                                                Button, 0x106d639d0, {{636.0, 844.0}, {230.0, 345.0}}, identifier: 'poster.buster-brown', label: 'Buster Brown'
+                                                  Image, 0x106d5ec40, {{514.0, 844.0}, {474.0, 345.0}}, identifier: 'remoteImage.loaded'
+                                                  StaticText, 0x101d1e970, {{675.0, 1002.0}, {153.0, 30.0}}, label: 'Buster Brown'
+                                                Button, 0x101dfb550, {{914.0, 844.0}, {230.0, 345.0}}, identifier: 'poster.foxy-grandpa', label: 'Foxy Grandpa'
+                                                  Image, 0x101dfde90, {{752.0, 844.0}, {554.0, 345.0}}, identifier: 'remoteImage.loaded'
+                                                  StaticText, 0x101df34a0, {{950.0, 1002.0}, {158.0, 30.0}}, label: 'Foxy Grandpa'
+                                                Button, 0x101d275b0, {{1192.0, 844.0}, {230.0, 345.0}}, identifier: 'poster.bringing-up-father', label: 'Bringing Up Father'
+                                                  Image, 0x101dfc190, {{1174.0, 844.0}, {266.0, 345.0}}, identifier: 'remoteImage.loaded'
+                                                  StaticText, 0x101df2c60, {{1251.0, 987.0}, {113.0, 60.0}}, label: 'Bringing Up Father'
+                                                Button, 0x101dfeef0, {{1470.0, 844.0}, {230.0, 345.0}}, identifier: 'poster.alices-adventures-in-wonderland', label: 'Alice's Adventures in Wonderland'
+                                                  Image, 0x101dfbd70, {{1470.0, 822.0}, {230.0, 389.0}}, identifier: 'remoteImage.loaded'
+                                                  StaticText, 0x101dfc5b0, {{1503.0, 972.0}, {164.0, 90.0}}, label: 'Alice's Adventures in Wonderland'
+                                                Button, 0x106e11c00, {{1748.0, 844.0}, {230.0, 345.0}}, identifier: 'poster.through-the-looking-glass', label: 'Through the Looking-Glass'
+                                                  Image, 0x106e12020, {{1748.0, 840.0}, {230.0, 353.0}}, identifier: 'remoteImage.loaded'
+                                                  StaticText, 0x106e06ce0, {{1781.0, 987.0}, {164.0, 60.0}}, label: 'Through the Looking-Glass'
+                                                StaticText, 0x106e06e10, {{80.0, 1203.0}, {170.0, 60.0}}, identifier: 'poster.title.pepper-and-carrot', label: 'Pepper&Carrot'
+                                                StaticText, 0x106e06f40, {{358.0, 1203.0}, {167.0, 60.0}}, identifier: 'poster.title.dreams-of-the-rarebit-fiend', label: 'Dreams of the Rarebit Fiend'
+                                                StaticText, 0x106e07070, {{636.0, 1203.0}, {153.0, 60.0}}, identifier: 'poster.title.buster-brown', label: 'Buster Brown'
+                                                StaticText, 0x106e071a0, {{914.0, 1203.0}, {158.0, 60.0}}, identifier: 'poster.title.foxy-grandpa', label: 'Foxy Grandpa'
+                                                StaticText, 0x106e072d0, {{1192.0, 1203.0}, {213.0, 60.0}}, identifier: 'poster.title.bringing-up-father', label: 'Bringing Up Father'
+                                                StaticText, 0x106e07400, {{1470.0, 1203.0}, {217.0, 60.0}}, identifier: 'poster.title.alices-adventures-in-wonderland', label: 'Alice's Adventures in Wonderland'
+                                                StaticText, 0x106e07530, {{1748.0, 1203.0}, {164.0, 60.0}}, identifier: 'poster.title.through-the-looking-glass', label: 'Through the Looking-Glass'
+                                                StaticText, 0x106e07660, {{80.0, 1265.0}, {221.0, 28.0}}, identifier: 'poster.place.pepper-and-carrot', label: 'Free Library · Webcomics'
+                                                StaticText, 0x106e07790, {{358.0, 1265.0}, {224.0, 28.0}}, identifier: 'poster.place.dreams-of-the-rarebit-fiend', label: 'Free Library · Classic Comics'
+                                                StaticText, 0x106e078c0, {{636.0, 1265.0}, {224.0, 28.0}}, identifier: 'poster.place.buster-brown', label: 'Free Library · Classic Comics'
+                                                StaticText, 0x106e079f0, {{914.0, 1265.0}, {224.0, 28.0}}, identifier: 'poster.place.foxy-grandpa', label: 'Free Library · Classic Comics'
+                                                StaticText, 0x106e07b20, {{1192.0, 1265.0}, {224.0, 28.0}}, identifier: 'poster.place.bringing-up-father', label: 'Free Library · Classic Comics'
+                                                StaticText, 0x106e07c50, {{1470.0, 1265.0}, {219.0, 28.0}}, identifier: 'poster.place.alices-adventures-in-wonderland', label: 'Free Library · Illustrated Books'
+                                                StaticText, 0x106e07d80, {{1748.0, 1265.0}, {219.0, 28.0}}, identifier: 'poster.place.through-the-looking-glass', label: 'Free Library · Illustrated Books'
+                                        Button, 0x106e07eb0, {{794.0, 1383.0}, {332.0, 66.0}}, identifier: 'home.customize', label: 'Customize Home'
+                                          StaticText, 0x106e07fe0, {{794.0, 1383.0}, {332.0, 66.0}}, label: 'Customize Home'
+                                          Image, 0x106e08110, {{826.0, 1401.0}, {30.0, 30.0}}, label: 'Rows'
+                                        Other, 0x106e08240, {{80.0, 157.0}, {1760.0, 1352.0}}
+                                      Other, 0x106e08370, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106e084a0, {{1834.0, 763.0}, {3.0, 254.0}}
+                                      Other, 0x106e085d0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106e08700, {{1834.0, 763.0}, {3.0, 254.0}}
+                Other, 0x106e08830, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x106e08960, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x106e08a90, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106e08bc0, {{80.0, 46.0}, {200.0, 68.0}}
+                        Image, 0x106e08cf0, {{80.0, 57.0}, {113.0, 46.0}}, identifier: 'tvTabMark', label: 'Ato Reader'
+                          Other, 0x106e08e20, {{80.0, 57.0}, {113.0, 46.0}}
+                    Other, 0x106e08f50, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x106e09080, {{559.5, 50.5}, {142.0, 59.0}}
+                    Other, 0x106e091b0, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x106e092e0, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x106e09410, {{591.3, 64.1}, {78.4, 31.8}}, label: 'Home', Focused
+                        Button, 0x106e09540, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x106e09670, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x106e097a0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x106e098d0, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x106e09a00, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106e09b30, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x106e09c60, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106e09d90, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106e09ec0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106e09ff0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x101e29ce0, pid: 8881, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x106dd0300, pid: 8881, label: 'Ato Reader'
+  }
+)
