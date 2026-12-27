@@ -209,7 +209,17 @@ struct MacDoubleClick: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
-        if recognizer.state == .ended { action() }
+        if recognizer.state == .ended, CACurrentMediaTime() - Self.buttonPressed > 0.5 { action() }
+    }
+
+    /// When a button inside a row was last pressed (`ownsDoubleClick`).
+    fileprivate static var buttonPressed: CFTimeInterval = 0
+}
+
+extension View {
+    /// A button inside a row: two quick clicks on it aren't the row's double-click.
+    func ownsDoubleClick() -> some View {
+        gesture(MacPress { _, _ in MacDoubleClick.buttonPressed = CACurrentMediaTime() })
     }
 }
 

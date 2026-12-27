@@ -43,12 +43,18 @@ extension AppModel {
     }
 
     /// The active profile's unfinished downloads it may see, queue order.
-    var visibleDownloadQueue: [DownloadEntry] {
+    var visibleDownloadQueue: [DownloadEntry] { visibleDownloadRows.map(\.entry) }
+
+    /// The same with their series, each read from its file once.
+    var visibleDownloadRows: [(entry: DownloadEntry, series: SeriesSummary)] {
         guard let downloads else { return [] }
         let servers = Set(servers.map(\.id))
-        return downloads.queue.filter { entry in
-            servers.contains(entry.key.serverID)
-                && showsDownload(of: downloadedSummary(entry.key.seriesRef, title: entry.seriesTitle))
+        var read: [SeriesRef: SeriesSummary] = [:]
+        return downloads.queue.compactMap { entry in
+            guard servers.contains(entry.key.serverID) else { return nil }
+            let ref = entry.key.seriesRef, series = read[ref] ?? downloadedSummary(ref, title: entry.seriesTitle)
+            read[ref] = series
+            return showsDownload(of: series) ? (entry, series) : nil
         }
     }
 }
@@ -282,7 +288,7 @@ struct MacDownloads: View {
     }
 
     var body: some View {
-        let queue = model.visibleDownloadQueue, all = model.downloadedSeriesItems
+        let queue = model.visibleDownloadRows, all = model.downloadedSeriesItems
         if queue.isEmpty && all.isEmpty {
             MacEmptyPage(title: "No downloads",
                          message: "Right-click a chapter and choose Download, or use the download button beside it. Downloaded chapters open with no network.",
@@ -290,7 +296,7 @@ struct MacDownloads: View {
         } else {
             let several = model.servers.count > 1
             let place = MacTables.shared.place("downloads", first: nil, sortable: [.series, .chapters, .size, .server])
-            let waiting = queue.map { Line.waiting($0, model.downloadedSummary($0.key.seriesRef, title: $0.seriesTitle)) }.filter(isFound)
+            let waiting = queue.map { Line.waiting($0.entry, $0.series) }.filter(isFound)
             let done = all.filter { isFound(.done($0)) }.sorted(by: place) { a, b in
                 switch place.sorted {
                 case .chapters: a.chapters.compared(to: b.chapters)
@@ -305,7 +311,7 @@ struct MacDownloads: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     DownloadsStorageBar().padding(.vertical, Space.s)
-                    if !queue.isEmpty { queueButton(queue) }
+                    if !queue.isEmpty { queueButton(queue.map(\.entry)) }
                     MacTable(columns: [.series, .chapters, .size, .status] + (several ? [.server] : []), place: place, lines: lines) { line, columns in
                         MacSeriesRow(series: line.series, item: line.id, columns: columns, spoken: spoken(line),
                                      identifier: "downloads.\(line.id)") { column in
@@ -401,7 +407,7 @@ private struct DownloadQueueRow: View {
             // The button first, so it's at one place whatever the words are.
             HStack(spacing: Space.s) {
                 #if targetEnvironment(macCatalyst)
-                button.padding(.horizontal, Space.xxs)
+                button.ownsDoubleClick().padding(.horizontal, Space.xxs)
                     .background { if isSelected { Circle().fill(Color(uiColor: .systemBackground)) } } // on the selected row's ground
                 #endif
                 // The bar only with room for it.

@@ -432,6 +432,7 @@ private final class MacPagePictures {
     /// Nil: there's none to show.
     private var found: [String: UIImage?] = [:]
     private var pages: [DownloadKey: [PageDescriptor]] = [:]
+    private var chapters: [SeriesRef: [Chapter]] = [:]
     private var last: Task<Void, Never>?
 
     func picture(_ target: BookmarkTarget, _ model: AppModel) async -> UIImage? {
@@ -456,8 +457,10 @@ private final class MacPagePictures {
             // Asked again next time: that costs nothing, and it may be downloaded by then.
             guard kind.givesSinglePages() else { throw BookmarkTarget.ChapterGone() }
             // Not the model's: that one sends waiting progress and starts downloads.
-            let detail = try await client.seriesDetail(ref.seriesID)
-            guard let chapter = detail.chapters.first(where: { $0.id == target.chapterID }), kind.givesSinglePages(of: chapter) else { return nil }
+            func find() -> Chapter? { chapters[ref]?.first { $0.id == target.chapterID } }
+            // Suwayomi's each time: what it has downloaded changes.
+            if find() == nil || kind == .suwayomi { chapters[ref] = try await client.seriesDetail(ref.seriesID).chapters }
+            guard let chapter = find(), kind.givesSinglePages(of: chapter) else { return nil }
             chapterPages = try await client.pages(for: chapter)
             pages[key] = chapterPages
         }

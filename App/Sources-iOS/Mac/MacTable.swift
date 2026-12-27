@@ -257,6 +257,7 @@ struct MacCellLink: View {
             Text(title).foregroundStyle(isSelected ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.tint))
         }
         .buttonStyle(.plain)
+        .ownsDoubleClick()
         .help("Read \(title)")
     }
 }

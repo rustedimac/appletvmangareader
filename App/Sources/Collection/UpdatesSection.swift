@@ -257,6 +257,7 @@ struct UpdatesSection: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .ownsDoubleClick()
                         .accessibilityLabel(isOpen ? "Hide New Chapters" : "Show New Chapters")
                     }
                 }
