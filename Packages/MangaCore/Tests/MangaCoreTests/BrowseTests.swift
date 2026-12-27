@@ -56,6 +56,22 @@ final class LibraryPagerTests: XCTestCase {
         XCTAssertFalse(pager.needsPages(toReach: 20), "no more tries after a failure")
     }
 
+    /// Leaving the library stops its page: no message, and it loads on return.
+    func testALoadStoppedByLeavingLoadsAgain() async {
+        var pager = await Task {
+            var pager = LibraryPager<Item>(pageSize: 2)
+            withUnsafeCurrentTask { $0?.cancel() }
+            pager.fail(pager.beginLoad()!, URLError(.cancelled))
+            return pager
+        }.value
+        XCTAssertNil(pager.errorMessage)
+        XCTAssertFalse(pager.isLoading)
+        let again = pager.beginLoad()
+        XCTAssertEqual(again?.page, 1)
+        pager.fail(again!, URLError(.networkConnectionLost))
+        XCTAssertNotNil(pager.errorMessage, "nobody left: it needs its Try Again")
+    }
+
     func testEmptyPageEndsPagingEvenIfServerSaysMore() {
         var pager = LibraryPager<Item>(pageSize: 2)
         let t = pager.beginLoad()!

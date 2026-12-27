@@ -189,6 +189,23 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(covers, ["http://suwayomi.local:4567/api/v1/manga/4/chapter/7/page/0#tile-31", nil, nil])
     }
 
+    /// A bookmark's picture: the page list can change the read page (KOReader
+    /// sync), so it isn't asked for, through the app's wrappers too.
+    func testOnePageMakesNoPageListRequest() async throws {
+        let ref = SeriesRef(serverID: config.id, seriesID: "4")
+        var chapter = Chapter(id: "31", seriesRef: ref, title: "1", number: 1, pageCount: 10)
+        chapter.sourceOrder = 7
+        chapter.isDownloaded = true
+        let filtered = ContentFilteredServer(base: client, filter: ContentFilter())
+        let app = OfflineServer(base: filtered) { _ in nil }
+        let page = try await app.page(3, of: chapter)
+        XCTAssertEqual(page?.url.absoluteString, "http://suwayomi.local:4567/api/v1/manga/4/chapter/7/page/3")
+        chapter.isDownloaded = false
+        let notThere = try await app.page(3, of: chapter)
+        XCTAssertNil(notThere, "Suwayomi would fetch it from the source site")
+        XCTAssertTrue(mock.requests.isEmpty)
+    }
+
     func testSaveProgressMutation() async throws {
         mock.onGraphQL("updateChapter", body: #"{"data":{"updateChapter":{"clientMutationId":null}}}"#)
         let ref = SeriesRef(serverID: config.id, seriesID: "4")
