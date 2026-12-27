@@ -5,8 +5,8 @@ import Foundation
 /// Wonderland" (1865, public domain), two sections with a table of
 /// contents. Built in code, stored ZIP, so nothing binary sits in the repo.
 public enum SampleBookFile {
-    /// `-downloadsDemoLongBook`: both chapters say their paragraphs eight
-    /// times, so each has several pages on a phone.
+    /// `-downloadsDemoLongBook`: both chapters say their paragraphs 16
+    /// times, so each has several pages, on a 13-inch iPad too.
     public static var isLong = false
 
     public static func epub(title: String) -> Data {
@@ -41,7 +41,7 @@ public enum SampleBookFile {
           <li><a href="s2.xhtml">The Pool of Tears</a></li>
         </ol></nav></body></html>
         """
-        let times = isLong ? 8 : 1
+        let times = isLong ? 16 : 1
         let s1 = page("Chapter I. Down the Rabbit-Hole", [
             "Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”",
             "So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.",
