@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ProfileSwitchUITests/testABookmarkNoteStaysWithWhoWroteIt CollectionSwipeUITests
+Commit: 530219ad3ceb7cae28a71eebb2dc9b82cdb3dbeb
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52044820295
+Tests passed: no (exit 65)

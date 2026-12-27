@@ -1,0 +1,126 @@
+Attributes: TextField, 0x114043840, {{36.0, 182.7}, {330.0, 64.3}}, identifier: 'bookmarkNote.field', placeholderValue: 'Add a note', Keyboard Focused
+Element subtree:
+ →TextField, 0x114043840, {{36.0, 182.7}, {330.0, 64.3}}, identifier: 'bookmarkNote.field', placeholderValue: 'Add a note', Keyboard Focused
+Path to element:
+ →TextField, 0x114043840, {{36.0, 182.7}, {330.0, 64.3}}, identifier: 'bookmarkNote.field', placeholderValue: 'Add a note', Keyboard Focused
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x115670c80, pid: 20556, label: 'Ato Reader'
+  }
+  ↪︎Find: Descendants matching type Any
+    Output: {
+      Window (Main), 0x1156688c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Window, 0x1156708c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115668a00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115668b40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115670a00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115668c80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115670b40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115668dc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115668f00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115669040, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115670780, {{0.0, 62.0}, {402.0, 778.0}}
+      Other, 0x115669180, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11566da40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1156692c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11566db80, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x115669400, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11566dcc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11566fd40, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x115669540, {{0.0, 0.0}, {402.0, 874.0}}
+      TabBar, 0x11566de00, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+      Other, 0x11566fe80, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x115669680, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11566df40, {{21.0, 791.0}, {360.0, 62.0}}
+      Other, 0x11566fc00, {{326.0, 798.0}, {48.0, 48.0}}
+      Other, 0x115670000, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x1156697c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11566e080, {{21.0, 791.0}, {94.0, 54.0}}
+      Other, 0x11566e1c0, {{21.0, 791.0}, {360.0, 62.0}}
+      Other, 0x11566ef80, {{21.0, 791.0}, {360.0, 62.0}}
+      Other, 0x11566f0c0, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x115670140, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x115670500, {{0.0, 791.0}, {402.0, 83.0}}
+      NavigationBar, 0x115669900, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Collection'
+      Other, 0x11566b980, {{0.0, 0.0}, {402.0, 874.0}}
+      Toolbar, 0x11566d7c0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+      Button, 0x11566e300, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home'
+      Button, 0x11566e580, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library'
+      Button, 0x11566e800, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection', Selected
+      Button, 0x11566ea80, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings'
+      Button, 0x11566ed00, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search'
+      Other, 0x11566f200, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x115670280, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x115670640, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x115669a40, {{16.0, 62.0}, {154.0, 44.0}}
+      Other, 0x115669f40, {{243.0, 66.0}, {139.0, 36.0}}
+      Other, 0x11566bac0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11566d900, {{0.0, 0.0}, {402.0, 874.0}}
+      Image, 0x11566e440, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+      Image, 0x11566e6c0, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+      Image, 0x11566e940, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+      Image, 0x11566ebc0, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+      Image, 0x11566ee40, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+      Other, 0x11566f340, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x11566f480, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x1156703c0, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x115669b80, {{16.0, 62.0}, {154.0, 44.0}}
+      Other, 0x11566a080, {{243.0, 66.0}, {139.0, 36.0}}
+      Other, 0x11566bc00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11566f5c0, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x11566fac0, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x115669cc0, {{16.0, 60.7}, {154.0, 46.7}}
+      StaticText, 0x115669e00, {{16.0, 60.7}, {154.0, 46.7}}, identifier: 'browseBar.title', label: 'Collection'
+      Button, 0x11566a1c0, {{243.0, 62.0}, {138.7, 44.0}}, identifier: 'collection.sections', label: 'Section', value: Bookmarks
+      Other, 0x11566bd40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11566f700, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x11566f980, {{154.0, 795.0}, {94.0, 54.0}}
+      Button, 0x11566a300, {{243.0, 62.0}, {138.7, 44.0}}
+      Other, 0x11566be80, {{142.0, 120.0}, {118.0, 6.0}}
+      ScrollView, 0x11566c000, {{0.0, 134.0}, {402.0, 740.0}}, identifier: 'collection.pages'
+      Other, 0x11566f840, {{154.0, 795.0}, {94.0, 54.0}}
+      Image, 0x11566a440, {{252.3, 74.7}, {21.0, 18.7}}, label: 'Heart'
+      StaticText, 0x11566a580, {{282.7, 74.3}, {68.3, 19.3}}, label: 'Favorites'
+      Image, 0x11566a6c0, {{299.3, 72.7}, {24.0, 22.7}}, label: 'Tray'
+      StaticText, 0x11566a800, {{331.7, 74.3}, {62.7, 19.3}}, label: 'Updates'
+      Image, 0x11566a940, {{349.7, 75.7}, {19.7, 17.0}}, label: 'List'
+      Image, 0x11566aa80, {{360.7, 80.7}, {11.3, 6.7}}, identifier: 'chevron.down', label: 'Go Down'
+      StaticText, 0x11566abc0, {{378.7, 74.3}, {35.0, 19.3}}, label: 'Lists'
+      Image, 0x11566ad00, {{399.0, 73.0}, {15.3, 22.0}}, label: 'Bookmark'
+      StaticText, 0x11566ae40, {{426.3, 74.3}, {83.3, 19.3}}, label: 'Bookmarks'
+      Image, 0x11566af80, {{444.0, 73.3}, {21.3, 21.3}}, label: 'Save Word'
+      StaticText, 0x11566b0c0, {{474.7, 74.3}, {70.0, 19.3}}, label: 'Word List'
+      Image, 0x11566b200, {{492.3, 73.3}, {21.0, 21.0}}, label: 'History'
+      StaticText, 0x11566b340, {{522.7, 74.3}, {54.0, 19.3}}, label: 'History'
+      Image, 0x11566b480, {{540.7, 73.3}, {20.0, 21.0}}, label: 'Download'
+      StaticText, 0x11566b5c0, {{570.3, 74.3}, {82.7, 19.3}}, label: 'Downloads'
+      Image, 0x11566b700, {{588.7, 73.7}, {20.0, 20.3}}, label: 'Stats'
+      StaticText, 0x11566b840, {{618.3, 74.3}, {38.7, 19.3}}, label: 'Stats'
+      Other, 0x11566c140, {{0.0, 134.0}, {3216.0, 657.0}}
+      Other, 0x11566d2c0, {{0.0, 134.0}, {402.0, 740.0}}
+      Other, 0x11566d540, {{0.0, 134.0}, {402.0, 740.0}}
+      Other, 0x11566c280, {{16.0, 134.0}, {772.0, 740.0}}
+      Other, 0x11566d400, {{0.0, 741.0}, {402.0, 133.0}}
+      Other, 0x11566d680, {{0.0, 741.0}, {402.0, 133.0}}
+      ScrollView, 0x11566c3c0, {{0.0, 134.0}, {402.0, 740.0}}
+      ScrollView, 0x11566ca00, {{402.0, 134.0}, {402.0, 740.0}}
+      Other, 0x11566d040, {{0.0, 0.0}, {0.0, 0.0}}
+      Other, 0x11566d180, {{0.0, 0.0}, {0.0, 0.0}}
+      Other, 0x11566c500, {{0.0, 134.0}, {386.0, 204.3}}
+      Other, 0x11566cb40, {{402.0, 134.0}, {386.0, 204.3}}
+      Image, 0x11566c640, {{169.0, 163.7}, {64.0, 56.3}}, label: 'Heart'
+      StaticText, 0x11566c780, {{130.3, 237.7}, {141.3, 24.0}}, label: 'No favorites yet'
+      StaticText, 0x11566c8c0, {{57.8, 273.7}, {286.3, 40.7}}, label: 'Open a series and choose Favorite to keep it here.'
+      Image, 0x11566cc80, {{571.0, 163.7}, {64.0, 56.3}}, label: 'Heart'
+      StaticText, 0x11566cdc0, {{532.3, 237.7}, {141.3, 24.0}}, label: 'No favorites yet'
+      StaticText, 0x11566cf00, {{455.3, 273.7}, {295.3, 40.7}}, label: 'Favorite a series, and its new chapters show up here.'
+    }
+    ↪︎Find: Elements matching predicate '"bookmarkNote.field" IN identifiers'
+      Output: {
+        TextField, 0x115666f80, {{36.0, 182.7}, {330.0, 64.3}}, identifier: 'bookmarkNote.field', placeholderValue: 'Add a note'
+      }
+      ↪︎Find: First Match
+        Output: {
+          TextField, 0x11565ae40, {{36.0, 182.7}, {330.0, 64.3}}, identifier: 'bookmarkNote.field', placeholderValue: 'Add a note'
+        }
