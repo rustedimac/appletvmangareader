@@ -107,13 +107,13 @@ private struct IOSServerRow: View {
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: Space.s) {
+                HStack(spacing: Space.m) {
                     name
                     badges
                 }
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     name
-                    HStack(spacing: Space.s) { badges }
+                    HStack(spacing: Space.m) { badges }
                 }
             }
             subtitleText

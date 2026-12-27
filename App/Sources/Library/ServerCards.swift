@@ -46,10 +46,14 @@ struct ServerStatusLabelStyle: LabelStyle {
     @Environment(\.dynamicTypeSize) private var textSize
 
     func makeBody(configuration: Configuration) -> some View {
-        if textSize.isAccessibilitySize, !Platform.isTV {
-            configuration.title
-        } else {
+        if Platform.isTV {
             Label(configuration).labelStyle(.titleAndIcon)
+        } else {
+            // Not a Label: in a list it sets the icon in a wide column.
+            HStack(spacing: Space.s) {
+                if !textSize.isAccessibilitySize { configuration.icon }
+                configuration.title
+            }
         }
     }
 }
