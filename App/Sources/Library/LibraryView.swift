@@ -459,8 +459,30 @@ struct ServerLibraryView: View {
     /// The open library shows rows, not covers.
     private var showsList: Bool {
         guard let selected else { return false }
-        return model.libraryDisplay(server, selected).isList
+        let isList = model.libraryDisplay(server, selected).isList
+        #if targetEnvironment(macCatalyst)
+        return MacTables.shared.isTable(tablePlace(selected), otherwise: isList)
+        #else
+        return isList
+        #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    private func tablePlace(_ category: MangaCategory) -> String { "\(server.id.uuidString)|\(category.id)" }
+
+    /// No server sorts by author or unread; Author is in the Sort menu, which
+    /// loads the whole library for it.
+    private func table(_ category: MangaCategory, _ sort: LibrarySort) -> MacTablePlace {
+        let fields: [MacColumn: LibrarySort] = [.title: .titleAscending, .author: .authorAscending, .lastRead: .recentlyRead, .added: .recentlyAdded]
+        let sortable = MacColumn.sortable(on: server.kind)
+        let sorted = fields.first { $0.value == sort.field && ($0.key == .author || sortable.contains($0.key)) }?.key
+        return MacTablePlace(id: tablePlace(category), sorted: sorted, ascending: sort.ascending,
+                             sortable: sortable) { [model, server] column in
+            guard let field = fields[column] else { return }
+            model.updateLibraryOptions(server, category) { $0.sort = column == sorted ? sort.reversed : field }
+        }
+    }
+    #endif
 
     /// How many list buttons (`listButtons`) there are.
     private var listButtonCount: Int { model.client(for: server).collectionSupport.kinds.count + 1 }
@@ -572,6 +594,7 @@ struct ServerLibraryView: View {
                         .onChange(of: loads.count) { nextIsSlow = false }
                         #if targetEnvironment(macCatalyst)
                         .environment(\.macLibraryServer, server.name)
+                        .environment(\.macTable, table(selected, options.sort ?? .default))
                         #endif
                         // While two are here neither is the library to tap
                         // or read out.
@@ -580,7 +603,7 @@ struct ServerLibraryView: View {
                         #if os(iOS)
                         // List rows reach the margin, where the A–Z
                         // letters sit: the trailing counts keep clear.
-                        .padding(.trailing, showsList && showsJumpBar && FoldLine.current?.isVertical != true ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
+                        .padding(.trailing, showsList && (showsJumpBar || Platform.isMac) && FoldLine.current?.isVertical != true ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
                         #endif
                         // Apple TV: Back from anywhere in the grid goes to
                         // the open library's chip first (John, 2026-12-07).

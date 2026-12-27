@@ -45,9 +45,42 @@ struct WordListSection: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
+    #if targetEnvironment(macCatalyst)
+    /// The corner field's words.
+    var macQuery = ""
+    @Environment(\.macPageSearch) private var macPageSearch
+    @Environment(\.macSeriesPage) private var macSeriesPage
+    @State private var selection = MacSelection<String>()
+    /// Goes up when the rows should have the keys again.
+    @State private var keyTurns = 0
+    @State private var choosesPicture = false
+    @State private var picture: MacPicture?
+    @State private var pictureAction = MacPictureAction()
+    @State private var exporting: CSVDocument?
+    @State private var exportFormat = WordListExport.Format.csv
+
+    private struct MacPicture: Identifiable {
+        let id = UUID()
+        let data: Data
+    }
+    #endif
+
+    private var searched: String {
+        #if targetEnvironment(macCatalyst)
+        macQuery
+        #else
+        query
+        #endif
+    }
 
     var body: some View {
         Group {
+            #if targetEnvironment(macCatalyst)
+            // Out here, so that the first word saved doesn't close the picture.
+            VStack(spacing: 0) { macPage }
+                .modifier(MacPictures(isOn: featureAccess.isUnlocked(.cameraLookUp), chooses: $choosesPicture, action: pictureAction) { picture = MacPicture(data: $0) })
+                .fullScreenCover(item: $picture) { picture in CameraLookupView(picture: picture.data) { self.picture = nil } }
+            #else
             if words.list.isEmpty, words.recent.isEmpty {
                 BrowseMessage(title: "No saved words yet",
                               message: DeviceName.words("While reading, hold a finger on Japanese text to look it up, then tap Save Word or Save Phrase."),
@@ -93,6 +126,7 @@ struct WordListSection: View {
                 // On the screen margin line with the section tabs, like Bookmarks.
                 .padding(.vertical, Space.l)
             }
+            #endif
         }
         .task(id: model.activeProfile.id) { words.bind(model) }
         // "Words from This Series": that tag alone, whatever was picked before.
@@ -102,9 +136,12 @@ struct WordListSection: View {
             showsRecent = false
             playlist = nil
             query = ""
+            #if targetEnvironment(macCatalyst)
+            macPageSearch?.text.wrappedValue = ""
+            #endif
             selectedTags = [tag]
         }
-        .readerCover(item: $reader) { ReaderHost(route: $0) }
+        .readerCover(item: $reader) { ChapterReader(route: $0) }
         // Open Page in the sheet waits for it to close: a cover can't
         // come up while the sheet is still going down.
         .sheet(item: $lookingUp, onDismiss: {
@@ -166,11 +203,11 @@ struct WordListSection: View {
     /// open) narrowed to the picked tags and sorted.
     private var shownEntries: [WordListEntry] {
         if showsRecent {
-            let found = words.recent.filtered(nil, query: query)
+            let found = words.recent.filtered(nil, query: searched)
             guard organizes, notSavedOnly else { return found }
             return found.filter { !words.list.contains($0.id) }.sorted { $0.timesSeen > $1.timesSeen }
         }
-        var found = words.list.filtered(kind, query: query)
+        var found = words.list.filtered(kind, query: searched)
         if let open = openPlaylist {
             let kept = Set(found.map(\.id))
             found = words.list.entries(in: open).filter { kept.contains($0.id) }
@@ -181,6 +218,200 @@ struct WordListSection: View {
                                            lookups: words.lookups)
         return sortReversed && openPlaylist == nil ? ordered.reversed() : ordered
     }
+
+    #if targetEnvironment(macCatalyst)
+    // MARK: The Mac's table
+
+    /// Recent's, a playlist's, and the menu's orders that no column has.
+    private var isInOrderOfItsOwn: Bool { keepsOrder || ![.newest, .kana].contains(sort) }
+    private var keepsOrder: Bool { showsRecent || openPlaylist != nil }
+
+    private var place: MacTablePlace {
+        let kept = MacTables.shared.place("words", first: .added, sortable: [.word, .reading, .meaning, .from, .added])
+        guard isInOrderOfItsOwn else { return kept }
+        return MacTablePlace(id: kept.id, sorted: nil, ascending: true, sortable: keepsOrder ? [] : kept.sortable) { column in
+            sort = .newest
+            MacTables.shared.sort("words", by: column, ascending: column.startsAscending)
+        }
+    }
+
+    @ViewBuilder private var macPage: some View {
+        if words.list.isEmpty, words.recent.isEmpty {
+            MacEmptyPage(title: "No saved words yet",
+                         message: "While reading, right-click a word and choose Look Up, then Save Word or Save Phrase.", image: "character.book.closed")
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: pictureButton, isSingle: true) }
+                    MacSearchItem(search: nil, own: macPageSearch)
+                }
+        } else {
+            let place = place
+            let shown = shownEntries.sorted(by: place.sorted, ascending: place.ascending)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: Space.s) {
+                            kindChipRow
+                            if !showsRecent, !words.list.isEmpty {
+                                if makesPlaylists { Divider().frame(height: Space.l); playlistRow }
+                                if organizes { Divider().frame(height: Space.l); tagRow(words.list.allTags(lookups: words.lookups)) }
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, Space.s)
+                    if showsRecent, !words.recent.isEmpty { recentHeader.padding(.bottom, Space.s) }
+                    if let errorMessage { Text(errorMessage).foregroundStyle(.secondary).accessibilityIdentifier("wordList.error") }
+                    if shown.isEmpty {
+                        Text(macQuery.isEmpty ? emptyKindMessage : "Nothing matches \u{201C}\(macQuery)\u{201D}.")
+                            .foregroundStyle(.secondary)
+                            .padding(.vertical, Space.m)
+                            .accessibilityIdentifier("wordList.noMatch")
+                    } else {
+                        MacTable(columns: [.word, .reading, .meaning, .from, showsRecent ? .arrived : .added], place: place, lines: TableLine.make(shown)) { macRow($0, $1) }
+                    }
+                    MacSearchEverywhere(query: macQuery)
+                }
+            }
+            .background {
+                WithSelected(selection: selection) { ids in
+                    Color.clear.accessibilityHidden(true).onChange(of: (shown.count == 1 ? "1 word" : "\(shown.count.formatted()) words")
+                        + (ids.isEmpty ? "" : ", \(ids.count.formatted()) selected"), initial: true) { _, text in macSeriesPage?.countText = text }
+                }
+            }
+            .onDisappear { macSeriesPage?.countText = nil }
+            .gesture(MacPress { at, keys in
+                UIResponder.endTyping()
+                if macSeriesPage?.isOnHeader(at) != true, !selection.frames.values.contains(where: { $0.contains(at) }), keys.isDisjoint(with: [.command, .shift]) { selection.clear() }
+            })
+            .background {
+                MacPageKeys(step: { input, extending, view in
+                    selection.move(input == UIKeyCommand.inputUpArrow || input == UIKeyCommand.inputLeftArrow ? .up : .down, extending: extending, in: view)
+                }, read: {
+                    let picked = shown.filter { selection.isSelected($0.id) }
+                    lookingUp = picked.first { $0.id == selection.rules.lead } ?? picked.first
+                }, clear: selection.clear,
+                            selectAll: selection.selectAll, delete: { if !showsRecent { remove(shown.filter { selection.isSelected($0.id) }) } }, secondary: { at, isOnPage in
+                    if isOnPage, macSeriesPage?.isOnHeader(at) != true, let id = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(id, [], isSecondary: true) }
+                }, hasCovers: { !shown.isEmpty }, turns: keyTurns)
+                    .accessibilityHidden(true)
+            }
+            .onChange(of: shown.map(\.id), initial: true) { _, ids in
+                selection.blocks = { [.init(ids: ids, columns: 1)] }
+                selection.keepShown()
+            }
+            .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }), document: exporting,
+                          contentType: exportFormat == .tsv ? .tabSeparatedText : .commaSeparatedText,
+                          defaultFilename: "\(AppName.written) Word List \(Date().formatted(.iso8601.year().month().day()))") { outcome in
+                if case .failure(let error) = outcome { errorMessage = "Couldn't export: \(error.localizedDescription)" }
+            }
+            .onAppear {
+                selection.topRoom = MacTableMetrics.header
+                selection.tookKeys = { [$keyTurns] in $keyTurns.wrappedValue += 1 }
+                selection.tookKeys()
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    BarActionGroup(actions: Group {
+                        pictureButton
+                        if organizes, !showsRecent, openPlaylist == nil { macSortMenu }
+                        if !shown.isEmpty {
+                            WithSelected(selection: selection) { ids in
+                                Menu {
+                                    ForEach(WordListExport.Format.allCases, id: \.self) { format in
+                                        Button("Export as \(format.title)…") {
+                                            exportFormat = format
+                                            exporting = CSVDocument(text: WordListExport.table(ids.isEmpty ? shown : shown.filter { ids.contains($0.id) }, format: format))
+                                        }
+                                    }
+                                } label: {
+                                    Label("Export", panelImage: "square.and.arrow.up")
+                                }
+                                .help(ids.isEmpty ? "Export the words shown" : "Export the selected words")
+                                .accessibilityIdentifier("wordList.export")
+                            }
+                        }
+                    }, isSingle: false)
+                }
+                // After them: the bar's own would come first.
+                MacSearchItem(search: nil, own: macPageSearch)
+            }
+        }
+    }
+
+    @ViewBuilder private var pictureButton: some View {
+        if featureAccess.isUnlocked(.cameraLookUp) {
+            Button { choosesPicture = true } label: { Label("Add from Picture", panelImage: "photo.on.rectangle") }
+                .help("Add from Picture…")
+                .accessibilityIdentifier("wordList.addFromPicture")
+        }
+    }
+
+    /// The headers' orders, and the ones without a column.
+    private var macSortMenu: some View {
+        let place = place
+        let field: WordListSort? = isInOrderOfItsOwn ? sort : place.sorted == .reading ? .kana : place.sorted == .added ? .newest : nil
+        let isReversed = isInOrderOfItsOwn ? sortReversed : place.ascending == (field == .newest)
+        return SortControl(identifier: "wordList.sort", fields: WordListSort.allCases, title: \.title, selected: field,
+                    order: field?.directionLabel(reversed: isReversed), ascending: isInOrderOfItsOwn ? sortReversed : place.ascending,
+                    pick: { field in
+                        sort = field
+                        sortReversed = false
+                        if field == .newest { MacTables.shared.sort("words", by: .added, ascending: false) }
+                        if field == .kana { MacTables.shared.sort("words", by: .reading, ascending: true) }
+                    }, flip: {
+                        if isInOrderOfItsOwn { sortReversed.toggle() } else if let column = place.sorted { place.sort(column) }
+                    })
+    }
+
+    private func macRow(_ entry: WordListEntry, _ columns: [(column: MacColumn, width: CGFloat)]) -> some View {
+        let isSelected = selection.isSelected(entry.id), family = AppFont.family(forText: entry.language)
+        return MacTableCells(columns: columns, height: MacTableMetrics.row, isSelected: isSelected) { column in
+            switch column {
+            case .word:
+                Text(entry.text).font(AppFont.ui(.body, family: family))
+                    .foregroundStyle(isSelected ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.primary))
+            case .reading: Text(entry.reading ?? "").font(AppFont.ui(.body, family: family))
+            case .meaning: Text(entry.summary ?? "")
+            case .from: Text(entry.latestPlace)
+            case .added, .arrived: Text(day(entry))
+            default: EmptyView()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(entry.text)
+        .accessibilityValue([entry.reading, entry.summary, entry.latestPlace, day(entry)].compactMap(\.self)
+            .filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityIdentifier("wordList.entry.\(entry.id)")
+        .contextMenu {
+            if selection.isSelected(entry.id), selection.selected.count > 1, !showsRecent {
+                Button(role: .destructive) { remove(shownEntries.filter { selection.selected.contains($0.id) }) } label: {
+                    Label("Remove \(selection.selected.count) Words\(openPlaylist == nil ? "" : " from Playlist")", panelImage: "trash")
+                }
+            } else {
+                Button { lookingUp = entry } label: { Label("Look Up", panelImage: "character.book.closed") }
+                menuItems(entry, recent: showsRecent)
+            }
+        }
+        .modifier(MacSelectable(selection: selection, id: entry.id, isRow: true, fill: AppColor.tintFill) { lookingUp = entry })
+        .help(WordListRow(entry: entry).fullTextLines.compactMap(\.self).filter { !$0.isEmpty }.joined(separator: "\n"))
+    }
+
+    /// Added, or in Recent looked up last.
+    private func day(_ entry: WordListEntry) -> String { TableDay.text(showsRecent ? entry.updatedAt : entry.createdAt) }
+
+    /// Saved once, with one Undo for all. In a playlist only out of it.
+    private func remove(_ entries: [WordListEntry]) {
+        guard !entries.isEmpty else { return }
+        if let old = openPlaylist.flatMap(words.list.playlist) {
+            words.change { list in entries.forEach { list.setEntry($0.id, in: old.id, false) } }
+            return model.offerUndo("Removed \(entries.count == 1 ? "\u{201C}\(entries[0].text)\u{201D}" : "\(entries.count) words") from the playlist") {
+                words.change { $0.putBack(Set(entries.map(\.id)), in: old) }
+            }
+        }
+        words.change { list in entries.forEach { list.remove($0.id) } }
+        model.offerUndo(entries.count == 1 ? "Removed \u{201C}\(entries[0].text)\u{201D}" : "Removed \(entries.count) words") { words.restore(entries) }
+    }
+    #endif
 
     /// Exports what the list shows now (kind, search, tags and sort).
     private func exportMenu(_ shown: [WordListEntry]) -> some View {
@@ -220,26 +451,7 @@ struct WordListSection: View {
         if !tags.isEmpty {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Space.s) {
-                        ForEach(tags) { tag in
-                            let on = selectedTags.contains(tag.key)
-                            Button(tag.name) {
-                                if on { selectedTags.remove(tag.key) } else { selectedTags.insert(tag.key) }
-                            }
-                            .chipStyle(selected: on)
-                            .accessibilityAddTraits(on ? .isSelected : [])
-                            .accessibilityHint(tag.isAutomatic ? "Automatic tag" : "Your tag")
-                            .accessibilityIdentifier("wordList.tag.\(tag.key)")
-                            .contextMenu {
-                                Button {
-                                    newName = tag.name
-                                    renaming = tag
-                                } label: {
-                                    Label("Rename Tag", panelImage: "pencil")
-                                }
-                            }
-                        }
-                    }
+                    HStack(spacing: Space.s) { tagRow(tags) }
                 }
                 .accessibilityIdentifier("wordList.tags")
                 // The series' chip can sit past the edge.
@@ -250,12 +462,34 @@ struct WordListSection: View {
         }
     }
 
+    private func tagRow(_ tags: [WordTag]) -> some View {
+        ForEach(tags) { tag in
+            let on = selectedTags.contains(tag.key)
+            Button(tag.name) {
+                if on { selectedTags.remove(tag.key) } else { selectedTags.insert(tag.key) }
+            }
+            .chipStyle(selected: on)
+            .accessibilityAddTraits(on ? .isSelected : [])
+            .accessibilityHint(tag.isAutomatic ? "Automatic tag" : "Your tag")
+            .accessibilityIdentifier("wordList.tag.\(tag.key)")
+            .contextMenu {
+                Button {
+                    newName = tag.name
+                    renaming = tag
+                } label: {
+                    Label("Rename Tag", panelImage: "pencil")
+                }
+            }
+        }
+    }
+
     private var emptyKindMessage: String {
         if showsRecent {
             return LookupRecents.isOn ? "Words you look up while reading show here."
                 : "Keep Recently Looked Up is off (Settings > Default Reader Settings > All Readers > Japanese Look Up)."
         }
-        if openPlaylist != nil { return "Nothing here yet. Add words from a row\u{2019}s \u{22EF} menu > Add to Playlist." }
+        if openPlaylist != nil { return Platform.isMac ? "Nothing here yet. Right-click a word and choose Add to Playlist."
+            : "Nothing here yet. Add words from a row\u{2019}s \u{22EF} menu > Add to Playlist." }
         return kind == .phrase ? "No saved phrases yet." : "No saved words yet."
     }
 
@@ -287,40 +521,42 @@ struct WordListSection: View {
     /// press renames or deletes it; New Playlist at the end.
     private var playlistChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Space.s) {
-                ForEach(words.list.playlists ?? []) { list in
-                    let on = openPlaylist == list.id
-                    Button(list.name) { playlist = on ? nil : list.id }
-                        .chipStyle(selected: on)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                        .accessibilityIdentifier("wordList.playlist.\(list.name)")
-                        .contextMenu {
-                            Button {
-                                playlistName = list.name
-                                naming = PlaylistNaming(id: list.id)
-                            } label: {
-                                Label("Rename Playlist", panelImage: "pencil")
-                            }
-                            Button(role: .destructive) {
-                                let old = words.list
-                                words.change { $0.removePlaylist(list.id) }
-                                model.offerUndo("Deleted \u{201C}\(list.name)\u{201D}") { words.setList(old) }
-                            } label: {
-                                Label("Delete Playlist", panelImage: "trash")
-                            }
-                        }
-                }
-                Button {
-                    playlistName = ""
-                    naming = PlaylistNaming()
-                } label: {
-                    Label("New Playlist", panelImage: "plus")
-                }
-                .chipStyle()
-                .accessibilityIdentifier("wordList.playlist.new")
-            }
+            HStack(spacing: Space.s) { playlistRow }
         }
         .accessibilityIdentifier("wordList.playlists")
+    }
+
+    @ViewBuilder private var playlistRow: some View {
+        ForEach(words.list.playlists ?? []) { list in
+            let on = openPlaylist == list.id
+            Button(list.name) { playlist = on ? nil : list.id }
+                .chipStyle(selected: on)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier("wordList.playlist.\(list.name)")
+                .contextMenu {
+                    Button {
+                        playlistName = list.name
+                        naming = PlaylistNaming(id: list.id)
+                    } label: {
+                        Label("Rename Playlist", panelImage: "pencil")
+                    }
+                    Button(role: .destructive) {
+                        let old = words.list
+                        words.change { $0.removePlaylist(list.id) }
+                        model.offerUndo("Deleted \u{201C}\(list.name)\u{201D}") { words.setList(old) }
+                    } label: {
+                        Label("Delete Playlist", panelImage: "trash")
+                    }
+                }
+        }
+        Button {
+            playlistName = ""
+            naming = PlaylistNaming()
+        } label: {
+            Label("New Playlist", panelImage: "plus")
+        }
+        .chipStyle()
+        .accessibilityIdentifier("wordList.playlist.new")
     }
 
     /// Creates (and opens, or adds the row's word to) a playlist, or renames one.
@@ -348,9 +584,8 @@ struct WordListSection: View {
             ForEach(words.list.playlists ?? []) { list in
                 let isIn = list.entryIDs.contains(entry.id)
                 Button {
-                    let old = words.list
                     words.change { $0.setEntry(entry.id, in: list.id, !isIn) }
-                    if isIn { model.offerUndo("Took \u{201C}\(entry.text)\u{201D} out of \(list.name)") { words.setList(old) } }
+                    if isIn { model.offerUndo("Took \u{201C}\(entry.text)\u{201D} out of \(list.name)") { words.change { $0.putBack([entry.id], in: list) } } }
                 } label: {
                     if isIn { Label(list.name, panelImage: "checkmark") } else { Text(list.name) }
                 }
@@ -514,7 +749,7 @@ struct WordListSection: View {
             Divider()
             Button(role: .destructive) {
                 words.remove(entry.id)
-                model.offerUndo("Removed \u{201C}\(entry.text)\u{201D}") { words.restore(entry) }
+                model.offerUndo("Removed \u{201C}\(entry.text)\u{201D}") { words.restore([entry]) }
             } label: {
                 Label("Remove", panelImage: "trash")
             }
@@ -727,3 +962,42 @@ struct PlaylistNaming {
     var id: UUID?
     var entry: String?
 }
+
+#if targetEnvironment(macCatalyst)
+/// What follows the whole selection, apart, so that the page isn't sorted again
+/// at every step through it.
+private struct WithSelected<Content: View>: View {
+    let selection: MacSelection<String>
+    @ViewBuilder let content: (Set<String>) -> Content
+
+    var body: some View { content(selection.selected) }
+}
+
+/// Pictures with words in them, chosen or dropped on the page.
+private struct MacPictures: ViewModifier {
+    let isOn: Bool
+    @Binding var chooses: Bool
+    let action: MacPictureAction
+    /// Without data for a file that can't be read: the picture's page says so.
+    let use: (Data) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .macPage(isOn ? action : nil)
+            .onAppear { action.run = { [$chooses] in $chooses.wrappedValue = true } }
+            .fileImporter(isPresented: $chooses, allowedContentTypes: [.image]) { result in
+                guard let url = try? result.get() else { return }
+                let isScoped = url.startAccessingSecurityScopedResource()
+                defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+                use((try? Data(contentsOf: url)) ?? Data())
+            }
+            .onDrop(of: isOn ? [.image] : [], isTargeted: nil) { providers in
+                guard let provider = providers.first else { return false }
+                _ = provider.loadDataRepresentation(for: .image) { data, _ in
+                    Task { @MainActor in use(data ?? Data()) }
+                }
+                return true
+            }
+    }
+}
+#endif

@@ -16,6 +16,8 @@ extension AppModel {
     /// Bookmarks: series 1, Chapter 2, page 5; series 2, Chapter 1, page 1.
     /// With `-demoBookmarkNote` the first one also carries a note long
     /// enough to wrap past two lines on Apple TV, for the read-only note tests.
+    /// `-demoLockedSince` adds one in series 3, whose library ("Every Third")
+    /// is Blurred and Locked: only the server knows the series is in it.
     func installDemoFavoritesAndBookmarks() {
         guard let server = servers.first(where: { $0.name == "Demo Kavita" }) else { return }
         let profile = activeProfile.id
@@ -55,6 +57,13 @@ extension AppModel {
                           true, profile: profile)
             s.setBookmark(Bookmark(series: summary(2), chapterID: "2-1", chapterTitle: "Chapter 1", chapterNumber: 1,
                                    page: 0, createdAt: base.addingTimeInterval(60)), true, profile: profile)
+            if ProcessInfo.processInfo.arguments.contains("-demoLockedSince") {
+                s.setBookmark(Bookmark(series: summary(3), chapterID: "3-1", chapterTitle: "Chapter 1", chapterNumber: 1,
+                                       page: 1, createdAt: base.addingTimeInterval(120)), true, profile: profile)
+                var rules = s.contentRules ?? ContentRules()
+                rules.setLevel(.blurred, category: "short", server: server.id)
+                s.setContentRules(rules)
+            }
             // Every profile has the same bookmarks (ProfileSwitchUITests).
             for other in s.profiles where other.id != profile {
                 for bookmark in s.bookmarks(profile: profile) { s.setBookmark(bookmark, true, profile: other.id) }

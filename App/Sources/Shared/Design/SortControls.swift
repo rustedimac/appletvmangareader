@@ -15,7 +15,8 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
     let identifier: String
     let fields: [Field]
     let title: (Field) -> String
-    let selected: Field
+    /// Nil: a Mac table's header sorts by something else.
+    let selected: Field?
     /// The order in use ("Newest First"); nil for one without (Random).
     let order: String?
     let ascending: Bool
@@ -34,12 +35,12 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
 
     var body: some View {
         Button(action: showFields) {
-            Label("Sort: \(title(selected))", panelImage: "arrow.up.arrow.down")
+            Label(selected.map { "Sort: \(title($0))" } ?? "Sort", panelImage: "arrow.up.arrow.down")
                 .lineLimit(1) // full-text: fixed label
         }
         .focused($focused)
         .accessibilityIdentifier("\(identifier).menu")
-        .uiTestValue(selected.rawValue)
+        .uiTestValue(selected?.rawValue ?? "")
         .settingsNavigation(navigator)
         if let order { orderButton(order) }
         if let random { shuffleButton(random) }
@@ -50,7 +51,7 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
         navigator.showChoices(SettingsChoices(
             title: "Sort", systemImage: "arrow.up.arrow.down", footnote: nil,
             choices: (fields.map(title) + (own == nil ? [] : [useDefault])).map { PanelChoice(id: $0, title: $0) },
-            selected: title(selected),
+            selected: selected.map(title) ?? "",
             pick: { picked in
                 if let field = fields.first(where: { title($0) == picked }) { pick(field) } else { own?.useDefault() }
             },
@@ -64,7 +65,7 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
 
     var body: some View {
         Button { isOpen.toggle() } label: {
-            Label("Sort: \(title(selected))", panelImage: "arrow.up.arrow.down")
+            Label(selected.map { "Sort: \(title($0))" } ?? "Sort", panelImage: "arrow.up.arrow.down")
                 .labelStyle(.iconOnly)
                 .imageScale(.large)
                 // Past this it outgrows its 44 pt.
@@ -74,7 +75,7 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
         }
         .help("Sort")
         .accessibilityIdentifier("\(identifier).menu")
-        .uiTestValue(selected.rawValue)
+        .uiTestValue(selected?.rawValue ?? "")
         .popover(isPresented: $isOpen, arrowEdge: .top) {
             // Scrolls only where it doesn't fit (a sideways iPhone, large text).
             ViewThatFits(in: .vertical) {

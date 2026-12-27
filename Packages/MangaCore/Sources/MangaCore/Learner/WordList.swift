@@ -59,10 +59,11 @@ public struct WordList: Codable, Hashable, Sendable {
         entries.removeAll { $0.id == id }
     }
 
-    /// Undo for Remove: the entry comes back exactly as it was.
-    public mutating func restore(_ entry: WordListEntry) {
-        entries.removeAll { $0.id == entry.id }
-        entries.append(entry)
+    /// Undo for Remove: the entries come back exactly as they were.
+    public mutating func restore(_ removed: [WordListEntry]) {
+        let ids = Set(removed.map(\.id))
+        entries.removeAll { ids.contains($0.id) }
+        entries += removed
         entries.sort(by: WordListEntry.newestFirst)
     }
 

@@ -55,6 +55,15 @@ extension WordList {
         }
     }
 
+    /// Undo for taking `removed` out of `old`: they're back where they were, and
+    /// what changed since stays.
+    public mutating func putBack(_ removed: Set<String>, in old: WordPlaylist, now: Date = Date()) {
+        editPlaylist(old.id, now) { list in
+            let kept = Set(list.entryIDs), before = Set(old.entryIDs)
+            list.entryIDs = old.entryIDs.filter { kept.contains($0) || removed.contains($0) } + list.entryIDs.filter { !before.contains($0) }
+        }
+    }
+
     /// Moves the entry one place up (-1) or down (+1) among the shown ones.
     public mutating func move(_ entryID: String, in id: UUID, by step: Int, now: Date = Date()) {
         let shown = Set(entries(in: id).map(\.id))

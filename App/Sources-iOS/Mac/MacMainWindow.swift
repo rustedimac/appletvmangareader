@@ -138,7 +138,8 @@ struct MacMainView<Page: View>: View {
         // A server with several libraries opens on one of them. Both: a click
         // on the open library's server changes only the first.
         .onChange(of: [place, settled], initial: true) { old, now in
-            if now[0] != now[1] { place = above(now[0], from: old[0]) ?? now[1] }
+            let next = above(now[0], from: old[0]) ?? now[1]
+            if next != now[0] { place = next }
         }
         // The list open was deleted: on to the next one.
         .onChange(of: model.readingLists.map(\.id)) { old, new in
@@ -189,16 +190,11 @@ struct MacMainView<Page: View>: View {
 
     private static func lastLibrary(_ server: ServerConfig.ID) -> String { "mac.library.\(server.uuidString)" }
 
-    /// Where `place` leads: a server with several libraries to the one open
-    /// last, or its first. Not under an open page: a slow server's libraries
-    /// may come only now, and a new selection makes the split view close it.
+    /// Where `place` leads: a server to one of its libraries.
     private var settled: MacPlace? {
-        guard !MacSeriesRequest.shared.isOverLibrary else { return place }
         guard case .server(let id) = place, let server = model.servers.first(where: { $0.id == id }) else { return place }
-        let libraries = model.macLibraries(server)
-        guard libraries.count > 1 else { return place }
-        let last = UserDefaults.standard.string(forKey: Self.lastLibrary(id))
-        return .library(id, (libraries.first { $0.id == last } ?? libraries[0]).id)
+        return ServerRows.opened(model.macLibraries(server).map(\.id), last: UserDefaults.standard.string(forKey: Self.lastLibrary(id)),
+                                 isPageOpen: MacSeriesRequest.shared.isOverLibrary).map { .library(id, $0) } ?? place
     }
 
     /// Up arrow from a server's first library: past the server's own row, which
@@ -262,6 +258,8 @@ struct MacMainView<Page: View>: View {
 final class MacSeriesRequest {
     static let shared = MacSeriesRequest()
     private(set) var asked: Asked?
+    /// What Search opens with, asked for under a page's own search.
+    @ObservationIgnored var words: String?
     /// A page is open over a server's covers.
     var isOverLibrary = false
 
@@ -296,7 +294,8 @@ struct MacSearch {
     let isField: Bool
     let open: () -> Void
 
-    var width: CGFloat { isField ? 180 : Size.minTarget }
+    static let fieldWidth: CGFloat = 180
+    var width: CGFloat { isField ? Self.fieldWidth : Size.minTarget }
 
     /// What it takes from the bar's row, its glass and the gap before it included.
     var barRoom: CGFloat { width + 2 * BrowseBarMetrics.groupInset + Space.s }
@@ -396,8 +395,18 @@ private struct WindowTitle: ViewModifier {
 struct MacSearchItem: ToolbarContent {
     let search: MacSearch?
     var details: MacDetailsButton?
+    var layout: MacLayoutButton?
+    /// The page searches itself in the field's place.
+    var own: MacPageSearch?
 
     var body: some ToolbarContent {
+        if let layout {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                layoutButton("As Covers", "square.grid.2x2", isOn: !layout.isTable) { layout.show(false) }
+                layoutButton("As a Table", "list.bullet", isOn: layout.isTable) { layout.show(true) }
+            }
+        }
         if let details {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
@@ -409,7 +418,10 @@ struct MacSearchItem: ToolbarContent {
                     .accessibilityIdentifier("mac.details")
             }
         }
-        if let search {
+        if let own {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) { MacPageSearchField(search: own) }
+        } else if let search {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: search.open) {
@@ -434,6 +446,46 @@ struct MacSearchItem: ToolbarContent {
                 .accessibilityIdentifier("mac.search")
             }
         }
+    }
+
+    private func layoutButton(_ title: String, _ image: String, isOn: Bool, show: @escaping () -> Void) -> some View {
+        Button(action: show) { Image(panelName: image) }
+            .tint(isOn ? .accentColor : .primary)
+            .help(title)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+            .accessibilityIdentifier("mac.layout.\(title)")
+    }
+}
+
+private struct MacPageSearchField: View {
+    let search: MacPageSearch
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Image(panelName: "magnifyingglass").foregroundStyle(.secondary)
+            // As grey as Search on the other pages: `.secondary` is a part of
+            // the example text's own light grey here.
+            TextField(search.prompt, text: search.text,
+                      prompt: Text(search.prompt).foregroundStyle(Color.primary.opacity(0.6)))
+                .textFieldStyle(.plain)
+                .font(SettingsFieldFont.text)
+                .characterLimit(.search, text: search.text)
+                .autocorrectionDisabled()
+                // Empties it first, then the rows have the keys again.
+                .onKeyPress(.escape) {
+                    if search.text.wrappedValue.isEmpty { UIResponder.endTyping() } else { search.text.wrappedValue = "" }
+                    return .handled
+                }
+                .accessibilityIdentifier("mac.pageSearch")
+            if !search.text.wrappedValue.isEmpty {
+                Button { search.text.wrappedValue = "" } label: { Image(panelName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear Search")
+            }
+        }
+        .padding(.horizontal, Space.s)
+        .frame(width: MacSearch.fieldWidth, height: Size.minTarget)
     }
 }
 

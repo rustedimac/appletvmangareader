@@ -207,6 +207,12 @@ final class DownloadManager {
         return store.offlineBookFile(key)
     }
 
+    /// A downloaded chapter's pages on this device, and never the server's.
+    func localPages(_ key: DownloadKey) -> [PageDescriptor]? {
+        guard let owner, store.index.isReadable(key, for: owner) else { return nil }
+        return store.offlinePages(key)
+    }
+
     /// The reader's client: downloaded chapters read from the device.
     func offlineWrapped(_ client: MangaServer) -> MangaServer {
         guard let owner else { return client }

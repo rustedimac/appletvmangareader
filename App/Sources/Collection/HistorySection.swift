@@ -6,12 +6,15 @@ extension AppModel {
     var history: [HistoryEntry] { state.history(profile: activeProfile.id, gates: contentGates) }
 
     /// Removes a series from History until it's read again.
-    func hideFromHistory(_ ref: SeriesRef) {
+    func hideFromHistory(_ ref: SeriesRef) { hideFromHistory([ref]) }
+
+    /// Several, with one Undo for all.
+    func hideFromHistory(_ refs: [SeriesRef]) {
         let profile = activeProfile.id
-        let old = state.hiddenFromHistory(ref, profile: profile)
-        update { $0.hideFromHistory(ref, profile: profile) }
-        offerUndo("Removed from History") { [weak self] in
-            self?.update { $0.setHiddenFromHistory(ref, at: old, profile: profile) }
+        let old = refs.map { ($0, state.hiddenFromHistory($0, profile: profile)) }
+        update { state in for ref in refs { state.hideFromHistory(ref, profile: profile) } }
+        offerUndo("Removed \(refs.count == 1 ? "" : "\(refs.count) ")from History") { [weak self] in
+            self?.update { state in for (ref, date) in old { state.setHiddenFromHistory(ref, at: date, profile: profile) } }
         }
     }
 
@@ -183,18 +186,9 @@ struct DayGroup<Entry>: Identifiable {
     /// Keeps the order; empty groups are left out.
     static func make(_ entries: [Entry], date: (Entry) -> Date, now: Date = Date(),
                      calendar: Calendar = .current) -> [DayGroup] {
-        let today = calendar.startOfDay(for: now)
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
-        let week = calendar.date(byAdding: .day, value: -6, to: today) ?? today
-        let buckets: [(id: String, title: String, test: (Date) -> Bool)] = [
-            ("today", "Today", { $0 >= today }),
-            ("yesterday", "Yesterday", { $0 >= yesterday && $0 < today }),
-            ("week", "Last 7 Days", { $0 >= week && $0 < yesterday }),
-            ("earlier", "Earlier", { $0 < week }),
-        ]
-        return buckets.compactMap { bucket in
-            let items = entries.filter { bucket.test(date($0)) }
-            return items.isEmpty ? nil : DayGroup(id: bucket.id, title: bucket.title, entries: items)
+        let groups = Dictionary(grouping: entries) { TableDay.heading(date($0), now: now, calendar: calendar) }
+        return [("today", "Today"), ("yesterday", "Yesterday"), ("week", "Last 7 Days"), ("earlier", "Earlier")].compactMap { id, title in
+            groups[title].map { DayGroup(id: id, title: title, entries: $0) }
         }
     }
 

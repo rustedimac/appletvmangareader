@@ -253,6 +253,39 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   selection redraws two covers and not the page. Keep what reads the whole
   selection in views of its own.
 
+## Tables
+
+- A library, Favorites and a list can be a table (`MacSeriesTable`): the page
+  gives its sort as a `MacTablePlace`, and `SeriesGrid` draws one or the other.
+  The choice is kept by place in `MacTables`, on this Mac only. The synced size
+  List only says how a place without a choice starts.
+- The rows are `SeriesListRow`s, so selecting, dragging, the menu and loading
+  more are the covers'. The system's `Table` scrolls by itself, so it can't stand
+  in a page, and brings its own selection.
+- Updates, Bookmarks, Word List, History and Downloads are only tables
+  (`MacCollectionPage`), on one view, `MacTable`. Their sort is kept by page in
+  `MacTables` too. A row of a series is a `MacSeriesRow`; `MacRows` says what
+  Return, Delete and the line under the page mean there. Bookmarks have several
+  rows for one series, told apart by `MacSlot.item`. The Word List's rows aren't
+  series: it has a `MacSelection` and `MacPageKeys` of its own.
+- Day headings stand only while a page is sorted by that day (`TableLine.make`),
+  and every table says a day the same way (`TableDay`).
+- The corner field searches those pages (`macPageSearch`); the row under what it
+  finds opens Search with the same words.
+- A bookmark's picture is asked for once its row has stood still, one at a time
+  (`MacPagePictures`): a download, the page cache, then the server. Never from
+  Suwayomi for a chapter it hasn't downloaded (it would ask the source), nor over
+  OPDS (some servers count the page as read), nor where a page means the whole
+  book (Calibre, folders, PDFs). The series' cover stays otherwise.
+- `UndoCenter.asOne` makes one Undo of several changes.
+- `MacColumn.layout` has the columns' widths, for the header and the rows. In a
+  narrow window the last columns go first.
+- A header sorts with the page's own sort. One the server can't sort by is plain
+  (`MacColumn.sortable(on:)`): never sort what's loaded so far. Recent words and
+  playlists keep their order, so their headers are plain too.
+- Another sort, or a table for covers, is a new block: `renameBlock` keeps what's
+  selected.
+
 ## Details beside the covers
 
 - `SeriesPanel` is the series page in a narrow layout: `SeriesDetailContent` with
@@ -272,6 +305,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
 - Send to Anki: it needs AnkiMobile.
 - Annotate's taps with two and three fingers: Undo and Redo are on the top bar.
+- The camera in the Word List: Add from Picture (also File > Add from Picture and
+  dropping one on the page) reads a picture the same way.
 - PDFKit's `selectionForWord(at:)`: it stops the app, so `PDFTextSelection`
   finds the word in the page's text.
 

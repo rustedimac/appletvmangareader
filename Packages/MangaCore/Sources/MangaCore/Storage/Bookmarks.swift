@@ -111,8 +111,8 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
 /// The search box over a Collection list: every word of the query is found
 /// in one of a row's fields, ignoring case and accents. An empty query
 /// matches everything.
-enum ListSearch {
-    static func matches(_ query: String, in fields: [String]) -> Bool {
+public enum ListSearch {
+    public static func matches(_ query: String, in fields: [String]) -> Bool {
         query.split(whereSeparator: \.isWhitespace).allSatisfy { word in
             fields.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
         }

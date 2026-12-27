@@ -74,7 +74,16 @@ struct SearchView: View {
         }
         #if os(iOS)
         // Once, not on Back from a page opened here.
-        .onAppear { if Platform.isMac { fieldFocused = true } }
+        .onAppear {
+            if Platform.isMac { fieldFocused = true }
+            #if targetEnvironment(macCatalyst)
+            if let words = MacSeriesRequest.shared.words {
+                MacSeriesRequest.shared.words = nil
+                query = words
+                submit(words)
+            }
+            #endif
+        }
         .onDisappear {
             voice.stop()
             recentsStay = false

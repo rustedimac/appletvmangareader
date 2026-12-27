@@ -637,7 +637,22 @@ private struct ListGrid: View {
             // Rebuild on a new order: LazyVGrid can keep stale cell
             // positions when every item moves at once.
             .id(sort)
+            #if targetEnvironment(macCatalyst)
+            .environment(\.macTable, table(sort))
+            #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    private func table(_ sort: ReadingListSort) -> MacTablePlace {
+        let keys: [MacColumn: ReadingListSortKey] = [.number: .listOrder, .title: .title, .unread: .unread, .lastRead: .lastRead,
+                                                        .added: .serverAdded]
+        let sorted = keys.first { $0.value == sort.key }?.key
+        return MacTablePlace(id: id.uuidString, sorted: sorted, ascending: sort.ascending, sortable: Set(keys.keys),
+                             unread: Dictionary(model.listEntries(id).compactMap { e in e.unreadChapters.map { (e.series.ref, $0) } }, uniquingKeysWith: { a, _ in a })) { [model, id] column in
+            if let key = keys[column] { model.setListSort(column == sorted ? sort.reversed() : sort.selecting(key), list: id) }
+        }
+    }
+    #endif
 }
 
 /// A list's sort (`ReadingListSort`): the row above the posters on Apple TV,

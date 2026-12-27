@@ -33,7 +33,6 @@ struct BookmarksSection: View {
                 BrowseMessage(title: "No bookmarks yet",
                               message: Platform.isTV
                                   ? "While reading, open the menu and choose Bookmark This Page. In the page reader you can also press up on the remote."
-                                  : Platform.isMac ? "While reading, click the bookmark button at the top of the page."
                                   : "While reading, tap the middle of the page and then the bookmark at the top.",
                               systemImage: "bookmark")
             } else {
@@ -62,7 +61,7 @@ struct BookmarksSection: View {
         }
         // Again after a server is added or a login changes.
         .task(id: model.contentKey) { await model.syncAllBookmarks() }
-        .readerCover(item: $reader) { ReaderHost(route: $0).buttonStyle(.automatic) }
+        .readerCover(item: $reader) { ChapterReader(route: $0).buttonStyle(.automatic) }
         .bookmarkNoteEditor(item: $noteTarget)
     }
 
@@ -251,6 +250,270 @@ struct BookmarksSection: View {
     }
 }
 
+#if targetEnvironment(macCatalyst)
+/// Bookmarks and highlights as a table on the Mac, each a row. By Series is
+/// what the headings are on iPhone and iPad.
+struct MacBookmarks: View {
+    @Environment(AppModel.self) private var model
+    @Binding var path: NavigationPath
+    let query: String
+    @State private var reader: ReaderRoute?
+    @State private var errorMessage: String?
+    @State private var noteTarget: BookmarkNoteTarget?
+    /// A second double-click while the first one loads would start the reader over.
+    @State private var isOpening = false
+
+    private struct Line: Identifiable {
+        let target: BookmarkTarget
+        let added: Date
+        /// Among the series' own.
+        let place: (Double, Int, Int)
+        /// Nil: a bookmark.
+        var highlight: BookHighlight?
+        var id: String { target.id }
+        /// What Note shows: the highlighted words, or the note.
+        var note: String { highlight.map { "\u{201C}\($0.text)\u{201D}" } ?? (target.note.isEmpty ? target.words : target.note) }
+    }
+
+    var body: some View {
+        Group { page }
+            // Again after a server is added or a login changes.
+            .task(id: model.contentKey) { await model.syncAllBookmarks() }
+            .readerCover(item: $reader) { ChapterReader(route: $0) }
+            .bookmarkNoteEditor(item: $noteTarget)
+    }
+
+    @ViewBuilder private var page: some View {
+        let bookmarks = model.visibleBookmarks, highlights = model.visibleBookHighlights
+        if bookmarks.isEmpty && highlights.isEmpty {
+            MacEmptyPage(title: "No bookmarks yet",
+                         message: "While reading, press Command-D or click the bookmark button at the top of the page.", image: "bookmark")
+        } else {
+            let place = MacTables.shared.place("bookmarks", first: .added, sortable: [.series, .chapter, .page, .note, .added])
+            let found = (bookmarks.filter { $0.matches(query) }.map {
+                Line(target: BookmarkTarget($0), added: $0.createdAt, place: ($0.chapterNumber ?? .infinity, $0.page, $0.bookOffset ?? 0))
+            } + highlights.filter { $0.matches(query) }.map {
+                Line(target: BookmarkTarget($0), added: $0.createdAt, place: (.infinity, $0.section, $0.start), highlight: $0)
+            })
+            .sorted { $0.added > $1.added }
+            .sorted(by: place) { a, b in
+                switch place.sorted {
+                case .chapter: a.target.chapterTitle.localizedStandardCompare(b.target.chapterTitle)
+                case .page: a.target.page.compared(to: b.target.page)
+                case .note: a.note.localizedStandardCompare(b.note)
+                case .added: a.added.compare(b.added)
+                default: a.target.series.ref != b.target.series.ref
+                    ? a.target.series.title.localizedStandardCompare(b.target.series.title)
+                    : a.place < b.place ? .orderedAscending : a.place == b.place ? .orderedSame : .orderedDescending
+                }
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let errorMessage { Text(errorMessage).foregroundStyle(.secondary).accessibilityIdentifier("bookmarks.error") }
+                    MacTable(columns: [.series, .chapter, .page, .note, .added], place: place, lines: TableLine.make(found)) { line, columns in
+                        MacSeriesRow(series: line.target.series, item: line.id, page: line.highlight == nil ? line.target : nil, columns: columns,
+                                     spoken: columns.compactMap { text($0.column, line) }.filter { !$0.isEmpty },
+                                     identifier: "bookmark.\(line.target.chapterID).\(line.target.page)") { column in
+                            if column == .note, let highlight = line.highlight {
+                                HStack(spacing: Space.s) {
+                                    Circle().fill(highlight.color.swatch).frame(width: 10, height: 10)
+                                    Text(line.note)
+                                }
+                                .help([line.note, highlight.note].filter { !$0.isEmpty }.joined(separator: "\n"))
+                            } else {
+                                Text(text(column, line) ?? "").help(text(column, line) ?? "")
+                            }
+                        } extras: {
+                            Button(line.target.pageLabel.map { "Open \($0)" } ?? "Open in the Book") { open(line.target) }
+                            if let bookmark = model.bookmark(id: line.id) {
+                                Button(bookmark.note.isEmpty ? "Add Note…" : "Edit Note…") { noteTarget = BookmarkNoteTarget(bookmark: bookmark) }
+                            }
+                            Button("Go to Series") { path.append(line.target.series) }
+                            Button(line.highlight == nil ? "Remove Bookmark" : "Remove Highlight", role: .destructive) { remove([line.id]) }
+                        }
+                    }
+                    .macBlock(found.map(\.target.series), items: found.map(\.id), isTable: true)
+                    .environment(\.macRows, MacRows(noun: ("bookmark", "bookmarks"),
+                                                    open: { _, item in if let line = found.first(where: { $0.id == item }) { open(line.target) } },
+                                                    remove: .init(title: { $0 == 1 ? "Remove Bookmark" : "Remove \($0) Bookmarks" },
+                                                                  run: { _, items in remove(items) }),
+                                                    aside: { [model] item in model.bookmark(id: item).map { AnyView(MacBookmarkNote(bookmark: $0).id(item)) } }))
+                    MacSearchEverywhere(query: query)
+                }
+            }
+        }
+    }
+
+    private func text(_ column: MacColumn, _ line: Line) -> String? {
+        switch column {
+        case .chapter: line.target.chapterTitle
+        case .page: line.target.bookOffset == nil ? (line.target.page + 1).formatted() : ""
+        case .note: line.note
+        case .added: TableDay.text(line.added)
+        default: nil
+        }
+    }
+
+    private func open(_ target: BookmarkTarget) {
+        guard !isOpening else { return }
+        isOpening = true
+        Task {
+            defer { isOpening = false }
+            do {
+                reader = try await model.readerRoute(for: target)
+                errorMessage = nil
+            } catch { errorMessage = target.message(for: error) }
+        }
+    }
+
+    /// As they are now, for Undo: the page keeps this closure while a note changes.
+    private func remove(_ ids: [String]) {
+        let bookmarks = model.visibleBookmarks.filter { ids.contains($0.id) }
+        let highlights = model.visibleBookHighlights.filter { ids.contains($0.id.uuidString) }
+        model.undoCenter.asOne(ids.count > 1 ? "Removed \(ids.count) bookmarks" : bookmarks.isEmpty ? "Removed the highlight" : "Removed the bookmark") {
+            for bookmark in bookmarks { model.removeBookmark(bookmark, undoable: true) }
+            for highlight in highlights { model.removeBookHighlight(highlight) }
+        }
+    }
+}
+
+/// The note of the bookmark selected, over its series' details.
+private struct MacBookmarkNote: View {
+    @Environment(AppModel.self) private var model
+    let bookmark: Bookmark
+    @State private var text = ""
+    /// What the field was filled with or wrote last: only a change made here
+    /// is written, not over a note that came from another device meanwhile.
+    @State private var written = ""
+    @State private var profile: UUID?
+    /// In `AppModel.openNotes`: saved before another profile takes over.
+    @State private var openID = UUID()
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Text([bookmark.chapterTitle, bookmark.bookOffset == nil ? bookmark.pageLabel : ""].filter { !$0.isEmpty }.joined(separator: ", "))
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+                .lineLimit(1) // full-text: the row's tooltip
+            TextField("Add a note", text: $text, axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(SettingsFieldFont.text)
+                .characterLimit(.bookmarkNote, text: $text)
+                .lineLimit(1...6) // full-text: scrolls
+                .focused($isFocused)
+                .padding(Space.s)
+                .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: Radius.small))
+                .accessibilityIdentifier("bookmarkNote.field")
+        }
+        .padding(SeriesPanelMetrics.edge)
+        .overlay(alignment: .bottom) { Divider() }
+        .onAppear {
+            text = bookmark.note
+            written = text
+            profile = model.activeProfile.id
+            model.openNotes[openID] = { save() }
+        }
+        .onChange(of: bookmark.note) { _, now in if text == written { (text, written) = (now, now) } }
+        // As it's typed, after a short pause, and when it's left.
+        .task(id: text) {
+            try? await Task.sleep(for: .milliseconds(600))
+            if !Task.isCancelled { save() }
+        }
+        .onChange(of: isFocused) { _, now in if !now { save() } }
+        .onDisappear {
+            save()
+            model.openNotes[openID] = nil
+        }
+    }
+
+    private func save() {
+        guard text != written, model.activeProfile.id == profile, model.bookmark(id: bookmark.id) != nil else { return }
+        model.setBookmarkNote(text, for: bookmark)
+        written = text
+    }
+}
+
+/// Finds the bookmarked pages' pictures, one after another, for rows that stay
+/// on screen: a download, what the reader kept, else the way the reader asks
+/// for that page. Kept, small, while the app runs.
+@MainActor
+private final class MacPagePictures {
+    static let shared = MacPagePictures()
+    /// Nil: there's none to show.
+    private var found: [String: UIImage?] = [:]
+    private var pages: [DownloadKey: [PageDescriptor]] = [:]
+    private var chapters: [SeriesRef: [Chapter]] = [:]
+    private var filter = ""
+    /// One line a server: one that's off holds up only its own.
+    private var last: [UUID: Task<Void, Never>] = [:]
+
+    func picture(_ target: BookmarkTarget, _ model: AppModel) async -> UIImage? {
+        // Another lock or level: nothing kept from before it.
+        if filter != model.contentFilterKey { (filter, found, pages, chapters) = (model.contentFilterKey, [:], [:], [:]) }
+        if let known = found[target.id] { return known }
+        let server = target.series.ref.serverID, before = last[server]
+        let mine = Task {
+            await before?.value
+            guard !Task.isCancelled, found[target.id] == nil else { return }
+            // After a failure the row asks again when it's next on screen.
+            do { found[target.id] = .some(try await look(target, model)) } catch {}
+        }
+        last[server] = mine
+        await withTaskCancellationHandler { await mine.value } onCancel: { mine.cancel() }
+        return found[target.id] ?? nil
+    }
+
+    private func look(_ target: BookmarkTarget, _ model: AppModel) async throws -> UIImage? {
+        let ref = target.series.ref, key = DownloadKey(serverID: ref.serverID, seriesID: ref.seriesID, chapterID: target.chapterID)
+        guard let client = model.client(for: ref), let kind = model.state.server(ref.serverID)?.kind else { return nil }
+        guard !model.isBlurred(model.downloadedSummary(ref, title: target.series.title)) else { throw BookmarkTarget.ChapterGone() }
+        var chapterPages = model.downloads?.localPages(key) ?? pages[key]
+        if chapterPages == nil {
+            // Asked again next time: that costs nothing, and it may be downloaded by then.
+            guard kind.givesSinglePages() else { throw BookmarkTarget.ChapterGone() }
+            // Not the model's: that one sends waiting progress and starts downloads.
+            func find() -> Chapter? { chapters[ref]?.first { $0.id == target.chapterID } }
+            // Suwayomi's each time: what it has downloaded changes.
+            if find() == nil || kind == .suwayomi {
+                let detail = try await client.seriesDetail(ref.seriesID)
+                guard !detail.summary.filterLevel.blursCover else { throw BookmarkTarget.ChapterGone() }
+                chapters[ref] = detail.chapters
+            }
+            guard let chapter = find(), kind.givesSinglePages(of: chapter) else { throw BookmarkTarget.ChapterGone() }
+            chapterPages = try await client.pages(for: chapter)
+            pages[key] = chapterPages
+        }
+        guard let url = chapterPages?.first(where: { $0.index == target.page })?.url else { return nil }
+        let size = CGSize(width: MacTableMetrics.cover.width * 2, height: MacTableMetrics.cover.height * 2)
+        return UIImage(cgImage: try await ImagePipeline.shared.load(url, server: client, targetSize: size, scaling: .fill).cgImage)
+    }
+}
+
+/// The bookmarked page over the series' cover, once it's there. A series drawn
+/// blurred keeps its blurred cover.
+struct MacPagePicture: View {
+    @Environment(AppModel.self) private var model
+    let target: BookmarkTarget
+    @State private var picture: UIImage?
+
+    var body: some View {
+        ZStack {
+            if let picture, !model.isBlurred(target.series) { Image(uiImage: picture).resizable().scaledToFill() }
+        }
+        .frame(width: MacTableMetrics.cover.width, height: MacTableMetrics.cover.height)
+        .clipped()
+        .task(id: target.id) {
+            guard target.bookOffset == nil, !model.isBlurred(target.series), !model.asksPIN(toOpen: target.series) else { return }
+            // Not for rows only scrolled past.
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            picture = await MacPagePictures.shared.picture(target, model)
+        }
+    }
+}
+#endif
+
 /// A bookmark or a book highlight as the reader opens it.
 struct BookmarkTarget: Identifiable {
     let id: String
@@ -303,16 +566,21 @@ extension AppModel {
     /// Loads the series' chapters for the reader to open on the bookmarked
     /// page (in a book, on the character `bookOffset` of section `page`).
     func readerRoute(for target: BookmarkTarget) async throws -> ReaderRoute {
-        let detail = try await seriesDetail(target.series.ref)
-        guard let chapter = detail.chapters.first(where: { $0.id == target.chapterID }) else {
+        try await readerRoute(target.series, chapterID: target.chapterID, page: target.page, bookOffset: target.bookOffset)
+    }
+
+    /// `page`: nil opens where the chapter was left.
+    func readerRoute(_ series: SeriesSummary, chapterID: String, page: Int? = nil, bookOffset: Int? = nil) async throws -> ReaderRoute {
+        let detail = try await seriesDetail(series.ref)
+        guard let chapter = detail.chapters.first(where: { $0.id == chapterID }) else {
             throw BookmarkTarget.ChapterGone()
         }
-        var series = target.series
+        var series = series
         series.libraryID = series.libraryID ?? detail.summary.libraryID
         // The reader doesn't wait for the bookmark sync.
         Task { await didLoadSeriesDetail(detail) }
-        return ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: target.page,
-                           startBookOffset: target.bookOffset, tags: detail.genres + (detail.tags ?? []))
+        return ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: page,
+                           startBookOffset: bookOffset, tags: detail.genres + (detail.tags ?? []))
     }
 }
 
@@ -392,7 +660,7 @@ struct BookmarkPane: View {
         do {
             let route = try await model.readerRoute(for: target)
             self.route = route
-            guard target.bookOffset == nil, !model.isBlurred(target.series) else { return }
+            guard target.bookOffset == nil, !model.isBlurred(route.series) else { return }
             page = try await model.client(for: target.series.ref)?.pages(for: route.start)
                 .first { $0.index == target.page }
         } catch {

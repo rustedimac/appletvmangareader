@@ -16,6 +16,7 @@ struct SeriesPanel: View {
     var body: some View {
         let selected = drawn ?? page.selected
         VStack(spacing: 0) {
+            if let aside = page.aside { aside }
             if selected.count > 1 {
                 SeveralSeriesPanel(page: page, series: selected)
             } else if let series = selected.first {
@@ -31,7 +32,7 @@ struct SeriesPanel: View {
                     .overlay(alignment: .top) { Divider() }
                     .accessibilityIdentifier("beside.openPage")
             } else {
-                Text("Select a cover to see its chapters and details here.")
+                Text("Select a series to see its chapters and details here.")
                     .font(AppFont.ui(.body))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
