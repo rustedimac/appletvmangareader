@@ -33,7 +33,6 @@ struct BookmarksSection: View {
                 BrowseMessage(title: "No bookmarks yet",
                               message: Platform.isTV
                                   ? "While reading, open the menu and choose Bookmark This Page. In the page reader you can also press up on the remote."
-                                  : Platform.isMac ? "While reading, click the bookmark button at the top of the page."
                                   : "While reading, tap the middle of the page and then the bookmark at the top.",
                               systemImage: "bookmark")
             } else {
@@ -260,6 +259,7 @@ struct MacBookmarks: View {
     let query: String
     @State private var reader: ReaderRoute?
     @State private var errorMessage: String?
+    @State private var noteTarget: BookmarkNoteTarget?
 
     private struct Line: Identifiable {
         let target: BookmarkTarget
@@ -274,6 +274,14 @@ struct MacBookmarks: View {
     }
 
     var body: some View {
+        Group { page }
+            // Again after a server is added or a login changes.
+            .task(id: model.contentKey) { await model.syncAllBookmarks() }
+            .readerCover(item: $reader) { ReaderHost(route: $0) }
+            .bookmarkNoteEditor(item: $noteTarget)
+    }
+
+    @ViewBuilder private var page: some View {
         let bookmarks = model.visibleBookmarks, highlights = model.visibleBookHighlights
         if bookmarks.isEmpty && highlights.isEmpty {
             MacEmptyPage(title: "No bookmarks yet",
@@ -309,12 +317,15 @@ struct MacBookmarks: View {
                                     Circle().fill(highlight.color.swatch).frame(width: 10, height: 10)
                                     Text(line.note)
                                 }
-                                .help(line.note)
+                                .help([line.note, highlight.note].filter { !$0.isEmpty }.joined(separator: "\n"))
                             } else {
                                 Text(text(column, line) ?? "").help(text(column, line) ?? "")
                             }
                         } extras: {
                             Button(line.target.pageLabel.map { "Open \($0)" } ?? "Open in the Book") { open(line.target) }
+                            if let bookmark = model.bookmark(id: line.id) {
+                                Button(bookmark.note.isEmpty ? "Add Note…" : "Edit Note…") { noteTarget = BookmarkNoteTarget(bookmark: bookmark) }
+                            }
                             Button("Go to Series") { path.append(line.target.series) }
                             Button(line.highlight == nil ? "Remove Bookmark" : "Remove Highlight", role: .destructive) { remove([line.id]) }
                         }
@@ -328,9 +339,6 @@ struct MacBookmarks: View {
                     MacSearchEverywhere(query: query)
                 }
             }
-            // Again after a server is added or a login changes.
-            .task(id: model.contentKey) { await model.syncAllBookmarks() }
-            .readerCover(item: $reader) { ReaderHost(route: $0) }
         }
     }
 

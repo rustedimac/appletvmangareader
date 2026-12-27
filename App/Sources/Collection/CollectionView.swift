@@ -371,7 +371,7 @@ struct CollectionView: View {
                 }
             }
             #if targetEnvironment(macCatalyst)
-            .macPage(s == .favorites || s == .updates ? macRefresh : nil)
+            .macPage(s == .favorites ? macRefresh : nil)
             .onAppear { macRefresh.run = { Task { await model.refreshStaleFavorites(maxAge: 0) } } }
             #endif
             // iPad: the reading column, centered (the look update's iPad
