@@ -110,6 +110,8 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
 
     public var libraryFilterSupport: LibraryFilterSupport { base.libraryFilterSupport }
 
+    public var filtersTitles: Bool { base.filtersTitles }
+
     public var loadsPagesInParallel: Bool { base.loadsPagesInParallel }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,

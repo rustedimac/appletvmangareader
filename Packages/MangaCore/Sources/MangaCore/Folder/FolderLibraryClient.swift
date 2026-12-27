@@ -173,7 +173,15 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort) async throws -> Paged<SeriesSummary> {
-        let all = Self.sorted(try await seriesList(category.id), by: sort)
+        try await series(in: category, page: page, pageSize: pageSize, sort: sort, filter: .empty)
+    }
+
+    /// The whole folder is listed here.
+    public var filtersTitles: Bool { true }
+
+    public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
+                       filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
+        let all = Self.sorted(try await seriesList(category.id).filter { filter.matches(title: $0.title) }, by: sort)
         let size = max(1, pageSize)
         let start = (max(1, page) - 1) * size
         guard start < all.count else { return Paged(items: [], hasMore: false) }

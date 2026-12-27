@@ -19,6 +19,8 @@ extension SuwayomiClient {
     /// The whole category is in memory, so every filter runs here.
     public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union(.missingNames) }
 
+    public var filtersTitles: Bool { true }
+
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         guard let id = Int(category.id) else { throw MangaError.notFound }
@@ -124,8 +126,9 @@ struct SuwayomiGridManga: Decodable, @unchecked Sendable {
 
     /// Read progress counts chapters: unread out of the total.
     func matches(_ filter: LibraryFilter) -> Bool {
-        filter.matches(status: PublicationStatus(suwayomi: status), unread: manga.unreadCount,
-                       total: chapterCount, genres: genre)
+        filter.matches(title: manga.title)
+            && filter.matches(status: PublicationStatus(suwayomi: status), unread: manga.unreadCount,
+                              total: chapterCount, genres: genre)
     }
 
     var chapterCount: Int? { chapters?.totalCount }

@@ -71,6 +71,11 @@ final class CalibreClientTests: XCTestCase {
         let second = try await c.series(in: library, page: 2, pageSize: 3)
         XCTAssertEqual(second.items.map(\.title), ["The Lamp Keeper"])
         XCTAssertFalse(second.hasMore)
+        var lamp = LibraryFilter.empty
+        lamp.title = "lamp"
+        let found = try await c.series(in: library, page: 1, pageSize: 1, sort: .titleAscending, filter: lamp)
+        XCTAssertEqual(found.items.map(\.title), ["The Lamp Keeper"], "past the first page")
+        XCTAssertFalse(found.hasMore)
         let past = try await c.series(in: library, page: 5, pageSize: 3)
         XCTAssertTrue(past.items.isEmpty)
         // The library was read once for all of that.
