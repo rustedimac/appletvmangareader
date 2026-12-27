@@ -81,6 +81,24 @@ final class LargestTextUITests: XCTestCase {
         }
     }
 
+    func testServersShots() {
+        for (seed, size) in [("onlyMe", "UICTContentSizeCategoryL"), ("servers", "UICTContentSizeCategoryL"),
+                             ("onlyMe", "UICTContentSizeCategoryXXXL"), ("onlyMe", "UICTContentSizeCategoryAccessibilityXXXL")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-uiTestingSeed", seed, "-uiTestingTab", "settings", "-UIPreferredContentSizeCategoryName", size]
+            app.launch()
+            let row = app.descendants(matching: .any)["settings.servers"].firstMatch
+            for _ in 0..<8 where !(row.waitForExistence(timeout: 3) && row.isHittable) { app.swipeUp() }
+            row.tap()
+            sleep(8)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "servers-\(seed)-\(size.dropFirst(23))"
+            shot.lifetime = .keepAlways
+            add(shot)
+            app.terminate()
+        }
+    }
+
     func testMangaOptions() {
         assertOptionsStayOnScreen([], rows: ["reader.menu.title", "reader.menu.mode"])
     }

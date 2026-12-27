@@ -169,6 +169,9 @@ enum UITestingSeed {
             let suwayomi = ServerConfig(kind: .suwayomi, name: "Test Suwayomi", baseURL: URL(string: "http://suwayomi.test")!)
             s.addServer(suwayomi)
             s.setServerTurnedOff(true, profile: me, server: suwayomi.id)
+            let both = ServerConfig(kind: .komga, name: "Test Komga at Home", baseURL: URL(string: "http://komga.test")!, onlyForProfileID: me)
+            s.addServer(both)
+            s.setServerTurnedOff(true, profile: me, server: both.id)
         case "searchRecents":
             // Search's recent list (SearchFlowUITests): newest first.
             guard let me = s.activeProfileID else { return nil }
