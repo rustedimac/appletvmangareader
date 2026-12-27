@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LargestTextUITests/testServersShots
+Commit: e88dc61036f10a016149d53ccde5235e31340c41
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52153213572
+Tests passed: yes
