@@ -176,6 +176,13 @@ extension View {
                 .environment(\.openSeriesQuery, open)
         }
         #if targetEnvironment(macCatalyst)
+        // On every stack: the main window's first change of page keeps what the
+        // one before had registered.
+        .navigationDestination(for: ServerCollection.self) {
+            MacServerListPage(list: $0)
+                .environment(\.openSeriesQuery, open)
+                .environment(\.openServerLibrary, openLibrary)
+        }
         .macSeriesPage(keepsDetails: keepsDetails)
         #endif
         .environment(\.openSeriesQuery, open)

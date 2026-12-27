@@ -110,17 +110,22 @@ private struct CollectionPoster: View {
     }
 
     private func link<Content: View>(@ViewBuilder label: () -> Content) -> some View {
-        NavigationLink {
-            if collection.kind.holdsChapters {
-                ReadingListView(server: server, list: collection)
-            } else {
-                CollectionSeriesView(server: server, collection: collection)
-                    #if targetEnvironment(macCatalyst)
-                    .macSeriesPage()
-                    #endif
+        Group {
+            #if targetEnvironment(macCatalyst)
+            // In the stack's path (`MacServerListsPage`), so a search from the
+            // page comes back to it.
+            Button { MacSeriesRequest.shared.open(collection, profile: model.activeProfile.id) } label: { label() }
+            #else
+            NavigationLink {
+                if collection.kind.holdsChapters {
+                    ReadingListView(server: server, list: collection)
+                } else {
+                    CollectionSeriesView(server: server, collection: collection)
+                }
+            } label: {
+                label()
             }
-        } label: {
-            label()
+            #endif
         }
         .posterButtonStyle()
         .focused($isFocused)
@@ -356,11 +361,7 @@ struct ReadingListView: View {
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton { open(entry) }
             .fullTextMenu(entry.title, entry.seriesTitle)
-            // A destination link: this screen was pushed with one, and a
-            // value link here doesn't reach the stack's SeriesSummary route.
-            NavigationLink {
-                SeriesDetailView(series: entry.seriesSummary)
-            } label: {
+            seriesLink(entry) {
                 Image(panelName: "ellipsis")
                     #if os(iOS)
                     // The whole trailing end of the row, full height, not
@@ -388,6 +389,16 @@ struct ReadingListView: View {
         .fixedSize(horizontal: false, vertical: true)
         #else
         .frame(maxWidth: Size.formColumn + Size.heroColumn)
+        #endif
+    }
+
+    private func seriesLink<Content: View>(_ entry: ReadingListEntry, @ViewBuilder label: () -> Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        NavigationLink(value: entry.seriesSummary, label: label)
+        #else
+        // A destination link: this screen was pushed with one, and a
+        // value link here doesn't reach the stack's SeriesSummary route.
+        NavigationLink { SeriesDetailView(series: entry.seriesSummary) } label: { label() }
         #endif
     }
 

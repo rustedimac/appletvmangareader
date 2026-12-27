@@ -4,11 +4,14 @@ import XCTest
 final class TypedTitleTests: XCTestCase {
     func testLettersWithinASecondAreOneWord() {
         var word = TypedWord()
-        XCTAssertTrue(word.type("h", at: 10))
-        XCTAssertFalse(word.type("a", at: 10.9))
+        XCTAssertEqual(word.type("h", at: 10), true)
+        XCTAssertEqual(word.type("a", at: 10.9), false)
         XCTAssertEqual(word.text, "ha")
-        XCTAssertTrue(word.type("m", at: 12))
+        XCTAssertEqual(word.type("m", at: 12), true)
         XCTAssertEqual(word.text, "m")
+        XCTAssertNil(word.type(" ", at: 14))
+        for (i, letter) in ["t", "h", "e", " ", "h"].enumerated() { _ = word.type(letter, at: 15 + Double(i) / 5) }
+        XCTAssertEqual(AlphabetIndex.title(startingWith: word.text, in: ["The Garden", "The Hobbit"]), 1)
     }
 
     func testFindsTheTitleThatStartsWithTheWord() {

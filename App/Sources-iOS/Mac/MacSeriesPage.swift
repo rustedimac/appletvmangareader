@@ -270,8 +270,8 @@ final class MacSeriesPage {
     @ObservationIgnored weak var finder: MacTitleFinder?
 
     func type(_ letters: String, _ view: UIView) {
+        guard let isNew = typed.type(letters, at: CACurrentMediaTime()) else { return }
         if keysAtChapters { selection.tookKeys() }
-        let isNew = typed.type(letters, at: CACurrentMediaTime())
         if let finder { return finder.find(typed.text, isNew, view) }
         selection.type(typed.text, isNew: isNew, titles: ordered.flatMap { id, block in
             zip(block.slots(id), block.series).map { (id: $0, title: $1.title) }
@@ -586,6 +586,8 @@ struct MacSeriesPageHost: ViewModifier {
         .onChange(of: [isBeside, canShowDetails, page.isTable == true, page.isTable != nil], initial: true) {
             giveButtons()
         }
+        // Results that come after Return: the keys are theirs.
+        .onChange(of: page.hasGrid) { if $1, isCover { page.selection.tookKeys() } }
         // They hold this view, and that the search. The next one's may be there.
         .onAppear(perform: giveButtons)
         .onDisappear { if search?.cover?.owner == ObjectIdentifier(page) { search?.cover = nil } }

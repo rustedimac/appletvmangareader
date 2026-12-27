@@ -176,7 +176,9 @@ struct MacCommands: Commands {
         CommandGroup(after: .pasteboard) {
             Divider()
             Button("Find…") {
-                if let reader { reader.find() } else { MacPages.shared.front(MacSearch.self)?.focus() }
+                if let reader { reader.find() }
+                else if let search = MacPages.shared.front(MacSearch.self) { search.focus() }
+                else { tab?.wrappedValue = "search" }
             }
             .macKey(.find)
             .disabled(reader.map { !$0.canFind } ?? (tab == nil))

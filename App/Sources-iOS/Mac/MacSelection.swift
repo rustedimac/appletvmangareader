@@ -332,13 +332,17 @@ struct MacPageKeys: UIViewRepresentable {
                                      UIKeyCommand.inputUpArrow, UIKeyCommand.inputDownArrow]
 
         override var keyCommands: [UIKeyCommand]? {
-            guard keys?.hasCovers() == true else { return nil }
+            let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escape))
+            guard keys?.hasCovers() == true else {
+                // Suggestions, or nothing found: it closes the search.
+                return MacPages.shared.front(MacSearch.self)?.words.isEmpty == false ? [escape] : nil
+            }
             let arrows = Self.arrows.flatMap { arrow in
                 [UIKeyCommand(input: arrow, modifierFlags: [], action: #selector(arrow(_:))),
                  UIKeyCommand(input: arrow, modifierFlags: .shift, action: #selector(arrow(_:)))]
             }
             let all = arrows + [UIKeyCommand(input: "\r", modifierFlags: [], action: #selector(enter)),
-                                UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escape)),
+                                escape,
                                 UIKeyCommand(input: UIKeyCommand.inputDelete, modifierFlags: [], action: #selector(remove))]
             for command in all {
                 command.wantsPriorityOverSystemBehavior = true
@@ -347,14 +351,14 @@ struct MacPageKeys: UIViewRepresentable {
             return all
         }
 
-        /// Letters go to a title, as in Finder. Not Space.
+        /// Letters go to a title, as in Finder; a space only within a word.
         override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
             guard let keys, keys.hasCovers(), let key = presses.first?.key, key.characters.count == 1,
                   key.modifierFlags.isDisjoint(with: [.command, .control, .alternate]),
                   key.characters.unicodeScalars.allSatisfy(Self.letters.contains) else { return super.pressesBegan(presses, with: event) }
             keys.type(key.characters, self)
         }
-        private static let letters = CharacterSet.alphanumerics.union(.punctuationCharacters).union(.symbols)
+        private static let letters = CharacterSet.alphanumerics.union(.punctuationCharacters).union(.symbols).union([" "])
 
         @objc private func arrow(_ command: UIKeyCommand) {
             keys?.step(command.input ?? "", command.modifierFlags.contains(.shift), self)

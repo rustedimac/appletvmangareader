@@ -38,6 +38,9 @@ final class MacSearch: MacPageActions {
     }
 
     var words: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// More than a first letter; one character of Japanese or Korean can be a
+    /// word. Reading a whole section to look through it waits for that.
+    var isWord: Bool { words.count > 1 || !words.allSatisfy(\.isASCII) }
     /// All servers' results, or the Search page, are over this one.
     var showsAll: Bool { !isPage && (words.isEmpty ? browses && isOpen : here == nil || all) }
     /// What the page looks for in what it has.
@@ -122,8 +125,6 @@ struct MacSearchHost: ViewModifier {
         .environment(\.macSearch, search)
         .transformPreference(MacPageCovered.self) { $0 = $0 || search.showsAll }
         .macPage(search)
-        // Closed with its page, not kept for the next time.
-        .onDisappear { search.isOpen = false }
     }
 }
 
@@ -164,6 +165,16 @@ struct MacSearchPage: View {
                 .seriesNavigation(path: $path)
         }
         .onAppear { search.isOpen = true }
+    }
+}
+
+/// The field on a page that has no title row and no bar of its own.
+struct MacFieldBar: ViewModifier {
+    @Environment(\.macSearch) private var search
+    @Environment(\.macDetails) private var details
+
+    func body(content: Content) -> some View {
+        content.toolbar { MacSearchItem(search: search, width: MacSearchField.fullWidth, details: details) }
     }
 }
 

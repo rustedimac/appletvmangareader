@@ -17,7 +17,7 @@ final class LibraryNameStore {
     /// and another login forgets them).
     private var libraries: [UUID: (key: String, list: [MangaCategory])] = [:]
 
-    func forget(_ server: UUID) { libraries[server] = nil }
+    func forget(_ server: UUID) { (libraries[server], lists[server]) = (nil, nil) }
 
     /// None that were loaded with another pick or content filter.
     func libraries(of server: UUID, key: String) -> [MangaCategory] {

@@ -8,9 +8,11 @@ public struct TypedWord: Sendable {
 
     public init() {}
 
-    /// `now` in seconds. True: a new word.
-    public mutating func type(_ letters: String, at now: Double) -> Bool {
+    /// `now` in seconds. True: a new word. Nil: a space with no word before it,
+    /// which is the page's.
+    public mutating func type(_ letters: String, at now: Double) -> Bool? {
         let isNew = now - last > 1
+        if isNew, letters == " " { return nil }
         text = isNew ? letters : text + letters
         last = now
         return isNew

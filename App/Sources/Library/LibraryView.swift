@@ -465,7 +465,7 @@ struct ServerLibraryView: View {
         let category = errorMessage == nil ? selected : nil
         sortControl(category)
             .disabled(category == nil)
-        if canFilter { MacFilterMenu(server: server, category: category) }
+        if canFilter { MacFilterMenu(server: server, category: category, refreshes: refreshes) }
         Menu {
             Button("Refresh") { Task { await refresh() } }
                 .accessibilityIdentifier("library.refresh")
@@ -906,6 +906,7 @@ private struct LibraryLine: View {
 /// A library with the titles found over it: the library itself keeps its place
 /// and what's selected (docs/MAC.md, "Search").
 private struct SearchedLibrary: ViewModifier {
+    @Environment(AppModel.self) private var model
     let server: ServerConfig
     let category: MangaCategory?
     let search: MacSearch
@@ -913,12 +914,14 @@ private struct SearchedLibrary: ViewModifier {
     let table: MacTablePlace?
 
     func body(content: Content) -> some View {
+        // Nothing is over the library before that: the menus are the front page's.
+        let isSearched = !search.narrows.isEmpty && (search.isWord || model.client(for: server).filtersTitles)
         ZStack {
             content
                 .opacity(search.isNarrowed ? 0 : 1)
                 .allowsHitTesting(!search.isNarrowed)
                 .accessibilityHidden(search.isNarrowed)
-            if !search.narrows.isEmpty, let category {
+            if isSearched, let category {
                 FoundInLibrary(server: server, category: category, search: search, refreshes: refreshes)
                     .safeAreaBar(edge: .top, spacing: 0) { LibraryLine(server: server, category: category, search: search) }
                     .screenMargins()
@@ -930,7 +933,7 @@ private struct SearchedLibrary: ViewModifier {
             }
         }
         // Not as the found titles leave the screen: under a series' page they stay.
-        .onChange(of: search.narrows.isEmpty || category == nil) { if $1 { search.isNarrowed = false } }
+        .onChange(of: isSearched && category != nil) { if !$1 { search.isNarrowed = false } }
         .transformPreference(MacPageCovered.self) { $0 = $0 || search.isNarrowed }
     }
 }
@@ -940,6 +943,7 @@ private struct SearchedLibrary: ViewModifier {
 /// with its grid.
 private struct FoundInLibrary: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.macSeriesPage) private var page
     let server: ServerConfig
     let category: MangaCategory
     let search: MacSearch
@@ -987,22 +991,27 @@ private struct FoundInLibrary: View {
             guard !Task.isCancelled else { return }
             words = search.words
         }
-        .onChange(of: refreshes) { all = nil }
-        .task(id: "\(search.isNarrowed)\(tries)|\(refreshes)") {
-            // Not for one letter (`isWord`): it reads the section to its end.
+        .onChange(of: source) { all = nil }
+        .task(id: "\(search.isNarrowed)\(tries)|\(source)") {
             guard search.isNarrowed, all == nil, !model.client(for: server).filtersTitles else { return }
             failure = nil
             do {
-                all = try await model.wholeCategory(server, category, filter: .empty, authors: false) { loaded = $0 ?? 0 }.series
+                let sort = sort
+                let whole = try await model.wholeCategory(server, category, filter: .empty, authors: sort.field == .authorAscending) { loaded = $0 ?? 0 }.series
+                all = sort.isLocalOrder ? whole.inLocalOrder(sort, seed: model.shuffleSeed(server, category)) : whole
             } catch {
                 if !Task.isCancelled { failure = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
             }
         }
-        .onChange(of: isWord) { if $1, !model.client(for: server).filtersTitles { search.isNarrowed = true } }
+        // Return may have been pressed before they came; a field still typed in
+        // keeps the keys.
+        .onChange(of: search.isNarrowed) { if $1 { page?.selection.tookKeys() } }
+        .onChange(of: words.isEmpty) { if !$1, !model.client(for: server).filtersTitles { search.isNarrowed = true } }
     }
 
-    /// More than a first letter; one character of Japanese or Korean can be a word.
-    private var isWord: Bool { words.count > 1 || !words.allSatisfy(\.isASCII) }
+    private var sort: LibrarySort { model.resolvedLibraryOptions(server, category).sort ?? .default }
+    /// Another login or content filter, or Refresh: nothing found before stays.
+    private var source: String { "\(model.contentKey(for: server))|\(refreshes)|\(sort.rawValue)|\(sort == .random ? model.shuffleSeed(server, category) : 0)" }
 
     @ViewBuilder private var readThrough: some View {
         if let failure {
@@ -1031,8 +1040,8 @@ private struct FoundInLibrary: View {
         let sort = options.sort ?? .default
         var filter = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
         filter.title = words
-        let load = GridLoad(place: category.id, sort: sort, filter: filter, seed: sort == .random ? model.shuffleSeed(server, category) : 0, refreshes: refreshes)
-        guard let shown, shown.id != load.id else { return [load] }
+        let load = GridLoad(place: "\(category.id)|\(model.contentKey(for: server))", sort: sort, filter: filter, seed: sort == .random ? model.shuffleSeed(server, category) : 0, refreshes: refreshes)
+        guard let shown, shown.id != load.id, shown.place == load.place else { return [load] }
         return [shown, load]
     }
 }
@@ -1063,6 +1072,13 @@ private struct FindsTitles: ViewModifier {
 struct LetterJump: Equatable {
     let letter: String
     let id = UUID()
+}
+
+private extension [SeriesSummary] {
+    /// Random or by author (`LibrarySort.isLocalOrder`).
+    func inLocalOrder(_ sort: LibrarySort, seed: UInt64) -> [SeriesSummary] {
+        sort == .random ? RandomOrder.shuffled(self, seed: seed) : AuthorOrder.sorted(self, ascending: sort.ascending)
+    }
 }
 
 /// What a library's grid is loaded for (`ServerLibraryView.gridLoad`).
@@ -1322,8 +1338,7 @@ private struct CategoryGridView: View {
                     let whole = try await model.wholeCategory(server, category, filter: filter,
                                                               authors: sort.field == .authorAscending) { wholeLoaded = $0 }
                     truncated = whole.truncated
-                    shuffled = sort == .random ? RandomOrder.shuffled(whole.series, seed: seed)
-                        : AuthorOrder.sorted(whole.series, ascending: sort.ascending)
+                    shuffled = whole.series.inLocalOrder(sort, seed: seed)
                 }
                 page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
             } else {

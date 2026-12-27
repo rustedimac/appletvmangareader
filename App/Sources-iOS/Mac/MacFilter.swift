@@ -16,6 +16,8 @@ struct MacFilterMenu: View {
     let server: ServerConfig
     /// Nil until the server has named its libraries.
     let category: MangaCategory?
+    /// Refresh asks for the genres again.
+    let refreshes: Int
     @State private var genres: [String] = []
     @State private var picksGenres = false
 
@@ -64,7 +66,7 @@ struct MacFilterMenu: View {
             MacGenrePicker(genres: genres, isOn: filter.includes) { genre in change { $0.toggle(genre: genre) } }
         }
         .disabled(category == nil)
-        .task(id: "\(model.contentKey(for: server))|\(category?.id ?? "")") {
+        .task(id: "\(model.contentKey(for: server))|\(category?.id ?? "")|\(refreshes)") {
             guard let category, support.contains(.genres) else { return }
             genres = (try? await model.client(for: server).filterGenres(in: category)) ?? []
         }

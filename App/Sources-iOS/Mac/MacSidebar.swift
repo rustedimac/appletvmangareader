@@ -365,6 +365,22 @@ struct MacServerListsPage: View {
     }
 }
 
+/// One of them.
+struct MacServerListPage: View {
+    @Environment(AppModel.self) private var model
+    let list: ServerCollection
+
+    var body: some View {
+        if let server = model.servers.first(where: { $0.id == list.serverID }) {
+            Group {
+                if list.kind.holdsChapters { ReadingListView(server: server, list: list) } else { CollectionSeriesView(server: server, collection: list) }
+            }
+            .modifier(MacFieldBar()).modifier(MacOwnSearch())
+            .macSeriesPage(keepsDetails: !list.kind.holdsChapters)
+        }
+    }
+}
+
 extension AppModel {
     /// What a server has under its row: its libraries, when there are several,
     /// then the kinds of lists it has any of.

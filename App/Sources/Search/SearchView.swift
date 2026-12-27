@@ -292,7 +292,7 @@ struct SearchView: View {
     private var showsHint: Bool {
         #if os(iOS)
         // The Mac's page has its field at the top and nothing to tap.
-        verticalSizeClass != .compact && (!Platform.isMac || isListening)
+        verticalSizeClass != .compact && !Platform.isMac
         #else
         true
         #endif

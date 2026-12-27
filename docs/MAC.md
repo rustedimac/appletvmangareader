@@ -292,7 +292,7 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   selection in views of its own.
 - Letters go to the next title that starts with them, as in Finder (`TypedWord`,
   `AlphabetIndex.starts`): there is no A–Z strip. A library in title order loads
-  on until the title is there. Space does nothing.
+  on until the title is there. Space counts only within a word.
 
 ## Cover size
 

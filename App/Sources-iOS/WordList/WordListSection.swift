@@ -55,6 +55,7 @@ struct WordListSection: View {
     /// Goes up when the rows should have the keys again.
     @State private var keyTurns = 0
     @State private var typed = TypedWord()
+    @State private var beforeSearch: Set<WordListEntry.ID> = []
     @State private var choosesPicture = false
     @State private var picture: MacPicture?
     @State private var pictureAction = MacPictureAction()
@@ -298,12 +299,17 @@ struct WordListSection: View {
                 }, clear: { if !(selection.isEmpty && MacSearch.endInFront()) { selection.clear() } },
                             selectAll: selection.selectAll, delete: { if !showsRecent { remove(shown.filter { selection.isSelected($0.id) }) } },
                             type: { letters, view in
-                    let isNew = typed.type(letters, at: CACurrentMediaTime())
+                    guard let isNew = typed.type(letters, at: CACurrentMediaTime()) else { return }
                     selection.type(typed.text, isNew: isNew, titles: shown.map { ($0.id, $0.text) }, in: view)
                 }, secondary: { at, isOnPage in
                     if isOnPage, macSeriesPage?.isCovered != true, macSeriesPage?.isOnHeader(at) != true, let id = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(id, [], isSecondary: true) }
                 }, hasCovers: { !shown.isEmpty && macSeriesPage?.isCovered != true }, turns: keyTurns)
                     .accessibilityHidden(true)
+            }
+            // What was selected before a search, back after it. Before the rows it
+            // hides are let go of.
+            .onChange(of: macQuery.isEmpty) {
+                if $1 { Task { selection.box(beforeSearch, adding: []); selection.keepShown() } } else { beforeSearch = selection.selected }
             }
             .onChange(of: shown.map(\.id), initial: true) { _, ids in
                 selection.blocks = { [.init(ids: ids, columns: 1)] }
