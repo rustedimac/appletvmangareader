@@ -51,9 +51,15 @@ final class LibraryStatsUITests: XCTestCase {
         let short = app.buttons["library.card.Demo Kavita.short"]
         XCTAssertTrue(waitUntil(short, "label == 'Every Third, 30 series'"), "label: \(short.label)")
         attachScreenshot(app, name: "Server cards")
-        focus(cover)
+        // Down from the tab bar: the nearest library, then the cover under it.
+        let all = app.buttons["library.card.Demo Kavita.all"]
+        focus(all)
+        XCUIRemote.shared.press(.down)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(focusedDescription().hasPrefix("cover."), "focus: \(focusedDescription())")
         attachScreenshot(app, name: "Server cards, a cover focused")
-        focus(app.buttons["library.server.Demo Kavita"], .up)
+        focus(all, .up)
+        focus(app.buttons["library.server.Demo Kavita"], .left)
         attachScreenshot(app, name: "Server cards, the server focused")
         select(short, .right)
         XCTAssertTrue(app.buttons["category.short"].waitForExistence(timeout: 10))

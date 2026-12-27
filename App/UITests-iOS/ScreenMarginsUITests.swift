@@ -79,8 +79,8 @@ final class ScreenMarginsUITests: XCTestCase {
         let server = app.buttons["library.server.Demo Kavita"]
         XCTAssertTrue(server.waitForExistence(slow: 10), "No server list")
         checkLeadingEdge(title: "Library", content: { snap in
-            Self.first(in: snap) { $0.identifier == "library.card.Demo Kavita" }
-        })
+            Self.first(in: snap) { $0.identifier == "library.server.Demo Kavita" }
+        }, inset: 16)
 
         open("Collection")
         XCTAssertTrue(poster.waitForExistence(slow: 10), "No favorites")
