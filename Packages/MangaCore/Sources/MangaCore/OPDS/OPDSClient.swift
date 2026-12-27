@@ -303,8 +303,11 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
             chapter.id = saved.chapterID
             let summary = SeriesSummary(ref: ref(seriesID), title: book.title, coverURL: book.cover.flatMap(URL.init(string:)),
                                         format: book.format)
+            let listed = await underSavedIDs([chapter], of: seriesID)
+            // The chapter's id leaves the cover out.
+            await state.setCovers(listed.compactMap { chapter in summary.coverURL.map { (chapter.id, $0) } })
             return SeriesDetail(summary: summary, synopsis: book.summary, authors: book.authors, genres: [], status: nil,
-                                chapters: await underSavedIDs([chapter], of: seriesID))
+                                chapters: listed)
         case nil:
             throw MangaError.notFound
         }
@@ -342,18 +345,17 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         let summary = SeriesSummary(ref: ref, title: title.isEmpty ? (books.first?.title ?? "Untitled") : title,
                                     coverURL: books.first?.coverURL)
         let genres = Array(Set(books.flatMap(\.categories))).sorted()
+        let listed = await underSavedIDs(chapters, of: seriesID)
+        await state.setCovers(zip(listed, books).compactMap { chapter, entry in entry.coverURL.map { (chapter.id, $0) } })
         return SeriesDetail(summary: summary, synopsis: synopsis, authors: authors, genres: genres, status: nil,
-                            chapters: await underSavedIDs(chapters, of: seriesID))
+                            chapters: listed)
     }
 
-    /// A streamed book's first page (OPDS-PSE), built from its template.
-    /// The entry's cover isn't kept in the chapter id; a book read from its
-    /// file gets no picture rather than a download.
+    /// The entry's cover, as the feed listed it. Never a page: on some servers
+    /// asking for one moves the reader's place to it (`withoutSavingPlace`).
     public func chapterCoverURL(for chapter: Chapter) async -> URL? {
-        guard let book = await book(chapter), !book.isBookFile,
-              let template = book.stream, (book.count ?? 0) > 0 else { return nil }
-        return URL(string: template.replacingOccurrences(of: "{pageNumber}", with: "0")
-            .replacingOccurrences(of: "{maxWidth}", with: String(Self.pseMaxWidth)))
+        guard let book = await book(chapter) else { return nil }
+        return await state.cover(chapter.id) ?? book.cover.flatMap(URL.init(string:))
     }
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
@@ -410,10 +412,28 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
     public func markSeriesUnread(_ seriesID: String) async throws {}
 
     public func authorize(_ request: URLRequest) -> URLRequest {
-        guard let auth, request.url.map(config.isOwnAddress) == true else { return request }
         var r = request
+        r.url = request.url.map(Self.withoutSavingPlace)
+        guard let auth, r.url.map(config.isOwnAddress) == true else { return r }
         r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
         return r
+    }
+
+    /// Kavita's OPDS saves every page it sends as the reader's place, and
+    /// Suwayomi's does while its feed says so. The app loads whole chapters ahead,
+    /// so that would be far from it: a page is asked for without. Here, not in
+    /// `pages(for:)`, so pages already kept are found under the feed's address.
+    static func withoutSavingPlace(_ url: URL) -> URL {
+        guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false), var items = parts.percentEncodedQueryItems else { return url }
+        if url.path.contains("/api/opds/"), url.path.hasSuffix("/image") {
+            items.append(URLQueryItem(name: "saveProgress", value: "false"))
+        } else if let at = items.firstIndex(where: { $0.name == "updateProgress" }) {
+            items[at].value = "false"
+        } else {
+            return url
+        }
+        parts.percentEncodedQueryItems = items
+        return parts.url ?? url
     }
 
     // MARK: Ids
@@ -677,6 +697,8 @@ actor OPDSState {
     private var feeds: [URL: (OPDSFeed, Date)] = [:]
     /// Books as last listed, by series id.
     private var books: [String: OPDSBook] = [:]
+    /// By chapter id.
+    private var covers: [String: URL] = [:]
 
     func setRoot(_ value: (url: URL, feed: OPDSFeed)) { root = value }
     func setCategories(_ value: [MangaCategory]) { categories = value }
@@ -689,6 +711,12 @@ actor OPDSState {
     func setBooks(_ value: [String: OPDSBook]) {
         if books.count > 2000 { books.removeAll() }
         books.merge(value) { $1 }
+    }
+
+    func cover(_ chapterID: String) -> URL? { covers[chapterID] }
+    func setCovers(_ value: [(String, URL)]) {
+        if covers.count > 2000 { covers.removeAll() }
+        covers.merge(value) { $1 }
     }
 
     func feed(_ url: URL) -> OPDSFeed? {

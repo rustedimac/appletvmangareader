@@ -74,6 +74,11 @@ Limits today: CBR/RAR opens (RAR 4 and 5, through the bundled libarchive)
 but LZMA-compressed CB7 and password-protected archives don't, MOBI/AZW3 aren't read,
 and OPDS has no standard way to write progress back.
 
+An OPDS server keeps no reading place: for that, add Kavita, Komga, Stump or Suwayomi as its
+own type. Kavita's and Suwayomi's OPDS would save every page they send as the place, so the
+app asks them not to. Kavita before 0.9.2 saves it anyway, near the end of a chapter as soon
+as it's opened, because the app loads all of its pages then.
+
 ### Test servers
 
 Every type above was run live on 2026-11-28 against local servers with
