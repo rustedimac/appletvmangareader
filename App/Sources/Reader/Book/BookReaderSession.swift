@@ -126,8 +126,9 @@ final class BookReaderSession {
     private(set) var searchHits: [BookSearchHit] = []
     private(set) var searchState: SearchState = .idle
     @ObservationIgnored private var searchTask: Task<Void, Never>?
-    /// Each section's searchable text, once read (`BookSearch.text`).
-    @ObservationIgnored private var searchTexts: [Int: String] = [:]
+    /// Each section's searchable text, once read (`BookSearch.text`), and
+    /// where its anchors are in it.
+    @ObservationIgnored private var searchTexts: [Int: (text: String, anchors: [String: Int])] = [:]
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
     /// A part of the book that didn't load (`showPartNotLoaded`). Apple TV:
@@ -1229,22 +1230,36 @@ final class BookReaderSession {
             for index in 0..<count {
                 await Task.yield() // so the next key can stop a long book's search
                 guard let self, !Task.isCancelled else { return }
-                var text = self.searchTexts[index] ?? self.sections[index].map(BookSearch.text(of:))
-                if text == nil, let section = try? await server.bookSection(index, of: chapter) {
-                    text = BookSearch.text(of: section)
+                var read = self.searchTexts[index]
+                if read == nil {
+                    var section = self.sections[index]
+                    if section == nil { section = try? await server.bookSection(index, of: chapter) }
+                    read = section.map { (BookSearch.text(of: $0), BookSearch.anchorOffsets(in: $0)) }
                 }
                 guard !Task.isCancelled, self.chapter.id == chapter.id, self.searchQuery == q else { return }
-                if let text {
+                if let read {
                     // Kept for the next search, so it doesn't fetch again.
-                    self.searchTexts[index] = text
+                    self.searchTexts[index] = read
                     let room = BookSearch.maxHits - self.searchHits.count
-                    self.searchHits += BookSearch.hits(section: index, text: text, query: q, limit: room)
+                    self.searchHits += BookSearch.hits(section: index, text: read.text, query: q, limit: room)
                     if self.searchHits.count >= BookSearch.maxHits { break }
                 }
             }
             guard let self, !Task.isCancelled, self.searchQuery == q else { return }
             self.searchState = .done
         }
+    }
+
+    /// The chapter a search hit is in, by its place in the section's text:
+    /// a section can hold several, and may not be laid out.
+    func chapterTitle(of hit: BookSearchHit) -> String {
+        let stops = BookChapterNav.stops(toc: manifest?.toc ?? [], sectionCount: sectionCount).map { stop in
+            var s = stop
+            s.page = stop.entry.anchor.flatMap { searchTexts[stop.entry.section]?.anchors[$0] }
+            return s
+        }
+        return BookChapterNav.current(in: stops, at: BookCursor(section: hit.section, page: hit.offset))?.entry.title
+            ?? chapter.title
     }
 
     /// Opens the page a search hit is on.

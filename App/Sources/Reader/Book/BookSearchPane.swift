@@ -16,7 +16,7 @@ struct BookSearchPane: View {
     var body: some View {
         TextSearchPane(placeholder: "Search in Book", identifier: "book.search",
                        query: session.searchQuery, hits: session.searchHits, status: status,
-                       search: { session.search($0) }, heading: chapterTitle,
+                       search: { session.search($0) }, heading: { session.chapterTitle(of: $0) },
                        open: { await session.jump(to: $0) }, onOpen: onOpen)
     }
 
@@ -24,10 +24,5 @@ struct BookSearchPane: View {
         guard session.searchState != .idle else { return nil }
         return TextSearchStatus.text(searching: session.searchState == .searching, count: session.searchHits.count,
                                      notFound: "Not found in this book")
-    }
-
-    private func chapterTitle(_ hit: BookSearchHit) -> String {
-        BookChapterNav.current(in: session.chapterStops, at: BookCursor(section: hit.section, page: 0))?.entry.title
-            ?? session.chapter.title
     }
 }

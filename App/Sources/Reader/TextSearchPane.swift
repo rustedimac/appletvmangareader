@@ -17,7 +17,7 @@ struct TextSearchPane: View {
     /// The field's placeholder: "Search in Book", "Search in PDF".
     let placeholder: String
     let identifier: String
-    /// The query as searched (bolded in the results).
+    /// The query as searched.
     let query: String
     let hits: [BookSearchHit]
     let status: String?
@@ -86,7 +86,7 @@ struct TextSearchPane: View {
                             .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: the hit opens the chapter or page
-                        Text(highlighted(hit.snippet))
+                        Text(words(hit))
                             .lineLimit(2) // full-text: the hit opens the page with the whole text
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -100,12 +100,11 @@ struct TextSearchPane: View {
         }
     }
 
-    private func highlighted(_ snippet: String) -> AttributedString {
-        var text = AttributedString(snippet)
-        for range in BookSearch.ranges(of: query, in: snippet) {
-            if let r = Range(range, in: text) { text[r].font = AppFont.ui(.body, weight: .bold) }
-        }
-        return text
+    /// Only the hit's own match is bold, so two in one sentence differ.
+    private func words(_ hit: BookSearchHit) -> AttributedString {
+        var match = AttributedString(hit.match)
+        match.font = AppFont.ui(.body, weight: .bold)
+        return AttributedString(hit.before) + match + AttributedString(hit.after)
     }
 }
 

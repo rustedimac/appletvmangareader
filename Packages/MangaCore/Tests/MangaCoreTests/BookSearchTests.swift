@@ -10,13 +10,27 @@ final class BookSearchTests: XCTestCase {
         XCTAssertEqual(hits.map(\.id), ["3.0", "3.1"])
     }
 
-    func testSnippetIsOneLineAndMarksCuts() {
-        let text = String(repeating: "x", count: 60) + "\nwhite rabbit\n" + String(repeating: "y", count: 60)
+    func testSnippetStaysInItsParagraphAndMarksCuts() {
+        let text = "Chapter II\nA white rabbit ran by\nThen"
         let range = text.range(of: "rabbit")!
-        let s = BookSearch.snippet(text, around: range, radius: 10)
-        XCTAssertTrue(s.hasPrefix("…") && s.hasSuffix("…"), s)
-        XCTAssertFalse(s.contains("\n"))
-        XCTAssertTrue(s.contains("white rabbit"))
+        XCTAssertTrue(BookSearch.snippet(text, around: range) == ("A white ", " ran by"))
+        XCTAssertTrue(BookSearch.snippet(text, around: range, radius: 4) == ("…ite ", " ran…"))
+    }
+
+    /// Two matches in one sentence: each hit marks its own, and names the
+    /// chapter it's in when a section holds several.
+    func testEachHitHasItsOwnMatchAndChapter() {
+        let section = HTMLBookParser().parse("""
+        <h1 id="a">Pool</h1><p>Curiouser and curiouser!</p><img src="p.png" alt="curiouser"/><h2 id="b">Hall</h2><p>curiouser</p>
+        """, section: 1)
+        let hits = BookSearch.hits(section: 1, text: BookSearch.text(of: section), query: "curiouser")
+        XCTAssertEqual(hits.map(\.before), ["", "Curiouser and ", ""])
+        XCTAssertEqual(hits.map(\.match), ["Curiouser", "curiouser", "curiouser"])
+        let anchors = BookSearch.anchorOffsets(in: section)
+        let stops = [BookTOCEntry(title: "Pool", section: 1, anchor: "a"), BookTOCEntry(title: "Hall", section: 1, anchor: "b")]
+            .enumerated().map { BookChapterStop(entry: $1, level: 0, index: $0, page: $1.anchor.flatMap { anchors[$0] }) }
+        XCTAssertEqual(hits.map { BookChapterNav.current(in: stops, at: BookCursor(section: 1, page: $0.offset))?.entry.title },
+                       ["Pool", "Pool", "Hall"])
     }
 
     /// A word split by styling (curious<em>er</em>) is one match: the

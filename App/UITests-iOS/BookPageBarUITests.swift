@@ -410,6 +410,8 @@ final class BookPageBarUITests: XCTestCase {
         wait(element("book.search.status"), "label ENDSWITH 'place' OR label ENDSWITH 'places'")
         let hit = element("book.search.hit.1.0")
         XCTAssertTrue(hit.waitForExistence(slow: 5), "No hit in section 2")
+        XCTAssertTrue(hit.label.hasPrefix("The Pool of Tears"), "The wrong chapter: \(hit.label)")
+        shot("book-search-places")
         hit.tap()
         wait(page, "value BEGINSWITH '2.'")
         XCTAssertTrue(element("book.searchPanel").waitForNonExistence(timeout: 5), "The panel stayed open")
