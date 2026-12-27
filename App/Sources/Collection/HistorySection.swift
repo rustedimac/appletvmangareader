@@ -186,18 +186,9 @@ struct DayGroup<Entry>: Identifiable {
     /// Keeps the order; empty groups are left out.
     static func make(_ entries: [Entry], date: (Entry) -> Date, now: Date = Date(),
                      calendar: Calendar = .current) -> [DayGroup] {
-        let today = calendar.startOfDay(for: now)
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
-        let week = calendar.date(byAdding: .day, value: -6, to: today) ?? today
-        let buckets: [(id: String, title: String, test: (Date) -> Bool)] = [
-            ("today", "Today", { $0 >= today }),
-            ("yesterday", "Yesterday", { $0 >= yesterday && $0 < today }),
-            ("week", "Last 7 Days", { $0 >= week && $0 < yesterday }),
-            ("earlier", "Earlier", { $0 < week }),
-        ]
-        return buckets.compactMap { bucket in
-            let items = entries.filter { bucket.test(date($0)) }
-            return items.isEmpty ? nil : DayGroup(id: bucket.id, title: bucket.title, entries: items)
+        let groups = Dictionary(grouping: entries) { TableDay.heading(date($0), now: now, calendar: calendar) }
+        return [("today", "Today"), ("yesterday", "Yesterday"), ("week", "Last 7 Days"), ("earlier", "Earlier")].compactMap { id, title in
+            groups[title].map { DayGroup(id: id, title: title, entries: $0) }
         }
     }
 

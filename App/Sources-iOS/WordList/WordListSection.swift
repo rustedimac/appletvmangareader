@@ -246,7 +246,6 @@ struct WordListSection: View {
         } else {
             let place = place
             let shown = shownEntries.sorted(by: place.sorted, ascending: place.ascending)
-            let picked = shown.filter { selection.selected.contains($0.id) }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -273,8 +272,12 @@ struct WordListSection: View {
                     MacSearchEverywhere(query: macQuery)
                 }
             }
-            .onChange(of: (shown.count == 1 ? "1 word" : "\(shown.count.formatted()) words")
-                + (picked.isEmpty ? "" : ", \(picked.count.formatted()) selected"), initial: true) { _, text in macSeriesPage?.countText = text }
+            .background {
+                WithSelected(selection: selection) { ids in
+                    Color.clear.accessibilityHidden(true).onChange(of: (shown.count == 1 ? "1 word" : "\(shown.count.formatted()) words")
+                        + (ids.isEmpty ? "" : ", \(ids.count.formatted()) selected"), initial: true) { _, text in macSeriesPage?.countText = text }
+                }
+            }
             .onDisappear { macSeriesPage?.countText = nil }
             .gesture(MacPress { at, keys in
                 UIResponder.endTyping()
@@ -283,8 +286,11 @@ struct WordListSection: View {
             .background {
                 MacPageKeys(step: { input, extending, view in
                     selection.move(input == UIKeyCommand.inputUpArrow || input == UIKeyCommand.inputLeftArrow ? .up : .down, extending: extending, in: view)
-                }, read: { lookingUp = shown.first { $0.id == selection.rules.lead } ?? picked.first }, clear: selection.clear,
-                            selectAll: selection.selectAll, delete: { if !showsRecent { remove(picked) } }, secondary: { at, isOnPage in
+                }, read: {
+                    let picked = shown.filter { selection.isSelected($0.id) }
+                    lookingUp = picked.first { $0.id == selection.rules.lead } ?? picked.first
+                }, clear: selection.clear,
+                            selectAll: selection.selectAll, delete: { if !showsRecent { remove(shown.filter { selection.isSelected($0.id) }) } }, secondary: { at, isOnPage in
                     if isOnPage, let id = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(id, [], isSecondary: true) }
                 }, hasCovers: { !shown.isEmpty }, turns: keyTurns)
                     .accessibilityHidden(true)
@@ -309,18 +315,20 @@ struct WordListSection: View {
                         pictureButton
                         if organizes, !showsRecent, openPlaylist == nil { macSortMenu }
                         if !shown.isEmpty {
-                            Menu {
-                                ForEach(WordListExport.Format.allCases, id: \.self) { format in
-                                    Button("Export as \(format.title)…") {
-                                        exportFormat = format
-                                        exporting = CSVDocument(text: WordListExport.table(picked.isEmpty ? shown : picked, format: format))
+                            WithSelected(selection: selection) { ids in
+                                Menu {
+                                    ForEach(WordListExport.Format.allCases, id: \.self) { format in
+                                        Button("Export as \(format.title)…") {
+                                            exportFormat = format
+                                            exporting = CSVDocument(text: WordListExport.table(ids.isEmpty ? shown : shown.filter { ids.contains($0.id) }, format: format))
+                                        }
                                     }
+                                } label: {
+                                    Label("Export", panelImage: "square.and.arrow.up")
                                 }
-                            } label: {
-                                Label("Export", panelImage: "square.and.arrow.up")
+                                .help(ids.isEmpty ? "Export the words shown" : "Export the selected words")
+                                .accessibilityIdentifier("wordList.export")
                             }
-                            .help(picked.isEmpty ? "Export the words shown" : "Export the selected words")
-                            .accessibilityIdentifier("wordList.export")
                         }
                     }, isSingle: false)
                 }
@@ -951,6 +959,15 @@ struct PlaylistNaming {
 }
 
 #if targetEnvironment(macCatalyst)
+/// What follows the whole selection, apart, so that the page isn't sorted again
+/// at every step through it.
+private struct WithSelected<Content: View>: View {
+    let selection: MacSelection<String>
+    @ViewBuilder let content: (Set<String>) -> Content
+
+    var body: some View { content(selection.selected) }
+}
+
 /// Pictures with words in them, chosen or dropped on the page.
 private struct MacPictures: ViewModifier {
     let isOn: Bool

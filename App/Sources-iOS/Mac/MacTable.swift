@@ -108,8 +108,8 @@ struct MacTableHeader: View {
         .background { Color(uiColor: .systemBackground).padding(.horizontal, -Space.s) } // the rows' plates too
         .overlay(alignment: .bottom) { if hasRowsBeneath { Divider().padding(.horizontal, -Space.s) } }
         .onGeometryChange(for: Bool.self) { $0.frame(in: .named(Self.space)).minY > 0.5 } action: { hasRowsBeneath = $0 }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { page?.header = $0 }
-        .onDisappear { page?.header = .null }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { page?.headers[place.id] = $0 }
+        .onDisappear { page?.headers[place.id] = nil }
     }
 
     private func label(_ column: MacColumn, _ width: CGFloat, _ ascending: Bool?) -> some View {

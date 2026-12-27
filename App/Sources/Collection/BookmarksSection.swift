@@ -474,7 +474,7 @@ struct MacPagePicture: View {
 
     var body: some View {
         ZStack {
-            if let picture { Image(uiImage: picture).resizable().scaledToFill() }
+            if let picture, !model.isBlurred(target.series) { Image(uiImage: picture).resizable().scaledToFill() }
         }
         .frame(width: MacTableMetrics.cover.width, height: MacTableMetrics.cover.height)
         .clipped()

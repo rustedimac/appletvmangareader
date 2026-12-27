@@ -61,8 +61,9 @@ final class MacSeriesPage {
     var countText: String?
     /// What the rows are, for the line under them.
     private(set) var noun = ("series", "series")
-    /// A table's header, over the rows.
-    @ObservationIgnored var header = CGRect.null
+    /// The tables' headers, over the rows: Updates has two.
+    @ObservationIgnored var headers: [String: CGRect] = [:]
+    func isOnHeader(_ at: CGPoint) -> Bool { headers.values.contains { $0.contains(at) } }
     /// Only a message is on it (a server that's off, an empty list).
     private(set) var isBlank = false
     /// How many messages show; one can stand under covers too.
@@ -244,7 +245,7 @@ final class MacSeriesPage {
     /// A right-click beside the selection selects what's under it; on it, the
     /// menu acts on all of it.
     func secondary(_ at: CGPoint, isOnCovers: Bool) {
-        guard !header.contains(at) else { return }
+        guard !isOnHeader(at) else { return }
         if isOnCovers {
             if let slot = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(slot, [], isSecondary: true) }
         } else if let chapter = chapters.frames.first(where: { $0.value.contains(at) })?.key {
@@ -271,8 +272,9 @@ final class MacSeriesPage {
             if let lead = chapters.rules.lead, chapters.selected.contains(lead) { openChapter(lead) }
             return
         }
-        let lead = selection.rules.lead
-        if let series = selected.first(where: { $0.ref == lead?.ref }) ?? selected.first { open(series, lead?.item) }
+        // None after Select All, and a ⌘-click can drop it.
+        let lead = selection.rules.lead.flatMap { selection.isSelected($0) ? $0 : nil }
+        if let series = selected.first(where: { $0.ref == lead?.ref }) ?? selected.first { open(series, lead?.item ?? selectedItems.first) }
     }
 
     /// Beside the covers, or on the series' own page where there's no room.
@@ -557,7 +559,7 @@ struct MacSeriesPageHost: ViewModifier {
             .background { MacActionsOfSelected(page: page, actions: actions, details: canShowDetails ? isBeside : nil, toggleDetails: toggleDetails) }
     }
 
-    private func isOnCover(_ point: CGPoint) -> Bool { page.header.contains(point) || page.selection.frames.values.contains { $0.contains(point) } }
+    private func isOnCover(_ point: CGPoint) -> Bool { page.isOnHeader(point) || page.selection.frames.values.contains { $0.contains(point) } }
 
     private func dragBox(from: CGPoint, to: CGPoint, keys: UIKeyModifierFlags, state: UIGestureRecognizer.State) {
         switch state {

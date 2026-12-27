@@ -143,7 +143,13 @@ struct UpdatesSection: View {
         }
         .task(id: model.contentKey) { await check(maxAge: Self.fresh) }
         #if targetEnvironment(macCatalyst)
-        .readerCover(item: $chapterReader) { ReaderHost(route: $0) }
+        .readerCover(item: $chapterReader) { route in
+            if model.asksPIN(toOpen: route.series) {
+                PINGate(reason: "Enter the parental PIN to open \(route.series.title).", onCancel: { chapterReader = nil }) { ReaderHost(route: route) }
+            } else {
+                ReaderHost(route: route)
+            }
+        }
         .toolbar {
             if !updates.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: moreMenu(updates), isSingle: false) }
