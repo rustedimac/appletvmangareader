@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: LibraryStatsUITests/testServerCardOpensALibrary LibraryStatsUITests/testServerCardsWithLongNameBadgeAndIssue
+Commit: 3b743ad4680b7639a03d21799ad4ca08ded761db
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52105046279
+Tests passed: no (exit 65)
