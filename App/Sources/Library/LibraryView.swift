@@ -1243,6 +1243,8 @@ private struct CategoryGridView: View {
         .task {
             // The letters stay with the grid on screen.
             if !waits { indexLetters = nil }
+            // Back before the page stopped by leaving has ended: after it.
+            while pager.isLoading, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
             await loadMore()
             await findIndexLetters()
         }
@@ -1406,8 +1408,8 @@ private struct CategoryGridView: View {
                 && AlphabetIndex.canFollow(pager.items.suffix(10).map(\.title), word, descending: sort == .titleDescending)
             if let found, found >= start || !canCome { return await macSeriesPage?.pick(pager.items[found].ref, in: view) ?? () }
             guard canCome else { return }
-            // In a task of its own: the next letter stops this search, and a page
-            // stopped on its way counts as failed.
+            // In a task of its own: the next letter stops this search, not the page
+            // on its way.
             if pager.isLoading { try? await Task.sleep(for: .milliseconds(50)) } else { await Task { await loadMore() }.value }
         }
     }
@@ -1437,7 +1439,9 @@ private struct CategoryGridView: View {
                 if pager.isLoading {
                     try? await Task.sleep(for: .milliseconds(100))
                 } else {
-                    await loadMore()
+                    // In a task of its own: the next letter under the finger
+                    // stops this jump, not the page on its way.
+                    await Task { await loadMore() }.value
                 }
             }
         }
