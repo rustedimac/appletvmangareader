@@ -275,7 +275,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - A bookmark's picture is asked for once its row has stood still, one at a time
   (`MacPagePictures`): a download, the page cache, then the server. Never from
   Suwayomi for a chapter it hasn't downloaded (it would ask the source), nor over
-  OPDS (some servers count the page as read). The series' cover stays otherwise.
+  OPDS (some servers count the page as read), nor where a page means the whole
+  book (Calibre, folders, PDFs). The series' cover stays otherwise.
 - `UndoCenter.asOne` makes one Undo of several changes.
 - `MacColumn.layout` has the columns' widths, for the header and the rows. In a
   narrow window the last columns go first.

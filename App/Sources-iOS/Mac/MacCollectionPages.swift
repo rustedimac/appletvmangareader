@@ -42,6 +42,7 @@ private struct MacHistory: View {
     var body: some View {
         let all = model.history
         let place = MacTables.shared.place("history", first: .lastRead, sortable: [.series, .read, .lastRead, .server])
+        let isDated = place.sorted == .lastRead
         let found = all.filter { $0.matches(query, serverName: server($0)) }.sorted(by: place) { a, b in
             switch place.sorted {
             case .read: a.chaptersRead.compared(to: b.chaptersRead)
@@ -56,10 +57,10 @@ private struct MacHistory: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     MacTable(columns: [.series, .read, .lastRead] + (model.servers.count > 1 ? [.server] : []), place: place,
-                             lines: TableLine.make(found, day: place.sorted == .lastRead ? \.readAt : nil)) { entry, columns in
-                        MacSeriesRow(series: entry.series, columns: columns, spoken: columns.compactMap { text($0.column, entry) },
+                             lines: TableLine.make(found, day: isDated ? \.readAt : nil)) { entry, columns in
+                        MacSeriesRow(series: entry.series, columns: columns, spoken: columns.compactMap { text($0.column, entry, isDated) },
                                      identifier: "history.\(entry.series.ref.seriesID)") {
-                            Text(text($0, entry) ?? "")
+                            Text(text($0, entry, isDated) ?? "")
                         } extras: {
                             Button("Go to Series") { path.append(entry.series) }
                             Button("Remove from History", role: .destructive) { model.hideFromHistory(entry.series.ref) }
@@ -77,10 +78,10 @@ private struct MacHistory: View {
 
     private func server(_ entry: HistoryEntry) -> String? { model.state.server(entry.series.ref.serverID)?.name }
 
-    private func text(_ column: MacColumn, _ entry: HistoryEntry) -> String? {
+    private func text(_ column: MacColumn, _ entry: HistoryEntry, _ isDated: Bool) -> String? {
         switch column {
         case .read: entry.chaptersRead == 0 ? "Started" : entry.chaptersRead == 1 ? "1 chapter" : "\(entry.chaptersRead) chapters"
-        case .lastRead: TableDay.text(entry.readAt)
+        case .lastRead: TableDay.text(entry.readAt, underHeading: isDated)
         case .server: server(entry)
         default: nil
         }

@@ -44,6 +44,9 @@ final class MacColumnTests: XCTestCase {
         XCTAssertEqual(text(2026, 6, 20), "Today")
         XCTAssertEqual(text(2026, 6, 19), "Yesterday")
         XCTAssertFalse(text(2026, 6, 15).contains("15"), "a weekday")
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: now)!, older = calendar.date(byAdding: .day, value: -30, to: now)!
+        XCTAssertTrue(TableDay.text(yesterday, underHeading: true, now: now).contains("12"), "the time")
+        XCTAssertEqual(TableDay.text(older, underHeading: true, now: now), TableDay.text(older, now: now))
         XCTAssertFalse(text(2026, 3, 3).contains("2026"))
         XCTAssertTrue(text(2025, 12, 23).contains("2025"))
     }

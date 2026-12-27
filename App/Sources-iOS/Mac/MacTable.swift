@@ -246,6 +246,21 @@ struct MacTableCells<Cell: View>: View {
     }
 }
 
+/// Something in a row that opens on its own: a chapter.
+struct MacCellLink: View {
+    let title: String
+    let open: () -> Void
+    @Environment(\.macRowIsSelected) private var isSelected
+
+    var body: some View {
+        Button(action: open) {
+            Text(title).foregroundStyle(isSelected ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.tint))
+        }
+        .buttonStyle(.plain)
+        .help("Read \(title)")
+    }
+}
+
 /// The first cell of a series' row: its small cover and its name.
 struct MacTableName: View {
     @Environment(AppModel.self) private var model

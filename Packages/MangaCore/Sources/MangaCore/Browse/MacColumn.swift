@@ -124,8 +124,10 @@ public enum TableDay {
     }
 
     /// "Today", "Yesterday", "Monday", "Dec 3", and with the year from another one.
-    public static func text(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+    /// `underHeading`: the first two are said there already, so the time.
+    public static func text(_ date: Date, underHeading: Bool = false, now: Date = Date(), calendar: Calendar = .current) -> String {
         switch age(date, now, calendar) {
+        case 0...1 where underHeading: return date.formatted(date: .omitted, time: .shortened)
         case 0: return "Today"
         case 1: return "Yesterday"
         case 2...6: return date.formatted(.dateTime.weekday(.wide))

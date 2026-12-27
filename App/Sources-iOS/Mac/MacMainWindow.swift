@@ -464,7 +464,8 @@ private struct MacPageSearchField: View {
     var body: some View {
         HStack(spacing: Space.s) {
             Image(panelName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField(search.prompt, text: search.text)
+            // As grey as Search on the other pages.
+            TextField(search.prompt, text: search.text, prompt: Text(search.prompt).foregroundStyle(.secondary))
                 .textFieldStyle(.plain)
                 .font(SettingsFieldFont.text)
                 .characterLimit(.search, text: search.text)

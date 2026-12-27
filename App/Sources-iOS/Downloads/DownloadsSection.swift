@@ -354,7 +354,6 @@ struct MacDownloads: View {
         case (.chapters, .done(let item)): Text(item.chapters == 1 ? "1 chapter" : "\(item.chapters) chapters")
         case (.size, .done(let item)): Text(DownloadSize.label(item.bytes))
         case (.status, .waiting(let entry, _)): DownloadQueueRow(entry: entry, part: .status)
-        case (.status, .done): Text("Downloaded")
         case (.server, _): Text(server(line.series))
         default: Text("")
         }
@@ -362,7 +361,7 @@ struct MacDownloads: View {
 
     private func spoken(_ line: Line) -> [String] {
         switch line {
-        case .waiting(let entry, _): [entry.chapterTitle, DownloadRowState(entry).accessibilityValue]
+        case .waiting(let entry, _): [entry.chapterTitle, DownloadRowState(entry).accessibilityValue, entry.state == .failed ? entry.lastError ?? "" : ""]
         case .done(let item): [item.chapters == 1 ? "1 chapter" : "\(item.chapters) chapters", DownloadSize.label(item.bytes)]
         }
     }
@@ -399,27 +398,25 @@ private struct DownloadQueueRow: View {
         switch part {
         case .row: row
         case .status:
-            // The bar only with room for it.
-            ViewThatFits(in: .horizontal) {
-                if entry.state == .downloading, entry.pageCount > 0 {
-                    HStack(spacing: Space.s) {
-                        ProgressView(value: Double(entry.pagesDone), total: Double(entry.pageCount)).frame(width: 60)
-                        statusAndButton
+            // The button first, so it's at one place whatever the words are.
+            HStack(spacing: Space.s) {
+                #if targetEnvironment(macCatalyst)
+                button.padding(.horizontal, Space.xxs)
+                    .background { if isSelected { Circle().fill(Color(uiColor: .systemBackground)) } } // on the selected row's ground
+                #endif
+                // The bar only with room for it.
+                ViewThatFits(in: .horizontal) {
+                    if entry.state == .downloading, entry.pageCount > 0 {
+                        HStack(spacing: Space.s) {
+                            ProgressView(value: Double(entry.pagesDone), total: Double(entry.pageCount)).frame(width: 60)
+                            Text(status)
+                        }
                     }
+                    Text(entry.state == .failed ? "Failed" : status)
                 }
-                statusAndButton
+                .help(status)
             }
         case .menu: menu
-        }
-    }
-
-    private var statusAndButton: some View {
-        HStack(spacing: Space.s) {
-            Text(status).help(status)
-            #if targetEnvironment(macCatalyst)
-            // On the selected row's ground.
-            button.padding(.horizontal, Space.xxs).background { if isSelected { Circle().fill(Color(uiColor: .systemBackground)) } }
-            #endif
         }
     }
 

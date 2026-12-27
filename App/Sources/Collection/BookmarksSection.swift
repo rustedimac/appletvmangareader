@@ -447,9 +447,15 @@ private final class MacPagePictures {
             guard let chapter = detail.chapters.first(where: { $0.id == target.chapterID }) else { return nil }
             let isHere = model.downloads?.rowState(for: chapter).isOnDevice == true
             let kind = model.state.server(ref.serverID)?.kind
-            // Suwayomi would fetch a chapter it hasn't downloaded from its
-            // source, and some OPDS servers count a page asked for as read.
-            guard isHere || (kind == .suwayomi ? chapter.isDownloaded == true : kind != .opds) else { return nil }
+            let asks = switch kind {
+            // It would fetch a chapter it hasn't downloaded from its source.
+            case .suwayomi: chapter.isDownloaded == true
+            // One page, not the whole book.
+            case .kavita, .komga, .stump, .freeLibrary: chapter.format != .epub && chapter.format != .pdf
+            // The whole book for a page, and some OPDS servers count one asked for as read.
+            default: false
+            }
+            guard isHere || asks else { return nil }
             pages[key] = try await client.pages(for: chapter)
         }
         guard let url = pages[key]?.first(where: { $0.index == target.page })?.url else { return nil }

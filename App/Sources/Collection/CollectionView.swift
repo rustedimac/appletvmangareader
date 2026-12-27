@@ -149,7 +149,7 @@ struct CollectionView: View {
             .environment(\.titleOnReadingColumn, only == .stats)
             #if targetEnvironment(macCatalyst)
             .environment(\.macPageSearch, only.flatMap(MacCollectionPage.prompt).map { MacPageSearch(text: $macQuery, prompt: $0) })
-            .environment(\.macBarIsPages, only == .wordList)
+            .environment(\.macBarIsPages, only == .wordList || only == .updates)
             #endif
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
             .fullScreenCover(isPresented: $showsCameraLookUp) {
