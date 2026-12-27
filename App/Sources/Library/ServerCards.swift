@@ -39,10 +39,10 @@ struct ServerCardsView: View {
     }
 }
 
-/// "Sign-in needed" and "Only John" on a card. At the largest text only the
+/// "Sign-in needed" and "Only John" on a card and in Settings > Servers. At the largest text only the
 /// words show, as for the server's own icon: the icons differ in width and
 /// hang out past the name's edge.
-private struct ServerStatusLabelStyle: LabelStyle {
+struct ServerStatusLabelStyle: LabelStyle {
     @Environment(\.dynamicTypeSize) private var textSize
 
     func makeBody(configuration: Configuration) -> some View {
