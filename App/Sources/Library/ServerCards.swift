@@ -39,17 +39,21 @@ struct ServerCardsView: View {
     }
 }
 
-/// "Sign-in needed" and "Only John" on a card. At the largest text only the
-/// words show, as for the server's own icon: the icons differ in width and
-/// hang out past the name's edge.
-private struct ServerStatusLabelStyle: LabelStyle {
+/// "Sign-in needed" and "Only John" on a card and in Settings > Servers. At
+/// the largest text only the words show, as for the server's own icon: the
+/// icons differ in width and hang out past the name's edge.
+struct ServerStatusLabelStyle: LabelStyle {
     @Environment(\.dynamicTypeSize) private var textSize
 
     func makeBody(configuration: Configuration) -> some View {
-        if textSize.isAccessibilitySize, !Platform.isTV {
-            configuration.title
-        } else {
+        if Platform.isTV {
             Label(configuration).labelStyle(.titleAndIcon)
+        } else {
+            // Not a Label: in a list it sets the icon in a wide column.
+            HStack(spacing: Space.s) {
+                if !textSize.isAccessibilitySize { configuration.icon.accessibilityHidden(true) }
+                configuration.title
+            }
         }
     }
 }

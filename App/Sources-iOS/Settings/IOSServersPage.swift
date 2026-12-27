@@ -67,18 +67,37 @@ private struct IOSServerRow: View {
     let status: ServerConnectionStatus
     let seriesCount: Int?
     let syncs: Bool
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Space.m) {
-                titleBlock
-                Spacer(minLength: Space.m)
-                statusLabel
-            }
-            // A long name keeps the width; the status goes under it.
-            VStack(alignment: .leading, spacing: Space.xs) {
-                titleBlock
-                statusLabel.padding(.leading, IOSServerRowMetrics.textIndent)
+        Group {
+            if textSize.isAccessibilitySize {
+                // Words only, each on its own line, as on the Library's cards.
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    name
+                    subtitleText
+                    badges
+                    statusLabel
+                }
+            } else {
+                Label {
+                    // Inside the label, so the room is measured past the glyph.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Space.m) {
+                            titleBlock
+                            Spacer(minLength: Space.m)
+                            statusLabel
+                        }
+                        // A long name keeps the width; the status goes under it.
+                        VStack(alignment: .leading, spacing: Space.xs) {
+                            titleBlock
+                            statusLabel
+                        }
+                    }
+                } icon: {
+                    Image(panelName: server.kind.symbolName)
+                        .foregroundStyle(.tint)
+                }
             }
         }
         .padding(.vertical, Platform.isMac ? Space.xs : 0)
@@ -86,22 +105,40 @@ private struct IOSServerRow: View {
     }
 
     private var titleBlock: some View {
-        Label {
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                HStack(spacing: Space.s) {
-                    // full-text: opens the server editor (Name field)
-                    Text(server.name).font(AppFont.ui(.body, weight: .medium)).lineLimit(2)
-                    ServerScopeBadge(server: server, evenWithoutProfiles: true)
-                    if status == .turnedOff { ServerTurnedOffBadge() }
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.m) {
+                    name
+                    badges
                 }
-                Text(subtitle)
-                    .font(TextStyle.fineDetail)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    name
+                    HStack(spacing: Space.m) { badges }
+                }
             }
-        } icon: {
-            Image(panelName: server.kind.symbolName)
-                .foregroundStyle(.tint)
+            subtitleText
         }
+    }
+
+    private var name: some View {
+        Text(server.name)
+            .font(AppFont.ui(.body, weight: .medium))
+            // full-text: opens the server editor (Name field)
+            .lineLimit(textSize.isAccessibilitySize ? nil : 2)
+    }
+
+    private var subtitleText: some View {
+        Text(subtitle)
+            .font(TextStyle.fineDetail)
+            .foregroundStyle(.secondary)
+    }
+
+    private var badges: some View {
+        Group {
+            ServerScopeBadge(server: server, evenWithoutProfiles: true)
+            if status == .turnedOff { ServerTurnedOffBadge() }
+        }
+        .labelStyle(ServerStatusLabelStyle())
     }
 
     /// "Kavita · 212 series"; the address until the count is known.
@@ -127,7 +164,7 @@ private struct IOSServerRow: View {
             }
         case .problem(let issue):
             if issue.kind == .hiddenByFilters {
-                ServerIssueLabel(issue: issue, font: TextStyle.detail).labelStyle(.titleAndIcon)
+                ServerIssueLabel(issue: issue, font: TextStyle.detail).labelStyle(ServerStatusLabelStyle())
             } else {
                 StatusDotLabel(issue.title, dot: .red, text: AppColor.errorText)
             }
@@ -139,13 +176,10 @@ private struct IOSServerRow: View {
     }
 }
 
-enum IOSServerRowMetrics {
-    /// Where a server row's text starts, past its glyph.
-    static let textIndent: CGFloat = 40
-}
-
-/// "● Connected": a small dot, then the word.
+/// "● Connected": a small dot, then the word. The largest text drops the dot,
+/// so the words start with the name and may take a second line.
 private struct StatusDotLabel: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let title: String
     let dot: Color
     let text: Color
@@ -158,15 +192,17 @@ private struct StatusDotLabel: View {
 
     var body: some View {
         HStack(spacing: Space.s) {
-            Circle()
-                .fill(dot)
-                .frame(width: StatusDotMetrics.size, height: StatusDotMetrics.size)
-                .accessibilityHidden(true)
+            if !textSize.isAccessibilitySize {
+                Circle()
+                    .fill(dot)
+                    .frame(width: StatusDotMetrics.size, height: StatusDotMetrics.size)
+                    .accessibilityHidden(true)
+            }
             Text(title)
                 .font(TextStyle.detail)
                 .foregroundStyle(text)
                 // full-text: short fixed status words; VoiceOver reads them whole
-                .lineLimit(1)
+                .lineLimit(textSize.isAccessibilitySize ? nil : 1)
         }
     }
 }
