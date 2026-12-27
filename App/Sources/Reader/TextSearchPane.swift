@@ -1,8 +1,8 @@
 import SwiftUI
 import MangaCore
 
-/// Search in a book or a PDF: a field, then every place found with the
-/// words around it (the match in bold) under a heading (the chapter in a
+/// Search in a book or a PDF: a field that searches as you type, then every
+/// place found with the words around it (the match in bold) under a heading (the chapter in a
 /// book, the page in a PDF). Picking one opens it, then calls `onOpen`
 /// (which closes the drawer or panel).
 ///
@@ -17,7 +17,7 @@ struct TextSearchPane: View {
     /// The field's placeholder: "Search in Book", "Search in PDF".
     let placeholder: String
     let identifier: String
-    /// The query as searched (bolded in the results).
+    /// The query as searched.
     let query: String
     let hits: [BookSearchHit]
     let status: String?
@@ -29,6 +29,8 @@ struct TextSearchPane: View {
     /// TV drawer): the places are a plain list in it.
     var scrolls = true
     @State private var text = ""
+    /// The Search key searched this text already.
+    @State private var submitted = false
     @FocusState private var fieldFocused: Bool
 
     var body: some View {
@@ -42,7 +44,13 @@ struct TextSearchPane: View {
                 .submitLabel(.search)
                 #endif
                 .focused($fieldFocused)
-                .onSubmit { search(text) }
+                .onSubmit { submitted = true; search(text) }
+                // Without waiting for the keyboard's Search key.
+                .task(id: text) {
+                    submitted = false
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if !Task.isCancelled, !submitted, BookSearch.normalized(text) ?? "" != query { search(text) }
+                }
                 .accessibilityIdentifier("\(identifier).field")
             if let status {
                 Text(status)
@@ -78,7 +86,7 @@ struct TextSearchPane: View {
                             .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: the hit opens the chapter or page
-                        Text(highlighted(hit.snippet))
+                        Text(words(hit))
                             .lineLimit(2) // full-text: the hit opens the page with the whole text
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -92,12 +100,11 @@ struct TextSearchPane: View {
         }
     }
 
-    private func highlighted(_ snippet: String) -> AttributedString {
-        var text = AttributedString(snippet)
-        for range in BookSearch.ranges(of: query, in: snippet) {
-            if let r = Range(range, in: text) { text[r].font = AppFont.ui(.body, weight: .bold) }
-        }
-        return text
+    /// Only the hit's own match is bold, so two in one sentence differ.
+    private func words(_ hit: BookSearchHit) -> AttributedString {
+        var match = AttributedString(hit.match)
+        match.font = AppFont.ui(.body, weight: .bold)
+        return AttributedString(hit.before) + match + AttributedString(hit.after)
     }
 }
 

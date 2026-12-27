@@ -5,13 +5,12 @@ import Foundation
 public struct BookSearchHit: Hashable, Sendable, Identifiable {
     public var section: Int
     public var ordinal: Int
-    public var snippet: String
-
-    public init(section: Int, ordinal: Int, snippet: String) {
-        self.section = section
-        self.ordinal = ordinal
-        self.snippet = snippet
-    }
+    /// UTF-16 offset of the match in the section's text.
+    public var offset: Int
+    /// The words before the match, the match, and the words after it.
+    public var before: String
+    public var match: String
+    public var after: String
 
     public var id: String { "\(section).\(ordinal)" }
 }
@@ -41,6 +40,18 @@ public enum BookSearch {
         }.joined(separator: "\n")
     }
 
+    /// Where each element with an `id` starts in `text(of:)`, in UTF-16: the
+    /// chapter a hit is in is the last one starting at or before its `offset`.
+    public static func anchorOffsets(in section: BookSection) -> [String: Int] {
+        var starts: [Int] = [], length = 0
+        for block in section.blocks {
+            starts.append(length)
+            if case .image = block { continue }
+            length += block.plainText.utf16.count + 1
+        }
+        return section.anchors.mapValues { starts.indices.contains($0.block) ? starts[$0.block] + $0.offset : length }
+    }
+
     public static func ranges(of query: String, in text: String) -> [Range<String.Index>] {
         var out: [Range<String.Index>] = []
         var from = text.startIndex
@@ -68,17 +79,21 @@ public enum BookSearch {
     /// Up to `limit` hits in one section's text.
     public static func hits(section: Int, text: String, query: String, limit: Int = maxHits) -> [BookSearchHit] {
         ranges(of: query, in: text).prefix(max(0, limit)).enumerated().map { ordinal, range in
-            BookSearchHit(section: section, ordinal: ordinal, snippet: snippet(text, around: range))
+            let words = snippet(text, around: range)
+            return BookSearchHit(section: section, ordinal: ordinal, offset: range.lowerBound.utf16Offset(in: text),
+                                 before: words.before, match: String(text[range]), after: words.after)
         }
     }
 
-    /// The match with about `radius` characters each side, on one line,
-    /// with "…" where it was cut.
-    public static func snippet(_ text: String, around range: Range<String.Index>, radius: Int = 40) -> String {
+    /// About `radius` characters each side of the match, from its own
+    /// paragraph only, with "…" where that was cut.
+    static func snippet(_ text: String, around range: Range<String.Index>, radius: Int = 40) -> (before: String, after: String) {
         let start = text.index(range.lowerBound, offsetBy: -radius, limitedBy: text.startIndex) ?? text.startIndex
         let end = text.index(range.upperBound, offsetBy: radius, limitedBy: text.endIndex) ?? text.endIndex
-        let line = text[start..<end].replacingOccurrences(of: "\n", with: " ")
-            .trimmingCharacters(in: .whitespaces)
-        return (start > text.startIndex ? "…" : "") + line + (end < text.endIndex ? "…" : "")
+        var before = text[start..<range.lowerBound], after = text[range.upperBound..<end]
+        var cutsBefore = start > text.startIndex, cutsAfter = end < text.endIndex
+        if let line = before.lastIndex(where: \.isNewline) { (before, cutsBefore) = (before[before.index(after: line)...], false) }
+        if let line = after.firstIndex(where: \.isNewline) { (after, cutsAfter) = (after[..<line], false) }
+        return ((cutsBefore ? "…" : "") + before.drop(while: \.isWhitespace), after + (cutsAfter ? "…" : ""))
     }
 }
