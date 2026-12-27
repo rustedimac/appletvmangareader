@@ -106,9 +106,15 @@ private struct IOSServerRow: View {
 
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            HStack(spacing: Space.s) {
-                name
-                badges
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.s) {
+                    name
+                    badges
+                }
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    name
+                    HStack(spacing: Space.s) { badges }
+                }
             }
             subtitleText
         }
