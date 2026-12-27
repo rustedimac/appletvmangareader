@@ -85,7 +85,7 @@ extension AppModel {
         saveHomeRows()
         // The Library's cards show each server's libraries: asked for once,
         // then kept (`LibraryStatsStore`), so they're there with the covers.
-        for server in servers where libraryStats(for: server)?.libraries.isEmpty != false {
+        for server in servers where servers.count > 1 && libraryStats(for: server) == nil {
             refreshLibraryStats(for: server)
         }
         // The Top Shelf's Continue Reading includes the servers' rows.

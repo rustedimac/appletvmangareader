@@ -15,9 +15,39 @@ final class ServerCardsUITests: XCTestCase {
         let short = app.buttons["library.card.Demo Kavita.short"]
         XCTAssertTrue(short.waitForExistence(slow: 10), "No library button")
         XCTAssertEqual(short.label, "Every Third, 30 series")
+        // Side by side on a 13-inch iPad, under each other on an iPhone.
+        let second = app.descendants(matching: .any)["library.card.Demo Suwayomi"].firstMatch
+        XCTAssertTrue(second.waitForExistence(slow: 5))
+        let width = app.windows.firstMatch.frame.width
+        if width >= 1000 { XCTAssertEqual(second.frame.minY, card.frame.minY, accuracy: 1) }
+        if width < 900 { XCTAssertGreaterThan(second.frame.minY, card.frame.maxY) }
         short.tap()
         let chip = app.buttons["category.short"]
         XCTAssertTrue(chip.waitForExistence(slow: 10), "The server's library didn't open")
         XCTAssertEqual(chip.value as? String, "selected", "It opened on another library")
+    }
+
+    /// A long name, a server for one user, servers that need a login, and
+    /// the largest text: the cards stay on the screen.
+    func testHardCardsStayOnScreen() {
+        for size in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"] {
+            let name = "Kavita in the Living Room Cupboard"
+            let app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-sharedDevice", "-uiTestingSeed", "onlyMe", "-demoServers", "-demoSignedOut",
+                                   "-demoContinueReading", "-demoKavitaName", name, "-uiTestingTab", "library",
+                                   "-UIPreferredContentSizeCategoryName", size]
+            app.launch()
+            let card = app.descendants(matching: .any)["library.card.\(name)"].firstMatch
+            XCTAssertTrue(card.waitForExistence(slow: 15), app.debugDescription)
+            let window = app.windows.firstMatch.frame
+            XCTAssertGreaterThanOrEqual(card.frame.minX, window.minX, size)
+            XCTAssertLessThanOrEqual(card.frame.maxX, window.maxX, size)
+            XCTAssertTrue(app.descendants(matching: .any)["serverScope.Test Kavita"].firstMatch.exists, "No Only badge")
+            sleep(3)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "hard-cards-\(size.hasSuffix("XXXL") ? "largest" : "usual")"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
     }
 }

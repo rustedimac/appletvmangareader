@@ -771,7 +771,7 @@ struct ServerLibraryView: View {
             model.libraryNames.keep(list, of: server.id, key: names)
             model.refreshLibraryStats(for: server, categories: list, force: recounts)
             if selected == nil || !list.contains(where: { $0.id == selected?.id }) {
-                selected = list.first { $0.id == category || $0.name == initialCategory } ?? list.first
+                selected = list.first { $0.id == category || $0.id == initialCategory || $0.name == initialCategory } ?? list.first
             }
             errorMessage = nil
         } catch {

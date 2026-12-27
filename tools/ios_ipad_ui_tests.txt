@@ -23,3 +23,4 @@ BookPageBarUITests
 ReaderAnnotationsUITests
 SettingsRowLayoutUITests
 BookWebProcessUITests
+ServerCardsUITests

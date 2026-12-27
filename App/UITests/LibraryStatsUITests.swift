@@ -60,6 +60,17 @@ final class LibraryStatsUITests: XCTestCase {
         XCTAssertEqual(app.buttons["category.short"].value as? String, "selected")
     }
 
+    /// A long name, a server for one user, and servers that need a login.
+    func testServerCardsWithLongNameBadgeAndIssue() {
+        let app = launch(["-uiTestingSeed", "onlyMe", "-demoSignedOut", "-demoContinueReading",
+                          "-demoKavitaName", "Kavita in the Living Room Cupboard"])
+        let name = app.buttons["library.server.Kavita in the Living Room Cupboard"]
+        XCTAssertTrue(waitUntil(name, "value BEGINSWITH 'Sign-in needed'"), "value: \(String(describing: name.value))")
+        XCTAssertTrue(app.element("serverScope.Test Kavita").exists, "no Only badge")
+        XCTAssertFalse(app.element("library.card.Kavita in the Living Room Cupboard").buttons["cover.1"].exists)
+        attachScreenshot(app, name: "Server cards, long name, badge and issue")
+    }
+
     /// A content filter's hidden series never count: 18 of the 90 are
     /// Horror, 6 of them in Every Third.
     func testContentFilterLeavesHiddenSeriesOutOfCounts() {

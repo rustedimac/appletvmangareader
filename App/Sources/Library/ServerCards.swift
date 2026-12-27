@@ -89,10 +89,7 @@ private struct ServerCard: View {
                     .iconColumn()
                 #endif
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    HStack(spacing: Space.s) {
-                        Text(server.name).font(AppFont.ui(.body, weight: .semibold)).fullTextOnFocus(1)
-                        ServerScopeBadge(server: server)
-                    }
+                    Text(server.name).font(AppFont.ui(.body, weight: .semibold)).fullTextOnFocus(1)
                     if let issue = model.serverIssue(for: server) {
                         ServerIssueLabel(issue: issue)
                     } else {
@@ -100,6 +97,7 @@ private struct ServerCard: View {
                             .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                     }
+                    ServerScopeBadge(server: server)
                 }
                 #if os(tvOS)
                 Spacer(minLength: 0)
@@ -124,11 +122,11 @@ private struct ServerCard: View {
     private var libraries: some View {
         let stats = model.libraryStats(for: server)
         let libraries = stats?.libraries ?? []
-        if !libraries.isEmpty || model.serverIssue(for: server) == nil {
+        if !libraries.isEmpty || (stats == nil && model.serverIssue(for: server) == nil) {
             ScrollView(.horizontal) {
                 HStack(spacing: platformValue(tv: Space.m, touch: Space.s)) {
                     ForEach(libraries) { library in
-                        NavigationLink(value: ServerLibraryRoute(serverID: server.id, category: library.name)) {
+                        NavigationLink(value: ServerLibraryRoute(serverID: server.id, category: library.id)) {
                             CategoryButtonLabel(name: library.name, count: stats?.seriesCount(in: library.id),
                                                 isSelected: false)
                         }

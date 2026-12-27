@@ -40,8 +40,9 @@ final class LibraryStatsCacheTests: XCTestCase {
         let server = UUID()
         let json = """
         {"entries":{
-          "good":{"categories":{"1":3},"total":3,"categoryCount":1,"loadedAt":0,"server":"\(server.uuidString)"},
-          "noServer":{"categories":{"1":3},"total":3,"categoryCount":1,"loadedAt":0},
+          "good":{"categories":{"1":3},"total":3,"categoryCount":1,"libraries":[],"loadedAt":0,"server":"\(server.uuidString)"},
+          "noLibraries":{"categories":{"1":3},"total":3,"categoryCount":1,"loadedAt":0,"server":"\(server.uuidString)"},
+          "noServer":{"categories":{"1":3},"total":3,"categoryCount":1,"libraries":[],"loadedAt":0},
           "garbage":"x"
         }}
         """
@@ -51,7 +52,6 @@ final class LibraryStatsCacheTests: XCTestCase {
         XCTAssertEqual(Array(loaded.keys), ["good"])
         XCTAssertEqual(loaded["good"]?.stats.totalSeries, 3)
         XCTAssertEqual(loaded["good"]?.serverID, server)
-        XCTAssertEqual(loaded["good"]?.stats.libraries, [], "counts saved before libraries were kept don't load")
     }
 
     func testKeepsOnlyNewestEntries() throws {
