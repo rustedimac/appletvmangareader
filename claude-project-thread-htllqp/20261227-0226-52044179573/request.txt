@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: SettingsRowLayoutUITests/testReaderDefaultsRowsShareHeightAndTrailingEdge
+Commit: 409b7d2cef39334e9fbbea5566d814e2cf5eb9e4
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52044179573
+Tests passed: yes
