@@ -240,7 +240,7 @@ struct WordListSection: View {
             MacEmptyPage(title: "No saved words yet",
                          message: "While reading, right-click a word and choose Look Up, then Save Word or Save Phrase.", image: "character.book.closed")
                 .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: pictureButton, isSingle: true) }
+                    MacBarItem { pictureButton }
                     MacSearchItem(search: nil, own: macPageSearch)
                 }
         } else {
@@ -310,27 +310,25 @@ struct WordListSection: View {
                 selection.tookKeys()
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    BarActionGroup(actions: Group {
-                        pictureButton
-                        if organizes, !showsRecent, openPlaylist == nil { macSortMenu }
-                        if !shown.isEmpty {
-                            WithSelected(selection: selection) { ids in
-                                Menu {
-                                    ForEach(WordListExport.Format.allCases, id: \.self) { format in
-                                        Button("Export as \(format.title)…") {
-                                            exportFormat = format
-                                            exporting = CSVDocument(text: WordListExport.table(ids.isEmpty ? shown : shown.filter { ids.contains($0.id) }, format: format))
-                                        }
+                MacBarItem {
+                    pictureButton
+                    if organizes, !showsRecent, openPlaylist == nil { macSortMenu }
+                    if !shown.isEmpty {
+                        WithSelected(selection: selection) { ids in
+                            Menu {
+                                ForEach(WordListExport.Format.allCases, id: \.self) { format in
+                                    Button("Export as \(format.title)…") {
+                                        exportFormat = format
+                                        exporting = CSVDocument(text: WordListExport.table(ids.isEmpty ? shown : shown.filter { ids.contains($0.id) }, format: format))
                                     }
-                                } label: {
-                                    Label("Export", panelImage: "square.and.arrow.up")
                                 }
-                                .help(ids.isEmpty ? "Export the words shown" : "Export the selected words")
-                                .accessibilityIdentifier("wordList.export")
+                            } label: {
+                                Label("Export", panelImage: "square.and.arrow.up")
                             }
+                            .help(ids.isEmpty ? "Export the words shown" : "Export the selected words")
+                            .accessibilityIdentifier("wordList.export")
                         }
-                    }, isSingle: false)
+                    }
                 }
                 // After them: the bar's own would come first.
                 MacSearchItem(search: nil, own: macPageSearch)

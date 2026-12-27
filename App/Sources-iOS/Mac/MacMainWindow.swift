@@ -7,6 +7,8 @@ enum MacPlace: Hashable {
     case home
     case server(ServerConfig.ID)
     case library(ServerConfig.ID, MangaCategory.ID)
+    /// A server's reading lists, collections or smart filters.
+    case serverLists(ServerConfig.ID, ServerCollectionKind)
     case collection(CollectionSection)
     case list(UUID)
     /// Not a row: the toolbar's Search button.
@@ -28,7 +30,7 @@ enum MacPlace: Hashable {
     var tab: String {
         switch self {
         case .home: "home"
-        case .server, .library: "library"
+        case .server, .library, .serverLists: "library"
         case .collection, .list: CollectionSection.tab
         case .search: "search"
         }
@@ -152,7 +154,7 @@ struct MacMainView<Page: View>: View {
             switch place {
             case .list: break // above
             case .collection: place = .collection(.favorites)
-            case .library(let server, _) where model.servers.contains { $0.id == server }: place = .server(server)
+            case .library(let server, _), .serverLists(let server, _) where model.servers.contains { $0.id == server }: place = .server(server)
             default: place = .home
             }
         }
@@ -165,6 +167,7 @@ struct MacMainView<Page: View>: View {
         case .server(let id): model.servers.first { $0.id == id }?.name ?? "Library"
         case .library(let id, let library):
             model.servers.first { $0.id == id }.flatMap { model.macLibraries($0).first { $0.id == library }?.name ?? $0.name } ?? "Library"
+        case .serverLists(_, let kind): kind.title
         case .collection(let section): section.title
         case .list(let id): model.readingList(id)?.name ?? "List"
         case .search: "Search"
@@ -183,6 +186,7 @@ struct MacMainView<Page: View>: View {
                 let libraries = model.macLibraries($0)
                 return libraries.isEmpty || libraries.contains { $0.id == library }
             } ?? false
+        case .serverLists(let id, let kind): model.servers.first { $0.id == id }.map { model.client(for: $0).collectionSupport.contains(kind) } ?? false
         case .collection(let section): CollectionView.sections(model).contains(section)
         case .list(let id): model.readingList(id) != nil
         }
@@ -203,10 +207,8 @@ struct MacMainView<Page: View>: View {
         guard case .server(let id) = place, let at = model.servers.firstIndex(where: { $0.id == id }),
               let first = model.macLibraries(model.servers[at]).first, old == .library(id, first.id),
               MacBridge.shared?.cameByUpArrow == true else { return nil }
-        let libraries = model.servers.map { model.macLibraries($0).map(\.id) }
-        guard let row = ServerRows.above(at, libraries: libraries) else { return .home }
-        let server = model.servers[row.server]
-        return row.library.map { .library(server.id, $0) } ?? server.macPlace
+        guard let above = ServerRows.above(at, rows: model.servers.map(model.macRows)) else { return .home }
+        return above.row ?? model.servers[above.server].macPlace
     }
 
     /// A section asked for, or Favorites when this profile doesn't show it.
@@ -227,6 +229,7 @@ struct MacMainView<Page: View>: View {
         case .home: HomeView()
         // One case, so one page: a click on the open library's server keeps it.
         case .server(let id), .library(let id, _): LibraryView(serverID: id, category: place.library)
+        case .serverLists(let id, let kind): if let server = model.servers.first(where: { $0.id == id }) { MacServerListsPage(server: server, kind: kind) }
         case .collection(let section): CollectionView(only: section)
         case .list(let id): MacListPage(id: id)
         case .search: SearchView()
@@ -295,10 +298,10 @@ struct MacSearch {
     let open: () -> Void
 
     static let fieldWidth: CGFloat = 180
-    var width: CGFloat { isField ? Self.fieldWidth : Size.minTarget }
+    var width: CGFloat { isField ? Self.fieldWidth : BrowseBarMetrics.actionWidth }
 
-    /// What it takes from the bar's row, its glass and the gap before it included.
-    var barRoom: CGFloat { width + 2 * BrowseBarMetrics.groupInset + Space.s }
+    /// What it takes from the bar's row, the gap before it included.
+    var barRoom: CGFloat { width + BrowseBarMetrics.macGap }
 }
 
 /// A row of the main window's or Settings' sidebar. It draws its own fill
@@ -401,46 +404,41 @@ struct MacSearchItem: ToolbarContent {
 
     var body: some ToolbarContent {
         if let layout {
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            MacBarItem {
                 layoutButton("As Covers", "square.grid.2x2", isOn: !layout.isTable) { layout.show(false) }
                 layoutButton("As a Table", "list.bullet", isOn: layout.isTable) { layout.show(true) }
             }
         }
         if let details {
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(action: details.toggle) { Image(systemName: "sidebar.right") } // system-symbol: the pair of the sidebar's own button
-                    .tint(details.isOn ? .accentColor : .primary)
-                    .disabled(!details.isEnabled)
-                    .help(details.isOn ? "Hide Details" : "Show Details")
-                    .accessibilityLabel(details.isOn ? "Hide Details" : "Show Details")
-                    .accessibilityIdentifier("mac.details")
+            MacBarItem {
+                Button(action: details.toggle) {
+                    Image(systemName: "sidebar.right") // system-symbol: the pair of the sidebar's own button
+                        .foregroundStyle(details.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                }
+                .disabled(!details.isEnabled)
+                .help(details.isOn ? "Hide Details" : "Show Details")
+                .accessibilityLabel(details.isOn ? "Hide Details" : "Show Details")
+                .accessibilityIdentifier("mac.details")
             }
         }
         if let own {
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) { MacPageSearchField(search: own) }
+            MacBarItem { MacPageSearchField(search: own) }
         } else if let search {
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) {
+            MacBarItem {
                 Button(action: search.open) {
                     if search.isField {
                         HStack(spacing: Space.s) {
-                            Image(panelName: "magnifyingglass")
+                            Image(panelName: "magnifyingglass").imageScale(.medium)
                             Text("Search")
                         }
                         .font(AppFont.ui(.body))
                         .foregroundStyle(.secondary)
-                        .padding(.horizontal, Space.s)
-                        .frame(width: search.width, height: Size.minTarget, alignment: .leading)
-                        .contentShape(Rectangle())
+                        .padding(.horizontal, Space.m)
+                        .frame(width: search.width, alignment: .leading)
                     } else {
-                        // The bar makes it as round as its other icons.
                         Image(panelName: "magnifyingglass")
                     }
                 }
-                .tint(.primary)
                 .help("Search all servers")
                 .accessibilityLabel("Search")
                 .accessibilityIdentifier("mac.search")
@@ -449,8 +447,7 @@ struct MacSearchItem: ToolbarContent {
     }
 
     private func layoutButton(_ title: String, _ image: String, isOn: Bool, show: @escaping () -> Void) -> some View {
-        Button(action: show) { Image(panelName: image) }
-            .tint(isOn ? .accentColor : .primary)
+        Button(action: show) { Image(panelName: image).foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary)) }
             .help(title)
             .accessibilityLabel(title)
             .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -463,7 +460,7 @@ private struct MacPageSearchField: View {
 
     var body: some View {
         HStack(spacing: Space.s) {
-            Image(panelName: "magnifyingglass").foregroundStyle(.secondary)
+            Image(panelName: "magnifyingglass").imageScale(.medium).foregroundStyle(.secondary)
             // As grey as Search on the other pages: `.secondary` is a part of
             // the example text's own light grey here.
             TextField(search.prompt, text: search.text,
@@ -484,8 +481,8 @@ private struct MacPageSearchField: View {
                     .accessibilityLabel("Clear Search")
             }
         }
-        .padding(.horizontal, Space.s)
-        .frame(width: MacSearch.fieldWidth, height: Size.minTarget)
+        .padding(.horizontal, Space.m)
+        .frame(width: MacSearch.fieldWidth)
     }
 }
 

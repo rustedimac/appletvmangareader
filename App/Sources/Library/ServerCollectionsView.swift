@@ -21,11 +21,14 @@ struct ServerCollectionsView: View {
     var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: Space.m) {
-                Text("\(kind.title) · \(server.name)")
-                    .font(AppFont.ui(.title3, weight: .bold))
-                    .fullTextWraps(1)
-                    .accessibilityIdentifier("collections.title")
-                    .fullTextMenu("\(kind.title) · \(server.name)")
+                // The Mac's title row has it.
+                if !Platform.isMac {
+                    Text("\(kind.title) · \(server.name)")
+                        .font(AppFont.ui(.title3, weight: .bold))
+                        .fullTextWraps(1)
+                        .accessibilityIdentifier("collections.title")
+                        .fullTextMenu("\(kind.title) · \(server.name)")
+                }
                 if let errorMessage {
                     BrowseMessage(title: "Couldn't load \(kind.title.lowercased())", message: errorMessage,
                                   systemImage: "wifi.exclamationmark") { Task { await load() } }
@@ -57,7 +60,7 @@ struct ServerCollectionsView: View {
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
-        .padding(.vertical, 30)
+        .padding(.vertical, Platform.isMac ? 0 : 30)
         .tvFocusSection()
     }
 

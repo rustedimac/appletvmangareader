@@ -487,6 +487,9 @@ The chapters beside the covers work the same way. There is no Select mode, and
 a click doesn't open the series page: the details beside the covers have
 **Open Series Page**.
 
+**The Mac's filter.** A library's Filter button is a menu. What is on stands under
+the title; a click on its cross turns it off.
+
 **The Mac's sidebar.** A click on a server opens its libraries as rows and shows
 the one open last; only the arrow closes them. Covers can be dragged onto
 Favorites, a list (not a smart one), the Lists header (a new list with them) and

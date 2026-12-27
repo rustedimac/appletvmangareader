@@ -130,7 +130,7 @@ struct MacSidebar: View {
         // the arrow closes them.
         .onChange(of: place) { _, new in
             switch new {
-            case .server(let id), .library(let id, _): open(id)
+            case .server(let id), .library(let id, _), .serverLists(let id, _): open(id)
             default: break
             }
             UIResponder.endTyping() // a name being typed is done
@@ -145,12 +145,12 @@ struct MacSidebar: View {
 
     @ViewBuilder
     private func serverRows(_ server: ServerConfig) -> some View {
-        let libraries = model.macLibraries(server)
+        let rows = model.macRows(server)
         let isOpen = opened.contains(server.id)
         let issue = model.serverIssue(for: server) ?? model.serverHealth.visibleIssue(model.libraryNames.issue(of: server.id), for: server.id)
-        MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen && libraries.count > 1),
+        MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen ? rows : []),
                       count: model.libraryStats(for: server)?.totalSeries, issue: issue,
-                      isOpen: libraries.count > 1 ? isOpen : nil) {
+                      isOpen: rows.isEmpty ? nil : isOpen) {
             if isOpen { openServers = opened.filter { $0 != server.id }.map(\.uuidString).joined(separator: ",") } else { open(server.id) }
         }
         .help(issue.map { "\($0.title). \($0.message)" } ?? server.name)
@@ -158,22 +158,33 @@ struct MacSidebar: View {
         .accessibilityIdentifier("mac.sidebar.\(server.name)")
         // Again when it's back.
         .task(id: "\(model.libraryStatsTaskID(for: server))#\(model.serverHealth.isConfirmedDown(server.id))") { await model.loadMacLibraries(server) }
-        if isOpen, libraries.count > 1 {
-            ForEach(libraries, id: \.id) { library in
-                let own = MacPlace.library(server.id, library.id)
-                MacSidebarRow(title: library.name, image: "books.vertical", isSelected: place == own,
-                              count: model.libraryStats(for: server)?.seriesCount(in: library.id), isInside: true)
-                    .help(library.name)
-                    .tag(own)
-                    .accessibilityIdentifier("mac.sidebar.\(server.name).\(library.name)")
+        if isOpen {
+            ForEach(rows, id: \.self) { row in
+                switch row {
+                case .library(_, let id):
+                    let name = model.macLibraries(server).first { $0.id == id }?.name ?? ""
+                    inside(server, row, name, "books.vertical", count: model.libraryStats(for: server)?.seriesCount(in: id))
+                case .serverLists(_, let kind): inside(server, row, kind.title, kind.symbolName, count: nil)
+                default: EmptyView()
+                }
             }
         }
     }
 
-    /// With its rows closed it stands for the library that's open.
-    private func isSelected(_ server: ServerConfig, _ isOpen: Bool) -> Bool {
-        if case .library(server.id, _) = place { return !isOpen }
-        return place == server.macPlace
+    private func inside(_ server: ServerConfig, _ own: MacPlace, _ title: String, _ image: String, count: Int?) -> some View {
+        MacSidebarRow(title: title, image: image, isSelected: place == own, count: count, isInside: true)
+            .help(title)
+            .tag(own)
+            .accessibilityIdentifier("mac.sidebar.\(server.name).\(title)")
+    }
+
+    /// It stands for what's open of it and has no row of its own: its one
+    /// library, or any with its rows closed.
+    private func isSelected(_ server: ServerConfig, _ rows: [MacPlace]) -> Bool {
+        switch place {
+        case .library(server.id, _), .serverLists(server.id, _): !rows.contains(place!)
+        default: place == server.macPlace
+        }
     }
 
     private var opened: [UUID] { openServers.split(separator: ",").compactMap { UUID(uuidString: String($0)) } }
@@ -337,7 +348,30 @@ struct MacListPage: View {
     }
 }
 
+/// A server's reading lists, collections or smart filters as the main window's page.
+struct MacServerListsPage: View {
+    let server: ServerConfig
+    let kind: ServerCollectionKind
+    @State private var path = NavigationPath()
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ServerCollectionsView(server: server, kind: kind)
+                .browseBar(kind.title, titled: true, showsActions: false, largeTitle: true) { EmptyView() }
+                .seriesNavigation(path: $path)
+        }
+    }
+}
+
 extension AppModel {
+    /// What a server has under its row: its libraries, when there are several,
+    /// then the kinds of lists it has any of.
+    func macRows(_ server: ServerConfig) -> [MacPlace] {
+        let libraries = macLibraries(server)
+        return (libraries.count > 1 ? libraries.map { .library(server.id, $0.id) } : [])
+            + libraryNames.lists(of: server.id, key: clientKey(for: server)).map { .serverLists(server.id, $0) }
+    }
+
     /// The server's libraries this profile may see, in the server's order;
     /// none until they're loaded.
     func macLibraries(_ server: ServerConfig) -> [MangaCategory] {
@@ -353,7 +387,14 @@ extension AppModel {
                 let list = try await client(for: server).categories().sorted { ($0.order, $0.name) < ($1.order, $1.name) }
                 guard !Task.isCancelled else { return }
                 libraryNames.keep(list, of: server.id, key: key)
-                return refreshLibraryStats(for: server, categories: list)
+                refreshLibraryStats(for: server, categories: list)
+                let client = client(for: server)
+                var kinds: [ServerCollectionKind] = []
+                for kind in client.collectionSupport.kinds {
+                    if let found = try? await client.collections(kind), !found.isEmpty { kinds.append(kind) }
+                }
+                guard !Task.isCancelled else { return }
+                return libraryNames.keep(kinds, of: server.id, key: key)
             } catch {
                 guard !Task.isCancelled else { return }
                 let issue = ServerIssue(error: error)

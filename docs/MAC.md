@@ -237,6 +237,22 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - Covers dragged onto a row stay in the app (`MacCoverDrag`). Which rows take
   them, and what a drop adds, is MangaCore's `CoverDrop`.
 
+- Under a server's libraries stand its reading lists, collections and smart
+  filters, only the kinds it has any of (`macRows`, asked for with the libraries).
+
+## The title row and the filter
+
+- Each group of icons, and the field, is a `MacBarItem`: a tile of its own, since
+  the system's glass is as white as the page in Light. An icon has 36 pt here
+  (`BrowseBarMetrics.actionWidth`). `macTitleBar` says what the tiles leave the
+  title; count a new one there, or the bar puts the last one (Search) into a menu.
+- The row is there at once, greyed until the libraries are loaded.
+- `MacFilterMenu` stands in for the Filter & Display sheet of iPhone and iPad and
+  changes the same saved filter. A server that can't filter has no button. What is
+  on stands under the title (`FilterToken`, `MacFilterLine`).
+- The rest of that sheet: Shelf Direction and Reading Direction are in the
+  library's "…", Show Percentage Read and Show Author in the View menu.
+
 ## Selecting covers
 
 - `macSeriesPage()` makes a page of covers one where they are selected

@@ -187,6 +187,10 @@ struct MacCommands: Commands {
                 .macKey(.asTable)
                 .disabled(isTable == nil)
             Divider()
+            // For every library (a library's own choices are in its "…").
+            Toggle("Show Percentage Read", isOn: browse(\.showsProgressPercent)).disabled(model == nil)
+            Toggle("Show Author", isOn: browse(\.showsAuthor)).disabled(model == nil)
+            Divider()
             let details = seriesPage?.shown.details
             Button(details == true ? "Hide Details" : "Show Details") { seriesPage?.toggleDetails() }
                 .macKey(.details)
@@ -233,6 +237,10 @@ struct MacCommands: Commands {
         CommandGroup(replacing: .help) {
             Button("Keyboard Shortcuts") { openWindow(id: MacWindow.shortcuts, value: MacWindow.shortcuts) }
         }
+    }
+
+    private func browse(_ choice: WritableKeyPath<BrowsePreferences, Bool>) -> Binding<Bool> {
+        Binding(get: { model?.browsePreferences[keyPath: choice] == true }, set: { on in model?.updateBrowse { $0[keyPath: choice] = on } })
     }
 
     private func go(_ title: String, to place: String, key: MacKey) -> some View {

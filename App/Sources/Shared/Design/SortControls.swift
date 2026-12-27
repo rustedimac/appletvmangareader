@@ -62,9 +62,16 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
     @State private var isOpen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var width: CGFloat = 282
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macBarWords) private var hasWord
+    #endif
 
     var body: some View {
         Button { isOpen.toggle() } label: {
+            #if targetEnvironment(macCatalyst)
+            MacBarLabel(title: "Sort", image: "arrow.up.arrow.down", hasWord: hasWord)
+                .accessibilityLabel(selected.map { "Sort: \(title($0))" } ?? "Sort")
+            #else
             Label(selected.map { "Sort: \(title($0))" } ?? "Sort", panelImage: "arrow.up.arrow.down")
                 .labelStyle(.iconOnly)
                 .imageScale(.large)
@@ -72,6 +79,7 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
+            #endif
         }
         .help("Sort")
         .accessibilityIdentifier("\(identifier).menu")

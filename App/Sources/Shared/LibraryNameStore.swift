@@ -29,6 +29,12 @@ final class LibraryNameStore {
         issues[server] = nil
     }
 
+    /// The Mac's sidebar: which of reading lists, collections and smart filters
+    /// a server has any of.
+    private var lists: [UUID: (key: String, kinds: [ServerCollectionKind])] = [:]
+    func lists(of server: UUID, key: String) -> [ServerCollectionKind] { lists[server].map { $0.key == key ? $0.kinds : [] } ?? [] }
+    func keep(_ kinds: [ServerCollectionKind], of server: UUID, key: String) { lists[server] = (key, kinds) }
+
     /// Why a server's libraries didn't load the last time they were asked for.
     private var issues: [UUID: ServerIssue] = [:]
     func issue(of server: UUID) -> ServerIssue? { issues[server] }

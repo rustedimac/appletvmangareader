@@ -87,6 +87,10 @@ struct ServerLibraryView: View {
     private var hasSidebar: Bool { Platform.isMac && largeTitle }
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSearch) private var macSearch
+    @Environment(\.macDetails) private var macDetails
+    @Environment(\.macLayout) private var macLayout
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
     #endif
 
     @State private var categories: [MangaCategory] = []
@@ -186,6 +190,7 @@ struct ServerLibraryView: View {
             // 2026-11-28, and over the posters).
             scrollContent(proxy)
                 #if targetEnvironment(macCatalyst)
+                .safeAreaBar(edge: .top, spacing: 0) { filterLine }
                 .macPage(macRefresh)
                 // Again after an edit: Settings is a window beside this one.
                 .onChange(of: server, initial: true) { macRefresh.run = { Task { await refresh() } } }
@@ -270,7 +275,11 @@ struct ServerLibraryView: View {
         .browseBar(title, titled: true, actionCount: barActionCount,
                    showsTitle: !selection.isActive, showsActions: !selection.isActive,
                    largeTitle: largeTitle) {
+            #if targetEnvironment(macCatalyst)
+            macBarActions.environment(\.macBarWords, barHasWords)
+            #else
             barActions
+            #endif
         }
         .selectionTopBar(selection)
         .modifier(LibrarySelectionBar(session: selection))
@@ -326,19 +335,7 @@ struct ServerLibraryView: View {
         if loaded, errorMessage == nil, let selected {
             let options = model.resolvedLibraryOptions(server, selected)
             let filters = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport).activeCount
-            let sort = options.sort ?? .default
-            SortControl(identifier: "library.sort", fields: LibrarySort.fields, title: \.title, selected: sort.field,
-                        order: sort.directionLabel, ascending: sort.ascending, random: .random,
-                        own: model.libraryOptions(server, selected).sort == nil ? nil
-                            : (page: "library", useDefault: { model.updateLibraryOptions(server, selected) { $0.sort = nil } }),
-                        pick: { field in
-                            if field == .random {
-                                model.reshuffle(server, selected)
-                            } else {
-                                model.updateLibraryOptions(server, selected) { $0.sort = sort.selecting(field) }
-                            }
-                        },
-                        flip: { model.updateLibraryOptions(server, selected) { $0.sort = sort.reversed } })
+            sortControl(selected)
             Button {
                 showsOptions = true
             } label: {
@@ -352,11 +349,9 @@ struct ServerLibraryView: View {
         }
         if showsListButtons { listButtons }
         Menu {
-            if !Platform.isMac {
-                Button { selection.begin() } label: { Label("Select", panelImage: "checkmark.square") }
-                    .disabled(selection.items.isEmpty)
-                    .accessibilityIdentifier("library.select")
-            }
+            Button { selection.begin() } label: { Label("Select", panelImage: "checkmark.square") }
+                .disabled(selection.items.isEmpty)
+                .accessibilityIdentifier("library.select")
             Button { Task { await refresh() } } label: { Label("Refresh", panelImage: "arrow.clockwise") }
                 .accessibilityIdentifier("library.refresh")
             Divider()
@@ -371,6 +366,19 @@ struct ServerLibraryView: View {
             Label("More", panelImage: "ellipsis")
         }
         .accessibilityIdentifier("library.more")
+    }
+
+    /// `category`: nil while the Mac's title row waits for the libraries.
+    private func sortControl(_ category: MangaCategory?) -> some View {
+        let sort = category.map { model.resolvedLibraryOptions(server, $0).sort ?? .default } ?? .default
+        func set(_ sort: LibrarySort?) { if let category { model.updateLibraryOptions(server, category) { $0.sort = sort } } }
+        return SortControl(identifier: "library.sort", fields: LibrarySort.fields, title: \.title, selected: sort.field,
+                           order: sort.directionLabel, ascending: sort.ascending, random: .random,
+                           own: category.flatMap { model.libraryOptions(server, $0).sort } == nil ? nil : (page: "library", useDefault: { set(nil) }),
+                           pick: { field in
+                               if field != .random { set(sort.selecting(field)) } else if let category { model.reshuffle(server, category) }
+                           },
+                           flip: { set(sort.reversed) })
     }
 
     private var title: String {
@@ -415,9 +423,6 @@ struct ServerLibraryView: View {
     /// truncated to "D…" on an iPad Pro in portrait with six icons).
     private var showsListButtons: Bool {
         guard sizeClass == .regular, !tabBarNamesScreen else { return false }
-        #if targetEnvironment(macCatalyst)
-        let barWidth = max(0, barWidth - (macSearch?.barRoom ?? 0))
-        #endif
         let room = BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
                                               actionCount: 3 + listButtonCount)
         return room >= BrowseBarMetrics.textWidth(title, large: largeTitle)
@@ -425,9 +430,92 @@ struct ServerLibraryView: View {
 
     /// The icons `barActions` puts in the bar.
     private var barActionCount: Int {
+        #if targetEnvironment(macCatalyst)
+        return 2 + (canFilter ? 1 : 0) + (barHasWords ? 2 : 0)
+        #else
         let shared = loaded && errorMessage == nil && selected != nil ? 2 : 0
         return shared + 1 + (showsListButtons ? listButtonCount : 0)
+        #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    // MARK: The Mac's title row
+
+    /// Calibre, folders and OPDS can't: there's no button then.
+    private var canFilter: Bool { !model.client(for: server).libraryFilterSupport.isEmpty }
+
+    /// Sort and Filter with their words, where the whole title still fits.
+    private var barHasWords: Bool {
+        let room = BrowseBarMetrics.titleRoom(barWidth: BrowseBarMetrics.macTitleBar(barWidth, search: macSearch, layout: macLayout, details: macDetails),
+                                              sizeClass: sizeClass, actionCount: canFilter ? 3 : 2, hasBack: !largeTitle)
+        return room - MacBarLabel.wordWidth("Sort") - (canFilter ? MacBarLabel.wordWidth("Filter") : 0) >= BrowseBarMetrics.textWidth(title, large: largeTitle)
+    }
+
+    /// There at once, greyed until the libraries are: icons don't come one
+    /// after another.
+    @ViewBuilder private var macBarActions: some View {
+        let category = errorMessage == nil ? selected : nil
+        sortControl(category)
+            .disabled(category == nil)
+        if canFilter { MacFilterMenu(server: server, category: category) }
+        Menu {
+            Button("Refresh") { Task { await refresh() } }
+                .accessibilityIdentifier("library.refresh")
+            if let category {
+                Divider()
+                let own = model.libraryOptions(server, category)
+                Menu("Shelf Direction") {
+                    direction(own.gridOrder ?? model.libraryDefaults.gridOrder, GridOrder.allCases, \.title, isOwn: own.gridOrder != nil, category) { $0.gridOrder = $1 }
+                }
+                Menu("Reading Direction") {
+                    direction(own.readingStyle, LibraryReadingStyle.allCases, \.title, isOwn: own.readingStyle != nil, category) { $0.readingStyle = $1 }
+                }
+            }
+            Divider()
+            Button("Choose \(server.kind.categoryNoun)…") { menuRoute = .chooseCategories }
+                .accessibilityIdentifier("library.chooseCategories")
+            if !model.isGuest {
+                Button(server.kind == .folder ? "Folder Settings…" : "Server Settings…") { menuRoute = .settings }
+                    .accessibilityIdentifier("library.serverSettings")
+            }
+            Button("Library Defaults…") {
+                settingsPage = .display
+                openWindow(id: MacWindow.settings, value: MacWindow.settings)
+            }
+        } label: {
+            Label("More", panelImage: "ellipsis")
+        }
+        .help("More")
+        .accessibilityIdentifier("library.more")
+    }
+
+    /// The choices for this library, and back to the defaults when it has its own.
+    @ViewBuilder
+    private func direction<Value: Hashable>(_ picked: Value?, _ all: [Value], _ title: @escaping (Value) -> String, isOwn: Bool, _ category: MangaCategory,
+                                            _ set: @escaping (inout LibraryOptions, Value?) -> Void) -> some View {
+        ForEach(all, id: \.self) { value in
+            let isOn = picked == value
+            Toggle(title(value), isOn: Binding(get: { isOn }, set: { _ in model.updateLibraryOptions(server, category) { set(&$0, value) } }))
+        }
+        if isOwn {
+            Divider()
+            Button("Use Library Defaults") { model.updateLibraryOptions(server, category) { set(&$0, nil) } }
+        }
+    }
+
+    @ViewBuilder private var filterLine: some View {
+        if let selected, errorMessage == nil {
+            let filter = model.resolvedLibraryOptions(server, selected).activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
+            ZStack {
+                if !filter.isEmpty {
+                    MacFilterLine(tokens: filter.tokens) { token in model.changeFilter(server, selected) { $0.toggle(token) } }
+                        .transition(.opacity)
+                }
+            }
+            .animation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.15), value: filter.isEmpty)
+        }
+    }
+    #endif
 
     /// The server's reading lists, collections and smart filters, and the
     /// library picker: icons in the bar, or the "…" menu's items.

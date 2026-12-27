@@ -148,7 +148,7 @@ struct UpdatesSection: View {
         .readerCover(item: $chapterReader) { ChapterReader(route: $0) }
         .toolbar {
             if !updates.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: moreMenu(updates), isSingle: false) }
+                MacBarItem { moreMenu(updates) }
             }
             // After it: the bar's own would come first.
             MacSearchItem(search: nil, details: macDetails, own: macPageSearch)
@@ -396,7 +396,7 @@ struct UpdatesSection: View {
             .accessibilityIdentifier("updates.check")
         } label: {
             Image(panelName: "ellipsis")
-                .frame(width: Size.minTarget, height: Size.minTarget, alignment: Platform.isMac ? .center : .trailing)
+                .frame(width: BrowseBarMetrics.actionWidth, height: BrowseBarMetrics.actionWidth, alignment: Platform.isMac ? .center : .trailing)
                 .contentShape(Rectangle())
         }
         #if !targetEnvironment(macCatalyst)
