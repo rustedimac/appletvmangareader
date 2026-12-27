@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: SeriesFocusMapUITests/testMapGrid UpdatesTVUITests/testLikelyNextTakesFocus
+Commit: f0e5689b40ac20ca2001bd2fe73718aef92a1ca0
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52025823760
+Tests passed: yes
