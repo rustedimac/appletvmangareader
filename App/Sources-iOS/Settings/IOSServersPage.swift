@@ -127,7 +127,7 @@ private struct IOSServerRow: View {
             }
         case .problem(let issue):
             if issue.kind == .hiddenByFilters {
-                ServerIssueLabel(issue: issue, font: TextStyle.detail)
+                ServerIssueLabel(issue: issue, font: TextStyle.detail).labelStyle(.titleAndIcon)
             } else {
                 StatusDotLabel(issue.title, dot: .red, text: AppColor.errorText)
             }
