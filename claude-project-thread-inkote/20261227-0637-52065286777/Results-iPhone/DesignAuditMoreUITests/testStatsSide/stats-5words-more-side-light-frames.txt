@@ -1,0 +1,112 @@
+Optional(Attributes: Application, 0x111830780, pid: 36931, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x111830780, pid: 36931, label: 'Ato Reader'
+    Window (Main), 0x111831900, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x111832440, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x111832a80, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x1118321c0, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x111831680, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x111833340, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x111831a40, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x111830b40, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x111832d00, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x111832f80, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x111830f00, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x111831040, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x1118317c0, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x111833d40, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Words'
+                              Button, 0x111832bc0, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Collection'
+                              Other, 0x111831e00, {{94.0, 24.0}, {63.0, 44.0}}
+                                Other, 0x111833480, {{94.0, 24.0}, {63.0, 44.0}}
+                                  Other, 0x111832080, {{94.0, 24.0}, {63.0, 44.0}}
+                                  StaticText, 0x111831f40, {{94.0, 24.0}, {63.0, 44.0}}, identifier: 'browseBar.title', label: 'Words'
+                            Other, 0x111833c00, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x111833840, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x111832940, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x111833ac0, {{0.0, 0.0}, {874.0, 402.0}}
+                                    ScrollView, 0x111833e80, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'stats.page.words'
+                                      Other, 0x111832580, {{0.0, -388.0}, {804.0, 726.0}}
+                                        Other, 0x111833980, {{70.0, -380.0}, {256.0, 52.0}}, identifier: 'stats.ranges'
+                                          Button, 0x111830c80, {{74.0, -376.0}, {65.0, 44.0}}, identifier: 'stats.range.week', label: 'Week'
+                                          Button, 0x111830dc0, {{143.0, -376.0}, {72.0, 44.0}}, identifier: 'stats.range.month', label: 'Month', Selected
+                                          Button, 0x111832e40, {{219.0, -376.0}, {56.7, 44.0}}, identifier: 'stats.range.year', label: 'Year'
+                                          Button, 0x111833200, {{279.7, -376.0}, {42.3, 44.0}}, identifier: 'stats.range.all', label: 'All'
+                                        Button, 0x1118330c0, {{64.0, -320.0}, {44.0, 44.0}}, identifier: 'stats.period.back', label: 'Previous Month'
+                                        Button, 0x1118308c0, {{363.7, -317.0}, {145.3, 20.3}}, identifier: 'stats.period', label: 'December 2026'
+                                          StaticText, 0x111831540, {{363.7, -317.0}, {129.3, 20.3}}, label: 'December 2026'
+                                          Image, 0x1118312c0, {{498.3, -310.0}, {10.7, 6.3}}, identifier: 'chevron.down', label: 'Go Down'
+                                        StaticText, 0x111833700, {{390.0, -294.7}, {94.0, 15.7}}, label: 'Dec 1 – 27, so far'
+                                        Button, 0x111831400, {{766.0, -320.0}, {44.0, 44.0}}, identifier: 'stats.period.next', label: 'Next Month', Disabled
+                                        StaticText, 0x1118335c0, {{70.0, -260.0}, {177.7, 63.7}}, identifier: 'stats.words.words', label: 'Words Saved, 2'
+                                          StaticText, 0x111831180, {{78.0, -252.0}, {94.3, 19.3}}, label: 'Words Saved'
+                                          StaticText, 0x111832800, {{78.0, -230.7}, {14.0, 26.3}}, label: '2'
+                                        StaticText, 0x1118326c0, {{255.7, -260.0}, {177.3, 63.7}}, identifier: 'stats.words.phrases', label: 'Phrases Saved, 0'
+                                          StaticText, 0x111831b80, {{263.5, -252.0}, {106.0, 19.3}}, label: 'Phrases Saved'
+                                          StaticText, 0x111832300, {{263.5, -230.7}, {14.0, 26.3}}, label: '0'
+                                        StaticText, 0x111831cc0, {{441.0, -260.0}, {177.7, 63.7}}, identifier: 'stats.words.anki', label: 'Sent to Anki, 1'
+                                          StaticText, 0x114f26800, {{449.0, -252.0}, {86.7, 19.3}}, label: 'Sent to Anki'
+                                          StaticText, 0x114f27200, {{449.0, -230.7}, {14.0, 26.3}}, label: '1'
+                                        StaticText, 0x114f26940, {{626.7, -260.0}, {177.3, 63.7}}, identifier: 'stats.words.best', label: 'Best Day, Dec 27, 2'
+                                          StaticText, 0x114f27700, {{634.5, -252.0}, {122.0, 19.3}}, label: 'Best Day, Dec 27'
+                                          StaticText, 0x114f27480, {{634.5, -230.7}, {14.0, 26.3}}, label: '2'
+                                        StaticText, 0x114f27d40, {{70.0, -180.3}, {106.7, 19.3}}, label: 'Saved per Day'
+                                        Other, 0x114f27340, {{70.0, -157.0}, {734.0, 180.0}}, identifier: 'stats.chart'
+                                          Other, 0x114f26d00, {{24.9, -157.0}, {157.8, 162.0}}, label: 'Nov 29, 2026 at 12 AM to Dec 6, 2026 at 12 AM', value: 0 the entire time,...
+                                          Other, 0x114f27c00, {{182.7, -157.0}, {157.8, 162.0}}, label: 'Dec 6, 2026 at 12 AM to Dec 13, 2026 at 12 AM', value: 0 the entire time,...
+                                          Other, 0x114f270c0, {{340.6, -157.0}, {157.8, 162.0}}, label: 'Dec 13, 2026 at 12 AM to Dec 20, 2026 at 12 AM', value: 0 the entire time,...
+                                          Other, 0x114f26bc0, {{498.4, -157.0}, {157.8, 162.0}}, label: 'Dec 20, 2026 at 12 AM to Dec 27, 2026 at 12 AM', value: 0 the entire time,...
+                                          Other, 0x114f27840, {{656.3, -157.0}, {157.8, 162.0}}, label: 'Dec 27, 2026 at 12 AM to Jan 3, 2027 at 12 AM', value: 2 to 0, decreases ...
+                                        StaticText, 0x114f26a80, {{70.0, 39.0}, {363.0, 63.7}}, identifier: 'stats.japanese.pages', label: 'Japanese Pages, 62'
+                                          StaticText, 0x114f26f80, {{78.0, 47.0}, {117.7, 19.3}}, label: 'Japanese Pages'
+                                          StaticText, 0x114f26e40, {{78.0, 68.3}, {28.0, 26.3}}, label: '62'
+                                        StaticText, 0x114f27980, {{441.0, 39.0}, {363.0, 63.7}}, identifier: 'stats.japanese.best', label: 'Best Day, Dec 25, 62'
+                                          StaticText, 0x114f266c0, {{449.0, 47.0}, {122.7, 19.3}}, label: 'Best Day, Dec 25'
+                                          StaticText, 0x114f27e80, {{449.0, 68.3}, {28.0, 26.3}}, label: '62'
+                                        StaticText, 0x114f275c0, {{70.0, 118.7}, {182.0, 19.3}}, label: 'Japanese Pages per Day'
+                                        Other, 0x1174bea80, {{70.0, 142.0}, {734.0, 180.0}}, identifier: 'stats.chart'
+                                          Other, 0x1174bf480, {{25.4, 142.0}, {156.3, 162.0}}, label: 'Nov 29, 2026 at 12 AM to Dec 6, 2026 at 12 AM', value: 0 the entire time,...
+                                          Other, 0x1174bf980, {{181.6, 142.0}, {156.3, 162.0}}, label: 'Dec 6, 2026 at 12 AM to Dec 13, 2026 at 12 AM', value: 0 the entire time,...
+                                          Other, 0x1174bf200, {{337.9, 142.0}, {156.3, 162.0}}, label: 'Dec 13, 2026 at 12 AM to Dec 20, 2026 at 12 AM', value: 0 the entire time,...
+                                          Other, 0x1174bf840, {{494.1, 142.0}, {156.3, 162.0}}, label: 'Dec 20, 2026 at 12 AM to Dec 27, 2026 at 12 AM', value: starts at 0, varie...
+                                          Other, 0x1174bdf40, {{650.4, 142.0}, {156.3, 162.0}}, label: 'Dec 27, 2026 at 12 AM to Jan 3, 2027 at 12 AM', value: 0 the entire time,...
+                                      Other, 0x1174bf5c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x1174bc640, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x1174bf700, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x1174bfc00, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x1174bf0c0, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x1174be580, {{0.0, 288.0}, {874.0, 114.0}}
+                                    Other, 0x1174bfd40, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x1174bd900, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x1174bc3c0, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x1174bfe80, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x1174bc280, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x1174bc500, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x1174bcb40, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x1174bde00, {{38.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x1174bda40, {{38.0, 338.0}, {44.0, 44.0}}
+                            Button, 0x1174bd180, {{38.0, 338.0}, {44.0, 44.0}}, label: 'Collection', value: Collapsed, Selected
+                              Image, 0x1174bdcc0, {{50.7, 351.3}, {19.0, 18.0}}, identifier: 'panel.collection'
+                          Other, 0x1174bfac0, {{38.0, 338.0}, {44.0, 44.0}}
+                        Other, 0x1174bdb80, {{792.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x1174bcf00, {{792.0, 338.0}, {44.0, 44.0}}
+                            Other, 0x1174bd7c0, {{792.0, 338.0}, {44.0, 44.0}}
+                              Button, 0x1174bcc80, {{792.0, 338.0}, {44.0, 44.0}}, label: 'Search'
+                                Image, 0x1174bd400, {{804.3, 350.7}, {19.3, 20.0}}, identifier: 'panel.search'
+                            Other, 0x1174bcdc0, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x1174bd040, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x1174bd680, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x1174bc8c0, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x1174bca00, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x1174bd2c0, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x1174bd540, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x1174bc780, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x1174bebc0, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x1174bc000, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x111830780, pid: 36931, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1174be300, pid: 36931, label: 'Ato Reader'
+  }
+)

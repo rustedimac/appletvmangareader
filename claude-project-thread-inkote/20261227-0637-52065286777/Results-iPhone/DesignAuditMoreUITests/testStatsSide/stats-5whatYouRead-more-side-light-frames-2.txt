@@ -1,0 +1,185 @@
+Optional(Attributes: Application, 0x106443e80, pid: 45840, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x106443e80, pid: 45840, label: 'Ato Reader'
+    Window (Main), 0x106443340, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x106442800, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x106441f40, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x106441680, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x1064412c0, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x107778000, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x107778140, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x107778280, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x1077783c0, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x107778500, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x107778640, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x107778780, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x1077788c0, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x107778a00, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'What You Read'
+                              Button, 0x107778b40, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Collection'
+                              Other, 0x107778c80, {{94.0, 24.0}, {144.0, 44.0}}
+                                Other, 0x107778dc0, {{94.0, 24.0}, {144.0, 44.0}}
+                                  Other, 0x107778f00, {{94.0, 24.0}, {144.0, 44.0}}
+                                  StaticText, 0x107779040, {{94.0, 24.0}, {144.0, 44.0}}, identifier: 'browseBar.title', label: 'What You Read'
+                            Other, 0x107779180, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x1077792c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x107779400, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x107779540, {{0.0, 0.0}, {874.0, 402.0}}
+                                    ScrollView, 0x107779680, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'stats.page.whatYouRead'
+                                      Other, 0x1077797c0, {{0.0, -681.7}, {804.0, 1584.7}}
+                                        Other, 0x107779900, {{70.0, -673.7}, {256.0, 52.0}}, identifier: 'stats.ranges'
+                                          Button, 0x107779a40, {{74.0, -669.7}, {65.0, 44.0}}, identifier: 'stats.range.week', label: 'Week'
+                                          Button, 0x107779b80, {{143.0, -669.7}, {72.0, 44.0}}, identifier: 'stats.range.month', label: 'Month', Selected
+                                          Button, 0x107779cc0, {{219.0, -669.7}, {56.7, 44.0}}, identifier: 'stats.range.year', label: 'Year'
+                                          Button, 0x107779e00, {{279.7, -669.7}, {42.3, 44.0}}, identifier: 'stats.range.all', label: 'All'
+                                        Button, 0x107779f40, {{64.0, -613.7}, {44.0, 44.0}}, identifier: 'stats.period.back', label: 'Previous Month'
+                                        Button, 0x10777a080, {{363.7, -610.7}, {145.3, 20.3}}, identifier: 'stats.period', label: 'December 2026'
+                                          StaticText, 0x10777a1c0, {{363.7, -610.7}, {129.3, 20.3}}, label: 'December 2026'
+                                          Image, 0x10777a300, {{498.3, -603.7}, {10.7, 6.3}}, identifier: 'chevron.down', label: 'Go Down'
+                                        StaticText, 0x10777a440, {{390.0, -588.3}, {94.0, 15.7}}, label: 'Dec 1 – 27, so far'
+                                        Button, 0x10777a580, {{766.0, -613.7}, {44.0, 44.0}}, identifier: 'stats.period.next', label: 'Next Month', Disabled
+                                        StaticText, 0x10777a6c0, {{70.0, -553.7}, {239.3, 63.7}}, identifier: 'stats.variety.series', label: 'Series Read, 5'
+                                          StaticText, 0x10777a800, {{78.0, -545.7}, {85.0, 19.3}}, label: 'Series Read'
+                                          StaticText, 0x10777a940, {{78.0, -524.3}, {14.0, 26.3}}, label: '5'
+                                        StaticText, 0x10777aa80, {{317.3, -553.7}, {239.3, 63.7}}, identifier: 'stats.variety.top1', label: 'Time on Top 1, 42%'
+                                          StaticText, 0x10777abc0, {{325.3, -545.7}, {99.7, 19.3}}, label: 'Time on Top 1'
+                                          StaticText, 0x10777ad00, {{325.3, -524.3}, {48.0, 26.3}}, label: '42%'
+                                        StaticText, 0x10777ae40, {{564.7, -553.7}, {239.3, 63.7}}, identifier: 'stats.variety.top3', label: 'Time on Top 3, 80%'
+                                          StaticText, 0x10777af80, {{572.7, -545.7}, {102.3, 19.3}}, label: 'Time on Top 3'
+                                          StaticText, 0x10777b0c0, {{572.7, -524.3}, {48.0, 26.3}}, label: '80%'
+                                        Other, 0x10777b200, {{70.0, -474.0}, {734.0, 176.7}}, identifier: 'stats.genres'
+                                          StaticText, 0x10777b340, {{70.0, -474.0}, {53.3, 19.3}}, label: 'Genres'
+                                          Other, 0x10777b480, {{78.0, -442.7}, {718.0, 28.3}}, identifier: 'stats.facet.genre.mystery', label: 'Mystery', value: 2 hours, 32 minute...
+                                            StaticText, 0x10777b5c0, {{78.0, -442.7}, {62.3, 20.3}}, label: 'Mystery'
+                                            StaticText, 0x10777b700, {{740.0, -441.7}, {56.0, 19.3}}, label: '2h 32m'
+                                          Other, 0x10777b840, {{78.0, -406.3}, {718.0, 28.3}}, identifier: 'stats.facet.genre.comedy', label: 'Comedy', value: 1 hour, 52 minutes...
+                                            StaticText, 0x10777b980, {{78.0, -406.3}, {64.3, 20.3}}, label: 'Comedy'
+                                            StaticText, 0x10777bac0, {{740.0, -405.3}, {56.0, 19.3}}, label: '1h 52m'
+                                          Other, 0x10777bc00, {{78.0, -370.0}, {718.0, 28.3}}, identifier: 'stats.facet.genre.horror', label: 'Horror', value: 32 minutes, 1 series
+                                            StaticText, 0x10777bd40, {{78.0, -370.0}, {49.0, 20.3}}, label: 'Horror'
+                                            StaticText, 0x10777be80, {{763.0, -369.0}, {33.0, 19.3}}, label: '32m'
+                                          Other, 0x113980000, {{78.0, -333.7}, {718.0, 28.3}}, identifier: 'stats.facet.genre.adventure', label: 'Adventure', value: 25 minutes, 1 series
+                                            StaticText, 0x113980140, {{78.0, -333.7}, {79.0, 20.3}}, label: 'Adventure'
+                                            StaticText, 0x113980280, {{763.0, -332.7}, {33.0, 19.3}}, label: '25m'
+                                        Other, 0x1139803c0, {{70.0, -281.3}, {734.0, 67.7}}, identifier: 'stats.tags'
+                                          StaticText, 0x113980500, {{70.0, -281.3}, {36.0, 19.3}}, label: 'Tags'
+                                          Other, 0x113980640, {{78.0, -250.0}, {718.0, 28.3}}, identifier: 'stats.facet.tag.demo', label: 'Demo', value: 4 hours, 49 minute...
+                                            StaticText, 0x113980780, {{78.0, -250.0}, {45.0, 20.3}}, label: 'Demo'
+                                            StaticText, 0x1139808c0, {{740.0, -249.0}, {56.0, 19.3}}, label: '4h 49m'
+                                        StaticText, 0x113980a00, {{70.0, -209.7}, {365.0, 19.3}}, identifier: 'stats.facets.footnote', label: 'A series counts toward each of its genres and tags.'
+                                        Other, 0x113980b40, {{70.0, -174.3}, {734.0, 140.3}}, identifier: 'stats.languages'
+                                          StaticText, 0x113980c80, {{70.0, -174.3}, {81.7, 19.3}}, label: 'Languages'
+                                          Other, 0x113980dc0, {{78.0, -143.0}, {718.0, 28.3}}, identifier: 'stats.split.language.English', label: 'English', value: 2 hours, 32 minutes
+                                            StaticText, 0x113980f00, {{78.0, -143.0}, {54.7, 20.3}}, label: 'English'
+                                            StaticText, 0x113981040, {{740.0, -142.0}, {56.0, 19.3}}, label: '2h 32m'
+                                          Other, 0x113981180, {{78.0, -106.7}, {718.0, 28.3}}, identifier: 'stats.split.language.Korean', label: 'Korean', value: 1 hour, 52 minutes
+                                            StaticText, 0x1139812c0, {{78.0, -106.7}, {53.3, 20.3}}, label: 'Korean'
+                                            StaticText, 0x113981400, {{740.0, -105.7}, {56.0, 19.3}}, label: '1h 52m'
+                                          Other, 0x113981540, {{78.0, -70.3}, {718.0, 28.3}}, identifier: 'stats.split.language.Japanese', label: 'Japanese', value: 25 minutes
+                                            StaticText, 0x113981680, {{78.0, -70.3}, {73.7, 20.3}}, label: 'Japanese'
+                                            StaticText, 0x1139817c0, {{763.0, -69.3}, {33.0, 19.3}}, label: '25m'
+                                        Other, 0x113981900, {{70.0, -18.0}, {734.0, 140.3}}, identifier: 'stats.statuses'
+                                          StaticText, 0x113981a40, {{70.0, -18.0}, {48.0, 19.3}}, label: 'Status'
+                                          Other, 0x113981b80, {{78.0, 13.3}, {718.0, 28.3}}, identifier: 'stats.split.status.Ongoing', label: 'Ongoing', value: 2 hours, 45 minutes
+                                            StaticText, 0x113981cc0, {{78.0, 13.3}, {64.3, 20.3}}, label: 'Ongoing'
+                                            StaticText, 0x113981e00, {{740.0, 14.3}, {56.0, 19.3}}, label: '2h 45m'
+                                          Other, 0x113981f40, {{78.0, 49.7}, {718.0, 28.3}}, identifier: 'stats.split.status.Completed', label: 'Completed', value: 1 hour, 32 minutes
+                                            StaticText, 0x113982080, {{78.0, 49.7}, {84.0, 20.3}}, label: 'Completed'
+                                            StaticText, 0x1139821c0, {{740.0, 50.7}, {56.0, 19.3}}, label: '1h 32m'
+                                          Other, 0x113982300, {{78.0, 86.0}, {718.0, 28.3}}, identifier: 'stats.split.status.On Hiatus', label: 'On Hiatus', value: 32 minutes
+                                            StaticText, 0x113982440, {{78.0, 86.0}, {74.7, 20.3}}, label: 'On Hiatus'
+                                            StaticText, 0x113982580, {{763.0, 87.0}, {33.0, 19.3}}, label: '32m'
+                                        Other, 0x1139826c0, {{70.0, 138.3}, {734.0, 213.0}}, identifier: 'stats.decades'
+                                          StaticText, 0x113982800, {{70.0, 138.3}, {103.7, 19.3}}, label: 'Release Years'
+                                          Other, 0x113982940, {{78.0, 169.7}, {718.0, 28.3}}, identifier: 'stats.split.decade.1990s', label: '1990s', value: 2 hours
+                                            StaticText, 0x113982a80, {{78.0, 169.7}, {47.0, 20.3}}, label: '1990s'
+                                            StaticText, 0x113982bc0, {{777.0, 170.7}, {19.0, 19.3}}, label: '2h'
+                                          Other, 0x113982d00, {{78.0, 206.0}, {718.0, 28.3}}, identifier: 'stats.split.decade.1960s', label: '1960s', value: 1 hour, 7 minutes
+                                            StaticText, 0x113982e40, {{78.0, 206.0}, {47.0, 20.3}}, label: '1960s'
+                                            StaticText, 0x113982f80, {{749.7, 207.0}, {46.3, 19.3}}, label: '1h 7m'
+                                          Other, 0x1139830c0, {{78.0, 242.3}, {718.0, 28.3}}, identifier: 'stats.split.decade.2010s', label: '2010s', value: 45 minutes
+                                            StaticText, 0x113983200, {{78.0, 242.3}, {46.3, 20.3}}, label: '2010s'
+                                            StaticText, 0x113983340, {{763.0, 243.3}, {33.0, 19.3}}, label: '45m'
+                                          Other, 0x113983480, {{78.0, 278.7}, {718.0, 28.3}}, identifier: 'stats.split.decade.2020s', label: '2020s', value: 32 minutes
+                                            StaticText, 0x1139835c0, {{78.0, 278.7}, {48.7, 20.3}}, label: '2020s'
+                                            StaticText, 0x113983700, {{763.0, 279.7}, {33.0, 19.3}}, label: '32m'
+                                          Other, 0x113983840, {{78.0, 315.0}, {718.0, 28.3}}, identifier: 'stats.split.decade.2000s', label: '2000s', value: 25 minutes
+                                            StaticText, 0x113983980, {{78.0, 315.0}, {49.0, 20.3}}, label: '2000s'
+                                            StaticText, 0x113983ac0, {{763.0, 316.0}, {33.0, 19.3}}, label: '25m'
+                                        Other, 0x113983c00, {{70.0, 367.3}, {734.0, 67.7}}, identifier: 'stats.authors'
+                                          StaticText, 0x113983d40, {{70.0, 367.3}, {59.7, 19.3}}, label: 'Authors'
+                                          Other, 0x113983e80, {{78.0, 398.7}, {718.0, 28.3}}, identifier: 'stats.split.author.Demo Author', label: 'Demo Author', value: 4 hours, 49 minutes
+                                            StaticText, 0x107774000, {{78.0, 398.7}, {100.7, 20.3}}, label: 'Demo Author'
+                                            StaticText, 0x107774140, {{740.0, 399.7}, {56.0, 19.3}}, label: '4h 49m'
+                                        StaticText, 0x107774280, {{70.0, 451.0}, {107.0, 19.3}}, label: 'All Your Series'
+                                        Button, 0x1077743c0, {{70.0, 474.3}, {363.0, 63.7}}, identifier: 'stats.reading', label: 'Reading, 5'
+                                          StaticText, 0x107774500, {{78.0, 482.3}, {58.3, 19.3}}, label: 'Reading'
+                                          StaticText, 0x107774640, {{78.0, 503.7}, {14.0, 26.3}}, label: '5'
+                                        Button, 0x107774780, {{441.0, 474.3}, {363.0, 63.7}}, identifier: 'stats.finished', label: 'Finished, 1'
+                                          StaticText, 0x1077748c0, {{449.0, 482.3}, {60.3, 19.3}}, label: 'Finished'
+                                          StaticText, 0x107774a00, {{449.0, 503.7}, {14.0, 26.3}}, label: '1'
+                                        Other, 0x107774b40, {{70.0, 554.0}, {734.0, 104.0}}, identifier: 'stats.finishedByLibrary'
+                                          StaticText, 0x107774c80, {{70.0, 554.0}, {140.7, 19.3}}, label: 'Finished by Library'
+                                          Other, 0x107774dc0, {{78.0, 585.3}, {718.0, 28.3}}, identifier: 'stats.split.finished.E2A42A29-C3E3-4E6A-9E0E-0E46B61E9DFE.short', label: 'Every Third', value: 1 of 30
+                                            StaticText, 0x107774f00, {{78.0, 585.3}, {86.7, 20.3}}, label: 'Every Third'
+                                            StaticText, 0x107775040, {{744.0, 586.3}, {52.0, 19.3}}, label: '1 of 30'
+                                          Other, 0x107775180, {{78.0, 621.7}, {718.0, 28.3}}, identifier: 'stats.split.finished.E2A42A29-C3E3-4E6A-9E0E-0E46B61E9DFE.all', label: 'All Series', value: 1 of 90
+                                            StaticText, 0x1077752c0, {{78.0, 621.7}, {70.0, 20.3}}, label: 'All Series'
+                                            StaticText, 0x107775400, {{744.0, 622.7}, {52.0, 19.3}}, label: '1 of 90'
+                                        Other, 0x107775540, {{70.0, 674.0}, {734.0, 213.0}}, identifier: 'stats.ratings'
+                                          StaticText, 0x107775680, {{70.0, 674.0}, {93.7, 19.3}}, label: 'Your Ratings'
+                                          Other, 0x1077757c0, {{78.0, 705.3}, {718.0, 28.3}}, identifier: 'stats.split.stars.5', label: '5 Stars', value: 3
+                                            StaticText, 0x107775900, {{78.0, 705.3}, {54.0, 20.3}}, label: '5 Stars'
+                                            StaticText, 0x107775a40, {{786.0, 706.3}, {10.0, 19.3}}, label: '3'
+                                          Other, 0x107775b80, {{78.0, 741.7}, {718.0, 28.3}}, identifier: 'stats.split.stars.4', label: '4 Stars', value: 4
+                                            StaticText, 0x107775cc0, {{78.0, 741.7}, {54.7, 20.3}}, label: '4 Stars'
+                                            StaticText, 0x107775e00, {{786.0, 742.7}, {10.0, 19.3}}, label: '4'
+                                          Other, 0x107775f40, {{78.0, 778.0}, {718.0, 28.3}}, identifier: 'stats.split.stars.3', label: '3 Stars', value: 2
+                                            StaticText, 0x107776080, {{78.0, 778.0}, {54.7, 20.3}}, label: '3 Stars'
+                                            StaticText, 0x1077761c0, {{786.0, 779.0}, {10.0, 19.3}}, label: '2'
+                                          Other, 0x107776300, {{78.0, 814.3}, {718.0, 28.3}}, identifier: 'stats.split.stars.2', label: '2 Stars', value: 1
+                                            StaticText, 0x107776440, {{78.0, 814.3}, {54.0, 20.3}}, label: '2 Stars'
+                                            StaticText, 0x107776580, {{786.0, 815.3}, {10.0, 19.3}}, label: '1'
+                                          Other, 0x1077766c0, {{78.0, 850.7}, {718.0, 28.3}}, identifier: 'stats.split.stars.1', label: '1 Star', value: 1
+                                            StaticText, 0x107776800, {{78.0, 850.7}, {43.0, 20.3}}, label: '1 Star'
+                                            StaticText, 0x107776940, {{786.0, 851.7}, {10.0, 19.3}}, label: '1'
+                                      Other, 0x107776a80, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x107776bc0, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x107776d00, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x107776e40, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x107776f80, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x1077770c0, {{0.0, 288.0}, {874.0, 114.0}}
+                                    Other, 0x107777200, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x107777340, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x107777480, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x1077775c0, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x107777700, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x107777840, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x107777980, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x107777ac0, {{38.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x107777c00, {{38.0, 338.0}, {44.0, 44.0}}
+                            Button, 0x107777d40, {{38.0, 338.0}, {44.0, 44.0}}, label: 'Collection', value: Collapsed, Selected
+                              Image, 0x107777e80, {{50.7, 351.3}, {19.0, 18.0}}, identifier: 'panel.collection'
+                          Other, 0x11182c000, {{38.0, 338.0}, {44.0, 44.0}}
+                        Other, 0x11182c140, {{792.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x11182c280, {{792.0, 338.0}, {44.0, 44.0}}
+                            Other, 0x11182c3c0, {{792.0, 338.0}, {44.0, 44.0}}
+                              Button, 0x11182c500, {{792.0, 338.0}, {44.0, 44.0}}, label: 'Search'
+                                Image, 0x11182c640, {{804.3, 350.7}, {19.3, 20.0}}, identifier: 'panel.search'
+                            Other, 0x11182c780, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x11182c8c0, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x11182ca00, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x11182cb40, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x11182cc80, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x11182cdc0, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x11182cf00, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x11182d040, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x11182d180, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x11182d2c0, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x106443e80, pid: 45840, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11182d400, pid: 45840, label: 'Ato Reader'
+  }
+)

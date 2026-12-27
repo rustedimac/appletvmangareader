@@ -1,0 +1,123 @@
+Optional(Attributes: Application, 0x11398c8c0, pid: 64744, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11398c8c0, pid: 64744, label: 'Ato Reader'
+    Window (Main), 0x11398e440, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11398e6c0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11398d040, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11398e940, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x11398c640, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x11398d400, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11398c000, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x11398f5c0, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11398cb40, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x11398e800, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x11398ca00, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x11398f480, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x11398c280, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x11398f200, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Goals'
+                              Button, 0x11398c780, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Collection'
+                              Other, 0x11398c3c0, {{94.0, 24.0}, {55.0, 44.0}}
+                                Other, 0x11398f0c0, {{94.0, 24.0}, {55.0, 44.0}}
+                                  Other, 0x11398c500, {{94.0, 24.0}, {55.0, 44.0}}
+                                  StaticText, 0x11398c140, {{94.0, 24.0}, {55.0, 44.0}}, identifier: 'browseBar.title', label: 'Goals'
+                            Other, 0x11398cf00, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x11398e580, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x11398f340, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x11398cdc0, {{0.0, 0.0}, {874.0, 402.0}}
+                                    ScrollView, 0x11398e300, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'stats.page.goals'
+                                      Other, 0x11398cc80, {{0.0, -280.0}, {804.0, 618.0}}
+                                        Other, 0x111832e40, {{70.0, -272.0}, {734.0, 149.3}}, identifier: 'stats.goals'
+                                          StaticText, 0x111832080, {{70.0, -272.0}, {734.0, 63.7}}, identifier: 'stats.goals.daily', label: '18 of 30 min, Today's Goal'
+                                            Other, 0x111830780, {{78.0, -262.0}, {44.0, 44.0}}
+                                            StaticText, 0x111832bc0, {{130.0, -264.0}, {127.3, 47.7}}, label: '18 of 30 min, Today's Goal'
+                                              StaticText, 0x111830b40, {{130.0, -264.0}, {127.3, 26.3}}, label: '18 of 30 min'
+                                              StaticText, 0x1118335c0, {{130.0, -235.7}, {91.7, 19.3}}, label: 'Today's Goal'
+                                          StaticText, 0x111830dc0, {{70.0, -200.3}, {734.0, 77.7}}, identifier: 'stats.goals.yearly', label: '18 of 500, Chapters This Year, 476 Behind Pace'
+                                            StaticText, 0x1118312c0, {{78.0, -192.3}, {264.7, 47.7}}, label: '18 of 500, Chapters This Year, 476 Behind Pace'
+                                              StaticText, 0x111833480, {{78.0, -192.3}, {99.7, 26.3}}, label: '18 of 500'
+                                              StaticText, 0x111832940, {{78.0, -164.0}, {264.7, 19.3}}, label: 'Chapters This Year, 476 Behind Pace'
+                                            Other, 0x1118317c0, {{78.0, -140.7}, {718.0, 10.0}}
+                                        StaticText, 0x111832d00, {{70.0, -106.7}, {141.0, 19.3}}, label: 'Chapters This Year'
+                                        Other, 0x111831900, {{70.0, -83.3}, {734.0, 180.0}}, identifier: 'stats.goals.path', label: 'Chapters this year: 18 of 500'
+                                          Other, 0x111833700, {{70.0, -83.3}, {734.0, 180.0}}
+                                            Other, 0x111831680, {{70.0, -83.3}, {58.1, 162.0}}, label: 'Jan 1, 2026 to Feb 1, 2026', value: 0 the entire time,...
+                                            Other, 0x111831400, {{128.1, -83.3}, {52.5, 162.0}}, label: 'Feb 1, 2026 to Mar 1, 2026', value: 0 the entire time,...
+                                            Other, 0x111833c00, {{180.6, -83.3}, {58.1, 162.0}}, label: 'Mar 1, 2026 to Apr 1, 2026', value: 0 the entire time,...
+                                            Other, 0x1118321c0, {{238.7, -83.3}, {56.2, 162.0}}, label: 'Apr 1, 2026 to May 1, 2026', value: 0 the entire time,...
+                                            Other, 0x111830c80, {{294.9, -83.3}, {58.1, 162.0}}, label: 'May 1, 2026 to Jun 1, 2026', value: 0 the entire time,...
+                                            Other, 0x1118326c0, {{353.0, -83.3}, {56.2, 162.0}}, label: 'Jun 1, 2026 to Jul 1, 2026', value: 0 the entire time,...
+                                            Other, 0x1118330c0, {{409.2, -83.3}, {58.1, 162.0}}, label: 'Jul 1, 2026 to Aug 1, 2026', value: 0 the entire time,...
+                                            Other, 0x111833ac0, {{467.3, -83.3}, {58.1, 162.0}}, label: 'Aug 1, 2026 to Sep 1, 2026', value: 0 the entire time,...
+                                            Other, 0x111831f40, {{525.4, -83.3}, {56.2, 162.0}}, label: 'Sep 1, 2026 to Oct 1, 2026', value: 0 the entire time,...
+                                            Other, 0x111831040, {{581.6, -83.3}, {58.1, 162.0}}, label: 'Oct 1, 2026 to Nov 1, 2026', value: 0 the entire time,...
+                                            Other, 0x111831e00, {{639.7, -83.3}, {56.2, 162.0}}, label: 'Nov 1, 2026 to Dec 1, 2026', value: 0 to 4, increases ...
+                                            Other, 0x1118308c0, {{695.9, -83.3}, {58.1, 162.0}}, label: 'Dec 1, 2026 to Jan 1, 2027', value: 4 to 18, increases...
+                                            Other, 0x111831180, {{754.0, -83.3}, {58.1, 162.0}}, label: 'Jan 1, 2027 to Feb 1, 2027', value: 500
+                                        StaticText, 0x111833e80, {{70.0, 112.7}, {242.3, 19.3}}, label: 'Days at Your Daily Goal, by Week'
+                                        Other, 0x111831b80, {{70.0, 136.0}, {734.0, 126.0}}, identifier: 'stats.goals.weeks', label: 'Days at your daily goal this week: 0 of 7'
+                                          Other, 0x111833d40, {{70.0, 136.0}, {734.0, 126.0}}
+                                            Other, 0x111832800, {{70.0, 136.0}, {87.4, 108.0}}, label: 'Nov 8, 2026 at 12 AM to Nov 15, 2026 at 12 AM', value: 1
+                                            Other, 0x111833340, {{157.4, 136.0}, {87.4, 108.0}}, label: 'Nov 15, 2026 at 12 AM to Nov 22, 2026 at 12 AM', value: 0
+                                            Other, 0x111832300, {{244.8, 136.0}, {87.4, 108.0}}, label: 'Nov 22, 2026 at 12 AM to Nov 29, 2026 at 12 AM', value: 0
+                                            Other, 0x111830f00, {{332.1, 136.0}, {87.4, 108.0}}, label: 'Nov 29, 2026 at 12 AM to Dec 6, 2026 at 12 AM', value: 0
+                                            Other, 0x111831cc0, {{419.5, 136.0}, {87.4, 108.0}}, label: 'Dec 6, 2026 at 12 AM to Dec 13, 2026 at 12 AM', value: 0
+                                            Other, 0x111832580, {{506.9, 136.0}, {87.4, 108.0}}, label: 'Dec 13, 2026 at 12 AM to Dec 20, 2026 at 12 AM', value: 2
+                                            Other, 0x111832a80, {{594.2, 136.0}, {87.4, 108.0}}, label: 'Dec 20, 2026 at 12 AM to Dec 27, 2026 at 12 AM', value: 2
+                                            Other, 0x111833840, {{681.6, 136.0}, {87.4, 108.0}}, label: 'Dec 27, 2026 at 12 AM to Jan 3, 2027 at 12 AM', value: 0
+                                        Button, 0x111832440, {{70.0, 278.0}, {734.0, 44.0}}, identifier: 'stats.goals.change', label: 'Change Goals'
+                                          StaticText, 0x111833200, {{70.0, 278.0}, {734.0, 44.0}}, label: 'Change Goals'
+                                          Image, 0x111831a40, {{797.0, 294.7}, {6.3, 10.7}}, identifier: 'chevron.right', label: 'Forward'
+                                      Other, 0x111831540, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x103588f00, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x10358b0c0, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x10358aa80, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x10358b480, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x10358b200, {{0.0, 288.0}, {874.0, 114.0}}
+                                    Other, 0x10358b840, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x10358af80, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x103589040, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x11182c000, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11182c140, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x11182c280, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x11182c3c0, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x11182c500, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x11182c640, {{201.7, 338.0}, {102.0, 36.0}}
+                          Other, 0x11182c780, {{201.7, 338.0}, {471.0, 44.0}}
+                            Button, 0x11182c8c0, {{205.7, 342.0}, {79.0, 36.0}}, identifier: 'tab.home', label: 'Home'
+                              Image, 0x11182ca00, {{211.7, 350.0}, {19.7, 20.3}}, identifier: 'panel.home'
+                            Button, 0x11182cb40, {{288.7, 342.0}, {89.0, 36.0}}, identifier: 'tab.library', label: 'Library'
+                              Image, 0x11182cc80, {{294.7, 350.0}, {23.3, 21.3}}, identifier: 'panel.library'
+                            Button, 0x11182cdc0, {{381.7, 342.0}, {102.0, 36.0}}, identifier: 'tab.collection', label: 'Collection', Selected
+                              Image, 0x11182cf00, {{387.7, 351.3}, {19.0, 18.3}}, identifier: 'panel.collection'
+                            Button, 0x11182d040, {{487.7, 342.0}, {92.3, 36.0}}, identifier: 'tab.settings', label: 'Settings'
+                              Image, 0x11182d180, {{493.7, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                            Button, 0x11182d2c0, {{584.0, 342.0}, {84.7, 36.0}}, identifier: 'tab.search', label: 'Search'
+                              Image, 0x11182d400, {{590.0, 350.7}, {19.3, 20.3}}, identifier: 'panel.search'
+                          Other, 0x11182d540, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x11182d680, {{381.7, 342.0}, {102.0, 36.0}}
+                            Other, 0x11182d7c0, {{381.7, 342.0}, {102.0, 36.0}}
+                              Other, 0x11182d900, {{381.7, 342.0}, {102.0, 36.0}}
+                              Other, 0x11182da40, {{381.7, 342.0}, {102.0, 36.0}}
+                                Other, 0x11182db80, {{381.7, 342.0}, {102.0, 36.0}}
+                                  Other, 0x11182dcc0, {{381.7, 342.0}, {102.0, 36.0}}
+                                    Other, 0x11182de00, {{381.7, 342.0}, {102.0, 36.0}}
+                                  Other, 0x11182df40, {{381.7, 342.0}, {102.0, 36.0}}
+                                Other, 0x11182e080, {{381.7, 342.0}, {102.0, 36.0}}
+                        Other, 0x11182e1c0, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x11182e300, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x11182e440, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x11182e580, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x11182e6c0, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x11182e800, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x11182e940, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x11182ea80, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x11182ebc0, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x11182ed00, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x11398c8c0, pid: 64744, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11182ee40, pid: 64744, label: 'Ato Reader'
+  }
+)

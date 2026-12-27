@@ -1,0 +1,106 @@
+Optional(Attributes: Application, 0x114f2a1c0, pid: 22334, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x114f2a1c0, pid: 22334, label: 'Ato Reader'
+    Window (Main), 0x114f288c0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x114f28a00, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x114f28b40, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x114f28c80, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x114f28dc0, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x114f28f00, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x114f29040, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x114f29180, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x114f292c0, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x114f29400, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x114f29540, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x114f29680, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x114f297c0, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x114f29900, {{0.0, 24.0}, {874.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting'
+                              Button, 0x114f29a40, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Back'
+                            Other, 0x114f29b80, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x114f29cc0, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x114f29e00, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x114f29f40, {{0.0, 0.0}, {874.0, 402.0}}
+                                    ScrollView, 0x114f2a080, {{0.0, 0.0}, {874.0, 402.0}}
+                                      Other, 0x114f2b480, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x114f2b5c0, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x114f2b700, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x114f2b840, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x114f2b980, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x114f2bac0, {{0.0, 78.0}, {804.0, 372.0}}
+                                        StaticText, 0x114f2bc00, {{70.0, 78.0}, {195.0, 24.0}}, identifier: 'collection.title', label: 'Demo Reading Order'
+                                        StaticText, 0x114f2bd40, {{70.0, 106.0}, {239.3, 18.0}}, label: 'Reading List · Demo Kavita · 4 items'
+                                        StaticText, 0x114f2be80, {{70.0, 128.0}, {640.0, 19.3}}, identifier: 'collection.summary', label: 'Starts three demo series, then goes back to the first.'
+                                        Button, 0x1174bf0c0, {{70.0, 163.3}, {368.0, 20.3}}, identifier: 'readingList.continue', label: 'Start'
+                                          StaticText, 0x1174bf980, {{70.0, 163.3}, {368.0, 20.3}}, label: 'Start'
+                                          Image, 0x1174bfc00, {{226.7, 166.3}, {11.7, 14.7}}, label: 'Play'
+                                        Button, 0x1174bfd40, {{70.0, 199.7}, {658.0, 56.3}}, identifier: 'readingList.entry.rl-1-0', label: '1, Chapter 1, Ember Chronicles 1', value: unread
+                                          StaticText, 0x1174bfe80, {{110.0, 207.7}, {73.3, 20.3}}, label: 'Chapter 1'
+                                          StaticText, 0x1174bf200, {{88.0, 218.2}, {10.0, 19.3}}, label: '1'
+                                          StaticText, 0x1174bf840, {{110.0, 230.0}, {128.7, 18.0}}, label: 'Ember Chronicles 1'
+                                        Button, 0x1174bf340, {{740.0, 199.7}, {64.0, 56.3}}, identifier: 'readingList.series.rl-1-0', label: 'Go to Ember Chronicles 1'
+                                        Button, 0x1174bf480, {{70.0, 256.3}, {658.0, 56.3}}, identifier: 'readingList.entry.rl-1-1', label: '2, Chapter 1, Harbor Chronicles 2', value: unread
+                                          StaticText, 0x1174bf700, {{110.0, 264.3}, {73.3, 20.3}}, label: 'Chapter 1'
+                                          StaticText, 0x1174bf5c0, {{88.0, 274.8}, {10.0, 19.3}}, label: '2'
+                                          StaticText, 0x1174be300, {{110.0, 286.7}, {134.0, 18.0}}, label: 'Harbor Chronicles 2'
+                                        Button, 0x1174be1c0, {{740.0, 256.3}, {64.0, 56.3}}, identifier: 'readingList.series.rl-1-1', label: 'Go to Harbor Chronicles 2'
+                                        Button, 0x1174bfac0, {{70.0, 313.0}, {658.0, 56.3}}, identifier: 'readingList.entry.rl-1-2', label: '3, Chapter 1, Lantern Chronicles 3', value: unread
+                                          StaticText, 0x111830000, {{110.0, 321.0}, {73.3, 20.3}}, label: 'Chapter 1'
+                                          StaticText, 0x111830140, {{88.0, 331.5}, {10.0, 19.3}}, label: '3'
+                                          StaticText, 0x111830280, {{110.0, 343.3}, {139.0, 18.0}}, label: 'Lantern Chronicles 3'
+                                        Button, 0x1118303c0, {{740.0, 313.0}, {64.0, 56.3}}, identifier: 'readingList.series.rl-1-2', label: 'Go to Lantern Chronicles 3'
+                                        Button, 0x111830500, {{70.0, 369.7}, {658.0, 56.3}}, identifier: 'readingList.entry.rl-1-3', label: '4, Chapter 2, Ember Chronicles 1', value: unread
+                                          StaticText, 0x111830640, {{110.0, 377.7}, {75.7, 20.3}}, label: 'Chapter 2'
+                                          StaticText, 0x111830780, {{88.0, 388.2}, {10.0, 19.3}}, label: '4'
+                                          StaticText, 0x1118308c0, {{110.0, 400.0}, {128.7, 18.0}}, label: 'Ember Chronicles 1'
+                                        Button, 0x111830a00, {{740.0, 369.7}, {64.0, 56.3}}, identifier: 'readingList.series.rl-1-3', label: 'Go to Ember Chronicles 1'
+                                    Other, 0x111830b40, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x111830c80, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x111830dc0, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x111830f00, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x111831040, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x111831180, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x1118312c0, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x111831400, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x111831540, {{201.7, 338.0}, {89.0, 36.0}}
+                          Other, 0x111831680, {{201.7, 338.0}, {471.0, 44.0}}
+                            Button, 0x1118317c0, {{205.7, 342.0}, {79.0, 36.0}}, identifier: 'tab.home', label: 'Home'
+                              Image, 0x111831900, {{211.7, 350.0}, {19.7, 20.3}}, identifier: 'panel.home'
+                            Button, 0x111831a40, {{288.7, 342.0}, {89.0, 36.0}}, identifier: 'tab.library', label: 'Library', Selected
+                              Image, 0x111831b80, {{294.7, 350.0}, {23.3, 21.3}}, identifier: 'panel.library'
+                            Button, 0x111831cc0, {{381.7, 342.0}, {102.0, 36.0}}, identifier: 'tab.collection', label: 'Collection'
+                              Image, 0x111831e00, {{387.7, 351.3}, {19.0, 18.3}}, identifier: 'panel.collection'
+                            Button, 0x111831f40, {{487.7, 342.0}, {92.3, 36.0}}, identifier: 'tab.settings', label: 'Settings'
+                              Image, 0x111832080, {{493.7, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                            Button, 0x1118321c0, {{584.0, 342.0}, {84.7, 36.0}}, identifier: 'tab.search', label: 'Search'
+                              Image, 0x111832300, {{590.0, 350.7}, {19.3, 20.3}}, identifier: 'panel.search'
+                          Other, 0x111832440, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x111832580, {{288.7, 342.0}, {89.0, 36.0}}
+                            Other, 0x1118326c0, {{288.7, 342.0}, {89.0, 36.0}}
+                              Other, 0x111832800, {{288.7, 342.0}, {89.0, 36.0}}
+                              Other, 0x111832940, {{288.7, 342.0}, {89.0, 36.0}}
+                                Other, 0x111832a80, {{288.7, 342.0}, {89.0, 36.0}}
+                                  Other, 0x111832bc0, {{288.7, 342.0}, {89.0, 36.0}}
+                                    Other, 0x111832d00, {{288.7, 342.0}, {89.0, 36.0}}
+                                  Other, 0x111832e40, {{288.7, 342.0}, {89.0, 36.0}}
+                                Other, 0x111832f80, {{288.7, 342.0}, {89.0, 36.0}}
+                        Other, 0x1118330c0, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x111833200, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x111833340, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x111833480, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x1118335c0, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x111833700, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x111833840, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x111833980, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x111833ac0, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x111833c00, {{62.0, 0.0}, {750.0, 382.0}}
+    Window, 0x111833d40, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x111833e80, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x113980000, {{0.0, 0.0}, {874.0, 402.0}}
+Path to element:
+ →Application, 0x114f2a1c0, pid: 22334, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x113980140, pid: 22334, label: 'Ato Reader'
+  }
+)

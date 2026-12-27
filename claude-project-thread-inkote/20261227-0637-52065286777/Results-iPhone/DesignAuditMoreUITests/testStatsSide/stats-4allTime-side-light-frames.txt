@@ -1,0 +1,84 @@
+Optional(Attributes: Application, 0x1174bc140, pid: 61352, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1174bc140, pid: 61352, label: 'Ato Reader'
+    Window (Main), 0x1174bc780, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x1174bfe80, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x1174bcc80, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x1174bdf40, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x1174bd2c0, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x1174be080, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x1174bcb40, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x1174bef80, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x1174be580, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x1174bc000, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x1174bda40, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x1174bf700, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x1174bfd40, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x1174bcf00, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Totals'
+                              Button, 0x1174bde00, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Collection'
+                              Other, 0x1174bfc00, {{94.0, 24.0}, {59.0, 44.0}}
+                                Other, 0x1174be800, {{94.0, 24.0}, {59.0, 44.0}}
+                                  Other, 0x1174bc640, {{94.0, 24.0}, {59.0, 44.0}}
+                                  StaticText, 0x1174bdb80, {{94.0, 24.0}, {59.0, 44.0}}, identifier: 'browseBar.title', label: 'Totals'
+                            Other, 0x1174bd400, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x1174bd680, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x1174bc3c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x1174bf0c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                    ScrollView, 0x1174bf5c0, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'stats.page.allTime'
+                                      Other, 0x1174bed00, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x1174bf340, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x1174be940, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x1174bd900, {{0.0, 0.0}, {874.0, 402.0}}
+                                      Other, 0x1174bcdc0, {{0.0, 78.0}, {804.0, 214.3}}
+                                        Other, 0x1174bd040, {{70.0, 86.0}, {734.0, 135.3}}
+                                          StaticText, 0x1174be440, {{70.0, 86.0}, {177.7, 63.7}}, identifier: 'stats.chapters', label: 'Chapters Read, 21'
+                                            StaticText, 0x1174bc280, {{78.0, 94.0}, {106.3, 19.3}}, label: 'Chapters Read'
+                                            StaticText, 0x1174bf200, {{78.0, 115.3}, {28.0, 26.3}}, label: '21'
+                                          StaticText, 0x1174be6c0, {{255.7, 86.0}, {177.3, 63.7}}, identifier: 'stats.series', label: 'Series Read, 6'
+                                            StaticText, 0x1174bca00, {{263.5, 94.0}, {85.0, 19.3}}, label: 'Series Read'
+                                            StaticText, 0x1174bd7c0, {{263.5, 115.3}, {14.0, 26.3}}, label: '6'
+                                          StaticText, 0x1174bc8c0, {{441.0, 86.0}, {177.7, 63.7}}, identifier: 'stats.caughtUp', label: 'Up to Date, 1'
+                                            StaticText, 0x1174bebc0, {{449.0, 94.0}, {77.0, 19.3}}, label: 'Up to Date'
+                                            StaticText, 0x1174bea80, {{449.0, 115.3}, {14.0, 26.3}}, label: '1'
+                                          StaticText, 0x1174bd540, {{626.7, 86.0}, {177.3, 63.7}}, identifier: 'stats.favorites', label: 'Favorites, 0'
+                                            StaticText, 0x1174bc500, {{634.5, 94.0}, {65.7, 19.3}}, label: 'Favorites'
+                                            StaticText, 0x1174bdcc0, {{634.5, 115.3}, {14.0, 26.3}}, label: '0'
+                                          StaticText, 0x1174bee40, {{70.0, 157.7}, {177.7, 63.7}}, identifier: 'stats.bookmarks', label: 'Bookmarks, 0'
+                                            StaticText, 0x1174bd180, {{78.0, 165.7}, {80.3, 19.3}}, label: 'Bookmarks'
+                                            StaticText, 0x1174bf480, {{78.0, 187.0}, {14.0, 26.3}}, label: '0'
+                                        StaticText, 0x1174be300, {{70.0, 238.0}, {734.0, 38.3}}, identifier: 'stats.allTime.footnote', label: 'Chapters, series and Up to Date come from what each series has marked read, so they include reading from before Stats.'
+                                    Other, 0x1174bf980, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x111832800, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x1118330c0, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x111830c80, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x1118321c0, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x111833700, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x111831900, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x111833d40, {{38.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x111831b80, {{38.0, 338.0}, {44.0, 44.0}}
+                            Button, 0x111831180, {{38.0, 338.0}, {44.0, 44.0}}, label: 'Collection', value: Collapsed, Selected
+                              Image, 0x111833e80, {{50.7, 351.3}, {19.0, 18.0}}, identifier: 'panel.collection'
+                          Other, 0x111833ac0, {{38.0, 338.0}, {44.0, 44.0}}
+                        Other, 0x111831f40, {{792.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x111832300, {{792.0, 338.0}, {44.0, 44.0}}
+                            Other, 0x111831040, {{792.0, 338.0}, {44.0, 44.0}}
+                              Button, 0x111831e00, {{792.0, 338.0}, {44.0, 44.0}}, label: 'Search'
+                                Image, 0x1118308c0, {{804.3, 350.7}, {19.3, 20.0}}, identifier: 'panel.search'
+                            Other, 0x111832d00, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x111831400, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x111833c00, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x1118317c0, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x111831cc0, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x111833340, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x1118326c0, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x111830f00, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x111832580, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x111831680, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x1174bc140, pid: 61352, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x111832940, pid: 61352, label: 'Ato Reader'
+  }
+)

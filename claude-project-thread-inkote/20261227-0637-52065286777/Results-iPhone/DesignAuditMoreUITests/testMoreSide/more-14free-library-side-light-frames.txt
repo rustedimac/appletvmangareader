@@ -1,0 +1,154 @@
+Optional(Attributes: Application, 0x114f25400, pid: 30670, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x114f25400, pid: 30670, label: 'Ato Reader'
+    Window (Main), 0x114f252c0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x114f248c0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x114f261c0, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x114f25a40, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x114f24b40, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x114f24a00, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x114f24000, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x114f25cc0, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x114f26080, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x114f257c0, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x114f25b80, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x114f26440, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x114f24c80, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x114f25f40, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Free Library'
+                              Other, 0x114f24f00, {{38.0, 24.0}, {114.0, 44.0}}
+                                Other, 0x114f25540, {{38.0, 24.0}, {114.0, 44.0}}
+                                  Other, 0x114f24780, {{38.0, 24.0}, {114.0, 44.0}}
+                                  StaticText, 0x114f24140, {{70.0, 24.0}, {114.0, 44.0}}, identifier: 'browseBar.title', label: 'Free Library'
+                              Other, 0x114f25e00, {{700.0, 28.0}, {132.0, 36.0}}
+                                Other, 0x114f243c0, {{700.0, 28.0}, {132.0, 36.0}}
+                                  Button, 0x114f24640, {{700.0, 24.0}, {44.0, 44.0}}, identifier: 'library.sort.menu', label: 'Sort: Title', value: titleAscending
+                                  Button, 0x114f24500, {{744.0, 24.0}, {44.0, 44.0}}, identifier: 'library.options', label: 'Filter & Display'
+                                  Button, 0x114f25900, {{788.0, 24.0}, {44.0, 44.0}}, identifier: 'library.more', label: 'More'
+                                    Button, 0x114f25180, {{788.0, 24.0}, {44.0, 44.0}}
+                                      Image, 0x114f25040, {{788.0, 24.0}, {44.0, 44.0}}, label: 'More'
+                            Other, 0x114f24280, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x114f26580, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x114f26300, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x1139892c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                    ScrollView, 0x11398a440, {{0.0, 0.0}, {874.0, 402.0}}
+                                      Other, 0x11398a300, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x11398abc0, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x11398a580, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x11398a1c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x11398af80, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x11398b0c0, {{0.0, 78.0}, {804.0, 312.0}}
+                                        ScrollView, 0x11398ae40, {{0.0, 78.0}, {874.0, 44.0}}
+                                          Other, 0x11398b340, {{70.0, 78.0}, {613.7, 44.0}}
+                                            Button, 0x11398ad00, {{70.0, 78.0}, {155.3, 44.0}}, identifier: 'category.comics', label: 'Classic Comics, 4 series', value: selected
+                                              StaticText, 0x11398b840, {{84.0, 90.3}, {115.7, 19.3}}, label: 'Classic Comics'
+                                              StaticText, 0x11398b200, {{203.7, 94.3}, {7.7, 14.3}}, label: '4'
+                                            Button, 0x11398b700, {{233.3, 78.0}, {159.0, 44.0}}, identifier: 'category.books', label: 'Illustrated Books, 7 series'
+                                              StaticText, 0x11398b980, {{247.3, 90.3}, {119.3, 19.3}}, label: 'Illustrated Books'
+                                              StaticText, 0x11398b5c0, {{370.7, 94.3}, {7.7, 14.3}}, label: '7'
+                                            Button, 0x11398bd40, {{400.3, 78.0}, {152.7, 44.0}}, identifier: 'category.pulps', label: 'Pulp Magazines, 2 series'
+                                              StaticText, 0x11398bac0, {{414.3, 90.3}, {113.0, 19.3}}, label: 'Pulp Magazines'
+                                              StaticText, 0x11398bc00, {{531.3, 94.3}, {7.7, 14.3}}, label: '2'
+                                            Button, 0x11398be80, {{561.0, 78.0}, {122.7, 44.0}}, identifier: 'category.webcomics', label: 'Webcomics, 1 series'
+                                              StaticText, 0x11398b480, {{575.0, 90.3}, {83.0, 19.3}}, label: 'Webcomics'
+                                              StaticText, 0x11398aa80, {{662.0, 94.3}, {7.7, 14.3}}, label: '1'
+                                        Other, 0x11398a940, {{70.0, 142.0}, {485.3, 216.0}}
+                                          Button, 0x11398a080, {{70.0, 142.0}, {112.0, 216.0}}, identifier: 'poster.bringing-up-father', label: 'Bringing Up Father, George McManus'
+                                            Image, 0x11398a6c0, {{61.0, 142.0}, {130.0, 168.0}}, identifier: 'remoteImage.loaded'
+                                            StaticText, 0x11398a800, {{99.3, 211.7}, {53.3, 28.7}}, label: 'Bringing Up Father'
+                                            StaticText, 0x113989cc0, {{70.0, 314.0}, {100.7, 14.3}}, identifier: 'poster.title.bringing-up-father', label: 'Bringing Up Father'
+                                            StaticText, 0x113989f40, {{70.0, 330.3}, {87.3, 13.3}}, identifier: 'poster.author.bringing-up-father', label: 'George McManus'
+                                            Other, 0x113989e00, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x1139897c0, {{194.3, 142.0}, {112.0, 216.0}}, identifier: 'poster.buster-brown', label: 'Buster Brown, R. F. Outcault'
+                                            Image, 0x113989b80, {{135.0, 142.0}, {230.7, 168.0}}, identifier: 'remoteImage.loaded'
+                                            StaticText, 0x113989a40, {{214.3, 218.8}, {72.0, 14.3}}, label: 'Buster Brown'
+                                            StaticText, 0x113989900, {{194.3, 314.0}, {72.0, 14.3}}, identifier: 'poster.title.buster-brown', label: 'Buster Brown'
+                                            StaticText, 0x113989400, {{194.3, 330.3}, {65.3, 13.3}}, identifier: 'poster.author.buster-brown', label: 'R. F. Outcault'
+                                            Other, 0x113989680, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x113989540, {{318.7, 142.0}, {112.0, 216.0}}, identifier: 'poster.dreams-of-the-rarebit-fiend', label: 'Dreams of the Rarebit Fiend, Winsor McCay'
+                                            Image, 0x113989180, {{311.0, 142.0}, {127.3, 168.0}}, identifier: 'remoteImage.loaded'
+                                            StaticText, 0x113989040, {{335.2, 211.7}, {79.0, 28.7}}, label: 'Dreams of the Rarebit Fiend'
+                                            StaticText, 0x11398ee40, {{318.7, 314.0}, {79.0, 28.7}}, identifier: 'poster.title.dreams-of-the-rarebit-fiend', label: 'Dreams of the Rarebit Fiend'
+                                            StaticText, 0x11398fe80, {{318.7, 344.7}, {71.3, 13.3}}, identifier: 'poster.author.dreams-of-the-rarebit-fiend', label: 'Winsor McCay'
+                                            Other, 0x11398fac0, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x11398f700, {{443.3, 142.0}, {112.0, 216.0}}, identifier: 'poster.foxy-grandpa', label: 'Foxy Grandpa, Carl E. Schultze ("Bunny")'
+                                            Image, 0x11398f840, {{364.3, 142.0}, {270.0, 168.0}}, identifier: 'remoteImage.loaded'
+                                            StaticText, 0x11398fd40, {{462.0, 218.8}, {74.7, 14.3}}, label: 'Foxy Grandpa'
+                                            StaticText, 0x11398fc00, {{443.3, 314.0}, {74.7, 14.3}}, identifier: 'poster.title.foxy-grandpa', label: 'Foxy Grandpa'
+                                            StaticText, 0x11398e080, {{443.3, 330.3}, {109.0, 13.3}}, identifier: 'poster.author.foxy-grandpa', label: 'Carl E. Schultze ("Bunny")'
+                                            Other, 0x11398e1c0, {{0.0, 0.0}, {0.0, 0.0}}
+                                    Other, 0x11398ea80, {{70.0, 78.0}, {734.0, 260.0}}
+                                    Other, 0x11398dcc0, {{796.0, 124.0}, {16.0, 212.0}}, identifier: 'library.jump'
+                                      Button, 0x11398de00, {{800.3, 127.3}, {7.3, 13.3}}, identifier: 'library.jump.#', label: 'Numbers and symbols'
+                                        StaticText, 0x11398d7c0, {{800.3, 127.3}, {7.3, 13.3}}, label: '#'
+                                      Button, 0x11398db80, {{800.0, 151.3}, {8.0, 13.3}}, identifier: 'library.jump.A', label: 'A'
+                                        StaticText, 0x11398d180, {{800.0, 151.3}, {8.0, 13.3}}, label: 'A'
+                                      Other, 0x11398d540, {{802.0, 144.0}, {4.0, 4.0}}
+                                      Button, 0x11398d680, {{799.7, 175.3}, {8.7, 13.3}}, identifier: 'library.jump.G', label: 'G'
+                                        StaticText, 0x11398da40, {{799.7, 175.3}, {8.7, 13.3}}, label: 'G'
+                                      Other, 0x11398d2c0, {{802.0, 168.0}, {4.0, 4.0}}
+                                      Button, 0x11398d900, {{800.7, 199.3}, {6.7, 13.3}}, identifier: 'library.jump.J', label: 'J'
+                                        StaticText, 0x11398df40, {{800.7, 199.3}, {6.7, 13.3}}, label: 'J'
+                                      Other, 0x11398f980, {{802.0, 192.0}, {4.0, 4.0}}
+                                      Button, 0x11398ebc0, {{799.0, 223.3}, {10.0, 13.3}}, identifier: 'library.jump.M', label: 'M'
+                                        StaticText, 0x11398ed00, {{799.0, 223.3}, {10.0, 13.3}}, label: 'M'
+                                      Other, 0x11398ef80, {{802.0, 216.0}, {4.0, 4.0}}
+                                      Button, 0x111830640, {{800.3, 247.3}, {7.3, 13.3}}, identifier: 'library.jump.P', label: 'P'
+                                        StaticText, 0x1118303c0, {{800.3, 247.3}, {7.3, 13.3}}, label: 'P'
+                                      Other, 0x111830000, {{802.0, 240.0}, {4.0, 4.0}}
+                                      Button, 0x111830140, {{800.3, 271.3}, {7.3, 13.3}}, identifier: 'library.jump.T', label: 'T'
+                                        StaticText, 0x111830280, {{800.3, 271.3}, {7.3, 13.3}}, label: 'T'
+                                      Other, 0x111830a00, {{802.0, 264.0}, {4.0, 4.0}}
+                                      Button, 0x111830500, {{798.7, 295.3}, {11.0, 13.3}}, identifier: 'library.jump.W', label: 'W'
+                                        StaticText, 0x114f28000, {{798.7, 295.3}, {11.0, 13.3}}, label: 'W'
+                                      Other, 0x114f28140, {{802.0, 288.0}, {4.0, 4.0}}
+                                      Button, 0x114f28280, {{800.3, 319.3}, {7.7, 13.3}}, identifier: 'library.jump.Z', label: 'Z'
+                                        StaticText, 0x114f283c0, {{800.3, 319.3}, {7.7, 13.3}}, label: 'Z'
+                                      Other, 0x114f28500, {{802.0, 312.0}, {4.0, 4.0}}
+                                    Other, 0x114f28640, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x114f28780, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x114f288c0, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x114f28a00, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x114f28b40, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x114f28c80, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x114f28dc0, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x114f28f00, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x114f29040, {{201.7, 338.0}, {89.0, 36.0}}
+                          Other, 0x114f29180, {{201.7, 338.0}, {471.0, 44.0}}
+                            Button, 0x114f292c0, {{205.7, 342.0}, {79.0, 36.0}}, label: 'Home'
+                              Image, 0x114f29400, {{211.7, 350.0}, {19.7, 20.3}}, identifier: 'panel.home'
+                            Button, 0x114f29540, {{288.7, 342.0}, {89.0, 36.0}}, label: 'Library', Selected
+                              Image, 0x114f29680, {{294.7, 350.0}, {23.3, 21.3}}, identifier: 'panel.library'
+                            Button, 0x114f297c0, {{381.7, 342.0}, {102.0, 36.0}}, label: 'Collection'
+                              Image, 0x114f29900, {{387.7, 351.3}, {19.0, 18.3}}, identifier: 'panel.collection'
+                            Button, 0x114f29a40, {{487.7, 342.0}, {92.3, 36.0}}, label: 'Settings'
+                              Image, 0x114f29b80, {{493.7, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                            Button, 0x114f29cc0, {{584.0, 342.0}, {84.7, 36.0}}, label: 'Search'
+                              Image, 0x114f29e00, {{590.0, 350.7}, {19.3, 20.3}}, identifier: 'panel.search'
+                          Other, 0x114f29f40, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x114f2a080, {{288.7, 342.0}, {89.0, 36.0}}
+                            Other, 0x114f2a1c0, {{288.7, 342.0}, {89.0, 36.0}}
+                              Other, 0x114f2a300, {{288.7, 342.0}, {89.0, 36.0}}
+                              Other, 0x114f2a440, {{288.7, 342.0}, {89.0, 36.0}}
+                                Other, 0x114f2a580, {{288.7, 342.0}, {89.0, 36.0}}
+                                  Other, 0x114f2a6c0, {{288.7, 342.0}, {89.0, 36.0}}
+                                    Other, 0x114f2a800, {{288.7, 342.0}, {89.0, 36.0}}
+                                  Other, 0x114f2a940, {{288.7, 342.0}, {89.0, 36.0}}
+                                Other, 0x114f2aa80, {{288.7, 342.0}, {89.0, 36.0}}
+                        Other, 0x114f2abc0, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x114f2ad00, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x114f2ae40, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x114f2af80, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x114f2b0c0, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x114f2b200, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x114f2b340, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x114f2b480, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x114f2b5c0, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x114f2b700, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x114f25400, pid: 30670, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x114f2b840, pid: 30670, label: 'Ato Reader'
+  }
+)

@@ -1,0 +1,122 @@
+Optional(Attributes: Application, 0x11398e800, pid: 70884, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11398e800, pid: 70884, label: 'Ato Reader'
+    Window (Main), 0x11398f5c0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11398f480, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11398d400, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11398ca00, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x11398c280, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x11398cb40, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11398c000, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x11398c640, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11398e940, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x11398c8c0, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x11398d040, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x11398e440, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x11398cdc0, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x11398cc80, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'December Recap'
+                              Button, 0x11398e300, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Collection'
+                              Other, 0x11398f340, {{94.0, 24.0}, {162.0, 44.0}}
+                                Other, 0x11398c3c0, {{94.0, 24.0}, {162.0, 44.0}}
+                                  Other, 0x11398f200, {{94.0, 24.0}, {162.0, 44.0}}
+                                  StaticText, 0x11398f0c0, {{94.0, 24.0}, {162.0, 44.0}}, identifier: 'browseBar.title', label: 'December Recap'
+                            Other, 0x11398e580, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x11398cf00, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x11398c780, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x11398c140, {{0.0, 0.0}, {874.0, 402.0}}
+                                    ScrollView, 0x11398e6c0, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'stats.year'
+                                      Other, 0x11398c500, {{0.0, -279.3}, {804.0, 617.3}}
+                                        Other, 0x111833480, {{70.0, -199.7}, {548.7, 63.7}}
+                                          StaticText, 0x111832300, {{70.0, -199.7}, {177.7, 63.7}}, identifier: 'stats.year.longestStreak', label: 'Longest Streak, 3 days'
+                                            StaticText, 0x111831b80, {{78.0, -191.7}, {108.3, 19.3}}, label: 'Longest Streak'
+                                            StaticText, 0x111832080, {{78.0, -170.3}, {66.7, 26.3}}, label: '3 days'
+                                          StaticText, 0x111830780, {{255.7, -199.7}, {177.3, 63.7}}, identifier: 'stats.year.best', label: 'Best Day, Dec 16, 1h 4m'
+                                            StaticText, 0x111831540, {{263.5, -191.7}, {120.7, 19.3}}, label: 'Best Day, Dec 16'
+                                            StaticText, 0x111830b40, {{263.5, -170.3}, {64.3, 26.3}}, label: '1h 4m'
+                                          StaticText, 0x111833840, {{441.0, -199.7}, {177.7, 63.7}}, identifier: 'stats.year.series', label: 'Series Read, 5'
+                                            StaticText, 0x111832a80, {{449.0, -191.7}, {85.0, 19.3}}, label: 'Series Read'
+                                            StaticText, 0x1118326c0, {{449.0, -170.3}, {14.0, 26.3}}, label: '5'
+                                        Button, 0x111833d40, {{70.0, -111.3}, {95.3, 36.7}}, identifier: 'stats.share', label: 'Share'
+                                          StaticText, 0x111832440, {{70.0, -111.3}, {95.3, 36.7}}, label: 'Share'
+                                          Image, 0x111831400, {{84.0, -103.0}, {15.0, 20.0}}, identifier: 'square.and.arrow.up', label: 'Share'
+                                        Other, 0x111831900, {{70.0, -50.7}, {734.0, 364.7}}, identifier: 'stats.year.mostRead'
+                                          StaticText, 0x111833700, {{70.0, -50.7}, {78.7, 19.3}}, label: 'Most Read'
+                                          Button, 0x111831180, {{70.0, -27.3}, {734.0, 68.0}}, identifier: 'stats.year.mostRead.2', label: 'Harbor Chronicles 2, 300 pages, 2h'
+                                            Other, 0x111831e00, {{70.0, -23.3}, {40.0, 60.0}}
+                                            StaticText, 0x1118308c0, {{122.0, -14.2}, {151.7, 20.3}}, label: 'Harbor Chronicles 2'
+                                            StaticText, 0x1118321c0, {{785.0, -3.0}, {19.0, 19.3}}, label: '2h'
+                                            StaticText, 0x111833200, {{122.0, 8.2}, {77.0, 19.3}}, label: '300 pages'
+                                          Button, 0x111831680, {{70.0, 41.0}, {734.0, 68.0}}, identifier: 'stats.year.mostRead.1', label: 'Ember Chronicles 1, 167 pages, 1h 7m'
+                                            Other, 0x111832580, {{70.0, 45.0}, {40.0, 60.0}}
+                                            StaticText, 0x111831a40, {{122.0, 54.2}, {145.7, 20.3}}, label: 'Ember Chronicles 1'
+                                            StaticText, 0x111832d00, {{757.7, 65.3}, {46.3, 19.3}}, label: '1h 7m'
+                                            StaticText, 0x1118330c0, {{122.0, 76.5}, {73.7, 19.3}}, label: '167 pages'
+                                          Button, 0x111833c00, {{70.0, 109.3}, {734.0, 68.0}}, identifier: 'stats.year.mostRead.4', label: 'Meadow Chronicles 4, 112 pages, 45m'
+                                            Other, 0x111830c80, {{70.0, 113.3}, {40.0, 60.0}}
+                                            StaticText, 0x111831f40, {{122.0, 122.5}, {165.3, 20.3}}, label: 'Meadow Chronicles 4'
+                                            StaticText, 0x1118317c0, {{771.0, 133.7}, {33.0, 19.3}}, label: '45m'
+                                            StaticText, 0x111833ac0, {{122.0, 144.8}, {71.3, 19.3}}, label: '112 pages'
+                                          Button, 0x111831cc0, {{70.0, 177.7}, {734.0, 68.0}}, identifier: 'stats.year.mostRead.5', label: 'Orbit Chronicles 5, 80 pages, 32m'
+                                            Other, 0x111832e40, {{70.0, 181.7}, {40.0, 60.0}}
+                                            StaticText, 0x111833340, {{122.0, 190.8}, {137.0, 20.3}}, label: 'Orbit Chronicles 5'
+                                            StaticText, 0x111833e80, {{771.0, 202.0}, {33.0, 19.3}}, label: '32m'
+                                            StaticText, 0x111832800, {{122.0, 213.2}, {67.3, 19.3}}, label: '80 pages'
+                                          Button, 0x111830f00, {{70.0, 246.0}, {734.0, 68.0}}, identifier: 'stats.year.mostRead.3', label: 'Lantern Chronicles 3, 62 pages, 25m'
+                                            Other, 0x111832bc0, {{70.0, 250.0}, {40.0, 60.0}}
+                                            StaticText, 0x11182c000, {{122.0, 259.2}, {157.7, 20.3}}, label: 'Lantern Chronicles 3'
+                                            StaticText, 0x11182c140, {{771.0, 270.3}, {33.0, 19.3}}, label: '25m'
+                                            StaticText, 0x11182c280, {{122.0, 281.5}, {67.3, 19.3}}, label: '62 pages'
+                                      Other, 0x11182c3c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x11182c500, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x11182c640, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x11182c780, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x11182c8c0, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x11182ca00, {{0.0, 288.0}, {874.0, 114.0}}
+                                    Other, 0x11182cb40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'stats.year'
+                            Toolbar, 0x11182cc80, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x11182cdc0, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x11182cf00, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11182d040, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x11182d180, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x11182d2c0, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x11182d400, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x11182d540, {{201.7, 338.0}, {102.0, 36.0}}
+                          Other, 0x11182d680, {{201.7, 338.0}, {471.0, 44.0}}
+                            Button, 0x11182d7c0, {{205.7, 342.0}, {79.0, 36.0}}, identifier: 'tab.home', label: 'Home'
+                              Image, 0x11182d900, {{211.7, 350.0}, {19.7, 20.3}}, identifier: 'panel.home'
+                            Button, 0x11182da40, {{288.7, 342.0}, {89.0, 36.0}}, identifier: 'tab.library', label: 'Library'
+                              Image, 0x11182db80, {{294.7, 350.0}, {23.3, 21.3}}, identifier: 'panel.library'
+                            Button, 0x11182dcc0, {{381.7, 342.0}, {102.0, 36.0}}, identifier: 'tab.collection', label: 'Collection', Selected
+                              Image, 0x11182de00, {{387.7, 351.3}, {19.0, 18.3}}, identifier: 'panel.collection'
+                            Button, 0x11182df40, {{487.7, 342.0}, {92.3, 36.0}}, identifier: 'tab.settings', label: 'Settings'
+                              Image, 0x11182e080, {{493.7, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                            Button, 0x11182e1c0, {{584.0, 342.0}, {84.7, 36.0}}, identifier: 'tab.search', label: 'Search'
+                              Image, 0x11182e300, {{590.0, 350.7}, {19.3, 20.3}}, identifier: 'panel.search'
+                          Other, 0x11182e440, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x11182e580, {{381.7, 342.0}, {102.0, 36.0}}
+                            Other, 0x11182e6c0, {{381.7, 342.0}, {102.0, 36.0}}
+                              Other, 0x11182e800, {{381.7, 342.0}, {102.0, 36.0}}
+                              Other, 0x11182e940, {{381.7, 342.0}, {102.0, 36.0}}
+                                Other, 0x11182ea80, {{381.7, 342.0}, {102.0, 36.0}}
+                                  Other, 0x11182ebc0, {{381.7, 342.0}, {102.0, 36.0}}
+                                    Other, 0x11182ed00, {{381.7, 342.0}, {102.0, 36.0}}
+                                  Other, 0x11182ee40, {{381.7, 342.0}, {102.0, 36.0}}
+                                Other, 0x11182ef80, {{381.7, 342.0}, {102.0, 36.0}}
+                        Other, 0x11182f0c0, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x11182f200, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x11182f340, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x11182f480, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x11182f5c0, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x11182f700, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x11182f840, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x11182f980, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x11182fac0, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x11182fc00, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x11398e800, pid: 70884, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11182fd40, pid: 70884, label: 'Ato Reader'
+  }
+)
