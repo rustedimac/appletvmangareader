@@ -584,8 +584,15 @@ struct MacSeriesPageHost: ViewModifier {
         .environment(\.macLayout, layout)
         // Over a page it's this one's buttons the title row shows.
         .onChange(of: [isBeside, canShowDetails, page.isTable == true, page.isTable != nil], initial: true) {
-            if isCover { search?.cover = (details, layout) }
+            giveButtons()
         }
+        // They hold this view, and that the search. The next one's may be there.
+        .onAppear(perform: giveButtons)
+        .onDisappear { if search?.cover?.owner == ObjectIdentifier(page) { search?.cover = nil } }
+    }
+
+    private func giveButtons() {
+        if isCover { search?.cover = (ObjectIdentifier(page), details, layout) }
     }
 
     private var details: MacDetailsButton { MacDetailsButton(isOn: isBeside, isEnabled: canShowDetails, toggle: toggleDetails) }

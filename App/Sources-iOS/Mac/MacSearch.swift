@@ -31,7 +31,7 @@ final class MacSearch: MacPageActions {
     var isLibrary = false
     var isNarrowed = false
     /// The details and covers-or-table buttons of what's over the page.
-    var cover: (details: MacDetailsButton, layout: MacLayoutButton?)?
+    var cover: (owner: ObjectIdentifier, details: MacDetailsButton, layout: MacLayoutButton?)?
 
     init(here: String? = nil, browses: Bool = false, isPage: Bool = false, isLibrary: Bool = false) {
         (self.here, self.browses, self.isPage, self.isLibrary) = (here, browses, isPage, isLibrary)
