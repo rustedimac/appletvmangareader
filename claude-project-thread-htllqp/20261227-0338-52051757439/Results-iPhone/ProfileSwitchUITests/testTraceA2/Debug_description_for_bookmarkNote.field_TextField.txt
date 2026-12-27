@@ -1,0 +1,143 @@
+Attributes: TextField, 0x111ed8500, {{36.0, 182.7}, {330.0, 64.3}}, identifier: 'bookmarkNote.field', placeholderValue: 'Add a note', Keyboard Focused
+Element subtree:
+ →TextField, 0x111ed8500, {{36.0, 182.7}, {330.0, 64.3}}, identifier: 'bookmarkNote.field', placeholderValue: 'Add a note', Keyboard Focused
+Path to element:
+ →TextField, 0x111ed8500, {{36.0, 182.7}, {330.0, 64.3}}, identifier: 'bookmarkNote.field', placeholderValue: 'Add a note', Keyboard Focused
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11337ef80, pid: 11365, label: 'Ato Reader'
+  }
+  ↪︎Find: Descendants matching type Any
+    Output: {
+      Window (Main), 0x113374f00, {{0.0, 0.0}, {402.0, 874.0}}
+      Window, 0x11337ebc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x113375040, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x113375180, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337ed00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1133752c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337ee40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x113375400, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x113375540, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x113375680, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337ea80, {{0.0, 62.0}, {402.0, 778.0}}
+      Other, 0x1133757c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337bd40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x113375900, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337be80, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x113375a40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337c000, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337e080, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x113375b80, {{0.0, 0.0}, {402.0, 874.0}}
+      TabBar, 0x11337c140, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+      Other, 0x11337e1c0, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x113375cc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337c280, {{21.0, 791.0}, {360.0, 62.0}}
+      Other, 0x11337df40, {{326.0, 798.0}, {48.0, 48.0}}
+      Other, 0x11337e300, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x113375e00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337c3c0, {{21.0, 791.0}, {94.0, 54.0}}
+      Other, 0x11337c500, {{21.0, 791.0}, {360.0, 62.0}}
+      Other, 0x11337d2c0, {{21.0, 791.0}, {360.0, 62.0}}
+      Other, 0x11337d400, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x11337e440, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x11337e800, {{0.0, 791.0}, {402.0, 83.0}}
+      NavigationBar, 0x113375f40, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Collection'
+      Other, 0x113378000, {{0.0, 0.0}, {402.0, 874.0}}
+      Toolbar, 0x11337bac0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+      Button, 0x11337c640, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home'
+      Button, 0x11337c8c0, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library'
+      Button, 0x11337cb40, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection', Selected
+      Button, 0x11337cdc0, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings'
+      Button, 0x11337d040, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search'
+      Other, 0x11337d540, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x11337e580, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x11337e940, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x113376080, {{16.0, 62.0}, {154.0, 44.0}}
+      Other, 0x113376580, {{228.7, 66.0}, {153.3, 36.0}}
+      Other, 0x113378140, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337bc00, {{0.0, 0.0}, {402.0, 874.0}}
+      Image, 0x11337c780, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+      Image, 0x11337ca00, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+      Image, 0x11337cc80, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+      Image, 0x11337cf00, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+      Image, 0x11337d180, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+      Other, 0x11337d680, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x11337d7c0, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x11337e6c0, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x1133761c0, {{16.0, 62.0}, {154.0, 44.0}}
+      Other, 0x1133766c0, {{228.7, 66.0}, {153.3, 36.0}}
+      Other, 0x113378280, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337d900, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x11337de00, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x113376300, {{16.0, 60.7}, {154.0, 46.7}}
+      StaticText, 0x113376440, {{16.0, 60.7}, {154.0, 46.7}}, identifier: 'browseBar.title', label: 'Collection'
+      Button, 0x113376800, {{228.7, 62.0}, {153.3, 44.0}}, identifier: 'collection.sections', label: 'Section', value: Bookmarks
+      Other, 0x1133783c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11337da40, {{154.0, 795.0}, {94.0, 54.0}}
+      Other, 0x11337dcc0, {{154.0, 795.0}, {94.0, 54.0}}
+      Button, 0x113376940, {{228.7, 62.0}, {153.3, 44.0}}
+      Other, 0x113378500, {{142.0, 120.0}, {118.0, 6.0}}
+      ScrollView, 0x113378640, {{0.0, 134.0}, {402.0, 740.0}}, identifier: 'collection.pages'
+      StaticText, 0x11337b980, {{2.8, 757.3}, {396.3, 33.7}}, identifier: 'pager.trace', label: '-0.00 container 118.0 section favorites | 0.00 turn favorites x0.0 | 0.00 index 0 section favorites | 0.00 phase idle idx 0 | 0.00 content 0.0 | 0.00 appear restored false section favorites profile Me | 0.00 pager appear section bookmarks w118.0 | 0.19 section bookmarks w118.0 phase idle | 0.19 turn bookmarks x354.0 | 0.19 pagerWidth 118.0 section bookmarks | 0.19 turn bookmarks x354.0 | 0.47 container 402.0 section bookmarks | 0.47 turn bookmarks x1206.0 | 0.47 content 3216.0 | 0.48 pagerWidth 402.0 section bookmarks | 0.48 turn bookmarks x1206.0 | 0.80 index 3 section bookmarks | 0.81 index 0 section bookmarks | 0.99 loop at 0 | 0.99 turn bookmarks x1206.0 | 1.08 index 3 section bookmarks | 18.65 container 118.0 section favorites | 18.65 turn favorites x0.0 | 18.65 index 0 section favorites | 18.66 phase idle idx 0 | 18.66 content 0.0 | 18.66 container 402.0 section favorites | 18.66 turn favorites x0.0 | 18.66 content 3216.0 | 18.66 appear restored false section favorites profile Kid | 18.66 pager appear section bookmarks w402.0 | 18.67 section bookmarks w402.0 phase idle | 18.67 turn bookmarks x1206.0 | 18.67 pagerWidth 402.0 section bookmarks | 18.67 turn bookmarks x1206.0 | 18.92 loop at 0 | 18.92 turn bookmarks x1206.0'
+      Other, 0x11337db80, {{154.0, 795.0}, {94.0, 54.0}}
+      Image, 0x113376a80, {{94.0, 74.7}, {21.0, 18.7}}, label: 'Heart'
+      StaticText, 0x113376bc0, {{124.3, 74.3}, {68.3, 19.3}}, label: 'Favorites'
+      Image, 0x113376d00, {{141.0, 72.7}, {24.0, 22.7}}, label: 'Tray'
+      StaticText, 0x113376e40, {{173.3, 74.3}, {62.7, 19.3}}, label: 'Updates'
+      Image, 0x113376f80, {{191.3, 75.7}, {19.7, 17.0}}, label: 'List'
+      StaticText, 0x1133770c0, {{220.3, 74.3}, {35.0, 19.3}}, label: 'Lists'
+      Image, 0x113377200, {{240.7, 73.0}, {15.3, 22.0}}, label: 'Bookmark'
+      StaticText, 0x113377340, {{268.0, 74.3}, {83.3, 19.3}}, label: 'Bookmarks'
+      Image, 0x113377480, {{285.7, 73.3}, {21.3, 21.3}}, label: 'Save Word'
+      StaticText, 0x1133775c0, {{316.3, 74.3}, {70.0, 19.3}}, label: 'Word List'
+      Image, 0x113377700, {{334.0, 73.3}, {21.0, 21.0}}, label: 'History'
+      Image, 0x113377840, {{361.0, 80.7}, {11.3, 6.7}}, identifier: 'chevron.down', label: 'Go Down'
+      StaticText, 0x113377980, {{364.3, 74.3}, {54.0, 19.3}}, label: 'History'
+      Image, 0x113377ac0, {{382.3, 73.3}, {20.0, 21.0}}, label: 'Download'
+      StaticText, 0x113377c00, {{412.0, 74.3}, {82.7, 19.3}}, label: 'Downloads'
+      Image, 0x113377d40, {{430.3, 73.7}, {20.0, 20.3}}, label: 'Stats'
+      StaticText, 0x113377e80, {{460.0, 74.3}, {38.7, 19.3}}, label: 'Stats'
+      Other, 0x113378780, {{-1206.0, 134.0}, {3216.0, 657.0}}
+      Other, 0x11337b480, {{0.0, 134.0}, {402.0, 740.0}}
+      Other, 0x11337b700, {{0.0, 134.0}, {402.0, 740.0}}
+      Other, 0x1133788c0, {{-386.0, 134.0}, {1174.0, 740.0}}
+      Other, 0x11337b5c0, {{0.0, 741.0}, {402.0, 133.0}}
+      Other, 0x11337b840, {{0.0, 741.0}, {402.0, 133.0}}
+      ScrollView, 0x113378a00, {{-402.0, 134.0}, {402.0, 740.0}}
+      ScrollView, 0x1133797c0, {{0.0, 134.0}, {402.0, 740.0}}
+      ScrollView, 0x11337aa80, {{402.0, 134.0}, {402.0, 740.0}}
+      Other, 0x11337b0c0, {{0.0, 0.0}, {0.0, 0.0}}
+      Other, 0x11337b200, {{0.0, 0.0}, {0.0, 0.0}}
+      Other, 0x11337b340, {{0.0, 0.0}, {0.0, 0.0}}
+      Other, 0x113378b40, {{-402.0, 134.0}, {386.0, 297.0}}
+      Other, 0x113379900, {{0.0, 134.0}, {386.0, 318.0}}
+      Other, 0x11337abc0, {{402.0, 134.0}, {386.0, 232.7}}
+      Button, 0x113378c80, {{-386.0, 154.3}, {88.3, 19.3}}, identifier: 'lists.new', label: 'New List'
+      Button, 0x113379040, {{-281.7, 154.3}, {136.0, 19.3}}, identifier: 'lists.newSmart', label: 'New Smart List'
+      Image, 0x113379400, {{-229.0, 223.7}, {60.3, 52.7}}, label: 'List'
+      StaticText, 0x113379540, {{-250.5, 294.0}, {99.0, 24.0}}, label: 'No lists yet'
+      StaticText, 0x113379680, {{-354.5, 330.0}, {307.0, 61.0}}, label: 'Make a list for anything you want to find fast, then add series to it from a series page or by holding a poster.'
+      Other, 0x113379a40, {{16.0, 161.0}, {370.0, 275.0}}
+      Image, 0x11337ad00, {{576.3, 163.7}, {53.7, 64.3}}, label: 'Dictionary'
+      StaticText, 0x11337ae40, {{514.3, 245.7}, {177.3, 24.0}}, label: 'No saved words yet'
+      StaticText, 0x11337af80, {{446.8, 281.7}, {312.3, 61.0}}, label: 'While reading, hold a finger on Japanese text to look it up, then tap Save Word or Save Phrase.'
+      StaticText, 0x113378dc0, {{-386.0, 154.3}, {88.3, 19.3}}, label: 'New List'
+      Image, 0x113378f00, {{-383.7, 157.3}, {13.3, 13.3}}, label: 'Plus'
+      StaticText, 0x113379180, {{-281.7, 154.3}, {136.0, 19.3}}, label: 'New Smart List'
+      Image, 0x1133792c0, {{-280.7, 156.0}, {16.0, 13.3}}, label: 'Smart Filter'
+      Image, 0x113379b80, {{25.7, 163.3}, {17.3, 17.3}}, label: 'Search'
+      TextField, 0x113379cc0, {{47.3, 161.0}, {330.7, 22.0}}, identifier: 'bookmarks.search', placeholderValue: 'Search notes and chapters', value: Search notes and c...
+      StaticText, 0x113379e00, {{18.0, 218.0}, {195.3, 45.0}}, identifier: 'bookmarks.series.2', label: 'Harbor Chronicles 2'
+      Button, 0x11337a1c0, {{16.0, 271.0}, {318.0, 44.0}}, identifier: 'bookmark.2-1.0', label: 'Chapter 1 · Page 1'
+      Button, 0x11337a300, {{342.0, 271.0}, {44.0, 44.0}}, identifier: 'bookmark.note.2-1.0', label: 'Add Note'
+      StaticText, 0x11337a440, {{18.0, 339.0}, {189.3, 45.0}}, identifier: 'bookmarks.series.1', label: 'Ember Chronicles 1'
+      Button, 0x11337a800, {{16.0, 392.0}, {318.0, 44.0}}, identifier: 'bookmark.1-2.4', label: 'Chapter 2 · Page 5'
+      Button, 0x11337a940, {{342.0, 392.0}, {44.0, 44.0}}, identifier: 'bookmark.note.1-2.4', label: 'Add Note'
+      Other, 0x113379f40, {{18.0, 218.0}, {30.0, 45.0}}
+      StaticText, 0x11337a080, {{56.0, 230.3}, {157.3, 20.3}}, label: 'Harbor Chronicles 2'
+      Other, 0x11337a580, {{18.0, 339.0}, {30.0, 45.0}}
+      StaticText, 0x11337a6c0, {{56.0, 351.3}, {151.3, 20.3}}, label: 'Ember Chronicles 1'
+    }
+    ↪︎Find: Elements matching predicate '"bookmarkNote.field" IN identifiers'
+      ↪︎Find: First Match

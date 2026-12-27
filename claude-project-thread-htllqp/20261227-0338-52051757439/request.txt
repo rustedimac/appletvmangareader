@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ProfileSwitchUITests/testTraceA1 ProfileSwitchUITests/testTraceA2 ProfileSwitchUITests/testTraceB1 ProfileSwitchUITests/testTraceB2 ProfileSwitchUITests/testTraceC1 ProfileSwitchUITests/testTraceC2 ProfileSwitchUITests/testTraceN1
+Commit: fbb9b9e31eac3c55ffafafce0d44ddac45fd87c6
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52051757439
+Tests passed: no (exit 65)
