@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: ServerCardsUITests/testHardCardsStayOnScreen
+Commit: f506295d7cf4ef0b1d88e3cbcf27660aea1e2c1f
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52158663979
+Tests passed: yes
