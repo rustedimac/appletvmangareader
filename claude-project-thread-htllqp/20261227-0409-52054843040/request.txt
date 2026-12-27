@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ProfileSwitchUITests CollectionSwipeUITests
+Commit: 808791f67da9a5957edbe4bb5ab695610a904d66
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52054843040
+Tests passed: yes
