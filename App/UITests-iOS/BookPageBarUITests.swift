@@ -393,8 +393,9 @@ final class BookPageBarUITests: XCTestCase {
         XCTAssertTrue(element("book.bar").exists, "The tap outside hid the bars")
     }
 
-    /// Search in Book from the Chapters panel's magnifier: places come
-    /// with their chapter; a pick opens its page and closes the panel.
+    /// Search in Book from the Chapters panel's magnifier: it searches as
+    /// you type and says when nothing matches; places come with their
+    /// chapter; a pick opens its page and closes the panel.
     func testSearchOpensAPlace() {
         launch()
         element("book.bar.chapters").tap()
@@ -402,7 +403,10 @@ final class BookPageBarUITests: XCTestCase {
         let field = element("book.search.field")
         XCTAssertTrue(field.waitForExistence(slow: 5), "No search field")
         if !(field.value(forKey: "hasKeyboardFocus") as? Bool ?? false) { field.tap() }
-        field.typeText("curiouser\n")
+        field.typeText("curiouserx")
+        wait(element("book.search.status"), "label == 'Not found in this book'")
+        shot("book-search-not-found")
+        field.typeText(XCUIKeyboardKey.delete.rawValue)
         wait(element("book.search.status"), "label ENDSWITH 'place' OR label ENDSWITH 'places'")
         let hit = element("book.search.hit.1.0")
         XCTAssertTrue(hit.waitForExistence(slow: 5), "No hit in section 2")

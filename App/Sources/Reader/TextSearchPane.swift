@@ -1,8 +1,8 @@
 import SwiftUI
 import MangaCore
 
-/// Search in a book or a PDF: a field, then every place found with the
-/// words around it (the match in bold) under a heading (the chapter in a
+/// Search in a book or a PDF: a field that searches as you type, then every
+/// place found with the words around it (the match in bold) under a heading (the chapter in a
 /// book, the page in a PDF). Picking one opens it, then calls `onOpen`
 /// (which closes the drawer or panel).
 ///
@@ -43,6 +43,11 @@ struct TextSearchPane: View {
                 #endif
                 .focused($fieldFocused)
                 .onSubmit { search(text) }
+                // Without waiting for the keyboard's Search key.
+                .task(id: text) {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if !Task.isCancelled, BookSearch.normalized(text) ?? "" != query { search(text) }
+                }
                 .accessibilityIdentifier("\(identifier).field")
             if let status {
                 Text(status)
