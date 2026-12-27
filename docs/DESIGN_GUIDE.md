@@ -1488,10 +1488,14 @@ their badges and bars stay. The Mac has its sidebar instead.
 
 - iPhone and iPad: `cardBackground`, contents `Space.l` from its edges; two
   cards side by side from 900 pt of room. The covers scroll inside the card
-  and end in half a cover (`IPadShellLayout.shelfFit`).
-- Apple TV: the row and the chips share a line, eight covers fill the card
-  below, so nothing is cut at its edge. Down from the tab bar lands on
-  whatever is nearest in the first card's top line.
+  and end in half a cover (`IPadShellLayout.shelfFit`). At the accessibility
+  text sizes the row has no icons, so its lines start together and words
+  don't break.
+- Apple TV: the server's icon has the text's colour, as in Settings, since
+  the light violet can't be read on the focused white button. The row and
+  the chips share a line, eight covers fill the card below, so nothing is
+  cut at its edge. Down from the tab bar lands on whatever is nearest in the
+  first card's top line.
 - No loading of its own: covers are Home's rows (`AppModel.home`) and the
   libraries come from `LibraryStatsStore`, both kept between launches.
 
