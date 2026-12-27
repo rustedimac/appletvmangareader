@@ -130,7 +130,7 @@ extension Layout {
 enum ReadingFallback {
     /// `screenMargins()`.
     case screenMargins
-    /// `readableScrollColumn()`.
+    /// The form's column, starting under the title.
     case readableColumn
 }
 
@@ -238,13 +238,11 @@ private struct RuledMargins: ViewModifier {
         case form
         /// The same column, centered in the window.
         case centeredForm
-        /// A scroll view's content at most this wide.
-        case column(CGFloat)
         /// The iPad reading column (`IPadShell`) for a `Form`: centered,
         /// 700 pt or the window less 80 pt. Elsewhere the same as `form`.
         case readingForm
         /// The iPad reading column for a scroll view that isn't a form.
-        /// Elsewhere `screen` (a browse page) or `column(Size.formColumn)`.
+        /// Elsewhere `screen` (a browse page) or the readable column.
         /// `columnMax`: the widest it gets.
         case readingScroll(elsewhere: ReadingFallback, columnMax: CGFloat = IPadShellLayout.columnMax)
     }
@@ -325,8 +323,6 @@ private struct RuledMargins: ViewModifier {
                 .pageScrollIndicatorHidden()
                 .safeAreaPadding(.leading, side ?? margin + mirrored)
                 .safeAreaPadding(.trailing, side ?? (elsewhere == .screenMargins ? margin : trailingInset(margin: margin)))
-        case .column(let column):
-            ruledColumn(content, margin: margin, column: column)
         }
     }
 
@@ -372,9 +368,9 @@ private struct RuledMargins: ViewModifier {
 
     /// `readableTrailingInset`, or beside a mirrored side bar the plain
     /// margin for a form-wide column, so it stays centered on the fold.
-    private func trailingInset(margin: CGFloat, column: CGFloat = Size.formColumn) -> CGFloat {
-        if mirrored > 0, column >= Size.formColumn { return margin }
-        return Layout.readableTrailingInset(available: room.available - mirrored, margin: margin, column: column)
+    private func trailingInset(margin: CGFloat) -> CGFloat {
+        if mirrored > 0 { return margin }
+        return Layout.readableTrailingInset(available: room.available - mirrored, margin: margin)
     }
 
     private func screen(_ content: Content, margin: CGFloat) -> some View {
@@ -403,14 +399,6 @@ private struct RuledMargins: ViewModifier {
             .contentMargins(.trailing, side.map { $0 + room.trailingSafeArea }
                                 ?? (trailing > margin || mirrored > 0 ? trailing + room.trailingSafeArea : nil),
                             for: .scrollContent)
-    }
-
-    private func ruledColumn(_ content: Content, margin: CGFloat, column: CGFloat) -> some View {
-        let trailing = trailingInset(margin: margin, column: column)
-        return content
-            .pageScrollIndicatorHidden()
-            .safeAreaPadding(.leading, margin + mirrored)
-            .safeAreaPadding(.trailing, trailing)
     }
 }
 #endif
@@ -485,18 +473,6 @@ extension View {
         #endif
     }
 
-    /// The same readable column for a scroll view that isn't a form (row
-    /// card pages, text): content starts at the content margin and is at
-    /// most `column` wide, at least the margin from the trailing side. Use it instead of
-    /// `screenMargins()`, not with it.
-    @ViewBuilder func readableScrollColumn(_ column: CGFloat = Size.formColumn) -> some View {
-        #if os(tvOS)
-        self
-        #else
-        modifier(MarginRule(kind: .column(column)))
-        #endif
-    }
-
     /// For a `Form` on a reading-column page (Settings, Collection's row
     /// sections, Search, sheets like Downloads): on iPad in a regular-width
     /// window, the iPad shell's column (`IPadShell.columnWidth`: 700 pt, or
@@ -513,7 +489,7 @@ extension View {
     /// The iPad shell's centered reading column for a scroll view that
     /// isn't a form (the series page, Collection, Search). On iPhone and
     /// compact iPad windows it is `screenMargins()` (the default) or
-    /// `readableScrollColumn()`. Use it instead of those, not with them.
+    /// the readable column. Use it instead of those, not with them.
     @ViewBuilder func iPadReadingScrollColumn(elsewhere: ReadingFallback = .screenMargins,
                                               columnMax: CGFloat = IPadShellLayout.columnMax) -> some View {
         #if os(tvOS)
@@ -788,7 +764,7 @@ extension View {
 #if os(iOS)
 private extension View {
     /// The one scroll-indicator rule for pages laid out with safe-area
-    /// padding (`screenMargins()`, `readableScrollColumn()`): no vertical
+    /// padding (`screenMargins()`, `iPadReadingScrollColumn()`): no vertical
     /// indicator, like Netflix's Home. UIKit insets the indicator by the
     /// horizontal safe area, so it ran down the page 16–40 pt inside the
     /// window edge, over the poster rows and edge-to-edge shelves (John

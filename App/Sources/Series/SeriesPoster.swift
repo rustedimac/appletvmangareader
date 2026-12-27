@@ -90,6 +90,8 @@ struct SeriesPoster: View {
     /// Replaces the line under the title whatever the caption setting
     /// (Home's Downloaded row: "3 downloaded").
     var captionOverride: String? = nil
+    /// The Library's server cards: the cover alone, no title under it.
+    var coverOnly = false
     /// Whether this poster's button has focus (moves the title down).
     @FocusState private var isPosterFocused: Bool
 
@@ -128,19 +130,23 @@ struct SeriesPoster: View {
         #if os(tvOS)
         VStack(alignment: .leading, spacing: cellSpacing) {
             link(badges) { cover(badges, showsPercent: showsPercent) }
-            captionBlock
-                .frame(width: width, alignment: .leading)
-                // The focused cover grows over the space under it; move the
-                // title out of its way (like the TV app does).
-                .offset(y: isPosterFocused ? PosterMetrics.focusedTitleDrop(forWidth: width ?? PosterMetrics.width) : 0)
-                .animation(.easeOut(duration: 0.2), value: isPosterFocused)
+            if !coverOnly {
+                captionBlock
+                    .frame(width: width, alignment: .leading)
+                    // The focused cover grows over the space under it; move the
+                    // title out of its way (like the TV app does).
+                    .offset(y: isPosterFocused ? PosterMetrics.focusedTitleDrop(forWidth: width ?? PosterMetrics.width) : 0)
+                    .animation(.easeOut(duration: 0.2), value: isPosterFocused)
+            }
         }
         #else
         link(badges) {
             VStack(alignment: .leading, spacing: cellSpacing) {
                 cover(badges, showsPercent: showsPercent)
-                captionBlock
-                    .posterCaptionWidth(width)
+                if !coverOnly {
+                    captionBlock
+                        .posterCaptionWidth(width)
+                }
             }
             // The gap under the cover and an unused second title line
             // count as the cell too.
@@ -404,7 +410,7 @@ struct SeriesPoster: View {
             .accessibilityLabel(accessibilityTitle)
             .accessibilityValue([showsFavoriteMark ? "Favorite" : "", blurNote, badges.accessibilityValue]
                 .filter { !$0.isEmpty }.joined(separator: ", "))
-            .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
+            .selectableIdentifier("\(coverOnly ? "cover" : "poster").\(series.ref.seriesID)", selecting: selection?.isActive == true)
             // Apple TV: Play/Pause opens the reader, Select the series page.
             .playOpensReader(series)
             .seriesMenu(series, title: fullTextLines, select: selection?.menuSelect(series)) {

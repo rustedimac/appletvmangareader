@@ -15,7 +15,8 @@ final class LibraryStatsCacheTests: XCTestCase {
     }
 
     private func entry(_ total: Int?, at seconds: TimeInterval = 0, server: UUID = UUID()) -> LibraryStatsCache.Entry {
-        LibraryStatsCache.Entry(stats: LibraryStats(categories: ["1": 12, "2": 30], totalSeries: total, categoryCount: 2),
+        LibraryStatsCache.Entry(stats: LibraryStats(categories: ["1": 12, "2": 30], totalSeries: total, categoryCount: 2,
+                                                    libraries: [MangaCategory(id: "2", name: "Manga"), MangaCategory(id: "1", name: "Novels")]),
                                 loadedAt: Date(timeIntervalSince1970: 1_800_000_000 + seconds), serverID: server)
     }
 
@@ -39,8 +40,9 @@ final class LibraryStatsCacheTests: XCTestCase {
         let server = UUID()
         let json = """
         {"entries":{
-          "good":{"categories":{"1":3},"total":3,"categoryCount":1,"loadedAt":0,"server":"\(server.uuidString)"},
-          "noServer":{"categories":{"1":3},"total":3,"categoryCount":1,"loadedAt":0},
+          "good":{"categories":{"1":3},"total":3,"categoryCount":1,"libraries":[],"loadedAt":0,"server":"\(server.uuidString)"},
+          "noLibraries":{"categories":{"1":3},"total":3,"categoryCount":1,"loadedAt":0,"server":"\(server.uuidString)"},
+          "noServer":{"categories":{"1":3},"total":3,"categoryCount":1,"libraries":[],"loadedAt":0},
           "garbage":"x"
         }}
         """

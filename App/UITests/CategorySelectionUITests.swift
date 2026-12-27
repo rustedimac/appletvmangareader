@@ -84,7 +84,7 @@ final class CategorySelectionUITests: XCTestCase {
 
     func testLibraryTabPickerHidesUntickedCategory() {
         let app = launch(tab: "library")
-        select(app.element("library.server.Demo Kavita"))
+        selectServer("Demo Kavita")
         XCTAssertTrue(app.element("category.all").waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("category.short").exists)
 
@@ -105,7 +105,7 @@ final class CategorySelectionUITests: XCTestCase {
     /// locking a library there still asks for a parental PIN first.
     func testLibraryTabPickerLinksToContentFilters() {
         let app = launch(tab: "library")
-        select(app.element("library.server.Demo Kavita"))
+        selectServer("Demo Kavita")
         XCTAssertTrue(app.element("category.all").waitForExistence(timeout: 10))
         selectLibraryOption(app.element("library.chooseCategories"))
         let link = app.element("categories.contentFilters")

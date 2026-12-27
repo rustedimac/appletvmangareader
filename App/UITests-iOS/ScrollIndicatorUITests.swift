@@ -1,7 +1,7 @@
 import XCTest
 
 /// No vertical scroll indicator over the content (John 2026-11-30): browse
-/// pages laid out with `screenMargins()` / `readableScrollColumn()` hide it
+/// pages laid out with `screenMargins()` hide it
 /// (UIKit insets it by the horizontal safe area, so it ran down the page
 /// 16–40 pt inside the window edge, over the poster rows). Forms keep theirs,
 /// beside the cards. Runs on an iPhone, an iPad Pro 13-inch and an iPad

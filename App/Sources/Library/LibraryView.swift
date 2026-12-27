@@ -27,8 +27,8 @@ struct LibraryView: View {
                     // server's name (it's also pushed on its own).
                     ServerLibraryView(server: server, category: category, largeTitle: Platform.isMac)
                 } else {
-                    // Margins from its readable column.
-                    ServerListView(servers: model.servers)
+                    // Has its own margins.
+                    ServerCardsView(servers: model.servers)
                         .modifier(LibraryRootBar())
                 }
             }
@@ -66,85 +66,6 @@ private struct LibraryRootBar: ViewModifier {
                 }
                 .accessibilityIdentifier("library.servers")
             }
-    }
-}
-
-private struct ServerListView: View {
-    @Environment(AppModel.self) private var model
-    let servers: [ServerConfig]
-
-    var body: some View {
-        ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.s)) {
-                RowCardHeader("Servers")
-                RowCard(tvSpacing: 20, separatorLeading: Size.icon + Space.m) {
-                    ForEach(servers) { server in
-                        NavigationLink(value: server) {
-                            row(server)
-                        }
-                        .listRowButtonStyle()
-                        .accessibilityIdentifier("library.server.\(server.name)")
-                        .fullTextMenu(server.name)
-                        .accessibilityValue([model.serverIssue(for: server)?.title, model.serverCaption(server)]
-                            .compactMap { $0 }.joined(separator: ", "))
-                        // Counts load behind the list (`LibraryStatsStore`).
-                        .task(id: model.libraryStatsTaskID(for: server)) { model.refreshLibraryStats(for: server) }
-                    }
-                }
-            }
-            .tvPadding(.all, 40)
-            #if os(iOS)
-            .padding(.vertical, Space.l)
-            #endif
-            .frame(maxWidth: .infinity)
-            .backScrollsToTop()
-            .readableButtons()
-        }
-        .readableScrollColumn()
-    }
-
-    private func row(_ server: ServerConfig) -> some View {
-        #if os(tvOS)
-        HStack(spacing: 24) {
-            Image(panelName: server.kind.symbolName)
-                .tvLargestText(.accessibility1)
-                .frame(width: 50)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: Space.s) {
-                    Text(server.name).fullTextOnFocus(1)
-                    ServerScopeBadge(server: server)
-                }
-                Text(model.serverCaption(server))
-                    .font(TextStyle.detail)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-                if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
-            }
-            Spacer()
-            Image(panelName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout
-        }
-        .frame(maxWidth: 1000)
-        #else
-        // Like a Settings row: tinted icon, primary title, secondary
-        // subtitle, chevron.
-        HStack(spacing: Space.m) {
-            Image(panelName: server.kind.symbolName)
-                .foregroundStyle(Color.accentColor)
-                .iconColumn()
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                HStack(spacing: Space.s) {
-                    Text(server.name).font(AppFont.ui(.body)).rowLines()
-                    ServerScopeBadge(server: server)
-                }
-                Text(model.serverCaption(server))
-                    .font(TextStyle.detail)
-                    .foregroundStyle(.secondary)
-                if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
-            }
-            .padding(.vertical, RowCardMetrics.verticalInset)
-        }
-        .rowChevron()
-        #endif
     }
 }
 
@@ -850,7 +771,7 @@ struct ServerLibraryView: View {
             model.libraryNames.keep(list, of: server.id, key: names)
             model.refreshLibraryStats(for: server, categories: list, force: recounts)
             if selected == nil || !list.contains(where: { $0.id == selected?.id }) {
-                selected = list.first { $0.id == category || $0.name == initialCategory } ?? list.first
+                selected = list.first { $0.id == category || $0.id == initialCategory || $0.name == initialCategory } ?? list.first
             }
             errorMessage = nil
         } catch {

@@ -41,10 +41,7 @@ final class ServerCollectionsUITests: XCTestCase {
     /// Library tab → a demo server → its category bar.
     private func openServer(_ name: String) {
         selectTab("Library")
-        let server = app.buttons["library.server.\(name)"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10))
-        XCTAssertTrue(press(.down, until: server, max: 4))
-        remote.press(.select)
+        selectServer(name)
         XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10))
     }
 
@@ -137,10 +134,7 @@ final class ServerCollectionsUITests: XCTestCase {
         XCTAssertTrue(waitFor(app.buttons["category.all"], "exists == true"), "server library didn't come back")
         usleep(600_000)
         remote.press(.menu)
-        let suwayomi = app.buttons["library.server.Demo Suwayomi"]
-        XCTAssertTrue(suwayomi.waitForExistence(timeout: 10))
-        XCTAssertTrue(press(.down, until: suwayomi, max: 4))
-        remote.press(.select)
+        selectServer("Demo Suwayomi")
         XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["library.collections.readingList"].exists)
         XCTAssertFalse(app.buttons["library.collections.collection"].exists)
