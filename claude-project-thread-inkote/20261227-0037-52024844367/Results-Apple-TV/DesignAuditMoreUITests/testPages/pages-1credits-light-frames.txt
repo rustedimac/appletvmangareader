@@ -1,0 +1,465 @@
+Optional(Attributes: Application, 0x10a0b7bd0, pid: 46640, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10a0b7bd0, pid: 46640, label: 'Ato Reader'
+    Window (Main), 0x10a0b5910, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10a0b9e30, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x10a0b95f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x10a0b5540, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10a0b9a10, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x10a0b8760, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x10a0b8340, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x10a0b6f70, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x10a0b6b50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x10a0b6730, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x10a0b6310, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x10a0b5ef0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x10a0b7390, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x10a0b77b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x10a0b48a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x10a0aad60, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    Table, 0x10a0a9b20, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Cell, 0x10a07d060, {{800.0, 192.0}, {1000.0, 82.0}}, label: 'Ato Reader is made with the help of the people and projects below. Thank you.'
+                                        Other, 0x10a083bc0, {{800.0, 192.0}, {1000.0, 82.0}}
+                                          Other, 0x10a0b7e10, {{800.0, 192.0}, {1000.0, 82.0}}
+                                            Other, 0x10a0b7f40, {{800.0, 192.0}, {1000.0, 82.0}}
+                                        Other, 0x10a0ba250, {{800.0, 192.0}, {1000.0, 82.0}}
+                                          Other, 0x10a0ba380, {{800.0, 192.0}, {1000.0, 82.0}}
+                                            StaticText, 0x10a0ba4b0, {{820.0, 198.0}, {885.0, 70.0}}, identifier: 'acknowledgements.intro', label: 'Ato Reader is made with the help of the people and projects below. Thank you.'
+                                      Other, 0x10a0ba5e0, {{800.0, 295.0}, {1000.0, 89.0}}
+                                        Other, 0x10a0ba710, {{800.0, 295.0}, {1000.0, 89.0}}
+                                          Other, 0x10a0baae0, {{800.0, 295.0}, {1000.0, 89.0}}
+                                            StaticText, 0x10a0bac10, {{820.0, 325.0}, {89.0, 37.0}}, label: 'Books'
+                                      Cell, 0x10a0bad40, {{800.0, 384.0}, {1000.0, 233.0}}, label: 'Pepper&Carrot, David Revoy · CC BY 4.0, The Pepper&Carrot series in the Free Library and the pages of the reading tutorial are by David Revoy, shown unchanged. Translations by the Pepper&Carrot community.
+peppercarrot.com · creativecommons.org/licenses/by/4.0'
+                                        Other, 0x10a0b8da0, {{800.0, 384.0}, {1000.0, 233.0}}
+                                          Other, 0x10a0b20f0, {{800.0, 384.0}, {1000.0, 233.0}}
+                                            StaticText, 0x10a0b2220, {{820.0, 390.0}, {937.0, 221.0}}, identifier: 'acknowledgements.item.pepper-carrot', label: 'Pepper&Carrot, David Revoy · CC BY 4.0, The Pepper&Carrot series in the Free Library and the pages of the reading tutorial are by David Revoy, shown unchanged. Translations by the Pepper&Carrot community.
+peppercarrot.com · creativecommons.org/licenses/by/4.0', Focused
+                                              StaticText, 0x10a0b2570, {{820.0, 390.0}, {197.0, 35.0}}, label: 'Pepper&Carrot'
+                                              StaticText, 0x10a0b26a0, {{820.0, 429.0}, {319.0, 35.0}}, label: 'David Revoy · CC BY 4.0'
+                                              StaticText, 0x10a0b2950, {{820.0, 472.0}, {937.0, 139.0}}, label: 'The Pepper&Carrot series in the Free Library and the pages of the reading tutorial are by David Revoy, shown unchanged. Translations by the Pepper&Carrot community.
+peppercarrot.com · creativecommons.org/licenses/by/4.0'
+                                        Other, 0x10a0b2c50, {{800.0, 384.0}, {1000.0, 233.0}}
+                                          Other, 0x10a0b2d80, {{800.0, 384.0}, {1000.0, 233.0}}
+                                            Other, 0x10a0b2eb0, {{800.0, 384.0}, {1000.0, 233.0}}
+                                      Cell, 0x10a0baf60, {{800.0, 631.0}, {1000.0, 233.0}}, label: 'Internet Archive, Internet Archive · Public domain (US), The Free Library's classic comics are scans from the Internet Archive, published in the US in 1930 or earlier. They may still be under copyright in other countries.
+archive.org'
+                                        Other, 0x10a0bb280, {{800.0, 631.0}, {1000.0, 233.0}}
+                                          Other, 0x10a0bb3b0, {{800.0, 631.0}, {1000.0, 233.0}}
+                                            StaticText, 0x10a0bb4e0, {{820.0, 637.0}, {943.0, 221.0}}, identifier: 'acknowledgements.item.internet-archive', label: 'Internet Archive, Internet Archive · Public domain (US), The Free Library's classic comics are scans from the Internet Archive, published in the US in 1930 or earlier. They may still be under copyright in other countries.
+archive.org'
+                                              StaticText, 0x10a0bb800, {{820.0, 637.0}, {211.0, 35.0}}, label: 'Internet Archive'
+                                              StaticText, 0x10a0bb930, {{820.0, 676.0}, {484.0, 35.0}}, label: 'Internet Archive · Public domain (US)'
+                                              StaticText, 0x10a0bba60, {{820.0, 719.0}, {943.0, 139.0}}, label: 'The Free Library's classic comics are scans from the Internet Archive, published in the US in 1930 or earlier. They may still be under copyright in other countries.
+archive.org'
+                                        Other, 0x10a0bbb90, {{800.0, 631.0}, {1000.0, 233.0}}
+                                          Other, 0x10a0bbcc0, {{800.0, 631.0}, {1000.0, 233.0}}
+                                            Other, 0x10a0bbdf0, {{800.0, 631.0}, {1000.0, 233.0}}
+                                      Other, 0x10a0bbf20, {{800.0, 885.0}, {1000.0, 89.0}}
+                                        Other, 0x10a0bc050, {{800.0, 885.0}, {1000.0, 89.0}}
+                                          Other, 0x10a0bc180, {{800.0, 885.0}, {1000.0, 89.0}}
+                                            StaticText, 0x10a0bc2b0, {{820.0, 915.0}, {80.0, 37.0}}, label: 'Fonts'
+                                      Cell, 0x10a0bc3e0, {{800.0, 974.0}, {1000.0, 129.0}}, label: 'DM Serif Display, Colophon Foundry · SIL Open Font License 1.1, Page and section titles.'
+                                        Other, 0x10a0bc510, {{800.0, 974.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0bc640, {{800.0, 974.0}, {1000.0, 129.0}}
+                                            StaticText, 0x10a0bc770, {{820.0, 980.0}, {596.0, 117.0}}, identifier: 'acknowledgements.item.dm-serif-display', label: 'DM Serif Display, Colophon Foundry · SIL Open Font License 1.1, Page and section titles.'
+                                              StaticText, 0x10a0bc8a0, {{820.0, 980.0}, {217.0, 35.0}}, label: 'DM Serif Display'
+                                              StaticText, 0x10a0bc9d0, {{820.0, 1019.0}, {596.0, 35.0}}, label: 'Colophon Foundry · SIL Open Font License 1.1'
+                                              StaticText, 0x10a0bcb00, {{820.0, 1062.0}, {307.0, 35.0}}, label: 'Page and section titles.'
+                                        Other, 0x10a0bcc30, {{800.0, 974.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0bcd60, {{800.0, 974.0}, {1000.0, 129.0}}
+                                            Other, 0x10a0bce90, {{800.0, 974.0}, {1000.0, 129.0}}
+                                      Cell, 0x10a0bcfc0, {{800.0, 1117.0}, {1000.0, 66.0}}, label: 'DM Serif Display Licence'
+                                        Other, 0x10a0bd0f0, {{800.0, 1117.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0bd220, {{800.0, 1117.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0bd350, {{834.0, 1133.0}, {945.0, 35.0}}, identifier: 'acknowledgements.licence.dm-serif-display', label: 'DM Serif Display Licence'
+                                              StaticText, 0x10a0bd480, {{834.0, 1133.0}, {945.0, 35.0}}, label: 'DM Serif Display Licence'
+                                              Image, 0x10a0bd5b0, {{834.0, 1135.0}, {25.0, 30.0}}, label: 'Doc'
+                                              Image, 0x10a0bd6e0, {{1767.0, 1140.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+                                        Other, 0x10a0bd810, {{800.0, 1117.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0bd940, {{800.0, 1117.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0bda70, {{800.0, 1117.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0bdba0, {{790.0, 1107.0}, {1020.0, 86.0}}
+                                      Cell, 0x10a0bdcd0, {{800.0, 1197.0}, {1000.0, 129.0}}, label: 'Pretendard, Kil Hyung-jin · SIL Open Font License 1.1, The app's text in English and Korean.'
+                                        Other, 0x10a0bde00, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0bdf30, {{800.0, 157.0}, {1000.0, 129.0}}
+                                            Other, 0x10a0be060, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0be190, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0be2c0, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0be3f0, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0be520, {{800.0, 157.0}, {1000.0, 129.0}}
+                                            StaticText, 0x10a0be650, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.pretendard', label: 'Pretendard, Kil Hyung-jin · SIL Open Font License 1.1, The app's text in English and Korean.'
+                                              StaticText, 0x10a0be780, {{0.0, 0.0}, {0.0, 0.0}}, label: 'The app's text in English and Korean.'
+                                              StaticText, 0x10a0be8b0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Kil Hyung-jin · SIL Open Font License 1.1'
+                                              StaticText, 0x10a0be9e0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Pretendard'
+                                      Cell, 0x10a0beb10, {{800.0, 1340.0}, {1000.0, 66.0}}, label: 'Pretendard Licence'
+                                        Other, 0x10a0bec40, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0bed70, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0beea0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0befd0, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x10a0bf100, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0bf230, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0bf360, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.licence.pretendard', label: 'Pretendard Licence'
+                                              Image, 0x10a0bf490, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x10a0bf5c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Pretendard Licence'
+                                              Image, 0x10a0bf6f0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Doc'
+                                      Cell, 0x10a0bf820, {{800.0, 1420.0}, {1000.0, 164.0}}, label: 'Zen Kaku Gothic New, Yoshimichi Ohira and the Zen Kaku Gothic Project Authors · SIL Open Font License 1.1, READER in the Ato logo, and the app's text in Japanese.'
+                                        Other, 0x10a0bfab0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0bfbe0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            Other, 0x10a0bfd10, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0bfe40, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0bff70, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0c00a0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0c01d0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            StaticText, 0x10a0c0300, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.zen-kaku-gothic-new', label: 'Zen Kaku Gothic New, Yoshimichi Ohira and the Zen Kaku Gothic Project Authors · SIL Open Font License 1.1, READER in the Ato logo, and the app's text in Japanese.'
+                                              StaticText, 0x10a0c0590, {{0.0, 0.0}, {0.0, 0.0}}, label: 'READER in the Ato logo, and the app's text in Japanese.'
+                                              StaticText, 0x10a0c06c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Yoshimichi Ohira and the Zen Kaku Gothic Project Authors · SIL Open Font License 1.1'
+                                              StaticText, 0x10a0c07f0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Zen Kaku Gothic New'
+                                      Cell, 0x10a0c0920, {{800.0, 1598.0}, {1000.0, 66.0}}, label: 'Zen Kaku Gothic New Licence'
+                                        Other, 0x10a0c0a50, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c0b80, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c0cb0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0c0de0, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x10a0c0f10, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c1040, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0c1170, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.licence.zen-kaku-gothic-new', label: 'Zen Kaku Gothic New Licence'
+                                              Image, 0x10a0c12a0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x10a0c13d0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Zen Kaku Gothic New Licence'
+                                              Image, 0x10a0c1500, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Doc'
+                                      Other, 0x10a0c1630, {{800.0, 1685.0}, {1000.0, 89.0}}
+                                        Other, 0x10a0c1760, {{800.0, 1685.0}, {1000.0, 89.0}}
+                                      Cell, 0x10a0c1890, {{800.0, 1774.0}, {1000.0, 129.0}}, label: 'Nanum Myeongjo, NAVER Corporation · SIL Open Font License 1.1, Korean books. NAVER's Nanum font.'
+                                        Other, 0x10a0c19c0, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0c1af0, {{800.0, 157.0}, {1000.0, 129.0}}
+                                            Other, 0x10a0c1c20, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0c1d50, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0c1e80, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0c1fb0, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0c20e0, {{800.0, 157.0}, {1000.0, 129.0}}
+                                            StaticText, 0x10a0c2210, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.nanum-myeongjo', label: 'Nanum Myeongjo, NAVER Corporation · SIL Open Font License 1.1, Korean books. NAVER's Nanum font.'
+                                              StaticText, 0x10a0c2340, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Korean books. NAVER's Nanum font.'
+                                              StaticText, 0x10a0c2470, {{0.0, 0.0}, {0.0, 0.0}}, label: 'NAVER Corporation · SIL Open Font License 1.1'
+                                              StaticText, 0x10a0c25a0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Nanum Myeongjo'
+                                      Cell, 0x10a0c26d0, {{800.0, 1917.0}, {1000.0, 66.0}}, label: 'Nanum Myeongjo Licence'
+                                        Other, 0x10a0c2800, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c2930, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c2a60, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0c2b90, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x10a0c2cc0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c2df0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0c2f20, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.licence.nanum-myeongjo', label: 'Nanum Myeongjo Licence'
+                                              Image, 0x10a0c3050, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x10a0c3180, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Nanum Myeongjo Licence'
+                                              Image, 0x10a0c32b0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Doc'
+                                      Cell, 0x10a0c33e0, {{800.0, 1997.0}, {1000.0, 129.0}}, label: 'MaruBuri, NAVER Corporation · SIL Open Font License 1.1, Korean books.'
+                                        Other, 0x10a0c3510, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0c3640, {{800.0, 157.0}, {1000.0, 129.0}}
+                                            Other, 0x10a0c3770, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0c38a0, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0c39d0, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0c3b00, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0c3c30, {{800.0, 157.0}, {1000.0, 129.0}}
+                                            StaticText, 0x10a0c3d60, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.maruburi', label: 'MaruBuri, NAVER Corporation · SIL Open Font License 1.1, Korean books.'
+                                              StaticText, 0x10a0c3e90, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Korean books.'
+                                              StaticText, 0x10a0c3fc0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'NAVER Corporation · SIL Open Font License 1.1'
+                                              StaticText, 0x10a0c40f0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'MaruBuri'
+                                      Cell, 0x10a0c4220, {{800.0, 2140.0}, {1000.0, 66.0}}, label: 'MaruBuri Licence'
+                                        Other, 0x10a0c4350, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c4480, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c45b0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0c46e0, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x10a0c4810, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c4940, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0c4a70, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.licence.maruburi', label: 'MaruBuri Licence'
+                                              Image, 0x10a0c4ba0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x10a0c4cd0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'MaruBuri Licence'
+                                              Image, 0x10a0c4e00, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Doc'
+                                      Cell, 0x10a0c4f30, {{800.0, 2220.0}, {1000.0, 129.0}}, label: 'RIDIBatang, RIDI Corporation and Sandoll · SIL Open Font License 1.1, Korean books.'
+                                        Other, 0x10a0c5060, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0c5190, {{800.0, 157.0}, {1000.0, 129.0}}
+                                            Other, 0x10a0c52c0, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0c53f0, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0c5520, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0c5650, {{800.0, 157.0}, {1000.0, 129.0}}
+                                          Other, 0x10a0c5780, {{800.0, 157.0}, {1000.0, 129.0}}
+                                            StaticText, 0x10a0c58b0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.ridibatang', label: 'RIDIBatang, RIDI Corporation and Sandoll · SIL Open Font License 1.1, Korean books.'
+                                              StaticText, 0x10a0c59e0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Korean books.'
+                                              StaticText, 0x10a0c5b10, {{0.0, 0.0}, {0.0, 0.0}}, label: 'RIDI Corporation and Sandoll · SIL Open Font License 1.1'
+                                              StaticText, 0x10a0c5c40, {{0.0, 0.0}, {0.0, 0.0}}, label: 'RIDIBatang'
+                                      Cell, 0x10a0c5d70, {{800.0, 2363.0}, {1000.0, 66.0}}, label: 'RIDIBatang Licence'
+                                        Other, 0x10a0c5ea0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c5fd0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c6100, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0c6230, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x10a0c6360, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c6490, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0c65c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.licence.ridibatang', label: 'RIDIBatang Licence'
+                                              Image, 0x10a0c66f0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x10a0c6820, {{0.0, 0.0}, {0.0, 0.0}}, label: 'RIDIBatang Licence'
+                                              Image, 0x10a0c6950, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Doc'
+                                      Cell, 0x10a0c6a80, {{800.0, 2443.0}, {1000.0, 164.0}}, label: 'Gowun Batang, Ryu Yanghee and the Gowun Batang Project Authors · SIL Open Font License 1.1, Block quotes in Korean books.'
+                                        Other, 0x10a0c6cc0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0c6df0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            Other, 0x10a0c6f20, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0c7050, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0c7180, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0c72b0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0c73e0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            StaticText, 0x10a0c7510, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.gowun-batang', label: 'Gowun Batang, Ryu Yanghee and the Gowun Batang Project Authors · SIL Open Font License 1.1, Block quotes in Korean books.'
+                                              StaticText, 0x10a0c7750, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Block quotes in Korean books.'
+                                              StaticText, 0x10a0c7880, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Ryu Yanghee and the Gowun Batang Project Authors · SIL Open Font License 1.1'
+                                              StaticText, 0x10a0c79b0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Gowun Batang'
+                                      Cell, 0x10a0c7ae0, {{800.0, 2621.0}, {1000.0, 66.0}}, label: 'Gowun Batang Licence'
+                                        Other, 0x10a0c7c10, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c7d40, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c7e70, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0c7fa0, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x10a0c80d0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c8200, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0c8330, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.licence.gowun-batang', label: 'Gowun Batang Licence'
+                                              Image, 0x10a0c8460, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x10a0c8590, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Gowun Batang Licence'
+                                              Image, 0x10a0c86c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Doc'
+                                      Cell, 0x10a0c87f0, {{800.0, 2701.0}, {1000.0, 164.0}}, label: 'GenEi Koburi Mincho, Okoneya (o_tamon), based on Source Han Serif and Linux Libertine · SIL Open Font License 1.1, Japanese books.'
+                                        Other, 0x10a0c8a40, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0c8b70, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            Other, 0x10a0c8ca0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0c8dd0, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0c8f00, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0c9030, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0c9160, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            StaticText, 0x10a0c9290, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.genei-koburi-mincho', label: 'GenEi Koburi Mincho, Okoneya (o_tamon), based on Source Han Serif and Linux Libertine · SIL Open Font License 1.1, Japanese books.'
+                                              StaticText, 0x10a0c94e0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Japanese books.'
+                                              StaticText, 0x10a0c9610, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Okoneya (o_tamon), based on Source Han Serif and Linux Libertine · SIL Open Font License 1.1'
+                                              StaticText, 0x10a0c9740, {{0.0, 0.0}, {0.0, 0.0}}, label: 'GenEi Koburi Mincho'
+                                      Cell, 0x10a0c9870, {{800.0, 2879.0}, {1000.0, 66.0}}, label: 'GenEi Koburi Mincho Licence'
+                                        Other, 0x10a0c99a0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c9ad0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c9c00, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0c9d30, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x10a0c9e60, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0c9f90, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0ca0c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.licence.genei-koburi-mincho', label: 'GenEi Koburi Mincho Licence'
+                                              Image, 0x10a0ca1f0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x10a0ca320, {{0.0, 0.0}, {0.0, 0.0}}, label: 'GenEi Koburi Mincho Licence'
+                                              Image, 0x10a0ca450, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Doc'
+                                      Cell, 0x10a0ca580, {{800.0, 2959.0}, {1000.0, 164.0}}, label: 'Shippori Mincho B1, FONTDASU and the Shippori Mincho Project Authors · SIL Open Font License 1.1, Japanese books.'
+                                        Other, 0x10a0ca6b0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0ca7e0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            Other, 0x10a0ca910, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0caa40, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0cab70, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0caca0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0cadd0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            StaticText, 0x10a0caf00, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.shippori-mincho-b1', label: 'Shippori Mincho B1, FONTDASU and the Shippori Mincho Project Authors · SIL Open Font License 1.1, Japanese books.'
+                                              StaticText, 0x10a0cb030, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Japanese books.'
+                                              StaticText, 0x10a0cb160, {{0.0, 0.0}, {0.0, 0.0}}, label: 'FONTDASU and the Shippori Mincho Project Authors · SIL Open Font License 1.1'
+                                              StaticText, 0x10a0cb290, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Shippori Mincho B1'
+                                      Cell, 0x10a0cb3c0, {{800.0, 3137.0}, {1000.0, 66.0}}, label: 'Shippori Mincho B1 Licence'
+                                        Other, 0x10a0cb4f0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0cb620, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0cb750, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0cb880, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x10a0cb9b0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0cbae0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0cbc10, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.licence.shippori-mincho-b1', label: 'Shippori Mincho B1 Licence'
+                                              Image, 0x10a0cbd40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x10a0cbe70, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Shippori Mincho B1 Licence'
+                                              Image, 0x10a0cbfa0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Doc'
+                                      Cell, 0x10a0cc0d0, {{800.0, 3217.0}, {1000.0, 164.0}}, label: 'Zen Old Mincho, Yoshimichi Ohira and the Zen Old Mincho Project Authors · SIL Open Font License 1.1, Japanese books.'
+                                        Other, 0x10a0cc200, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0cc330, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            Other, 0x10a0cc460, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0cc590, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0cc6c0, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0cc7f0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0cc920, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            StaticText, 0x10a0cca50, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.zen-old-mincho', label: 'Zen Old Mincho, Yoshimichi Ohira and the Zen Old Mincho Project Authors · SIL Open Font License 1.1, Japanese books.'
+                                              StaticText, 0x10a0ccb80, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Japanese books.'
+                                              StaticText, 0x10a0cccb0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Yoshimichi Ohira and the Zen Old Mincho Project Authors · SIL Open Font License 1.1'
+                                              StaticText, 0x10a0ccde0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Zen Old Mincho'
+                                      Cell, 0x10a0ccf10, {{800.0, 3395.0}, {1000.0, 66.0}}, label: 'Zen Old Mincho Licence'
+                                        Other, 0x10a0cd040, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0cd170, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0cd2a0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0cd3d0, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x10a0cd500, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0cd630, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0cd760, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.licence.zen-old-mincho', label: 'Zen Old Mincho Licence'
+                                              Image, 0x10a0cd890, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x10a0cd9c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Zen Old Mincho Licence'
+                                              Image, 0x10a0cdaf0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Doc'
+                                      Other, 0x10a0cdc20, {{800.0, 3482.0}, {1000.0, 89.0}}
+                                        Other, 0x10a0cdd50, {{800.0, 3482.0}, {1000.0, 89.0}}
+                                      Cell, 0x10a0cdfd0, {{800.0, 3571.0}, {1000.0, 164.0}}, label: 'libarchive, Tim Kientzle and others · BSD 2-Clause, Opens CBR, RAR, CB7 and 7z files.
+libarchive.org'
+                                        Other, 0x10a0ce100, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0ce230, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            Other, 0x10a0ce360, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0ce490, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0ce5c0, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0ce6f0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0ce820, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            StaticText, 0x10a0ce950, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.libarchive', label: 'libarchive, Tim Kientzle and others · BSD 2-Clause, Opens CBR, RAR, CB7 and 7z files.
+libarchive.org'
+                                              StaticText, 0x10a0cea80, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Opens CBR, RAR, CB7 and 7z files.
+libarchive.org'
+                                              StaticText, 0x10a0cebb0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Tim Kientzle and others · BSD 2-Clause'
+                                              StaticText, 0x10a0cece0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'libarchive'
+                                      Cell, 0x10a0cee10, {{800.0, 3749.0}, {1000.0, 66.0}}, label: 'libarchive Licence'
+                                        Other, 0x10a0cef40, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0cf070, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0cf1a0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0cf2d0, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x10a0cf400, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0cf530, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0cf660, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.licence.libarchive', label: 'libarchive Licence'
+                                              Image, 0x10a0cf790, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x10a0cf8c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'libarchive Licence'
+                                              Image, 0x10a0cf9f0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Doc'
+                                      Cell, 0x10a0cfb20, {{800.0, 3829.0}, {1000.0, 164.0}}, label: 'liblzma (XZ Utils), Lasse Collin and the XZ Utils contributors · 0BSD, Unpacks LZMA compression inside CB7 and 7z files.
+tukaani.org/xz'
+                                        Other, 0x10a0cfd80, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0cfeb0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            Other, 0x10a0cffe0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0d0110, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0d0240, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0d0370, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0d04a0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            StaticText, 0x10a0d05d0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.xz-utils', label: 'liblzma (XZ Utils), Lasse Collin and the XZ Utils contributors · 0BSD, Unpacks LZMA compression inside CB7 and 7z files.
+tukaani.org/xz'
+                                              StaticText, 0x10a0d0830, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Unpacks LZMA compression inside CB7 and 7z files.
+tukaani.org/xz'
+                                              StaticText, 0x10a0d0960, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Lasse Collin and the XZ Utils contributors · 0BSD'
+                                              StaticText, 0x10a0d0a90, {{0.0, 0.0}, {0.0, 0.0}}, label: 'liblzma (XZ Utils)'
+                                      Cell, 0x10a0d0bc0, {{800.0, 4007.0}, {1000.0, 66.0}}, label: 'liblzma (XZ Utils) Licence'
+                                        Other, 0x10a0d0cf0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0d0e20, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0d0f50, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x10a0d1080, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x10a0d11b0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x10a0d12e0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x10a0d1410, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.licence.xz-utils', label: 'liblzma (XZ Utils) Licence'
+                                              Image, 0x10a0d1540, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x10a0d1670, {{0.0, 0.0}, {0.0, 0.0}}, label: 'liblzma (XZ Utils) Licence'
+                                              Image, 0x10a0d17a0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Doc'
+                                      Other, 0x10a0d18d0, {{800.0, 4094.0}, {1000.0, 89.0}}
+                                        Other, 0x10a0d1a00, {{800.0, 4094.0}, {1000.0, 89.0}}
+                                      Cell, 0x10a0d1b30, {{800.0, 4183.0}, {1000.0, 164.0}}, label: 'AniList, AniList · AniList API terms, Tracker sync uses the AniList API. AniList does not endorse this app.
+anilist.co'
+                                        Other, 0x10a0d1d70, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0d1ea0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            Other, 0x10a0d1fd0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0d2100, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0d2230, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0d2360, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0d2490, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            StaticText, 0x10a0d25c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.anilist', label: 'AniList, AniList · AniList API terms, Tracker sync uses the AniList API. AniList does not endorse this app.
+anilist.co'
+                                              StaticText, 0x10a0d2800, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Tracker sync uses the AniList API. AniList does not endorse this app.
+anilist.co'
+                                              StaticText, 0x10a0d2930, {{0.0, 0.0}, {0.0, 0.0}}, label: 'AniList · AniList API terms'
+                                              StaticText, 0x10a0d2a60, {{0.0, 0.0}, {0.0, 0.0}}, label: 'AniList'
+                                      Cell, 0x10a0d2b90, {{800.0, 4361.0}, {1000.0, 198.0}}, label: 'MyAnimeList, MyAnimeList · MyAnimeList API licence, Tracker sync uses the MyAnimeList API. MyAnimeList does not endorse this app.
+myanimelist.net'
+                                        Other, 0x10a0d2e00, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d2f30, {{800.0, 157.0}, {1000.0, 198.0}}
+                                            Other, 0x10a0d3060, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d3190, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0d32c0, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0d33f0, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d3520, {{800.0, 157.0}, {1000.0, 198.0}}
+                                            StaticText, 0x10a0d3650, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.myanimelist', label: 'MyAnimeList, MyAnimeList · MyAnimeList API licence, Tracker sync uses the MyAnimeList API. MyAnimeList does not endorse this app.
+myanimelist.net'
+                                              StaticText, 0x10a0d38c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Tracker sync uses the MyAnimeList API. MyAnimeList does not endorse this app.
+myanimelist.net'
+                                              StaticText, 0x10a0d39f0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'MyAnimeList · MyAnimeList API licence'
+                                              StaticText, 0x10a0d3b20, {{0.0, 0.0}, {0.0, 0.0}}, label: 'MyAnimeList'
+                                      Cell, 0x10a0d3c50, {{800.0, 4573.0}, {1000.0, 198.0}}, label: 'MangaUpdates, MangaUpdates · MangaUpdates acceptable use policy, Tracker sync and its series matches use the MangaUpdates API. MangaUpdates does not endorse this app.
+mangaupdates.com'
+                                        Other, 0x10a0d3f10, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d4040, {{800.0, 157.0}, {1000.0, 198.0}}
+                                            Other, 0x10a0d4170, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d42a0, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0d43d0, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0d4500, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d4630, {{800.0, 157.0}, {1000.0, 198.0}}
+                                            StaticText, 0x10a0d4760, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.mangaupdates', label: 'MangaUpdates, MangaUpdates · MangaUpdates acceptable use policy, Tracker sync and its series matches use the MangaUpdates API. MangaUpdates does not endorse this app.
+mangaupdates.com'
+                                              StaticText, 0x10a0d4a20, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Tracker sync and its series matches use the MangaUpdates API. MangaUpdates does not endorse this app.
+mangaupdates.com'
+                                              StaticText, 0x10a0d4b50, {{0.0, 0.0}, {0.0, 0.0}}, label: 'MangaUpdates · MangaUpdates acceptable use policy'
+                                              StaticText, 0x10a0d4c80, {{0.0, 0.0}, {0.0, 0.0}}, label: 'MangaUpdates'
+                                      Cell, 0x10a0d4db0, {{800.0, 4785.0}, {1000.0, 164.0}}, label: 'Kitsu, Kitsu · Kitsu API, Tracker sync uses the Kitsu API. Kitsu does not endorse this app.
+kitsu.app'
+                                        Other, 0x10a0d4ee0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0d5010, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            Other, 0x10a0d5140, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0d5270, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0d53a0, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0d54d0, {{800.0, 157.0}, {1000.0, 164.0}}
+                                          Other, 0x10a0d5600, {{800.0, 157.0}, {1000.0, 164.0}}
+                                            StaticText, 0x10a0d5730, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.kitsu', label: 'Kitsu, Kitsu · Kitsu API, Tracker sync uses the Kitsu API. Kitsu does not endorse this app.
+kitsu.app'
+                                              StaticText, 0x10a0d5860, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Tracker sync uses the Kitsu API. Kitsu does not endorse this app.
+kitsu.app'
+                                              StaticText, 0x10a0d5990, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Kitsu · Kitsu API'
+                                              StaticText, 0x10a0d5ac0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Kitsu'
+                                      Cell, 0x10a0d5bf0, {{800.0, 4963.0}, {1000.0, 198.0}}, label: 'Hardcover, Hardcover · Hardcover API terms, Tracker sync for books and its matches use the Hardcover API. Hardcover does not endorse this app.
+hardcover.app'
+                                        Other, 0x10a0d5e70, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d5fa0, {{800.0, 157.0}, {1000.0, 198.0}}
+                                            Other, 0x10a0d60d0, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d6200, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0d6330, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0d6460, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d6590, {{800.0, 157.0}, {1000.0, 198.0}}
+                                            StaticText, 0x10a0d66c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.hardcover', label: 'Hardcover, Hardcover · Hardcover API terms, Tracker sync for books and its matches use the Hardcover API. Hardcover does not endorse this app.
+hardcover.app'
+                                              StaticText, 0x10a0d6940, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Tracker sync for books and its matches use the Hardcover API. Hardcover does not endorse this app.
+hardcover.app'
+                                              StaticText, 0x10a0d6a70, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Hardcover · Hardcover API terms'
+                                              StaticText, 0x10a0d6ba0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Hardcover'
+                                      Cell, 0x10a0d6cd0, {{800.0, 5175.0}, {1000.0, 198.0}}, label: 'Servers, Their projects · Trademarks of their owners, Kavita, Komga, Suwayomi, Calibre and OPDS are named only to say which servers the app can read from. This app is independent and is not affiliated with or endorsed by any of them.'
+                                        Other, 0x10a0d6ff0, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d7120, {{800.0, 157.0}, {1000.0, 198.0}}
+                                            Other, 0x10a0d7250, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d7380, {{800.0, 157.0}, {320.0, 44.0}}
+                                            Image, 0x10a0d74b0, {{800.0, 157.0}, {340.0, 64.0}}
+                                        Other, 0x10a0d75e0, {{800.0, 157.0}, {1000.0, 198.0}}
+                                          Other, 0x10a0d7710, {{800.0, 157.0}, {1000.0, 198.0}}
+                                            StaticText, 0x10a0d7840, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'acknowledgements.item.server-names', label: 'Servers, Their projects · Trademarks of their owners, Kavita, Komga, Suwayomi, Calibre and OPDS are named only to say which servers the app can read from. This app is independent and is not affiliated with or endorsed by any of them.'
+                                              StaticText, 0x10a0d7b60, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Kavita, Komga, Suwayomi, Calibre and OPDS are named only to say which servers the app can read from. This app is independent and is not affiliated with or endorsed by any of them.'
+                                              StaticText, 0x10a0d7c90, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Their projects · Trademarks of their owners'
+                                              StaticText, 0x10a0d7dc0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Servers'
+                                      Other, 0x10a0d7ef0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x10a0d8020, {{1794.0, 992.0}, {3.0, 25.0}}
+                                    Image, 0x10a0d8350, {{330.0, 450.0}, {180.0, 180.0}}, label: 'Info'
+                                    StaticText, 0x10a0d8480, {{199.0, 670.0}, {442.0, 58.0}}, identifier: 'settingsPage.title', label: 'Acknowledgements'
+                Other, 0x10a0d85b0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x10a0d86e0, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x10a0d8810, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10a0d8940, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x10a0d8a70, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x10a0d8ba0, {{1194.5, 54.5}, {162.0, 51.0}}
+                    Other, 0x10a0d8cd0, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x10a0d8e00, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x10a0d8f30, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x10a0d9060, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x10a0d9190, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x10a0d92c0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x10a0d93f0, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x10a0d9520, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10a0d9650, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x10a0d9780, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10a0d98b0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10a0d99e0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10a0d9b10, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x10a0b7bd0, pid: 46640, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x108fe2500, pid: 46640, label: 'Ato Reader'
+  }
+)

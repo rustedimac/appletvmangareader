@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: DesignAuditMoreUITests/testMore DesignAuditMoreUITests/testBooks DesignAuditMoreUITests/testReaderMore DesignAuditMoreUITests/testPages DesignAuditMoreUITests/testLargest DesignAuditStepsUITests/testNewChapter DesignAuditStepsUITests/testOlderTitle
+Commit: ed575b60addd79cfe846a626932a306559e9f941
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52024844367
+Tests passed: no (exit 65)

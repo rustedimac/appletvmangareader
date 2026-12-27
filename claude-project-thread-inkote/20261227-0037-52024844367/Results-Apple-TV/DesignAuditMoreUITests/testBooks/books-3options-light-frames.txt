@@ -1,0 +1,146 @@
+Optional(Attributes: Application, 0x101a5c680, pid: 7554, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101a5c680, pid: 7554, label: 'Ato Reader'
+    Window (Main), 0x101c78100, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101c90430, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101c90560, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101c90190, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101c902c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101c90690, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'book.reader', Disabled
+                Other, 0x101c907c0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'book.page', label: 'Chapter I. Down the Rabbit-Hole
+Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”
+So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.
+There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!” (when she thought it over afterwards, it occurred to her that she ought to have wondered at this, but at the time it all seemed quite natural); but when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet, for it flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it, and burning with curiosity, she ran across the field after it, and fortunately was just in time to see it pop down a large rabbit-hole under the hedge.
+In another moment down went Alice after it, never', value: 1.1, Disabled
+                  Other, 0x101c908f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                StaticText, 0x101c90a20, {{720.0, 1006.0}, {251.0, 30.0}}, label: 'Down the Rabbit-Hole', Disabled
+                StaticText, 0x101c90b50, {{987.0, 1006.0}, {7.0, 30.0}}, label: '·', Disabled
+                StaticText, 0x101c90c80, {{1010.0, 1006.0}, {190.0, 30.0}}, identifier: 'book.position', label: 'Page 1 of 3 · 11%', Disabled
+              Other, 0x101c90db0, {{1020.0, 0.0}, {900.0, 1080.0}}, identifier: 'book.menu'
+                StaticText, 0x101c90ee0, {{1080.0, 60.0}, {579.0, 46.0}}, label: 'Alice's Adventures in Wonderland'
+                StaticText, 0x101c91010, {{1080.0, 114.0}, {472.0, 37.0}}, label: 'Alice's Adventures in Wonderland'
+                Other, 0x101c91140, {{1080.0, 183.0}, {740.0, 82.0}}, identifier: 'book.menu.tabs'
+                  Button, 0x101c91270, {{1088.0, 191.0}, {168.0, 66.0}}, identifier: 'book.menu.tab.settings', label: 'Settings', Selected
+                  Button, 0x101c913a0, {{1264.0, 191.0}, {178.0, 66.0}}, identifier: 'book.menu.tab.contents', label: 'Contents', Disabled
+                  Button, 0x101c914d0, {{1450.0, 191.0}, {207.0, 66.0}}, identifier: 'book.menu.tab.bookmarks', label: 'Bookmarks', Disabled
+                  Button, 0x101c91600, {{1665.0, 191.0}, {147.0, 66.0}}, identifier: 'book.menu.tab.search', label: 'Search', Disabled
+                ScrollView, 0x101c91730, {{1080.0, 297.0}, {840.0, 783.0}}
+                  Other, 0x101c91860, {{1080.0, 297.0}, {780.0, 2720.0}}
+                    Button, 0x101c91990, {{1080.0, 317.0}, {780.0, 81.0}}, identifier: 'book.menu.readAloud', label: 'Read Aloud'
+                      StaticText, 0x101c91ac0, {{1080.0, 317.0}, {780.0, 81.0}}, label: 'Read Aloud'
+                      Image, 0x101c91bf0, {{1817.0, 347.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                      StaticText, 0x101c91d20, {{0.0, 0.0}, {0.0, 0.0}}
+                    Button, 0x101c91e50, {{1080.0, 414.0}, {780.0, 81.0}}, identifier: 'book.menu.wordByWord', label: 'Word by Word'
+                      StaticText, 0x101c91f80, {{1080.0, 414.0}, {780.0, 81.0}}, label: 'Word by Word'
+                      Image, 0x101c920b0, {{1817.0, 444.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                      StaticText, 0x101c921e0, {{0.0, 0.0}, {0.0, 0.0}}
+                    StaticText, 0x101c92310, {{1080.0, 544.0}, {131.0, 37.0}}, label: 'Text Size'
+                    Button, 0x101c92440, {{1080.0, 595.0}, {97.0, 81.0}}, identifier: 'book.menu.size.smaller', label: 'Smaller text'
+                      Image, 0x101c92570, {{1080.0, 595.0}, {97.0, 81.0}}, label: 'Text Smaller'
+                      Other, 0x101c926a0, {{0.0, 0.0}, {0.0, 0.0}}
+                    StaticText, 0x101c927d0, {{1215.0, 617.0}, {75.0, 37.0}}, identifier: 'book.menu.size.value', label: '34 pt'
+                    Button, 0x101c92900, {{1323.0, 591.0}, {105.0, 89.0}}, identifier: 'book.menu.size.larger', label: 'Larger text', Focused
+                      Image, 0x101c92a30, {{1323.0, 591.0}, {105.0, 89.0}}, label: 'Text Larger'
+                      Other, 0x101c92b60, {{0.0, 0.0}, {0.0, 0.0}}
+                    Button, 0x101c92c90, {{1080.0, 700.0}, {780.0, 81.0}}, identifier: 'book.menu.language', label: 'Language', value: Automatic
+                      StaticText, 0x101c92dc0, {{1110.0, 723.0}, {131.0, 35.0}}, label: 'Language'
+                      StaticText, 0x101c92ef0, {{1661.0, 723.0}, {136.0, 35.0}}, label: 'Automatic'
+                      Image, 0x101c93020, {{1817.0, 730.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101c93150, {{1080.0, 797.0}, {780.0, 81.0}}, identifier: 'book.menu.font', label: 'Font', value: Serif
+                      StaticText, 0x101c93280, {{1110.0, 820.0}, {59.0, 35.0}}, label: 'Font'
+                      StaticText, 0x101c933b0, {{1735.0, 820.0}, {62.0, 35.0}}, label: 'Serif'
+                      Image, 0x101c934e0, {{1817.0, 827.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    StaticText, 0x101c93610, {{1110.0, 894.0}, {597.0, 35.0}}, identifier: 'book.menu.font.hint', label: 'Found: Western. Fonts are kept per language.'
+                    Button, 0x101c93740, {{1080.0, 945.0}, {780.0, 81.0}}, identifier: 'book.menu.boldText', label: 'Bold Text', value: Default: Off
+                      StaticText, 0x101c93870, {{1110.0, 968.0}, {123.0, 35.0}}, label: 'Bold Text'
+                      StaticText, 0x101c939a0, {{1645.0, 968.0}, {152.0, 35.0}}, label: 'Default: Off'
+                      Image, 0x101c93ad0, {{1817.0, 975.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101c93c00, {{1080.0, 1042.0}, {780.0, 81.0}}, identifier: 'book.menu.publisherStyles', label: 'Publisher Styles', value: Default: On
+                      StaticText, 0x101c93d30, {{1110.0, 1065.0}, {212.0, 35.0}}, label: 'Publisher Styles'
+                      StaticText, 0x101c93e60, {{1649.0, 1065.0}, {148.0, 35.0}}, label: 'Default: On'
+                      Image, 0x101c93f90, {{1817.0, 1072.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101c940c0, {{1080.0, 1172.0}, {780.0, 81.0}}, identifier: 'book.menu.theme', label: 'Theme', value: Default: Automatic
+                      StaticText, 0x101c941f0, {{1110.0, 1195.0}, {92.0, 35.0}}, label: 'Theme'
+                      StaticText, 0x101c94320, {{1551.0, 1195.0}, {246.0, 35.0}}, label: 'Default: Automatic'
+                      Image, 0x101c94450, {{1817.0, 1202.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101c94580, {{1080.0, 1269.0}, {780.0, 81.0}}, identifier: 'book.menu.lightTheme', label: 'Light Theme', value: Light
+                      StaticText, 0x101c946b0, {{1110.0, 1292.0}, {166.0, 35.0}}, label: 'Light Theme'
+                      StaticText, 0x101c947e0, {{1730.0, 1292.0}, {67.0, 35.0}}, label: 'Light'
+                      Image, 0x101c94910, {{1817.0, 1299.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101c94a40, {{1080.0, 1366.0}, {780.0, 81.0}}, identifier: 'book.menu.darkTheme', label: 'Dark Theme', value: Dark
+                      StaticText, 0x101c94b70, {{1110.0, 1389.0}, {161.0, 35.0}}, label: 'Dark Theme'
+                      StaticText, 0x101c94ca0, {{1735.0, 1389.0}, {62.0, 35.0}}, label: 'Dark'
+                      Image, 0x101c94dd0, {{1817.0, 1396.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101c94f00, {{1080.0, 1463.0}, {780.0, 81.0}}, identifier: 'book.menu.color', label: 'Text Color', value: Theme
+                      StaticText, 0x101c95030, {{1110.0, 1486.0}, {136.0, 35.0}}, label: 'Text Color'
+                      StaticText, 0x101c95160, {{1705.0, 1486.0}, {92.0, 35.0}}, label: 'Theme'
+                      Image, 0x101c95290, {{1817.0, 1493.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101a5c260, {{1080.0, 1560.0}, {780.0, 81.0}}, identifier: 'book.menu.dimPictures', label: 'Dim Pictures on Dark', value: Off
+                      StaticText, 0x101a56780, {{1110.0, 1583.0}, {276.0, 35.0}}, label: 'Dim Pictures on Dark'
+                      StaticText, 0x101a5b0c0, {{1788.0, 1583.0}, {42.0, 35.0}}, label: 'Off'
+                    Button, 0x101a33940, {{1080.0, 1690.0}, {780.0, 81.0}}, identifier: 'book.menu.direction', label: 'Direction', value: Default: Left to R...
+                      StaticText, 0x101a295c0, {{1110.0, 1713.0}, {119.0, 35.0}}, label: 'Direction'
+                      StaticText, 0x101a206c0, {{1526.0, 1713.0}, {271.0, 35.0}}, label: 'Default: Left to Right'
+                      Image, 0x101a18530, {{1817.0, 1720.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101a44ce0, {{1080.0, 1787.0}, {780.0, 81.0}}, identifier: 'book.menu.margins', label: 'Margins', value: Default: Normal
+                      StaticText, 0x101a55190, {{1110.0, 1810.0}, {106.0, 35.0}}, label: 'Margins'
+                      StaticText, 0x101a46d10, {{1592.0, 1810.0}, {205.0, 35.0}}, label: 'Default: Normal'
+                      Image, 0x101a40810, {{1817.0, 1817.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101a4e820, {{1080.0, 1884.0}, {780.0, 81.0}}, identifier: 'book.menu.firstLineIndent', label: 'First-line Indent', value: Default: Automatic
+                      StaticText, 0x101a40ca0, {{1110.0, 1907.0}, {208.0, 35.0}}, label: 'First-line Indent'
+                      StaticText, 0x101a3d170, {{1551.0, 1907.0}, {246.0, 35.0}}, label: 'Default: Automatic'
+                      Image, 0x101a18970, {{1817.0, 1914.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101a3c340, {{1080.0, 1981.0}, {780.0, 81.0}}, identifier: 'book.menu.spacing', label: 'Line Spacing', value: Normal
+                      StaticText, 0x101a3b9e0, {{1110.0, 2004.0}, {169.0, 35.0}}, label: 'Line Spacing'
+                      StaticText, 0x101a3abd0, {{1702.0, 2004.0}, {95.0, 35.0}}, label: 'Normal'
+                      Image, 0x101a39d60, {{1817.0, 2011.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101a366e0, {{1080.0, 2078.0}, {780.0, 81.0}}, identifier: 'book.menu.characterSpacing', label: 'Character Spacing', value: Normal
+                      StaticText, 0x101a38670, {{1110.0, 2101.0}, {246.0, 35.0}}, label: 'Character Spacing'
+                      StaticText, 0x101a1e980, {{1702.0, 2101.0}, {95.0, 35.0}}, label: 'Normal'
+                      Image, 0x101a19310, {{1817.0, 2108.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101a20fc0, {{1080.0, 2175.0}, {780.0, 81.0}}, identifier: 'book.menu.wordSpacing', label: 'Word Spacing', value: Normal
+                      StaticText, 0x101a19c70, {{1110.0, 2198.0}, {184.0, 35.0}}, label: 'Word Spacing'
+                      StaticText, 0x101a1bca0, {{1702.0, 2198.0}, {95.0, 35.0}}, label: 'Normal'
+                      Image, 0x101a29a30, {{1817.0, 2205.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101a283c0, {{1080.0, 2272.0}, {780.0, 81.0}}, identifier: 'book.menu.columns', label: 'Columns', value: Automatic
+                      StaticText, 0x101a35030, {{1110.0, 2295.0}, {117.0, 35.0}}, label: 'Columns'
+                      StaticText, 0x101a15ea0, {{1661.0, 2295.0}, {136.0, 35.0}}, label: 'Automatic'
+                      Image, 0x101a2e660, {{1817.0, 2302.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101a31d00, {{1080.0, 2369.0}, {780.0, 81.0}}, identifier: 'book.menu.justify', label: 'Justify', value: On
+                      StaticText, 0x101a36230, {{1110.0, 2392.0}, {90.0, 35.0}}, label: 'Justify'
+                      StaticText, 0x101a1b340, {{1792.0, 2392.0}, {38.0, 35.0}}, label: 'On'
+                    Button, 0x101a1b470, {{1080.0, 2466.0}, {780.0, 81.0}}, identifier: 'book.menu.hyphenation', label: 'Hyphenation', value: Default: On
+                      StaticText, 0x101a23960, {{1110.0, 2489.0}, {169.0, 35.0}}, label: 'Hyphenation'
+                      StaticText, 0x101a23a90, {{1649.0, 2489.0}, {148.0, 35.0}}, label: 'Default: On'
+                      Image, 0x101a1a5d0, {{1817.0, 2496.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101a1a700, {{1080.0, 2596.0}, {780.0, 81.0}}, identifier: 'book.menu.voice', label: 'Voice', value: Best: Daniel
+                      StaticText, 0x101a24280, {{1110.0, 2619.0}, {74.0, 35.0}}, label: 'Voice'
+                      StaticText, 0x101a243b0, {{1640.0, 2619.0}, {157.0, 35.0}}, label: 'Best: Daniel'
+                      Image, 0x101a2d8d0, {{1817.0, 2626.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    StaticText, 0x101a2da00, {{1110.0, 2693.0}, {623.0, 70.0}}, identifier: 'book.menu.voice.hint', label: 'Read Aloud in English. Each language keeps its own voice.'
+                    Button, 0x101a33470, {{1080.0, 2779.0}, {780.0, 81.0}}, identifier: 'book.menu.speechRate', label: 'Speaking Rate', value: Normal
+                      StaticText, 0x101a335a0, {{1110.0, 2802.0}, {190.0, 35.0}}, label: 'Speaking Rate'
+                      StaticText, 0x101a346d0, {{1702.0, 2802.0}, {95.0, 35.0}}, label: 'Normal'
+                      Image, 0x101a34800, {{1817.0, 2809.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x101a2b080, {{1080.0, 2876.0}, {780.0, 81.0}}, identifier: 'book.menu.highlight', label: 'Highlight', value: Sentences
+                      StaticText, 0x101a2b1b0, {{1110.0, 2899.0}, {119.0, 35.0}}, label: 'Highlight'
+                      StaticText, 0x101a46390, {{1656.0, 2899.0}, {141.0, 35.0}}, label: 'Sentences'
+                      Image, 0x101a464c0, {{1817.0, 2906.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                  Other, 0x101a3a210, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                    Other, 0x101a3a340, {{1854.0, 300.0}, {3.0, 224.0}}
+                  Other, 0x101a570a0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                    Other, 0x101a571d0, {{1854.0, 300.0}, {3.0, 224.0}}
+              Other, 0x101a496a0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101a497d0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101a58320, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101a58450, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101a53f90, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101a540c0, {{960.0, 540.0}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x101a5c680, pid: 7554, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101a49b70, pid: 7554, label: 'Ato Reader'
+  }
+)

@@ -1,0 +1,29 @@
+Optional(Attributes: Application, 0x1014f1480, pid: 1640, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1014f1480, pid: 1640, label: 'Ato Reader'
+    Window (Main), 0x1014304f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x1014f24c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x1014349f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x1014f2d00, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x1014f1ea0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x10144d680, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.paged', label: 'Loading'
+                Other, 0x101411f10, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101441a90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1014464b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101446cf0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10144a950, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x1014468d0, {{80.0, 60.0}, {1760.0, 960.0}}
+              StaticText, 0x101441eb0, {{702.0, 437.0}, {516.0, 58.0}}, identifier: 'reader.error', label: 'Couldn't load Chapter 2'
+              StaticText, 0x101434df0, {{708.0, 519.0}, {505.0, 35.0}}, identifier: 'reader.error', label: 'Server returned HTTP 503. demo fault'
+              Other, 0x101440480, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x10142d0d0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101444d60, {{960.0, 540.0}, {0.0, 0.0}}
+              Button, 0x101441030, {{867.0, 578.0}, {186.0, 66.0}}, identifier: 'reader.error', label: 'Try Again'
+Path to element:
+ →Application, 0x1014f1480, pid: 1640, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101449a90, pid: 1640, label: 'Ato Reader'
+  }
+)

@@ -1,0 +1,60 @@
+Optional(Attributes: Application, 0x101c96a80, pid: 639, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101c96a80, pid: 639, label: 'Ato Reader'
+    Window (Main), 0x101caa070, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101ca6920, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101ca6a50, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101ca6680, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101ca67b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101ca6b80, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.paged', label: 'Page 1 of 30', Disabled
+                Other, 0x101ca6cb0, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x101ca6de0, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x101ca6f10, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x101ca7040, {{600.0, 0.0}, {720.0, 1080.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded, Disabled
+                Image, 0x101ca7170, {{600.0, 0.0}, {720.0, 1080.0}}, Disabled
+                StaticText, 0x101ca72a0, {{926.0, 984.0}, {68.0, 30.0}}, identifier: 'reader.pageIndicator', label: '1 / 30', value: zoom 1.00 x 0.00 y..., Disabled
+              Other, 0x101ca73d0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101ca7500, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101ca7630, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101c98e70, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101c98fa0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101c990d0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101c99200, {{0.0, 552.0}, {1920.0, 528.0}}, identifier: 'reader.scrubber'
+                StaticText, 0x101c99330, {{80.0, 592.0}, {246.0, 46.0}}, identifier: 'reader.scrubber.label', label: 'Page 11 of 30'
+                StaticText, 0x101c99460, {{366.0, 598.0}, {136.0, 37.0}}, label: 'Chapter 1'
+                StaticText, 0x101c99590, {{1554.0, 600.0}, {286.0, 35.0}}, label: 'Up or down: 10 pages'
+                Other, 0x101c996c0, {{80.0, 662.0}, {1760.0, 8.0}}, identifier: 'reader.scrubber.progress', label: 'Chapter progress', value: Page 11 of 30
+                ScrollView, 0x101c997f0, {{0.0, 694.0}, {1920.0, 386.0}}
+                  Other, 0x101c99920, {{-400.0, 694.0}, {6120.0, 326.0}}
+                    Other, 0x101c99a50, {{-120.0, 698.0}, {2160.0, 298.0}}
+                      Button, 0x101c99b80, {{1666.7, 698.0}, {186.7, 280.0}}, identifier: 'reader.scrubber.page.10', label: 'Page 11', Focused
+                      Button, 0x101c99cb0, {{-120.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.1', label: 'Page 2'
+                      Button, 0x101c99de0, {{80.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.2', label: 'Page 3'
+                      Button, 0x101c99f10, {{280.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.3', label: 'Page 4'
+                      Button, 0x101c9a040, {{480.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.4', label: 'Page 5'
+                      Button, 0x101c9a170, {{680.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.5', label: 'Page 6'
+                      Button, 0x101c9a2a0, {{880.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.6', label: 'Page 7'
+                      Button, 0x101c9a3d0, {{1080.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.7', label: 'Page 8'
+                      Button, 0x101c9a500, {{1280.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.8', label: 'Page 9'
+                      Button, 0x101c9a630, {{1480.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.9', label: 'Page 10'
+                      Button, 0x101c9a760, {{1880.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.11', label: 'Page 12'
+                      StaticText, 0x101c9a890, {{-48.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.1', label: '2'
+                      StaticText, 0x101c9a9c0, {{152.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.2', label: '3'
+                      StaticText, 0x101c9aaf0, {{352.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.3', label: '4'
+                      StaticText, 0x101a43590, {{552.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.4', label: '5'
+                      StaticText, 0x101a313c0, {{752.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.5', label: '6'
+                      StaticText, 0x101a2be30, {{952.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.6', label: '7'
+                      StaticText, 0x101abeaa0, {{1152.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.7', label: '8'
+                      StaticText, 0x101a268a0, {{1352.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.8', label: '9'
+                      StaticText, 0x101a27f30, {{1544.0, 966.0}, {32.0, 30.0}}, identifier: 'reader.scrubber.caption.9', label: '10'
+                      StaticText, 0x101a2fd70, {{1744.0, 966.0}, {32.0, 30.0}}, identifier: 'reader.scrubber.caption.10', label: '11'
+                      StaticText, 0x101a1e4f0, {{1944.0, 966.0}, {32.0, 30.0}}, identifier: 'reader.scrubber.caption.11', label: '12'
+                Other, 0x101437df0, {{960.0, 816.0}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x101c96a80, pid: 639, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101473420, pid: 639, label: 'Ato Reader'
+  }
+)

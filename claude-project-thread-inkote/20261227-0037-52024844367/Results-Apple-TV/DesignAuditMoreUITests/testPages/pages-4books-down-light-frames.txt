@@ -1,0 +1,100 @@
+Optional(Attributes: Application, 0x10b379a80, pid: 63340, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10b379a80, pid: 63340, label: 'Ato Reader'
+    Window (Main), 0x10b374f10, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b37b1f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x10b353890, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x10b31b560, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10b324570, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x10b37ba30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x10b353cb0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x10b37e9e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x10b353030, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x10b37add0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x10b31a060, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x10b324990, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x10b35ef30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x10b3749b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x10b31b980, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x10b35eb10, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x10b37ee00, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x10b31bda0, {{800.0, 14.0}, {1000.0, 1074.0}}
+                                        StaticText, 0x10b31b140, {{832.0, 73.0}, {158.0, 35.0}}, label: 'Reading'
+                                          StaticText, 0x10b366db0, {{832.0, 73.0}, {158.0, 35.0}}, label: 'Reading'
+                                          Image, 0x10b392bb0, {{832.0, 76.0}, {30.0, 28.0}}, label: 'Reader'
+                                        Button, 0x10b392ce0, {{800.0, 126.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.bookDirection', label: 'Book Direction', value: Left to Right
+                                          StaticText, 0x10b392e10, {{880.0, 145.0}, {193.0, 35.0}}, label: 'Book Direction'
+                                          StaticText, 0x10b392f40, {{1575.0, 145.0}, {162.0, 35.0}}, label: 'Left to Right'
+                                          Image, 0x10b393070, {{1757.0, 152.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x10b3931a0, {{800.0, 200.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.wordsPerMinute', label: 'Word by Word Speed', value: 300 wpm
+                                          StaticText, 0x10b3932d0, {{880.0, 219.0}, {279.0, 35.0}}, label: 'Word by Word Speed'
+                                          StaticText, 0x10b393400, {{1611.0, 219.0}, {126.0, 35.0}}, label: '300 wpm'
+                                          Image, 0x10b393530, {{1757.0, 226.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Switch, 0x10b393660, {{800.0, 274.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.timesWordLength', label: 'Timing by Word Length, On', value: 1
+                                          StaticText, 0x10b393790, {{880.0, 293.0}, {306.0, 35.0}}, label: 'Timing by Word Length'
+                                          StaticText, 0x10b3938c0, {{1732.0, 293.0}, {38.0, 35.0}}, label: 'On'
+                                        StaticText, 0x10b3939f0, {{831.0, 405.0}, {108.0, 35.0}}, label: 'Text'
+                                          StaticText, 0x10b393b20, {{831.0, 405.0}, {108.0, 35.0}}, label: 'Text'
+                                          Image, 0x10b393c50, {{831.0, 407.0}, {33.0, 30.0}}, label: 'Text Larger'
+                                        Button, 0x10b393d80, {{800.0, 458.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.bookTheme', label: 'Theme', value: Automatic
+                                          StaticText, 0x10b393eb0, {{880.0, 477.0}, {92.0, 35.0}}, label: 'Theme'
+                                          StaticText, 0x10b393fe0, {{1601.0, 477.0}, {136.0, 35.0}}, label: 'Automatic'
+                                          Image, 0x10b394110, {{1757.0, 484.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x10b394240, {{800.0, 532.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.bookLightTheme', label: 'Light Theme', value: Light
+                                          StaticText, 0x10b394370, {{880.0, 551.0}, {166.0, 35.0}}, label: 'Light Theme'
+                                          StaticText, 0x10b3944a0, {{1670.0, 551.0}, {67.0, 35.0}}, label: 'Light'
+                                          Image, 0x10b3945d0, {{1757.0, 558.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x10b394700, {{800.0, 606.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.bookDarkTheme', label: 'Dark Theme', value: Dark
+                                          StaticText, 0x10b394830, {{880.0, 625.0}, {161.0, 35.0}}, label: 'Dark Theme'
+                                          StaticText, 0x10b394960, {{1675.0, 625.0}, {62.0, 35.0}}, label: 'Dark'
+                                          Image, 0x10b394a90, {{1757.0, 632.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Switch, 0x10b394bc0, {{800.0, 680.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.bookBoldText', label: 'Bold Text, Off', value: 0
+                                          StaticText, 0x10b394cf0, {{880.0, 699.0}, {123.0, 35.0}}, label: 'Bold Text'
+                                          StaticText, 0x10b394e20, {{1728.0, 699.0}, {42.0, 35.0}}, label: 'Off'
+                                        Switch, 0x10b394f50, {{800.0, 754.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.bookPublisherStyles', label: 'Publisher Styles, On', value: 1
+                                          StaticText, 0x10b395080, {{880.0, 773.0}, {212.0, 35.0}}, label: 'Publisher Styles'
+                                          StaticText, 0x10b3951b0, {{1732.0, 773.0}, {38.0, 35.0}}, label: 'On'
+                                        Button, 0x10b3952e0, {{800.0, 828.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.bookMargins', label: 'Margins', value: Normal, Focused
+                                          StaticText, 0x10b395410, {{880.0, 847.0}, {106.0, 35.0}}, label: 'Margins'
+                                          StaticText, 0x10b395540, {{1642.0, 847.0}, {95.0, 35.0}}, label: 'Normal'
+                                          Image, 0x10b395670, {{1757.0, 854.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x10b3957a0, {{800.0, 902.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.bookIndent', label: 'First-line Indent', value: Automatic
+                                          StaticText, 0x10c96c630, {{880.0, 921.0}, {208.0, 35.0}}, label: 'First-line Indent'
+                                          StaticText, 0x10c966130, {{1601.0, 921.0}, {136.0, 35.0}}, label: 'Automatic'
+                                          Image, 0x10c966260, {{1757.0, 928.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Switch, 0x10c966390, {{800.0, 976.0}, {1000.0, 72.0}}, identifier: 'readerDefaults.bookHyphenation', label: 'Hyphenation, On', value: 1
+                                          StaticText, 0x10c9664c0, {{880.0, 995.0}, {169.0, 35.0}}, label: 'Hyphenation'
+                                          StaticText, 0x10c9665f0, {{1732.0, 995.0}, {38.0, 35.0}}, label: 'On'
+                                      Other, 0x10c966720, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x10c966850, {{1794.0, 255.0}, {3.0, 717.0}}
+                                      Other, 0x10c966980, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x10c966ab0, {{1794.0, 255.0}, {3.0, 717.0}}
+                                    Image, 0x10c966be0, {{345.0, 450.0}, {150.0, 180.0}}, label: 'Dictionary'
+                                    StaticText, 0x10c966d10, {{351.0, 670.0}, {138.0, 58.0}}, identifier: 'settingsPage.title', label: 'Books'
+                Other, 0x10c966e40, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x10c966f70, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x10c9670a0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10c9671d0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x10c967300, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x10c967430, {{1194.5, 54.5}, {162.0, 51.0}}
+                    Other, 0x10c967560, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x10c967690, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x10c9677c0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x10c9678f0, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x10c967a20, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x10c967b50, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x10c967c80, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x10c967db0, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10c967ee0, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x10c968010, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10c968140, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10c968270, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10c9683a0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x10b379a80, pid: 63340, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10b258650, pid: 63340, label: 'Ato Reader'
+  }
+)

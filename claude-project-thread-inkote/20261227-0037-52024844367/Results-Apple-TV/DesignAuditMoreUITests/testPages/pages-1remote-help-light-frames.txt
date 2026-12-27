@@ -1,0 +1,104 @@
+Optional(Attributes: Application, 0x101a5dfa0, pid: 22761, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101a5dfa0, pid: 22761, label: 'Ato Reader'
+    Window (Main), 0x101a81440, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101aa3040, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101a85910, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101aad1e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101a5ed70, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101a86990, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101a86150, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x101aa3460, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x101a854f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x101aad580, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x101aac0a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x101aad9a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x101c9fcf0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x101c87160, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x101c86260, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x101c840c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x101c87580, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x101cb6550, {{800.0, 157.0}, {1000.0, 1332.0}}
+                                        Other, 0x101ca0110, {{800.0, 217.0}, {888.0, 82.0}}, identifier: 'controls.tabs'
+                                          Button, 0x101c9f8d0, {{808.0, 225.0}, {139.0, 66.0}}, identifier: 'controls.tab.paged', label: 'Paged', Focused, Selected
+                                          Button, 0x101cb6970, {{955.0, 225.0}, {156.0, 66.0}}, identifier: 'controls.tab.webtoon', label: 'Vertical'
+                                          Button, 0x101c969c0, {{1119.0, 225.0}, {136.0, 66.0}}, identifier: 'controls.tab.book', label: 'Books'
+                                          Button, 0x101c85e40, {{1263.0, 225.0}, {188.0, 66.0}}, identifier: 'controls.tab.gamepad', label: 'Controller'
+                                          Button, 0x101c81b70, {{1459.0, 225.0}, {221.0, 66.0}}, identifier: 'controls.tab.chapters', label: 'Chapter List'
+                                        StaticText, 0x101cc6020, {{800.0, 331.0}, {404.0, 35.0}}, identifier: 'controls.footnote', label: 'Siri Remote in the page reader.'
+                                        StaticText, 0x101cabf30, {{800.0, 390.0}, {634.0, 37.0}}, identifier: 'controls.paged.Hold Play/Pause', label: 'Hold Play/Pause, Reader options'
+                                          StaticText, 0x101ca2620, {{800.0, 390.0}, {232.0, 37.0}}, label: 'Hold Play/Pause'
+                                          StaticText, 0x101ca2750, {{1220.0, 390.0}, {214.0, 37.0}}, label: 'Reader options'
+                                        StaticText, 0x101ca2880, {{800.0, 443.0}, {929.0, 37.0}}, identifier: 'controls.paged.Play/Pause', label: 'Play/Pause, Turn pages on a timer (start or stop)'
+                                          StaticText, 0x101ca29b0, {{800.0, 443.0}, {158.0, 37.0}}, label: 'Play/Pause'
+                                          StaticText, 0x101ca2ae0, {{1220.0, 443.0}, {509.0, 37.0}}, label: 'Turn pages on a timer (start or stop)'
+                                        StaticText, 0x101ca2c10, {{800.0, 496.0}, {748.0, 37.0}}, identifier: 'controls.paged.Tap the touch surface', label: 'Tap the touch surface, Show the page number'
+                                          StaticText, 0x101ca2d40, {{800.0, 496.0}, {314.0, 37.0}}, label: 'Tap the touch surface'
+                                          StaticText, 0x101ca2e70, {{1220.0, 496.0}, {328.0, 37.0}}, label: 'Show the page number'
+                                        StaticText, 0x101ca2fa0, {{800.0, 549.0}, {796.0, 74.0}}, identifier: 'controls.paged.Swipe or click left or right', label: 'Swipe or click left or right, Turn the page (follows the reading direction)'
+                                          StaticText, 0x101ca1db0, {{800.0, 549.0}, {366.0, 37.0}}, label: 'Swipe or click left or right'
+                                          StaticText, 0x101ca1ee0, {{1220.0, 549.0}, {376.0, 74.0}}, label: 'Turn the page (follows the reading direction)'
+                                        StaticText, 0x101ca2010, {{800.0, 639.0}, {940.0, 74.0}}, identifier: 'controls.paged.Hold left or right', label: 'Hold left or right, Flip through pages, faster the longer it's held'
+                                          StaticText, 0x101ca2140, {{800.0, 639.0}, {233.0, 37.0}}, label: 'Hold left or right'
+                                          StaticText, 0x101ca2270, {{1220.0, 639.0}, {520.0, 74.0}}, label: 'Flip through pages, faster the longer it's held'
+                                        StaticText, 0x101ca23a0, {{800.0, 729.0}, {860.0, 74.0}}, identifier: 'controls.paged.Click up', label: 'Click up, Bookmark the page, or remove the bookmark'
+                                          StaticText, 0x101c90d70, {{800.0, 729.0}, {116.0, 37.0}}, label: 'Click up'
+                                          StaticText, 0x101c90ea0, {{1220.0, 729.0}, {440.0, 74.0}}, label: 'Bookmark the page, or remove the bookmark'
+                                        StaticText, 0x101c90fd0, {{800.0, 819.0}, {655.0, 37.0}}, identifier: 'controls.paged.Click down', label: 'Click down, Page thumbnails'
+                                          StaticText, 0x101c91100, {{800.0, 819.0}, {159.0, 37.0}}, label: 'Click down'
+                                          StaticText, 0x101c91230, {{1220.0, 819.0}, {235.0, 37.0}}, label: 'Page thumbnails'
+                                        StaticText, 0x101c91360, {{800.0, 872.0}, {969.0, 74.0}}, identifier: 'controls.paged.Click down / up, Half Page zoom', label: 'Click down / up, Half Page zoom, Next / previous half page; past the last half, the next page'
+                                          StaticText, 0x101c91490, {{800.0, 872.0}, {301.0, 74.0}}, label: 'Click down / up, Half Page zoom'
+                                          StaticText, 0x101c915c0, {{1220.0, 872.0}, {549.0, 74.0}}, label: 'Next / previous half page; past the last half, the next page'
+                                        StaticText, 0x101c916f0, {{800.0, 962.0}, {989.0, 74.0}}, identifier: 'controls.paged.Swipe while zoomed', label: 'Swipe while zoomed, Move the view the way your finger goes (Natural Scrolling reverses it)'
+                                          StaticText, 0x101c91820, {{800.0, 962.0}, {294.0, 37.0}}, label: 'Swipe while zoomed'
+                                          StaticText, 0x101c91950, {{1220.0, 962.0}, {569.0, 74.0}}, label: 'Move the view the way your finger goes (Natural Scrolling reverses it)'
+                                        StaticText, 0x101c91a80, {{800.0, 1052.0}, {800.0, 37.0}}, identifier: 'controls.paged.Hold Select', label: 'Hold Select, Zoom in (no need to let go)'
+                                          StaticText, 0x101c91bb0, {{800.0, 1052.0}, {165.0, 37.0}}, label: 'Hold Select'
+                                          StaticText, 0x101c91ce0, {{1220.0, 1052.0}, {380.0, 37.0}}, label: 'Zoom in (no need to let go)'
+                                        StaticText, 0x101c91e10, {{800.0, 1105.0}, {996.0, 37.0}}, identifier: 'controls.paged.Click', label: 'Click, Zoom out, or retry a page that didn't load'
+                                          StaticText, 0x101c91f40, {{800.0, 1105.0}, {72.0, 37.0}}, label: 'Click'
+                                          StaticText, 0x1027a8eb0, {{1220.0, 1105.0}, {576.0, 37.0}}, label: 'Zoom out, or retry a page that didn't load'
+                                        StaticText, 0x1027a8fe0, {{800.0, 1158.0}, {884.0, 37.0}}, identifier: 'controls.paged.Click after jumping pages', label: 'Click after jumping pages, Go back to the page you were on'
+                                          StaticText, 0x1027a9110, {{800.0, 1158.0}, {365.0, 37.0}}, label: 'Click after jumping pages'
+                                          StaticText, 0x1027a9240, {{1220.0, 1158.0}, {464.0, 37.0}}, label: 'Go back to the page you were on'
+                                        StaticText, 0x1027a9370, {{800.0, 1211.0}, {995.0, 74.0}}, identifier: 'controls.paged.Menu (Back)', label: 'Menu (Back), Close what's open, zoom out, then close the reader'
+                                          StaticText, 0x1027a94a0, {{800.0, 1211.0}, {182.0, 37.0}}, label: 'Menu (Back)'
+                                          StaticText, 0x1027a95d0, {{1220.0, 1211.0}, {575.0, 74.0}}, label: 'Close what's open, zoom out, then close the reader'
+                                        Button, 0x1027a9700, {{800.0, 1344.0}, {381.0, 67.0}}, identifier: 'controls.tutorial.paged', label: 'Learn the Controls'
+                                          StaticText, 0x1027a9830, {{800.0, 1344.0}, {381.0, 67.0}}, label: 'Learn the Controls'
+                                          Image, 0x1027a9960, {{843.0, 1362.0}, {27.0, 31.0}}, label: 'Tap'
+                                        StaticText, 0x1027a9a90, {{1221.0, 1325.0}, {559.0, 104.0}}, identifier: 'controls.tutorial.caption', label: 'Try each button on a short sample comic. Sample: “Pepper&Carrot” by David Revoy, CC BY 4.0.'
+                                      Other, 0x1027a9bc0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x1027a9cf0, {{1794.0, 160.0}, {3.0, 598.0}}
+                                      Other, 0x1027a9e20, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x1027a9f50, {{1794.0, 160.0}, {3.0, 598.0}}
+                                    Image, 0x1027aa080, {{381.0, 450.0}, {78.0, 180.0}}, identifier: 'appletvremote.gen4', label: 'Apple Tv Remote'
+                                    StaticText, 0x1027aa1b0, {{171.0, 670.0}, {499.0, 58.0}}, identifier: 'settingsPage.title', label: 'Remote and Controller'
+                Other, 0x1027aa2e0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x102704080, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x1027041b0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x1027042e0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x102704410, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x102704540, {{1194.5, 54.5}, {162.0, 51.0}}
+                    Other, 0x102704670, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x1027047a0, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x1027048d0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x102704a00, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x102704b30, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x102704c60, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x102704d90, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x102704ec0, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x102704ff0, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x102705120, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x102705250, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x102705380, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x1027054b0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x101a5dfa0, pid: 22761, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x102706040, pid: 22761, label: 'Ato Reader'
+  }
+)

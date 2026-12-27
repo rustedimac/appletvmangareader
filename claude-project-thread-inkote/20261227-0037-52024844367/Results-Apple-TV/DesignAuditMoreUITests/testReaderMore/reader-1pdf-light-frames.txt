@@ -1,0 +1,29 @@
+Optional(Attributes: Application, 0x101a1ce60, pid: 98630, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101a1ce60, pid: 98630, label: 'Ato Reader'
+    Window (Main), 0x101a42bb0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101a3fa80, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101a41580, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101a0e320, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101aa8f70, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101a3e8c0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.paged', label: 'Page 1 of 6'
+                Other, 0x101a4bae0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101a10ff0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101a33940, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101a5a800, {{600.0, 0.0}, {720.0, 1080.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded
+                Image, 0x101a4ecb0, {{600.0, 0.0}, {720.0, 1080.0}}
+                StaticText, 0x101a4bf50, {{934.0, 984.0}, {53.0, 30.0}}, identifier: 'reader.pageIndicator', label: '1 / 6', value: zoom 1.00 x 0.00 y...
+              Other, 0x101a2f490, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101a56310, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101a4f120, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101a18530, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101411f10, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101429480, {{960.0, 540.0}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x101a1ce60, pid: 98630, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101472de0, pid: 98630, label: 'Ato Reader'
+  }
+)

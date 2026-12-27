@@ -1,0 +1,38 @@
+Optional(Attributes: Application, 0x101417060, pid: 8771, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101417060, pid: 8771, label: 'Ato Reader'
+    Window (Main), 0x10142c1f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10142aa80, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101437a80, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101438f40, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10143a5c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x10143b1f0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'book.reader'
+                Other, 0x101433d10, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'book.page', label: 'Chapter I. Down the Rabbit-Hole
+Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”
+So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.
+There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!” (when she thought it over afterwards, it occurred to her that she ought to have wondered at this, but at the time it all seemed quite natural); but when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet, for it flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it, and burning with curiosity, she ran across the field after it, and fortunately was just in time to see it pop down a large rabbit-hole under the hedge.
+In another moment down went Alice after it, never', value: 1.1
+                  Other, 0x1014369c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x1014292b0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101428850, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101435300, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x10142cda0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101457590, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x1014576c0, {{960.0, 540.0}, {0.0, 0.0}}
+              StaticText, 0x1014577f0, {{490.0, 968.0}, {940.0, 68.0}}, identifier: 'book.highlight.hint', label: 'Move, Longer, Shorter, Select to Highlight', value: Chapter I.
+                StaticText, 0x101457920, {{519.0, 983.0}, {135.0, 37.0}}, label: 'Move'
+                Image, 0x101457a50, {{519.0, 985.0}, {36.0, 34.0}}, label: 'Swap'
+                StaticText, 0x101457b80, {{698.0, 984.0}, {147.0, 37.0}}, label: 'Longer'
+                Image, 0x101457cb0, {{698.0, 988.0}, {23.0, 29.0}}, identifier: 'arrow.down', label: 'Down'
+                StaticText, 0x101457de0, {{889.0, 984.0}, {154.0, 37.0}}, label: 'Shorter'
+                Image, 0x101457f10, {{889.0, 988.0}, {23.0, 29.0}}, identifier: 'arrow.up', label: 'Up'
+                StaticText, 0x101458040, {{1087.0, 983.0}, {315.0, 37.0}}, label: 'Select to Highlight'
+                Image, 0x101458170, {{1087.0, 986.0}, {32.0, 33.0}}, identifier: 'highlighter', label: 'Highlight'
+Path to element:
+ →Application, 0x101417060, pid: 8771, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101454910, pid: 8771, label: 'Ato Reader'
+  }
+)

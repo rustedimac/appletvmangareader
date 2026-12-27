@@ -1,0 +1,169 @@
+Optional(Attributes: Application, 0x10278d260, pid: 26082, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10278d260, pid: 26082, label: 'Ato Reader'
+    Window (Main), 0x10278f1b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x102790600, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x102790730, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x1027904b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10278ed90, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x102790860, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x102790990, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x102790ac0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x102790bf0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x102790d20, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x102790e50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x102790f80, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x1027910b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x1027911e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x102791310, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x102791440, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    Table, 0x102791570, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x1027916a0, {{800.0, 157.0}, {1000.0, 89.0}}
+                                        Other, 0x1027917d0, {{800.0, 157.0}, {1000.0, 89.0}}
+                                          Other, 0x102791900, {{800.0, 157.0}, {1000.0, 89.0}}
+                                            StaticText, 0x102791a30, {{820.0, 187.0}, {137.0, 37.0}}, label: 'Accounts'
+                                      Cell, 0x102791b60, {{800.0, 246.0}, {1000.0, 66.0}}, label: 'AniList, Not Signed In'
+                                        Other, 0x102791c90, {{800.0, 246.0}, {1000.0, 66.0}}
+                                          Other, 0x102791dc0, {{800.0, 246.0}, {1000.0, 66.0}}
+                                            Button, 0x102791ef0, {{833.0, 262.0}, {946.0, 35.0}}, identifier: 'trackers.anilist', label: 'AniList, Not Signed In'
+                                              StaticText, 0x102792020, {{833.0, 262.0}, {153.0, 35.0}}, label: 'AniList'
+                                              Image, 0x102792150, {{833.0, 267.0}, {28.0, 24.0}}, label: 'List'
+                                              StaticText, 0x102792280, {{1569.0, 262.0}, {178.0, 35.0}}, label: 'Not Signed In'
+                                              Image, 0x1027923b0, {{1767.0, 269.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x1027924e0, {{800.0, 246.0}, {1000.0, 66.0}}
+                                          Other, 0x102792610, {{800.0, 246.0}, {1000.0, 66.0}}
+                                            Button, 0x102792740, {{833.0, 262.0}, {946.0, 35.0}}, identifier: 'trackers.anilist', label: 'AniList, Not Signed In'
+                                              StaticText, 0x102792870, {{833.0, 262.0}, {153.0, 35.0}}, label: 'AniList'
+                                              Image, 0x1027929a0, {{833.0, 267.0}, {28.0, 24.0}}, label: 'List'
+                                              StaticText, 0x102792ad0, {{1569.0, 262.0}, {178.0, 35.0}}, label: 'Not Signed In'
+                                              Image, 0x102792c00, {{1767.0, 269.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                      Cell, 0x102792d30, {{800.0, 326.0}, {1000.0, 66.0}}, label: 'MyAnimeList, Not Signed In'
+                                        Other, 0x102792e60, {{800.0, 326.0}, {1000.0, 66.0}}
+                                          Other, 0x102792f90, {{800.0, 326.0}, {1000.0, 66.0}}
+                                            Button, 0x1027930c0, {{830.0, 342.0}, {949.0, 35.0}}, identifier: 'trackers.myanimelist', label: 'MyAnimeList, Not Signed In'
+                                              StaticText, 0x1027931f0, {{830.0, 342.0}, {236.0, 35.0}}, label: 'MyAnimeList'
+                                              Image, 0x102793320, {{830.0, 343.0}, {36.0, 32.0}}, label: 'Library'
+                                              StaticText, 0x102793450, {{1569.0, 342.0}, {178.0, 35.0}}, label: 'Not Signed In'
+                                              Image, 0x102793580, {{1767.0, 349.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x1027936b0, {{800.0, 326.0}, {1000.0, 66.0}}
+                                          Other, 0x1027937e0, {{800.0, 326.0}, {1000.0, 66.0}}
+                                            Button, 0x102793910, {{830.0, 342.0}, {949.0, 35.0}}, identifier: 'trackers.myanimelist', label: 'MyAnimeList, Not Signed In'
+                                              StaticText, 0x102793a40, {{830.0, 342.0}, {236.0, 35.0}}, label: 'MyAnimeList'
+                                              Image, 0x102793b70, {{830.0, 343.0}, {36.0, 32.0}}, label: 'Library'
+                                              StaticText, 0x102793ca0, {{1569.0, 342.0}, {178.0, 35.0}}, label: 'Not Signed In'
+                                              Image, 0x102793dd0, {{1767.0, 349.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                      Cell, 0x102793f00, {{800.0, 406.0}, {1000.0, 66.0}}, label: 'MangaUpdates, Not Signed In'
+                                        Other, 0x102794030, {{800.0, 406.0}, {1000.0, 66.0}}
+                                          Other, 0x102794160, {{800.0, 406.0}, {1000.0, 66.0}}
+                                            Button, 0x102794290, {{831.0, 422.0}, {948.0, 35.0}}, identifier: 'trackers.mangaupdates', label: 'MangaUpdates, Not Signed In'
+                                              StaticText, 0x1027943c0, {{831.0, 422.0}, {267.0, 35.0}}, label: 'MangaUpdates'
+                                              Image, 0x1027944f0, {{831.0, 425.0}, {30.0, 28.0}}, label: 'Checklist'
+                                              StaticText, 0x102794620, {{1569.0, 422.0}, {178.0, 35.0}}, label: 'Not Signed In'
+                                              Image, 0x102794750, {{1767.0, 429.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x102794880, {{800.0, 406.0}, {1000.0, 66.0}}
+                                          Other, 0x1027949b0, {{800.0, 406.0}, {1000.0, 66.0}}
+                                            Button, 0x102794ae0, {{831.0, 422.0}, {948.0, 35.0}}, identifier: 'trackers.mangaupdates', label: 'MangaUpdates, Not Signed In'
+                                              StaticText, 0x102794c10, {{831.0, 422.0}, {267.0, 35.0}}, label: 'MangaUpdates'
+                                              Image, 0x102794d40, {{831.0, 425.0}, {30.0, 28.0}}, label: 'Checklist'
+                                              StaticText, 0x102794e70, {{1569.0, 422.0}, {178.0, 35.0}}, label: 'Not Signed In'
+                                              Image, 0x102794fa0, {{1767.0, 429.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                      Cell, 0x1027950d0, {{800.0, 486.0}, {1000.0, 66.0}}, label: 'Kitsu, Not Signed In'
+                                        Other, 0x102795200, {{800.0, 486.0}, {1000.0, 66.0}}
+                                          Other, 0x102795330, {{800.0, 486.0}, {1000.0, 66.0}}
+                                            Button, 0x102795460, {{835.0, 502.0}, {944.0, 35.0}}, identifier: 'trackers.kitsu', label: 'Kitsu, Not Signed In'
+                                              StaticText, 0x102795590, {{835.0, 502.0}, {129.0, 35.0}}, label: 'Kitsu'
+                                              Image, 0x1027956c0, {{835.0, 504.0}, {22.0, 31.0}}, label: 'Bookmark'
+                                              StaticText, 0x1027957f0, {{1569.0, 502.0}, {178.0, 35.0}}, label: 'Not Signed In'
+                                              Image, 0x102795920, {{1767.0, 509.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x102795a50, {{800.0, 486.0}, {1000.0, 66.0}}
+                                          Other, 0x102795b80, {{800.0, 486.0}, {1000.0, 66.0}}
+                                            Button, 0x102795cb0, {{835.0, 502.0}, {944.0, 35.0}}, identifier: 'trackers.kitsu', label: 'Kitsu, Not Signed In'
+                                              StaticText, 0x102795de0, {{835.0, 502.0}, {129.0, 35.0}}, label: 'Kitsu'
+                                              Image, 0x102795f10, {{835.0, 504.0}, {22.0, 31.0}}, label: 'Bookmark'
+                                              StaticText, 0x102796040, {{1569.0, 502.0}, {178.0, 35.0}}, label: 'Not Signed In'
+                                              Image, 0x102796170, {{1767.0, 509.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                      Cell, 0x1027962a0, {{800.0, 566.0}, {1000.0, 66.0}}, label: 'Hardcover, Not Signed In'
+                                        Other, 0x1027963d0, {{800.0, 566.0}, {1000.0, 66.0}}
+                                          Other, 0x102796500, {{800.0, 566.0}, {1000.0, 66.0}}
+                                            Button, 0x102796630, {{831.0, 582.0}, {948.0, 35.0}}, identifier: 'trackers.hardcover', label: 'Hardcover, Not Signed In'
+                                              StaticText, 0x102796760, {{831.0, 582.0}, {203.0, 35.0}}, label: 'Hardcover'
+                                              Image, 0x102796890, {{831.0, 585.0}, {30.0, 28.0}}, label: 'Reader'
+                                              StaticText, 0x1027969c0, {{1569.0, 582.0}, {178.0, 35.0}}, label: 'Not Signed In'
+                                              Image, 0x102796af0, {{1767.0, 589.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x102796c20, {{800.0, 566.0}, {1000.0, 66.0}}
+                                          Other, 0x102796d50, {{800.0, 566.0}, {1000.0, 66.0}}
+                                            Button, 0x102796e80, {{831.0, 582.0}, {948.0, 35.0}}, identifier: 'trackers.hardcover', label: 'Hardcover, Not Signed In'
+                                              StaticText, 0x102796fb0, {{831.0, 582.0}, {203.0, 35.0}}, label: 'Hardcover'
+                                              Image, 0x1027970e0, {{831.0, 585.0}, {30.0, 28.0}}, label: 'Reader'
+                                              StaticText, 0x102797210, {{1569.0, 582.0}, {178.0, 35.0}}, label: 'Not Signed In'
+                                              Image, 0x102797340, {{1767.0, 589.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                      Other, 0x102797470, {{800.0, 646.0}, {1000.0, 47.0}}
+                                        Other, 0x1027975a0, {{800.0, 646.0}, {1000.0, 47.0}}
+                                          Other, 0x1027976d0, {{800.0, 646.0}, {1000.0, 47.0}}
+                                            StaticText, 0x102797800, {{820.0, 652.0}, {823.0, 35.0}}, label: 'Each profile signs in separately. Sign-ins stay on this Apple TV.'
+                                      Cell, 0x10b456390, {{800.0, 714.0}, {1000.0, 66.0}}, label: 'Update Progress Automatically', Focused
+                                        Other, 0x10b457410, {{796.0, 713.7}, {1008.0, 66.5}}
+                                          Other, 0x10b4567b0, {{796.0, 713.7}, {1008.0, 66.5}}
+                                            Switch, 0x10b455f70, {{816.2, 729.9}, {967.7, 35.3}}, identifier: 'trackers.autoUpdate', label: 'Update Progress Automatically', value: 1
+                                              StaticText, 0x10b458530, {{816.2, 729.9}, {412.3, 35.3}}, label: 'Update Progress Automatically'
+                                              StaticText, 0x10b457a50, {{816.2, 729.9}, {967.7, 35.3}}, label: 'Update Progress Automatically'
+                                        Other, 0x10b457b80, {{796.0, 713.7}, {1008.0, 66.5}}
+                                          Other, 0x10b457cb0, {{800.0, 714.0}, {1000.0, 66.0}}
+                                            Other, 0x10b456bd0, {{796.0, 710.0}, {1008.0, 74.0}}
+                                              Other, 0x10b456d00, {{796.0, 710.0}, {1008.0, 74.0}}
+                                                Other, 0x10b456e30, {{796.0, 710.0}, {1008.0, 74.0}}
+                                                  Other, 0x10b456f60, {{796.0, 710.0}, {1008.0, 74.0}}
+                                                    Other, 0x10b457090, {{796.0, 710.0}, {1008.0, 74.0}}
+                                                      Other, 0x10b459a50, {{796.0, 710.0}, {1008.0, 74.0}}
+                                                    Other, 0x10b459b80, {{796.0, 710.0}, {1008.0, 74.0}}
+                                                      Other, 0x10b459cb0, {{796.0, 710.0}, {1008.0, 74.0}}
+                                                    Other, 0x10b459de0, {{796.0, 710.0}, {1008.0, 74.0}}
+                                                      Other, 0x10b459f10, {{796.0, 710.0}, {1008.0, 74.0}}
+                                                        Other, 0x10b45a040, {{796.0, 710.0}, {1008.0, 74.0}}
+                                              Other, 0x10b45a170, {{796.0, 710.0}, {1008.0, 74.0}}
+                                              Other, 0x10b45a2a0, {{796.0, 713.7}, {1008.0, 66.5}}
+                                                Other, 0x10b45a3d0, {{796.0, 713.7}, {1008.0, 66.5}}
+                                                  Other, 0x10b45a500, {{796.0, 713.7}, {1008.0, 66.5}}
+                                                    Other, 0x10b45a630, {{796.0, 713.7}, {1008.0, 66.5}}
+                                                      Switch, 0x10b45a760, {{816.2, 729.9}, {967.7, 35.3}}, identifier: 'trackers.autoUpdate', label: 'Update Progress Automatically', value: 1
+                                                        StaticText, 0x10b45a890, {{816.2, 729.9}, {412.3, 35.3}}, label: 'Update Progress Automatically'
+                                                        StaticText, 0x10b45a9c0, {{816.2, 729.9}, {967.7, 35.3}}, label: 'Update Progress Automatically'
+                                            Other, 0x10b45aaf0, {{796.0, 710.0}, {1008.0, 74.0}}
+                                              Other, 0x10b45ac20, {{796.0, 710.0}, {1008.0, 74.0}}
+                                                Other, 0x10b45ad50, {{796.0, 710.0}, {1008.0, 74.0}}
+                                            Other, 0x10b45ae80, {{796.0, 710.0}, {1008.0, 74.0}}
+                                      Other, 0x10b45afb0, {{800.0, 794.0}, {1000.0, 47.0}}
+                                        Other, 0x10b45b0e0, {{800.0, 794.0}, {1000.0, 47.0}}
+                                          Other, 0x10b45b210, {{800.0, 794.0}, {1000.0, 47.0}}
+                                            StaticText, 0x10b45b340, {{820.0, 800.0}, {645.0, 35.0}}, label: 'Finished chapters and ratings go to linked series.'
+                                      Other, 0x102797930, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x10b45b470, {{1794.0, 992.0}, {3.0, 25.0}}
+                                    Image, 0x10b45b5a0, {{333.0, 450.0}, {174.0, 180.0}}, label: 'Stats'
+                                    StaticText, 0x10b45b6d0, {{323.0, 670.0}, {194.0, 58.0}}, identifier: 'settingsPage.title', label: 'Trackers'
+                Other, 0x10b45b800, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x10b45b930, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x10b45ba60, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10b45bb90, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x10b45bcc0, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x10b45bdf0, {{1194.5, 54.5}, {162.0, 51.0}}
+                    Other, 0x10b45bf20, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x10b45c050, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x10b45c180, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x10b45c2b0, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x10b45c3e0, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x10b45c510, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x10b45c640, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x10b45c770, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10b45c8a0, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x10b45c9d0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10b45cb00, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10b45cc30, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10b45cd60, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x10278d260, pid: 26082, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1014eb9e0, pid: 26082, label: 'Ato Reader'
+  }
+)

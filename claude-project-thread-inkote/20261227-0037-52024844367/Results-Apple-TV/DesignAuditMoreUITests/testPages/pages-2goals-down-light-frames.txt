@@ -1,0 +1,135 @@
+Optional(Attributes: Application, 0x10a0096c0, pid: 41759, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10a0096c0, pid: 41759, label: 'Ato Reader'
+    Window (Main), 0x10a031db0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10a00a300, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x10a009ee0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x10a00a720, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10a00ad60, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x10a009ac0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x10a009080, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x10a008c60, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x10a008840, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x10a008420, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x10a008000, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x10a007be0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x10a00b180, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x10a00b2b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x10a00b3e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x10a00b510, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    Table, 0x10a00b640, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Cell, 0x10a00b770, {{800.0, 192.0}, {1000.0, 66.0}}, label: 'Daily Goal'
+                                        Other, 0x10a00b8a0, {{800.0, 192.0}, {1000.0, 66.0}}
+                                          Other, 0x10a00b9d0, {{800.0, 192.0}, {1000.0, 66.0}}
+                                            Button, 0x10a00bb00, {{820.0, 208.0}, {959.0, 35.0}}, identifier: 'goals.daily', label: 'Daily Goal', value: Off
+                                              StaticText, 0x10a00bc30, {{820.0, 208.0}, {132.0, 35.0}}, label: 'Daily Goal'
+                                              StaticText, 0x10a00bd60, {{1705.0, 208.0}, {42.0, 35.0}}, label: 'Off'
+                                              Image, 0x10a00be90, {{1767.0, 215.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x10a00bfc0, {{800.0, 192.0}, {1000.0, 66.0}}
+                                          Other, 0x10a00c0f0, {{800.0, 192.0}, {1000.0, 66.0}}
+                                            Button, 0x10a00c220, {{820.0, 208.0}, {959.0, 35.0}}, identifier: 'goals.daily', label: 'Daily Goal', value: Off
+                                              StaticText, 0x10a00c350, {{820.0, 208.0}, {132.0, 35.0}}, label: 'Daily Goal'
+                                              StaticText, 0x10a00c480, {{1705.0, 208.0}, {42.0, 35.0}}, label: 'Off'
+                                              Image, 0x10a00c5b0, {{1767.0, 215.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                      Cell, 0x10a00c6e0, {{800.0, 272.0}, {1000.0, 66.0}}, label: 'Yearly Goal'
+                                        Other, 0x10a00c810, {{800.0, 272.0}, {1000.0, 66.0}}
+                                          Other, 0x10a00c940, {{800.0, 272.0}, {1000.0, 66.0}}
+                                            Button, 0x10a00ca70, {{820.0, 288.0}, {959.0, 35.0}}, identifier: 'goals.yearly', label: 'Yearly Goal', value: Off
+                                              StaticText, 0x10a00cba0, {{820.0, 288.0}, {149.0, 35.0}}, label: 'Yearly Goal'
+                                              StaticText, 0x10a00ccd0, {{1705.0, 288.0}, {42.0, 35.0}}, label: 'Off'
+                                              Image, 0x10a00ce00, {{1767.0, 295.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x10a00cf30, {{800.0, 272.0}, {1000.0, 66.0}}
+                                          Other, 0x10a00d060, {{800.0, 272.0}, {1000.0, 66.0}}
+                                            Button, 0x10a00d190, {{820.0, 288.0}, {959.0, 35.0}}, identifier: 'goals.yearly', label: 'Yearly Goal', value: Off
+                                              StaticText, 0x10a00d2c0, {{820.0, 288.0}, {149.0, 35.0}}, label: 'Yearly Goal'
+                                              StaticText, 0x10a00dd30, {{1705.0, 288.0}, {42.0, 35.0}}, label: 'Off'
+                                              Image, 0x10a00de60, {{1767.0, 295.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                      Other, 0x10a00df90, {{800.0, 352.0}, {1000.0, 47.0}}
+                                        Other, 0x10a00e0c0, {{800.0, 352.0}, {1000.0, 47.0}}
+                                          Other, 0x108fb77f0, {{800.0, 352.0}, {1000.0, 47.0}}
+                                            StaticText, 0x108fb62d0, {{820.0, 358.0}, {690.0, 35.0}}, label: 'Goals show in Collection > Stats, for this profile only.'
+                                      Cell, 0x108f73df0, {{800.0, 420.0}, {1000.0, 66.0}}, label: 'Daily Japanese'
+                                        Other, 0x10a00e1f0, {{800.0, 420.0}, {1000.0, 66.0}}
+                                          Other, 0x10a00e320, {{800.0, 420.0}, {1000.0, 66.0}}
+                                            Button, 0x10a00e450, {{820.0, 436.0}, {959.0, 35.0}}, identifier: 'goals.japanese', label: 'Daily Japanese', value: Off
+                                              StaticText, 0x10a00e580, {{820.0, 436.0}, {200.0, 35.0}}, label: 'Daily Japanese'
+                                              StaticText, 0x10a00e6b0, {{1705.0, 436.0}, {42.0, 35.0}}, label: 'Off'
+                                              Image, 0x10a00e7e0, {{1767.0, 443.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x10a00e910, {{800.0, 420.0}, {1000.0, 66.0}}
+                                          Other, 0x10a00ea40, {{800.0, 420.0}, {1000.0, 66.0}}
+                                            Button, 0x10a00eb70, {{820.0, 436.0}, {959.0, 35.0}}, identifier: 'goals.japanese', label: 'Daily Japanese', value: Off
+                                              StaticText, 0x10a00eca0, {{820.0, 436.0}, {200.0, 35.0}}, label: 'Daily Japanese'
+                                              StaticText, 0x10a00edd0, {{1705.0, 436.0}, {42.0, 35.0}}, label: 'Off'
+                                              Image, 0x10a00ef00, {{1767.0, 443.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                      Other, 0x10a00f030, {{800.0, 500.0}, {1000.0, 47.0}}
+                                        Other, 0x10a00f160, {{800.0, 500.0}, {1000.0, 47.0}}
+                                          Other, 0x10a00f290, {{800.0, 500.0}, {1000.0, 47.0}}
+                                            StaticText, 0x10a00f3c0, {{820.0, 506.0}, {607.0, 35.0}}, label: 'Counts series your server marks as Japanese.'
+                                      Cell, 0x10a00f4f0, {{800.0, 568.0}, {1000.0, 66.0}}, label: 'Rest Days', Focused
+                                        Other, 0x10a00f620, {{796.0, 567.7}, {1008.0, 66.5}}
+                                          Other, 0x10a00f750, {{796.0, 567.7}, {1008.0, 66.5}}
+                                            Button, 0x10a00f880, {{816.2, 583.9}, {966.7, 35.3}}, identifier: 'goals.restDays', label: 'Rest Days', value: Off
+                                              StaticText, 0x10a00f9b0, {{816.2, 583.9}, {133.1, 35.3}}, label: 'Rest Days'
+                                              StaticText, 0x10a00fae0, {{1708.2, 583.9}, {42.3, 35.3}}, label: 'Off'
+                                              Image, 0x10a00fc10, {{1770.7, 590.9}, {12.1, 21.2}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x10a00fd40, {{796.0, 567.7}, {1008.0, 66.5}}
+                                          Other, 0x10a00fe70, {{800.0, 568.0}, {1000.0, 66.0}}
+                                            Other, 0x10a00ffa0, {{796.0, 564.0}, {1008.0, 74.0}}
+                                              Other, 0x10a0100d0, {{796.0, 564.0}, {1008.0, 74.0}}
+                                                Other, 0x10a010200, {{796.0, 564.0}, {1008.0, 74.0}}
+                                                  Other, 0x10a010330, {{796.0, 564.0}, {1008.0, 74.0}}
+                                                    Other, 0x10a010460, {{796.0, 564.0}, {1008.0, 74.0}}
+                                                      Other, 0x10a010590, {{796.0, 564.0}, {1008.0, 74.0}}
+                                                    Other, 0x10a0106c0, {{796.0, 564.0}, {1008.0, 74.0}}
+                                                      Other, 0x10a0107f0, {{796.0, 564.0}, {1008.0, 74.0}}
+                                                    Other, 0x10a010920, {{796.0, 564.0}, {1008.0, 74.0}}
+                                                      Other, 0x10a010a50, {{796.0, 564.0}, {1008.0, 74.0}}
+                                                        Other, 0x10a010b80, {{796.0, 564.0}, {1008.0, 74.0}}
+                                              Other, 0x10b436980, {{796.0, 564.0}, {1008.0, 74.0}}
+                                              Other, 0x10b433090, {{796.0, 567.7}, {1008.0, 66.5}}
+                                                Other, 0x10b435700, {{796.0, 567.7}, {1008.0, 66.5}}
+                                                  Other, 0x10b435830, {{796.0, 567.7}, {1008.0, 66.5}}
+                                                    Other, 0x10b435960, {{796.0, 567.7}, {1008.0, 66.5}}
+                                                      Button, 0x10b435a90, {{816.2, 583.9}, {966.7, 35.3}}, identifier: 'goals.restDays', label: 'Rest Days', value: Off
+                                                        StaticText, 0x10b435bc0, {{816.2, 583.9}, {133.1, 35.3}}, label: 'Rest Days'
+                                                        StaticText, 0x10b435cf0, {{1708.2, 583.9}, {42.3, 35.3}}, label: 'Off'
+                                                        Image, 0x10b435e20, {{1770.7, 590.9}, {12.1, 21.2}}, identifier: 'chevron.right', label: 'Forward'
+                                            Other, 0x10b435f50, {{796.0, 564.0}, {1008.0, 74.0}}
+                                              Other, 0x10b436080, {{796.0, 564.0}, {1008.0, 74.0}}
+                                                Other, 0x10b4361b0, {{796.0, 564.0}, {1008.0, 74.0}}
+                                            Other, 0x10b4334b0, {{796.0, 564.0}, {1008.0, 74.0}}
+                                      Other, 0x10b4335e0, {{800.0, 648.0}, {1000.0, 47.0}}
+                                        Other, 0x10b433710, {{800.0, 648.0}, {1000.0, 47.0}}
+                                          Other, 0x10b433840, {{800.0, 648.0}, {1000.0, 47.0}}
+                                            StaticText, 0x10b433970, {{820.0, 654.0}, {634.0, 35.0}}, label: 'Days without reading that don't end your streak.'
+                                      Other, 0x10b433aa0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x10b433bd0, {{1794.0, 992.0}, {3.0, 25.0}}
+                                    Image, 0x10b433d00, {{330.0, 450.0}, {180.0, 180.0}}, identifier: 'target', label: 'Target With Concentric Rings'
+                                    StaticText, 0x10b433e30, {{261.0, 670.0}, {319.0, 58.0}}, identifier: 'settingsPage.title', label: 'Reading Goals'
+                Other, 0x10b433f60, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x10b434090, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x10b4341c0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10b4342f0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x10b434420, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x10b434550, {{1194.5, 54.5}, {162.0, 51.0}}
+                    Other, 0x10b434680, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x10b4347b0, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x10b4348e0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x10b434a10, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x10b434b40, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x10b434c70, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x10b434da0, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x10b434ed0, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10b425bc0, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x10b425cf0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10b425e20, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10b425f50, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10b426080, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x10a0096c0, pid: 41759, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10b4119c0, pid: 41759, label: 'Ato Reader'
+  }
+)

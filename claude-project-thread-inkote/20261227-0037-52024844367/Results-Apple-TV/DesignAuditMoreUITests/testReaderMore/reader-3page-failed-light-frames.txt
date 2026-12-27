@@ -1,0 +1,32 @@
+Optional(Attributes: Application, 0x101437df0, pid: 99712, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101437df0, pid: 99712, label: 'Ato Reader'
+    Window (Main), 0x101473420, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10142d0d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101424c50, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x1014241f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x1014304f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101411f10, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.paged', label: 'Page 1 of 6'
+                Other, 0x10144a950, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101444660, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101444790, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1014448c0, {{600.0, 0.0}, {720.0, 1080.0}}, identifier: 'reader.page.0', label: 'Page 1 didn't load', value: failed
+                Image, 0x1014449f0, {{931.0, 397.0}, {59.0, 53.0}}, identifier: 'exclamationmark.triangle', label: 'Warning'
+                StaticText, 0x101444b20, {{809.0, 471.0}, {303.0, 46.0}}, label: 'Page 1 didn't load'
+                StaticText, 0x101444c50, {{757.0, 533.0}, {407.0, 74.0}}, label: 'The server returned an error (HTTP 503).'
+                Button, 0x101444d80, {{842.0, 623.0}, {237.0, 66.0}}, label: 'Try Again'
+                StaticText, 0x101444eb0, {{934.0, 984.0}, {53.0, 30.0}}, identifier: 'reader.pageIndicator', label: '1 / 6', value: zoom 1.00 x 1.00 y..., Focused
+              Other, 0x101444fe0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101445110, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101445240, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101445370, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x1014454a0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x1014455d0, {{960.0, 540.0}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x101437df0, pid: 99712, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101cc1790, pid: 99712, label: 'Ato Reader'
+  }
+)

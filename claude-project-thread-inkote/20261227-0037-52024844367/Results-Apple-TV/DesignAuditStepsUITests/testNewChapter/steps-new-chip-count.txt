@@ -1,0 +1,1 @@
+new-chip: 6 presses, reading true: (starts on Home@64) > down > select > NOW ON Collection@64 > down > down > select

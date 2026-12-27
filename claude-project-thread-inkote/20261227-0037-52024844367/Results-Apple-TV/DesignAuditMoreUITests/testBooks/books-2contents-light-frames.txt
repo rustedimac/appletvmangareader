@@ -1,0 +1,59 @@
+Optional(Attributes: Application, 0x101a50cc0, pid: 7554, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101a50cc0, pid: 7554, label: 'Ato Reader'
+    Window (Main), 0x101a49b70, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101a528e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101a54460, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101a3f180, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101a50830, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101a1e4f0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'book.reader', Disabled
+                Other, 0x101a2f000, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'book.page', label: 'Chapter I. Down the Rabbit-Hole
+Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”
+So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.
+There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!” (when she thought it over afterwards, it occurred to her that she ought to have wondered at this, but at the time it all seemed quite natural); but when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet, for it flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it, and burning with curiosity, she ran across the field after it, and fortunately was just in time to see it pop down a large rabbit-hole under the hedge.
+In another moment down went Alice after it, never', value: 1.1, Disabled
+                  Other, 0x101a25f80, {{0.0, 0.0}, {1920.0, 1080.0}}
+                StaticText, 0x101a226e0, {{720.0, 1006.0}, {251.0, 30.0}}, label: 'Down the Rabbit-Hole', Disabled
+                StaticText, 0x101a38f70, {{987.0, 1006.0}, {7.0, 30.0}}, label: '·', Disabled
+                StaticText, 0x101a2b550, {{1010.0, 1006.0}, {190.0, 30.0}}, identifier: 'book.position', label: 'Page 1 of 3 · 11%', Disabled
+              Other, 0x101a31870, {{1020.0, 0.0}, {900.0, 1080.0}}, identifier: 'book.menu'
+                StaticText, 0x101a354e0, {{1080.0, 60.0}, {579.0, 46.0}}, label: 'Alice's Adventures in Wonderland'
+                StaticText, 0x101a34ba0, {{1080.0, 114.0}, {472.0, 37.0}}, label: 'Alice's Adventures in Wonderland'
+                Other, 0x101a2fd70, {{1080.0, 183.0}, {741.0, 82.0}}, identifier: 'book.menu.tabs'
+                  Button, 0x101a27f30, {{1088.0, 191.0}, {166.0, 66.0}}, identifier: 'book.menu.tab.settings', label: 'Settings', Disabled
+                  Button, 0x101a258b0, {{1262.0, 191.0}, {181.0, 66.0}}, identifier: 'book.menu.tab.contents', label: 'Contents', Selected
+                  Button, 0x101a26d10, {{1451.0, 191.0}, {207.0, 66.0}}, identifier: 'book.menu.tab.bookmarks', label: 'Bookmarks', Disabled
+                  Button, 0x101a21950, {{1666.0, 191.0}, {147.0, 66.0}}, identifier: 'book.menu.tab.search', label: 'Search', Disabled
+                ScrollView, 0x101a22250, {{1080.0, 297.0}, {840.0, 783.0}}
+                  Other, 0x101a20b30, {{1080.0, 297.0}, {780.0, 358.0}}
+                    Other, 0x101a1ee30, {{1076.0, 313.0}, {788.0, 322.0}}
+                      Button, 0x101a14060, {{1076.0, 313.0}, {788.0, 77.0}}, identifier: 'book.toc.0', label: 'Down the Rabbit-Hole', Focused, Selected
+                        Image, 0x101a10760, {{1115.2, 334.9}, {23.1, 33.2}}, label: 'Bookmark'
+                        StaticText, 0x101a16560, {{1160.4, 332.9}, {312.6, 37.2}}, label: 'Down the Rabbit-Hole'
+                      Button, 0x101a14a30, {{1080.0, 402.0}, {780.0, 67.0}}, identifier: 'book.toc.1', label: 'The Pool of Tears'
+                        Image, 0x101a43ef0, {{1113.0, 422.0}, {31.0, 27.0}}, identifier: 'text.alignleft', label: 'Align Left'
+                        StaticText, 0x101a45a50, {{1162.0, 417.0}, {246.0, 37.0}}, label: 'The Pool of Tears'
+                      Button, 0x101a37470, {{1080.0, 485.0}, {780.0, 67.0}}, identifier: 'book.toc.2', label: 'Nine Feet High'
+                        Image, 0x101a3c7f0, {{1149.0, 505.0}, {31.0, 27.0}}, identifier: 'text.alignleft', label: 'Align Left'
+                        StaticText, 0x101a33db0, {{1198.0, 500.0}, {207.0, 37.0}}, label: 'Nine Feet High'
+                      Button, 0x101a381e0, {{1080.0, 568.0}, {780.0, 67.0}}, identifier: 'book.toc.3', label: 'A Caucus-Race'
+                        Image, 0x101a271a0, {{1113.0, 588.0}, {31.0, 27.0}}, identifier: 'text.alignleft', label: 'Align Left'
+                        StaticText, 0x101a36fe0, {{1162.0, 583.0}, {219.0, 37.0}}, label: 'A Caucus-Race'
+                  Other, 0x101a34240, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                    Other, 0x101a17e90, {{1854.0, 725.0}, {3.0, 352.0}}
+                  Other, 0x101a26410, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                    Other, 0x101a2c730, {{1854.0, 725.0}, {3.0, 352.0}}
+              Other, 0x101a32fc0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101a30f10, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101a28cc0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101a1f2c0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101a1ce60, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101a197c0, {{960.0, 540.0}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x101a50cc0, pid: 7554, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101a5c260, pid: 7554, label: 'Ato Reader'
+  }
+)

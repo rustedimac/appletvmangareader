@@ -1,0 +1,126 @@
+Optional(Attributes: Application, 0x10c567760, pid: 74140, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10c567760, pid: 74140, label: 'Ato Reader'
+    Window (Main), 0x10c566f20, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10c5657e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x10c56ccb0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x10c550000, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10c567b80, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x10c569f50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x10c56a080, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x10c56a1b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x10c56a2e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x10c56a410, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x10c56a540, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x10c56a670, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x10c56a7a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x10c56a8d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x10c56aa00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x10c56ef00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    Table, 0x10c56f030, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x10c77ca70, {{800.0, 157.0}, {1000.0, 89.0}}
+                                        Other, 0x10c77d990, {{800.0, 157.0}, {1000.0, 89.0}}
+                                          Other, 0x10c77dac0, {{800.0, 157.0}, {1000.0, 89.0}}
+                                            StaticText, 0x10c77dbf0, {{820.0, 187.0}, {88.0, 37.0}}, label: 'About'
+                                      Cell, 0x10c77dd20, {{800.0, 246.0}, {1000.0, 186.0}}, label: 'Classic comics, pulp magazines and illustrated books that are in the public domain in the US (published in 1930 or earlier), from the Internet Archive, plus the Pepper&Carrot webcomic by David Revoy (CC BY 4.0). Every title is picked by hand; nothing here is searched from the open web.'
+                                        Other, 0x10c77df90, {{800.0, 246.0}, {1000.0, 186.0}}
+                                          Other, 0x10c77e0c0, {{800.0, 246.0}, {1000.0, 186.0}}
+                                            StaticText, 0x10c77e1f0, {{820.0, 252.0}, {952.0, 174.0}}, identifier: 'freeLibrary.about', label: 'Classic comics, pulp magazines and illustrated books that are in the public domain in the US (published in 1930 or earlier), from the Internet Archive, plus the Pepper&Carrot webcomic by David Revoy (CC BY 4.0). Every title is picked by hand; nothing here is searched from the open web.'
+                                        Other, 0x10c77e460, {{800.0, 246.0}, {1000.0, 186.0}}
+                                          Other, 0x10c77e590, {{800.0, 246.0}, {1000.0, 186.0}}
+                                            Other, 0x10c77e6c0, {{800.0, 246.0}, {1000.0, 186.0}}
+                                      Cell, 0x10c77e7f0, {{800.0, 446.0}, {1000.0, 66.0}}, label: '14 free titles'
+                                        Other, 0x10c77e920, {{800.0, 446.0}, {1000.0, 66.0}}
+                                          Other, 0x10c77ea50, {{800.0, 446.0}, {1000.0, 66.0}}
+                                            StaticText, 0x10c77eb80, {{820.0, 462.0}, {164.0, 35.0}}, identifier: 'freeLibrary.summary', label: '14 free titles'
+                                        Other, 0x10c77ecb0, {{800.0, 446.0}, {1000.0, 66.0}}
+                                          Other, 0x10c77ede0, {{800.0, 446.0}, {1000.0, 66.0}}
+                                            Other, 0x10c77ef10, {{800.0, 446.0}, {1000.0, 66.0}}
+                                      Other, 0x10c77f040, {{800.0, 533.0}, {1000.0, 89.0}}
+                                        Other, 0x10c77f170, {{800.0, 533.0}, {1000.0, 89.0}}
+                                          Other, 0x10c77f2a0, {{800.0, 533.0}, {1000.0, 89.0}}
+                                            StaticText, 0x10c77f3d0, {{820.0, 563.0}, {162.0, 37.0}}, label: 'Collections'
+                                      Cell, 0x10c77f500, {{800.0, 622.0}, {1000.0, 66.0}}, label: 'Choose Collections', Focused
+                                        Other, 0x10c77f630, {{796.0, 621.7}, {1008.0, 66.5}}
+                                          Other, 0x10c77f760, {{796.0, 621.7}, {1008.0, 66.5}}
+                                            Button, 0x10c77f890, {{827.2, 637.9}, {955.6, 35.3}}, identifier: 'freeLibrary.collections', label: 'Choose Collections'
+                                              StaticText, 0x10c77f9c0, {{827.2, 637.9}, {955.6, 35.3}}, label: 'Choose Collections'
+                                              Image, 0x10c77faf0, {{827.2, 640.9}, {30.2, 28.2}}, label: 'Checklist'
+                                              Image, 0x10c77fc20, {{1770.7, 644.9}, {12.1, 21.2}}, identifier: 'chevron.forward'
+                                        Other, 0x10c77fd50, {{796.0, 621.7}, {1008.0, 66.5}}
+                                          Other, 0x10c77fe80, {{796.0, 621.7}, {1008.0, 66.5}}
+                                            Button, 0x10c77ffb0, {{827.2, 637.9}, {955.6, 35.3}}, identifier: 'freeLibrary.collections', label: 'Choose Collections'
+                                              StaticText, 0x10c7800e0, {{827.2, 637.9}, {955.6, 35.3}}, label: 'Choose Collections'
+                                              Image, 0x10c780210, {{827.2, 640.9}, {30.2, 28.2}}, label: 'Checklist'
+                                              Image, 0x10c780340, {{1770.7, 644.9}, {12.1, 21.2}}, identifier: 'chevron.forward'
+                                      Other, 0x10c780470, {{800.0, 702.0}, {1000.0, 47.0}}
+                                        Other, 0x10c7805a0, {{800.0, 702.0}, {1000.0, 47.0}}
+                                          Other, 0x10c7806d0, {{800.0, 702.0}, {1000.0, 47.0}}
+                                            StaticText, 0x10c780800, {{820.0, 708.0}, {800.0, 35.0}}, label: 'Progress is kept on this Apple TV, separately for each profile.'
+                                      Cell, 0x10c780930, {{800.0, 770.0}, {1000.0, 66.0}}, label: 'Remove Free Library'
+                                        Other, 0x10c780a60, {{800.0, 770.0}, {1000.0, 66.0}}
+                                          Other, 0x10c780b90, {{800.0, 770.0}, {1000.0, 66.0}}
+                                            Button, 0x10c780cc0, {{820.0, 786.0}, {272.0, 35.0}}, identifier: 'freeLibrary.remove', label: 'Remove Free Library'
+                                        Other, 0x10c780df0, {{800.0, 770.0}, {1000.0, 66.0}}
+                                          Other, 0x10c780f20, {{800.0, 770.0}, {1000.0, 66.0}}
+                                          Other, 0x10c781050, {{800.0, 770.0}, {1000.0, 66.0}}
+                                            Image, 0x10c781180, {{790.0, 760.0}, {1020.0, 86.0}}
+                                      Other, 0x10c7812b0, {{800.0, 850.0}, {1000.0, 47.0}}
+                                        Other, 0x10c7813e0, {{800.0, 850.0}, {1000.0, 47.0}}
+                                          Other, 0x10c781510, {{800.0, 850.0}, {1000.0, 47.0}}
+                                            StaticText, 0x10c781640, {{820.0, 856.0}, {603.0, 35.0}}, label: 'You can add it back from Settings at any time.'
+                                      Other, 0x10c781770, {{800.0, 911.0}, {1000.0, 89.0}}
+                                        Other, 0x10c7818a0, {{800.0, 911.0}, {1000.0, 89.0}}
+                                          Other, 0x10c7819d0, {{800.0, 911.0}, {1000.0, 89.0}}
+                                            StaticText, 0x10c781b00, {{820.0, 941.0}, {105.0, 37.0}}, label: 'Credits'
+                                      Cell, 0x10c781c30, {{800.0, 1000.0}, {1000.0, 155.0}}, label: 'Pepper&Carrot by David Revoy, www.peppercarrot.com · Licensed under Creative Commons Attribution 4.0 (CC BY 4.0, creativecommons.org/licenses/by/4.0). Translations by the Pepper&Carrot community. Shown unchanged.'
+                                        Other, 0x10c781f20, {{800.0, 1000.0}, {1000.0, 155.0}}
+                                          Other, 0x10c782050, {{800.0, 1000.0}, {1000.0, 155.0}}
+                                            StaticText, 0x10c782180, {{820.0, 1006.0}, {950.0, 143.0}}, identifier: 'freeLibrary.credit.0', label: 'Pepper&Carrot by David Revoy, www.peppercarrot.com · Licensed under Creative Commons Attribution 4.0 (CC BY 4.0, creativecommons.org/licenses/by/4.0). Translations by the Pepper&Carrot community. Shown unchanged.'
+                                              StaticText, 0x10c782470, {{820.0, 1006.0}, {406.0, 35.0}}, label: 'Pepper&Carrot by David Revoy'
+                                              StaticText, 0x10c7825a0, {{820.0, 1045.0}, {950.0, 104.0}}, label: 'www.peppercarrot.com · Licensed under Creative Commons Attribution 4.0 (CC BY 4.0, creativecommons.org/licenses/by/4.0). Translations by the Pepper&Carrot community. Shown unchanged.'
+                                        Other, 0x10c782860, {{800.0, 1000.0}, {1000.0, 155.0}}
+                                          Other, 0x10c782990, {{800.0, 1000.0}, {1000.0, 155.0}}
+                                            Other, 0x10c782ac0, {{800.0, 1000.0}, {1000.0, 155.0}}
+                                      Cell, 0x10c782bf0, {{800.0, 1169.0}, {1000.0, 155.0}}, label: 'Internet Archive, Scans from archive.org, served through its IIIF image service. Only works published in the US in 1930 or earlier, which are in the public domain in the US. They may still be under copyright in other countries.'
+                                        Other, 0x10c6324e0, {{800.0, 1089.0}, {1000.0, 155.0}}
+                                          Other, 0x10c632eb0, {{800.0, 1089.0}, {1000.0, 155.0}}
+                                            StaticText, 0x10c9dc880, {{820.0, 1095.0}, {960.0, 143.0}}, identifier: 'freeLibrary.credit.1', label: 'Internet Archive, Scans from archive.org, served through its IIIF image service. Only works published in the US in 1930 or earlier, which are in the public domain in the US. They may still be under copyright in other countries.'
+                                              StaticText, 0x10c56f160, {{820.0, 1095.0}, {211.0, 35.0}}, label: 'Internet Archive'
+                                              StaticText, 0x10c56f290, {{820.0, 1134.0}, {960.0, 104.0}}, label: 'Scans from archive.org, served through its IIIF image service. Only works published in the US in 1930 or earlier, which are in the public domain in the US. They may still be under copyright in other countries.'
+                                        Other, 0x10c56f3c0, {{800.0, 1089.0}, {1000.0, 155.0}}
+                                          Other, 0x10c56f4f0, {{800.0, 1089.0}, {1000.0, 155.0}}
+                                            Other, 0x10c56f620, {{800.0, 1089.0}, {1000.0, 155.0}}
+                                          Other, 0x10c56f750, {{800.0, 1089.0}, {320.0, 44.0}}
+                                            Image, 0x10c56f880, {{790.0, 1079.0}, {340.0, 64.0}}
+                                      Other, 0x10c56f9b0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x10c56fae0, {{1794.0, 160.0}, {3.0, 688.0}}
+                                    Image, 0x10c56fc10, {{330.0, 450.0}, {180.0, 180.0}}, label: 'Free Library'
+                                    StaticText, 0x10c56fd40, {{287.0, 670.0}, {266.0, 58.0}}, identifier: 'settingsPage.title', label: 'Free Library'
+                Other, 0x10c56fe70, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x10c56ffa0, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x10c5700d0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10c570200, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x10c570330, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x10c570460, {{1194.5, 54.5}, {162.0, 51.0}}
+                    Other, 0x10c570590, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x10c5706c0, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x10c5707f0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x10c570920, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x10c570a50, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x10c570b80, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x10c570cb0, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x10c570de0, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10c570f10, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x10c571040, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10c571170, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10c5712a0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10c5713d0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x10c567760, pid: 74140, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10c6490b0, pid: 74140, label: 'Ato Reader'
+  }
+)

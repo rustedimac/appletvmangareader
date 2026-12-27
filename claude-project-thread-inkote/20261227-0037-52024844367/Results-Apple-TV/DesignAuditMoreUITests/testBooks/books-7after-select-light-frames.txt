@@ -1,0 +1,60 @@
+Optional(Attributes: Application, 0x101c9d5b0, pid: 8771, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101c9d5b0, pid: 8771, label: 'Ato Reader'
+    Window (Main), 0x101c9c130, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101c9d9a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101c9d190, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101ca2510, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101c93920, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101c9cd70, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'book.reader', Disabled
+                Other, 0x101c9c950, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'book.page', label: 'Chapter I. Down the Rabbit-Hole
+Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”
+So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.
+There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!” (when she thought it over afterwards, it occurred to her that she ought to have wondered at this, but at the time it all seemed quite natural); but when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet, for it flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it, and burning with curiosity, she ran across the field after it, and fortunately was just in time to see it pop down a large rabbit-hole under the hedge.
+In another moment down went Alice after it, never', value: 1.1, Disabled
+                  Other, 0x101c9c530, {{0.0, 0.0}, {1920.0, 1080.0}}
+                StaticText, 0x101c9baf0, {{720.0, 1006.0}, {251.0, 30.0}}, label: 'Down the Rabbit-Hole', Disabled
+                StaticText, 0x101c9b6d0, {{987.0, 1006.0}, {7.0, 30.0}}, label: '·', Disabled
+                StaticText, 0x101c9b2b0, {{1010.0, 1006.0}, {190.0, 30.0}}, identifier: 'book.position', label: 'Page 1 of 3 · 11%', Disabled
+              ScrollView, 0x101c78100, {{1200.0, 0.0}, {720.0, 1080.0}}, identifier: 'choicePanel'
+                Other, 0x101c920b0, {{1200.0, 0.0}, {720.0, 931.0}}
+                  Other, 0x101c9ddc0, {{1256.0, 177.0}, {588.0, 643.0}}, identifier: 'book.highlight'
+                    StaticText, 0x101c9def0, {{1260.0, 60.0}, {156.0, 46.0}}, label: 'Highlight'
+                    StaticText, 0x101c9e020, {{1260.0, 122.0}, {154.0, 35.0}}, identifier: 'book.highlight.text', label: '“Chapter I.”'
+                    Button, 0x101c9e150, {{1256.0, 177.0}, {588.0, 89.0}}, identifier: 'book.highlight.color.yellow', label: 'Yellow', Focused, Selected
+                      StaticText, 0x101c9e280, {{1256.0, 177.0}, {588.0, 89.0}}, label: 'Yellow'
+                      Other, 0x101c9e3b0, {{1288.2, 207.9}, {28.2, 28.2}}
+                      Image, 0x101c9e4e0, {{1781.6, 208.9}, {26.2, 25.2}}, identifier: 'checkmark', label: 'Selected', Selected
+                    Button, 0x101c9e610, {{1260.0, 278.0}, {580.0, 81.0}}, identifier: 'book.highlight.color.green', label: 'Green'
+                      StaticText, 0x101c9e740, {{1260.0, 278.0}, {580.0, 81.0}}, label: 'Green'
+                      Other, 0x101c9e870, {{1290.0, 305.0}, {28.0, 28.0}}
+                    Button, 0x101c9e9a0, {{1260.0, 375.0}, {580.0, 81.0}}, identifier: 'book.highlight.color.blue', label: 'Blue'
+                      StaticText, 0x101c836c0, {{1260.0, 375.0}, {580.0, 81.0}}, label: 'Blue'
+                      Other, 0x101c837f0, {{1290.0, 402.0}, {28.0, 28.0}}
+                    Button, 0x101c83920, {{1260.0, 472.0}, {580.0, 81.0}}, identifier: 'book.highlight.color.pink', label: 'Pink'
+                      StaticText, 0x101c83a50, {{1260.0, 472.0}, {580.0, 81.0}}, label: 'Pink'
+                      Other, 0x101c93190, {{1290.0, 499.0}, {28.0, 28.0}}
+                    Button, 0x101c932c0, {{1260.0, 569.0}, {580.0, 81.0}}, identifier: 'book.highlight.color.purple', label: 'Purple'
+                      StaticText, 0x101c933f0, {{1260.0, 569.0}, {580.0, 81.0}}, label: 'Purple'
+                      Other, 0x101c93520, {{1290.0, 596.0}, {28.0, 28.0}}
+                    TextField, 0x101c94160, {{1256.0, 665.5}, {588.0, 73.0}}, identifier: 'book.highlight.note', placeholderValue: 'Add a Note'
+                    Button, 0x101c94290, {{1260.0, 754.0}, {292.0, 66.0}}, identifier: 'book.highlight.remove', label: 'Remove Highlight'
+                    StaticText, 0x101c943c0, {{1260.0, 836.0}, {466.0, 35.0}}, label: 'Press Menu to go back to the page.'
+                Other, 0x101c944f0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                  Other, 0x101c94620, {{1914.0, 1052.0}, {3.0, 25.0}}
+                Other, 0x101c94750, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                  Other, 0x101ccac70, {{1914.0, 1052.0}, {3.0, 25.0}}
+              Other, 0x101ccada0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101ccaed0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101ccb000, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101ccb130, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101ccb260, {{960.0, 540.0}, {0.0, 0.0}}, Disabled
+              Other, 0x101ccb390, {{960.0, 540.0}, {0.0, 0.0}}, Disabled
+Path to element:
+ →Application, 0x101c9d5b0, pid: 8771, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101ccbb20, pid: 8771, label: 'Ato Reader'
+  }
+)

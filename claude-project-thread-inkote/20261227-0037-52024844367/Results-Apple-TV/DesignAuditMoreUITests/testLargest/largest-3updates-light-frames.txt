@@ -1,0 +1,85 @@
+Optional(Attributes: Application, 0x101a42bb0, pid: 19279, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101a42bb0, pid: 19279, label: 'Ato Reader'
+    Window (Main), 0x101a43f30, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101a53b20, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101a2a350, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101a59ee0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101a2dda0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101a30630, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101a18530, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x101a5b0c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x101a26410, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x101a2f000, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x101a14060, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x101a20b30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x101a47b00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x101a2fd70, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x101a34ba0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x101a49b70, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x101a1b810, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x101a31870, {{0.0, 157.0}, {1840.0, 902.0}}
+                                        Other, 0x101a381e0, {{80.0, 177.0}, {1438.0, 82.0}}, identifier: 'collection.sections'
+                                          Button, 0x101a14a30, {{88.0, 185.0}, {266.0, 66.0}}, identifier: 'collection.section.favorites', label: 'Favorites', Disabled
+                                          Button, 0x101a22250, {{362.0, 185.0}, {252.0, 66.0}}, identifier: 'collection.section.updates', label: 'Updates', Selected
+                                          Button, 0x101a4e820, {{622.0, 185.0}, {159.0, 66.0}}, identifier: 'collection.section.lists', label: 'Lists', Disabled
+                                          Button, 0x101a528e0, {{789.0, 185.0}, {314.0, 66.0}}, identifier: 'collection.section.bookmarks', label: 'Bookmarks', Disabled
+                                          Button, 0x101a46d10, {{1111.0, 185.0}, {220.0, 66.0}}, identifier: 'collection.section.history', label: 'History', Disabled
+                                          Button, 0x101a2c730, {{1339.0, 185.0}, {171.0, 66.0}}, identifier: 'collection.section.stats', label: 'Stats', Disabled
+                                        StaticText, 0x101a354e0, {{80.0, 289.0}, {706.0, 71.0}}, identifier: 'updates.count', label: '6 new chapters in 4 series'
+                                        StaticText, 0x101a55190, {{80.0, 364.0}, {406.0, 60.0}}, identifier: 'updates.checked', label: 'Checked just now'
+                                        StaticText, 0x101a40810, {{80.0, 464.0}, {269.0, 71.0}}, identifier: 'updates.group.yesterday', label: 'Yesterday'
+                                        Other, 0x101a2b550, {{80.0, 547.0}, {1760.0, 472.0}}
+                                          Button, 0x101a1dbf0, {{80.0, 547.0}, {860.0, 224.0}}, identifier: 'updates.1', label: 'Ember Chronicles 1, 1 new · Ch. 4, Next for you: Ch. 3'
+                                            StaticText, 0x101a11460, {{224.0, 562.0}, {437.0, 60.0}}, label: 'Ember Chronicles 1'
+                                            Other, 0x101a27630, {{110.0, 592.0}, {90.0, 135.0}}
+                                            StaticText, 0x101a2be30, {{224.0, 626.0}, {304.0, 63.0}}, label: '1 new · Ch. 4'
+                                            StaticText, 0x101a43590, {{224.0, 693.0}, {440.0, 63.0}}, label: 'Next for you: Ch. 3'
+                                          Button, 0x101a45ee0, {{980.0, 547.0}, {860.0, 224.0}}, identifier: 'updates.2', label: 'Harbor Chronicles 2, 3 new · Ch. 3–5, 6:48 PM'
+                                            StaticText, 0x101a1a120, {{1124.0, 562.0}, {454.0, 60.0}}, label: 'Harbor Chronicles 2'
+                                            Other, 0x101a43a40, {{1010.0, 592.0}, {90.0, 135.0}}
+                                            StaticText, 0x101a4b1c0, {{1124.0, 626.0}, {369.0, 63.0}}, label: '3 new · Ch. 3–5'
+                                            StaticText, 0x101a47650, {{1124.0, 693.0}, {195.0, 63.0}}, label: '6:48 PM'
+                                          Button, 0x101a471a0, {{80.0, 795.0}, {860.0, 224.0}}, identifier: 'updates.3', label: 'Lantern Chronicles 3, 1 new · Ch. 6, Next for you: Ch. 3'
+                                            StaticText, 0x101a313c0, {{224.0, 810.0}, {473.0, 60.0}}, label: 'Lantern Chronicles 3'
+                                            Other, 0x101a3be90, {{110.0, 840.0}, {90.0, 135.0}}
+                                            StaticText, 0x101a47f90, {{224.0, 874.0}, {303.0, 63.0}}, label: '1 new · Ch. 6'
+                                            StaticText, 0x101a4d620, {{224.0, 941.0}, {440.0, 63.0}}, label: 'Next for you: Ch. 3'
+                                          Button, 0x101a46860, {{980.0, 795.0}, {860.0, 224.0}}, identifier: 'updates.4', label: 'Meadow Chronicles 4, 1 new · Ch. 7, Next for you: Ch. 3'
+                                            StaticText, 0x101a50380, {{1124.0, 810.0}, {494.0, 60.0}}, label: 'Meadow Chronicles 4'
+                                            Other, 0x101a56bf0, {{1010.0, 840.0}, {90.0, 135.0}}
+                                            StaticText, 0x101a51fe0, {{1124.0, 874.0}, {300.0, 63.0}}, label: '1 new · Ch. 7'
+                                            StaticText, 0x101a51150, {{1124.0, 941.0}, {440.0, 63.0}}, label: 'Next for you: Ch. 3'
+                                        Other, 0x101a52d70, {{80.0, 157.0}, {1760.0, 902.0}}
+                                        Other, 0x101a5a350, {{80.0, 259.0}, {1760.0, 800.0}}
+                                      Other, 0x101a587f0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101a595e0, {{1834.0, 608.0}, {3.0, 409.0}}
+                                      Other, 0x101a283c0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101a53220, {{1834.0, 608.0}, {3.0, 409.0}}
+                Other, 0x101a5b9e0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x101a20fc0, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x101a19c70, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101a491f0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x101a3b9e0, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x101a1e980, {{792.5, 50.5}, {284.0, 59.0}}
+                    Other, 0x101a1f2c0, {{378.5, 46.0}, {1163.0, 68.0}}
+                      ScrollView, 0x101a1ce60, {{378.5, 46.0}, {1163.0, 68.0}}
+                        Button, 0x101a31d00, {{417.5, 53.0}, {128.0, 54.0}}, label: 'Home'
+                        Button, 0x101a5b530, {{610.5, 53.0}, {151.0, 54.0}}, label: 'Library'
+                        Button, 0x101a3c340, {{823.4, 52.2}, {222.3, 55.6}}, label: 'Collection', Focused
+                        Button, 0x101a2e660, {{1107.5, 53.0}, {151.0, 54.0}}, label: 'Search'
+                        Button, 0x101a36230, {{1323.5, 53.0}, {179.0, 54.0}}, label: 'Settings'
+                    Other, 0x101a11d80, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101a11eb0, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x101a321b0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101a322e0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101a4cc40, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101a4cd70, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x101a42bb0, pid: 19279, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101c7c260, pid: 19279, label: 'Ato Reader'
+  }
+)

@@ -1,0 +1,32 @@
+Optional(Attributes: Application, 0x101c8c7e0, pid: 639, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101c8c7e0, pid: 639, label: 'Ato Reader'
+    Window (Main), 0x101c8c910, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101c8cce0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101c8ce10, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101c8d3c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101c8ca40, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101c8cb70, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.paged', label: 'Page 11 of 30'
+                Other, 0x101c8cf40, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101c8d070, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101c8d1a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101cc7290, {{600.0, 0.0}, {720.0, 1080.0}}, identifier: 'reader.page.10', label: 'Page 11', value: loaded
+                Image, 0x101cc73c0, {{600.0, 0.0}, {720.0, 1080.0}}
+                StaticText, 0x101cc74f0, {{918.0, 984.0}, {84.0, 30.0}}, identifier: 'reader.pageIndicator', label: '11 / 30', value: zoom 1.00 x 0.00 y...
+              Other, 0x101cc7620, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101cc7750, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101cc7880, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101cc79b0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101cc7ae0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101cc7c10, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101cc7d40, {{776.0, 924.0}, {369.0, 42.0}}, identifier: 'reader.returnOffer', label: 'Click to go back to page 1'
+                Image, 0x101cc7e70, {{794.0, 934.0}, {25.0, 23.0}}, label: 'Undo'
+                StaticText, 0x101cc7fa0, {{833.0, 930.0}, {296.0, 30.0}}, label: 'Click to go back to page 1'
+Path to element:
+ →Application, 0x101c8c7e0, pid: 639, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10144af90, pid: 639, label: 'Ato Reader'
+  }
+)
