@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: BookDownloadsUITests/testLockScreenPlayAfterClosingReadsFromThePageTurnedTo BookDownloadsUITests/testLockScreenPlayAfterClosingReadsTheChapterTurnedTo
+Commit: 2781b26277d7aa59ed8281e4510b4ec89b17a067
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52029456107
+Tests passed: yes
