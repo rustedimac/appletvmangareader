@@ -384,6 +384,9 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }
+                #if targetEnvironment(macCatalyst)
+                .background { MacBarPlace().accessibilityHidden(true) }
+                #endif
         }
     }
 }
@@ -621,7 +624,8 @@ private struct BarTitleLabel: View {
             .opacity(isPlaced ? 1 : 0)
             .offset(x: shift)
             .background(BarSlotProbe(onReadingColumn: onReadingColumn, isFoldHalf: isFoldHalf) { needed in
-                let target = Self.shift(needed: needed, isLarge: isLarge)
+                // The Mac's sidebar button can be before it, with the sidebar hidden.
+                let target = Self.shift(needed: needed, isLarge: isLarge && !Platform.isMac)
                 // Half a point of dead band: a re-measure that lands on the
                 // same line changes nothing.
                 if abs(target - shift) >= 0.5 { shift = target }

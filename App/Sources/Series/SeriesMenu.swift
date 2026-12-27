@@ -277,7 +277,7 @@ private struct SelectedSeriesMenuItems: View {
             Label(unfavorites ? "Unfavorite" : "Favorite", panelImage: unfavorites ? "heart.slash" : "heart")
         }
         Menu {
-            AddSeriesToListItems(page: page, series: series)
+            AddSeriesToListItems(series: series)
         } label: {
             Label("Add to List", panelImage: "text.badge.plus")
         }
@@ -318,14 +318,13 @@ private struct SelectedSeriesMenuItems: View {
 /// Every list, and a new one, to add several series to.
 struct AddSeriesToListItems: View {
     @Environment(AppModel.self) private var model
-    let page: MacSeriesPage
     let series: [SeriesSummary]
 
     var body: some View {
         ForEach(model.readingLists.filter { !$0.isSmart }) { list in
             Button(list.name) { model.addSeries(series, toList: list.id) }
         }
-        Button { page.asksListName = .new(adding: nil) } label: { Label("New List…", panelImage: "plus") }
+        Button { MacLists.shared.make(with: series, model) } label: { Label("New List", panelImage: "plus") }
     }
 }
 #endif

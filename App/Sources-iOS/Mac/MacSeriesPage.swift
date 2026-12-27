@@ -21,6 +21,10 @@ final class MacSeriesPage {
         var isShelf = false
         /// Filled from the right, so the left arrow goes on.
         var isRightToLeft = false
+        /// The list whose page this is.
+        var list: UUID?
+        /// The server whose library this is.
+        var server: String?
     }
 
     let selection = MacSelection<MacSlot>()
@@ -32,19 +36,33 @@ final class MacSeriesPage {
     /// How many series the page's grid has, for the line under it.
     private(set) var total = 0
     private(set) var hasMore = false
-    @ObservationIgnored private var shown: [String: Block] = [:]
+    private(set) var server: String?
+    /// Only a message is on it (a server that's off, an empty list).
+    private(set) var isBlank = false
+    /// How many messages show; one can stand under covers too.
+    @ObservationIgnored var messages = 0 { didSet { settle() } }
+
+    private func settle() {
+        let blank = messages > 0 && !hasCovers
+        if blank != isBlank { isBlank = blank }
+        let name = shown.values.compactMap(\.server).first
+        if name != server { server = name }
+    }
+    @ObservationIgnored private var shown: [String: Block] = [:] { didSet { changes += 1 } }
     /// Under a pushed page every block goes and comes back: what's selected
     /// stays, so letting go of what's no longer there waits a moment.
     @ObservationIgnored var isOnScreen = false
     @ObservationIgnored private var letsGo: Task<Void, Never>?
     /// Where each block starts, for their order.
-    @ObservationIgnored var tops: [String: CGFloat] = [:]
+    @ObservationIgnored var tops: [String: CGFloat] = [:] { didSet { changes += 1 } }
+    /// Of the blocks and their order.
+    @ObservationIgnored private var changes = 0
+    /// Every selected cover on screen asks for `selected`.
+    @ObservationIgnored private var kept: (changes: Int, ofSelection: Int, series: [SeriesSummary]) = (-1, -1, [])
     /// Goes up when the covers should have the keys again.
     private(set) var keyTurns = 0
     /// Read: opens in the series' own window.
     var reading: PlayRequest?
-    /// New List with Selection.
-    var asksListName: ListNamePrompt?
     var question: Question?
     var failure: SelectionFailure?
 
@@ -80,6 +98,7 @@ final class MacSeriesPage {
         if now != total { total = now }
         let more = shown.values.contains { $0.hasMore }
         if more != hasMore { hasMore = more }
+        settle()
         letsGo?.cancel()
         letsGo = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(100))
@@ -111,10 +130,13 @@ final class MacSeriesPage {
     var selected: [SeriesSummary] {
         let slots = selection.selected
         guard !slots.isEmpty else { return [] }
+        if kept.changes == changes, kept.ofSelection == selection.changes { return kept.series }
         var seen = Set<SeriesRef>()
-        return ordered.flatMap { id, block in
+        let series = ordered.flatMap { id, block in
             block.series.filter { slots.contains(MacSlot(block: id, ref: $0.ref)) && seen.insert($0.ref).inserted }
         }
+        kept = (changes, selection.changes, series)
+        return series
     }
 
     /// What a cover's right-click acts on: all selected, or it alone.
@@ -161,6 +183,13 @@ final class MacSeriesPage {
         }
     }
 
+    /// Delete, on a list's own page: out of the list, with Undo.
+    func removeFromList(_ model: AppModel) {
+        guard !keysAtChapters, let list = shown.values.compactMap(\.list).first, model.readingList(list)?.isSmart == false,
+              !selected.isEmpty else { return }
+        model.removeSeries(selected, fromList: list)
+    }
+
     func selectAll() {
         if keysAtChapters { chapters.selectAll() } else { selection.selectAll() }
     }
@@ -185,8 +214,14 @@ final class MacSeriesPage {
     static let roomWidth: CGFloat = 760
     var hasRoom = true
 
+    /// One after another: each starts from what the one before left.
+    @ObservationIgnored private var marking: Task<Void, Never>?
+
     func mark(_ series: [SeriesSummary], read: Bool, _ model: AppModel) {
-        Task {
+        let profile = model.activeProfile.id
+        marking = Task { [marking] in
+            await marking?.value
+            guard model.activeProfile.id == profile else { return } // someone else is reading now
             let failed = await model.markWholeSeries(series, read: read)
             if let first = failed.first {
                 failure = SelectionFailure(title: "Couldn't mark \(SelectionFailure.names(failed.map(\.title)))",
@@ -251,6 +286,8 @@ extension EnvironmentValues {
     @Entry var macSeriesPage: MacSeriesPage?
     /// The grid or shelf a cover is in.
     @Entry var macBlock: String?
+    /// A library's covers: whose they are, for the line under them.
+    @Entry var macLibraryServer: String?
     /// The title row's button for the details beside the covers.
     @Entry var macDetails: MacDetailsButton?
 }
@@ -280,7 +317,9 @@ extension View {
 }
 
 private struct MacBlock: ViewModifier {
-    let block: MacSeriesPage.Block
+    var block: MacSeriesPage.Block
+    @Environment(\.currentReadingList) private var list
+    @Environment(\.macLibraryServer) private var server
     @Environment(\.macSeriesPage) private var page
     @State private var id = UUID().uuidString
 
@@ -288,9 +327,16 @@ private struct MacBlock: ViewModifier {
         content
             .environment(\.macBlock, id)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { page?.tops[id] = $0 }
-            .onChange(of: block.series, initial: true) { page?.set(block, id) }
-            .onChange(of: [block.total, block.hasMore ? 1 : 0, block.isRightToLeft ? 1 : 0]) { page?.set(block, id) }
+            .onChange(of: block.series, initial: true) { page?.set(onList, id) }
+            .onChange(of: [block.total, block.hasMore ? 1 : 0, block.isRightToLeft ? 1 : 0]) { page?.set(onList, id) }
             .onDisappear { page?.set(nil, id) }
+    }
+
+    private var onList: MacSeriesPage.Block {
+        var block = block
+        block.list = list
+        block.server = server
+        return block
     }
 }
 
@@ -301,6 +347,7 @@ private struct MacCover: ViewModifier {
     let isRow: Bool
     @Environment(\.macSeriesPage) private var page
     @Environment(\.macBlock) private var block
+    @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
         if let page, let block {
@@ -314,6 +361,9 @@ private struct MacCover: ViewModifier {
                 .hoverFill(plate, edge: edge)
                 .gesture(MacPress { page.selection.press(slot, $1) } released: { page.selection.release() })
                 .gesture(MacDoubleClick { page.read(series) })
+                .onDrag { MacCoverDrag.begin(page.targets(slot, series)) } preview: {
+                    MacDragPicture(series: page.targets(slot, series), model: model)
+                }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { page.selection.frames[slot] = $0 }
                 .onDisappear { page.selection.frames[slot] = nil }
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -374,7 +424,7 @@ struct MacSeriesPageHost: ViewModifier {
 
     private var isBeside: Bool { page.hasRoom && showsDetails && canShowDetails }
     /// Without room they're the selected series' page.
-    private var canShowDetails: Bool { (keepsDetails && page.hasRoom) || !page.selection.isEmpty }
+    private var canShowDetails: Bool { (keepsDetails && page.hasRoom && !page.isBlank) || !page.selection.isEmpty }
 
     private func toggleDetails() {
         if page.hasRoom {
@@ -389,13 +439,15 @@ struct MacSeriesPageHost: ViewModifier {
             .environment(\.macSeriesPage, page)
             // Beside the covers: nothing is selected any more.
             .gesture(MacPress { at, keys in
+                UIResponder.endTyping()
                 if !isOnCover(at), keys.isDisjoint(with: [.command, .shift]) { page.selection.clear() }
             })
             .gesture(MacBoxDrag(changed: dragBox))
             .overlay { if let box { MacBox(rect: box) } }
             .background {
                 MacPageKeys(step: page.step, read: page.readLead, clear: page.clear,
-                            selectAll: page.selectAll, secondary: page.secondary, hasCovers: { page.hasCovers }, turns: page.keyTurns)
+                            selectAll: page.selectAll, delete: { page.removeFromList(model) }, secondary: page.secondary,
+                            hasCovers: { page.hasCovers }, turns: page.keyTurns)
                     .accessibilityHidden(true)
             }
             .onDisappear { page.isOnScreen = false }
@@ -406,16 +458,7 @@ struct MacSeriesPageHost: ViewModifier {
                 page.selection.tookKeys()
             }
             .readerCover(item: $page.reading) { PlayReaderView(series: $0.series).opened(from: $0.id) }
-            .listNamePrompt($page.asksListName) { model.addSeries(page.selected, toList: $0.id) }
-            .alert(page.question?.title ?? "",
-                   isPresented: Binding(get: { page.question != nil }, set: { if !$0 { page.question = nil } }),
-                   presenting: page.question) { question in
-                Button(question.action, role: question.role, action: question.run)
-                Button("Cancel", role: .cancel) {}
-            } message: { question in
-                if let message = question.message { Text(message) }
-            }
-            .selectionFailureAlert($page.failure)
+            .modifier(MacPageAlerts(page: page))
             .macPage(actions)
             .background { MacActionsOfSelected(page: page, actions: actions, details: canShowDetails ? isBeside : nil, toggleDetails: toggleDetails) }
     }
@@ -439,15 +482,33 @@ struct MacSeriesPageHost: ViewModifier {
     }
 }
 
+/// What a page asks before it acts, and what went wrong.
+struct MacPageAlerts: ViewModifier {
+    @Bindable var page: MacSeriesPage
+
+    func body(content: Content) -> some View {
+        content
+            .alert(page.question?.title ?? "",
+                   isPresented: Binding(get: { page.question != nil }, set: { if !$0 { page.question = nil } }),
+                   presenting: page.question) { question in
+                Button(question.action, role: question.role, action: question.run)
+                Button("Cancel", role: .cancel) {}
+            } message: { question in
+                if let message = question.message { Text(message) }
+            }
+            .selectionFailureAlert($page.failure)
+    }
+}
+
 // Views of their own: each step of the selection redraws them, not the page.
 
-/// "248 series, 1 selected".
+/// "Kavita, 248 series, 1 selected".
 private struct MacCountLine: View {
     let page: MacSeriesPage
 
     var body: some View {
         let selected = page.selected.count
-        Text("\(page.total.formatted())\(page.hasMore ? "+" : "") series"
+        Text((page.server.map { "\($0), " } ?? "") + "\(page.total.formatted())\(page.hasMore ? "+" : "") series"
             + (selected == 0 ? "" : ", \(selected.formatted()) selected"))
             .font(TextStyle.detail)
             .foregroundStyle(.secondary)
@@ -476,7 +537,7 @@ private struct MacActionsOfSelected: View {
                 actions.mark = { page.mark(page.selected, read: !shown.isRead, model) }
                 actions.download = { page.download(SeriesDownloadState.nextChoice, of: page.selected, model) }
                 actions.toggleDetails = toggleDetails
-                actions.newList = { page.asksListName = .new(adding: nil) }
+                actions.newList = { MacLists.shared.make(with: page.selected, model) }
             }
     }
 

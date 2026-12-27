@@ -38,7 +38,7 @@ struct SaveSmartListPrompt: ViewModifier {
     private func save(_ draft: SmartListDraft) {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let list = model.createSmartList(named: typed.isEmpty ? draft.name : typed, rules: draft.rules)
-        note = list.map { "Saved \u{201C}\($0.name)\u{201D} in Collection > Lists." } ?? "Couldn't save the list. Try another name."
+        note = list.map { "Saved \u{201C}\($0.name)\u{201D} \(Platform.isMac ? "in the sidebar, under Lists" : "in Collection > Lists")." } ?? "Couldn't save the list. Try another name."
     }
 }
 

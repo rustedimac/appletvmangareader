@@ -598,6 +598,7 @@ final class AppModel {
             libraryStats.forget(server: server.id)
             homeRows.forget(server: server.id)
             smartLists.forget(server.id)
+            libraryNames.forget(server.id)
         }
         resetClients()
     }

@@ -6,8 +6,6 @@ import MangaCore
 extension FocusedValues {
     /// The main window's tab (`RootView`), while it's in front.
     @Entry var macTab: Binding<String>?
-    /// Asks for a new list's name.
-    @Entry var macListPrompt: Binding<ListNamePrompt?>?
     /// The word Look Up shows.
     @Entry var macWord: MacAction?
     /// The open chapter's ink.
@@ -23,6 +21,12 @@ extension UIResponder {
         found = nil
         UIApplication.shared.sendAction(#selector(hasTheKeys), to: nil, from: nil, for: nil)
         return found
+    }
+
+    /// A click elsewhere: UIKit leaves a field the keys.
+    static func endTyping() {
+        guard withTheKeys is UITextInput else { return }
+        UIApplication.shared.sendAction(#selector(resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
@@ -123,7 +127,6 @@ struct MacCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.readingWindow) private var window
     @FocusedValue(\.macTab) private var tab
-    @FocusedValue(\.macListPrompt) private var listPrompt
     @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
 
     // The main window's, while it's in front (`tab`).
@@ -142,11 +145,11 @@ struct MacCommands: Commands {
         // One main window, back after it was closed.
         CommandGroup(replacing: .newItem) {
             Button("Main Window") { openWindow(id: MacWindow.main, value: MacWindow.main) }
-            Button(series?.newList == nil ? "New List…" : "New List with Selection…") {
-                if let new = series?.newList { new() } else { listPrompt?.wrappedValue = .new(adding: nil) }
+            Button(series?.newList == nil ? "New List" : "New List with Selection") {
+                if let new = series?.newList { new() } else if let model { MacLists.shared.make(model) }
             }
                 .macKey(.newList)
-                .disabled(listPrompt == nil)
+                .disabled(tab == nil || model == nil)
             Divider()
             Button("Add Server…") { openSettings(.servers) }
                 .disabled(model?.isGuest != false)

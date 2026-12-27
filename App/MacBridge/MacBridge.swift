@@ -13,6 +13,8 @@ import AppKit
     /// Waits for a window to leave full screen.
     private let afterFullScreen = NSMapTable<NSWindow, Work>.weakToStrongObjects()
 
+    private(set) var cameByUpArrow = false
+
     private final class Work: NSObject {
         let run: () -> Void
         init(_ run: @escaping () -> Void) { self.run = run }
@@ -25,6 +27,10 @@ import AppKit
             center.addObserver(self, selector: #selector(frameChanged), name: moved, object: nil)
         }
         center.addObserver(self, selector: #selector(entersFullScreen), name: NSWindow.willEnterFullScreenNotification, object: nil)
+        NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [weak self] event in
+            self?.cameByUpArrow = event.type == .keyDown && event.keyCode == 126
+            return event
+        }
         center.addObserver(self, selector: #selector(leftFullScreen), name: NSWindow.didExitFullScreenNotification, object: nil)
     }
 
