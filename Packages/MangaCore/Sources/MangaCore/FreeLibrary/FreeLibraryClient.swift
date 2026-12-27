@@ -87,11 +87,13 @@ public final class FreeLibraryClient: MangaServer {
     /// except Pepper&Carrot, so status isn't offered.
     public var libraryFilterSupport: LibraryFilterSupport { .genres }
 
+    public var filtersTitles: Bool { true }
+
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         let wanted = filter.limited(to: libraryFilterSupport)
         let all = visibleSeries(await catalog()).filter { $0.collection == category.id }
-            .filter { wanted.matches(status: nil, unread: nil, total: nil, genres: $0.genres) }
+            .filter { wanted.matches(title: $0.title) && wanted.matches(status: nil, unread: nil, total: nil, genres: $0.genres) }
             .naturallySorted(by: \.title)
         let start = max(0, (page - 1) * pageSize)
         guard start < all.count else { return Paged(items: [], hasMore: false) }

@@ -19,9 +19,18 @@ struct SearchView: View {
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.pageWidth) private var pageWidth
     #endif
+    #if targetEnvironment(macCatalyst)
+    /// The page's own field, over which this shows (`MacSearchHost`).
+    @Environment(\.macSearch) private var field
+    @Environment(\.macSeriesPage) private var macSeriesPage
+    private var query: String {
+        get { field?.text ?? "" }
+        nonmutating set { field?.text = newValue }
+    }
+    #else
     @State private var query = ""
+    #endif
     /// Clear All waits for OK: the list can't be put back.
     @State private var confirmsClearRecents = false
     @State private var path = NavigationPath()
@@ -51,11 +60,30 @@ struct SearchView: View {
     @State private var listDraft: SmartListDraft?
     @State private var listNote: String?
     @State private var isDraftingList = false
-    /// Mac: the field is ready to type in once Search opens.
-    @FocusState private var fieldFocused: Bool
     @State private var voice = VoiceSearch()
+    #if !targetEnvironment(macCatalyst)
     @State private var fieldMargins = SearchFieldMargins()
     #endif
+    #endif
+
+    #if targetEnvironment(macCatalyst)
+    var body: some View {
+        page
+            .environment(\.pageWidth, .infinity)
+            .modifier(SaveSmartListPrompt(draft: $listDraft, note: $listNote))
+            .onChange(of: field?.asksResults, initial: true) { _, asks in
+                guard asks == true else { return }
+                field?.asksResults = false
+                submit(query)
+            }
+            .task(id: "\(model.contentKey)|\(query)|\(submitted ?? "")") { await load() }
+            .onChange(of: step == .results && resultsQuery == submitted ? results.filter { !$0.series.isEmpty }.count : nil, initial: true) { macSeriesPage?.servers = $1 }
+    }
+
+    /// Over a page, the page's own stack opens it.
+    private func open<Page: Hashable>(page: Page) { MacSeriesRequest.shared.open(page, profile: model.activeProfile.id) }
+    #else
+    private func open<Page: Hashable>(page: Page) { path.append(page) }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -63,8 +91,7 @@ struct SearchView: View {
                 .characterLimit(.search, text: $query)
                 #if os(iOS)
                 .browseBar("Search") { microphone }
-                // The page is on the column on iPad only (`searchPage`).
-                .environment(\.titleOnReadingColumn, !Platform.isMac)
+                .environment(\.titleOnReadingColumn, true)
                 .voiceSearchAlert(voice)
                 .modifier(SaveSmartListPrompt(draft: $listDraft, note: $listNote))
                 #else
@@ -73,17 +100,6 @@ struct SearchView: View {
                 .seriesNavigation(path: $path)
         }
         #if os(iOS)
-        // Once, not on Back from a page opened here.
-        .onAppear {
-            if Platform.isMac { fieldFocused = true }
-            #if targetEnvironment(macCatalyst)
-            if let words = MacSeriesRequest.shared.words {
-                MacSeriesRequest.shared.words = nil
-                query = words
-                submit(words)
-            }
-            #endif
-        }
         .onDisappear {
             voice.stop()
             recentsStay = false
@@ -96,7 +112,9 @@ struct SearchView: View {
         .resetsNavigationWhenLeft(path: $path)
         .task(id: "\(model.contentKey)|\(query)|\(submitted ?? "")") { await load() }
     }
+    #endif
 
+    #if !targetEnvironment(macCatalyst)
     /// The page under the search field.
     @ViewBuilder
     private var searchPage: some View {
@@ -109,20 +127,18 @@ struct SearchView: View {
         .ignoresSafeArea()
         #else
         page
-            // iPad: the reading column, as Collection. Mac: the page's margins.
-            .environment(\.pageWidth, Platform.isMac ? .infinity : pageWidth)
             .background { SearchFieldReader(changed: fieldSelectionChanged) }
-            .background { SearchFieldOnColumn(isOn: !Platform.isMac && Layout.usesIPadShell(sizeClass: sizeClass),
+            .background { SearchFieldOnColumn(isOn: Layout.usesIPadShell(sizeClass: sizeClass),
                                               margins: fieldMargins) }
             // Always shown under the title: the default drawer stays hidden
             // until the content is pulled down, and an empty Search page
             // has nothing to pull (John, 2026-11-28).
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
             .searchPresentationToolbarBehavior(Self.toolbarBehavior)
-            .searchFocused($fieldFocused)
             .onSubmit(of: .search) { submit(query) }
         #endif
     }
+    #endif
 
     // MARK: Steps
 
@@ -135,7 +151,11 @@ struct SearchView: View {
         guard let q = CrossServerSearch.normalize(query) else {
             // Apple TV's keyboard is always up: its recents are part of
             // Discover (`tvRecents`).
+            #if targetEnvironment(macCatalyst)
+            return .idle // the recent searches stand over Browse
+            #else
             return (fieldSelected || recentsStay) && !Platform.isTV && !model.recentSearches.isEmpty ? .recents : .idle
+            #endif
         }
         return q == submitted ? .results : .suggestions
     }
@@ -174,8 +194,8 @@ struct SearchView: View {
         case .idle:
             scrolling {
                 // Not kept as recent searches: nothing was searched.
-                DiscoverSections(recents: { tvRecents }, openTag: { path.append(SeriesQuery.tag($0)) },
-                                 openSeries: { path.append($0) }, openBrowse: { path.append($0) })
+                DiscoverSections(recents: { shownRecents }, openTag: { open(page: SeriesQuery.tag($0)) },
+                                 openSeries: { open(page: $0) }, openBrowse: { open(page: $0) })
                 if showsHint { hint }
             }
             .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
@@ -217,11 +237,34 @@ struct SearchView: View {
         .iPadReadingScrollColumn()
     }
 
-    /// Apple TV: the recent searches at the top of Discover. Hold Select
-    /// for Remove or Clear All.
+    /// Apple TV and the Mac: the recent searches at the top of Discover.
+    /// Apple TV: hold Select for Remove or Clear All.
     @ViewBuilder
-    private var tvRecents: some View {
-        #if os(tvOS)
+    private var shownRecents: some View {
+        #if targetEnvironment(macCatalyst)
+        if !model.recentSearches.isEmpty {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                HStack(alignment: .firstTextBaseline) {
+                    SearchHeader(title: "Recent")
+                    Spacer(minLength: Space.m)
+                    Button("Clear All") { confirmsClearRecents = true }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.tint)
+                        .accessibilityIdentifier("search.clearRecents")
+                }
+                VStack(spacing: 0) {
+                    ForEach(model.recentSearches) { entry in
+                        Button { open(entry) } label: { SearchRow(entry: entry).frame(minHeight: MacWindowMetrics.sidebarRow).hoverFill() }
+                            .buttonStyle(.plain)
+                            .contextMenu { Button("Remove", role: .destructive) { model.removeRecentSearch(entry.id) } }
+                            .accessibilityIdentifier("search.recent.\(entry.text)")
+                    }
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("search.recents")
+        }
+        #elseif os(tvOS)
         if !model.recentSearches.isEmpty {
             VStack(alignment: .leading, spacing: Space.m) {
                 SettingsHeader("Recent")
@@ -249,7 +292,7 @@ struct SearchView: View {
     private var showsHint: Bool {
         #if os(iOS)
         // The Mac's page has its field at the top and nothing to tap.
-        verticalSizeClass != .compact && (!Platform.isMac || isListening)
+        verticalSizeClass != .compact && !Platform.isMac
         #else
         true
         #endif
@@ -291,8 +334,12 @@ struct SearchView: View {
                     if let error = group.errorMessage {
                         serverError(group.server.name, error)
                     } else {
+                        #if targetEnvironment(macCatalyst)
+                        if !group.series.isEmpty { MacServerResults(server: group.server.name, series: group.series).id("\(group.server.id)|\(submitted ?? "")") }
+                        #else
                         SeriesShelf(title: "\(group.server.name) (\(group.series.count))", series: group.series,
                                     identifier: "search.\(group.server.name)")
+                        #endif
                         notes(group)
                     }
                 }
@@ -496,11 +543,11 @@ struct SearchView: View {
             return
         case .series:
             guard let series = entry.series else { return }
-            path.append(series)
+            open(page: series)
         case .person:
-            path.append(SeriesQuery.search(entry.text))
+            open(page: SeriesQuery.search(entry.text))
         case .tag:
-            path.append(SeriesQuery.tag(entry.text))
+            open(page: SeriesQuery.tag(entry.text))
         }
         model.recordRecentSearch(RecentSearch(kind: entry.kind, text: entry.text, series: entry.series))
     }
@@ -574,7 +621,7 @@ private struct SearchFieldReader: View {
 }
 #endif
 
-#if os(iOS)
+#if os(iOS) && !targetEnvironment(macCatalyst)
 /// iPad: puts the search field on the reading column. The system draws it in
 /// the navigation bar, as wide as the window, and SwiftUI has no setting for
 /// that. It follows the bar's own margins, and not the search bar's; the
@@ -709,67 +756,80 @@ private struct SearchSuggestionsList: View {
 
     var body: some View {
         List {
-            if operators.isValue { operatorSection }
-            Section {
-                // Apple TV's keyboard has no Return, so this row runs the
-                // search there; iPhone and iPad use Return (John, 2026-12-07).
-                #if os(tvOS)
-                Button(action: search) {
-                    Label {
-                        Text("Search “\(query)”").fullTextOnFocus(1)
-                    } icon: {
-                        Image(panelName: "magnifyingglass")
-                    }
-                }
-                .accessibilityIdentifier("search.submitRow")
-                #endif
-                if isLoading && suggestions.isEmpty {
-                    ProgressView().frame(maxWidth: .infinity)
-                }
-            }
-            if !suggestions.titles.isEmpty {
-                Section(settingsHeader: "Titles") {
-                    ForEach(suggestions.titles) { series in
-                        let entry = RecentSearch(kind: .series, text: series.title, series: series)
-                        Button { open(entry) } label: { SearchRow(entry: entry) }
-                            .accessibilityIdentifier("search.suggestion.title.\(series.title)")
-                            .playOpensReader(series)
-                    }
-                }
-            }
-            if !suggestions.people.isEmpty {
-                Section(settingsHeader: "Authors and Artists") {
-                    ForEach(suggestions.people, id: \.name) { person in
-                        Button { open(RecentSearch(kind: .person, text: person.name)) } label: {
-                            SearchRow(entry: RecentSearch(kind: .person, text: person.name),
-                                      detail: MetaLine.join([person.roles.isEmpty ? "" : BrowseListView.roleLine(person.roles),
-                                                             person.seriesCount == 1 ? "1 series" : "\(person.seriesCount) series"]))
-                        }
-                        .accessibilityIdentifier("search.suggestion.person.\(person.name)")
-                    }
-                }
-            }
-            if !suggestions.tags.isEmpty {
-                Section(settingsHeader: "Genres and Tags") {
-                    ForEach(suggestions.tags, id: \.name) { tag in
-                        Button { pickTag(tag) } label: {
-                            SearchRow(entry: RecentSearch(kind: .tag, text: tag.name), detail: tag.kind.rowTitle)
-                        }
-                        .accessibilityIdentifier("search.suggestion.tag.\(tag.name)")
-                    }
-                }
-            }
-            if !operators.isValue { operatorSection }
+            #if targetEnvironment(macCatalyst)
+            sections.listRowInsets(.vertical, Space.xs)
+            #else
+            sections
+            #endif
         }
         .searchListStyle()
         .accessibilityIdentifier("search.suggestions")
+    }
+
+    @ViewBuilder private var sections: some View {
+        if operators.isValue { operatorSection }
+        Section {
+            // Apple TV's keyboard has no Return, so this row runs the
+            // search there; iPhone and iPad use Return (John, 2026-12-07).
+            #if os(tvOS)
+            Button(action: search) {
+                Label {
+                    Text("Search “\(query)”").fullTextOnFocus(1)
+                } icon: {
+                    Image(panelName: "magnifyingglass")
+                }
+            }
+            .accessibilityIdentifier("search.submitRow")
+            #endif
+            if isLoading && suggestions.isEmpty {
+                ProgressView().frame(maxWidth: .infinity)
+            }
+            #if targetEnvironment(macCatalyst)
+            if !isLoading, suggestions.isEmpty, operators.items.isEmpty {
+                Text("No suggestions. Press Return to search all servers.").foregroundStyle(.secondary)
+            }
+            #endif
+        }
+        if !suggestions.titles.isEmpty {
+            Section(searchHeader: "Titles") {
+                ForEach(suggestions.titles) { series in
+                    let entry = RecentSearch(kind: .series, text: series.title, series: series)
+                    Button { open(entry) } label: { SearchRow(entry: entry) }
+                        .accessibilityIdentifier("search.suggestion.title.\(series.title)")
+                        .playOpensReader(series)
+                }
+            }
+        }
+        if !suggestions.people.isEmpty {
+            Section(searchHeader: Platform.isMac ? "Authors" : "Authors and Artists") {
+                ForEach(suggestions.people, id: \.name) { person in
+                    Button { open(RecentSearch(kind: .person, text: person.name)) } label: {
+                        SearchRow(entry: RecentSearch(kind: .person, text: person.name),
+                                  detail: MetaLine.join([person.roles.isEmpty ? "" : BrowseListView.roleLine(person.roles),
+                                                         person.seriesCount == 1 ? "1 series" : "\(person.seriesCount) series"]))
+                    }
+                    .accessibilityIdentifier("search.suggestion.person.\(person.name)")
+                }
+            }
+        }
+        if !suggestions.tags.isEmpty {
+            Section(searchHeader: "Genres and Tags") {
+                ForEach(suggestions.tags, id: \.name) { tag in
+                    Button { pickTag(tag) } label: {
+                        SearchRow(entry: RecentSearch(kind: .tag, text: tag.name), detail: tag.kind.rowTitle)
+                    }
+                    .accessibilityIdentifier("search.suggestion.tag.\(tag.name)")
+                }
+            }
+        }
+        if !operators.isValue { operatorSection }
     }
 
     /// Picking one writes it into the box and keeps the keyboard up.
     @ViewBuilder
     private var operatorSection: some View {
         if !operators.items.isEmpty {
-            Section(settingsHeader: "Filters") {
+            Section(searchHeader: "Filters") {
                 ForEach(operators.items, id: \.completion) { item in
                     Button { complete(item.completion) } label: {
                         HStack(spacing: Space.m) {
@@ -868,6 +928,12 @@ private struct ListOnIPadColumn: ViewModifier {
 }
 #endif
 
+private extension Section where Parent == SearchHeader, Content: View, Footer == EmptyView {
+    init(searchHeader title: String, @ViewBuilder content: () -> Content) {
+        self.init(content: content, header: { SearchHeader(title: title) })
+    }
+}
+
 private extension View {
     /// The recent and suggestion lists'.
     func searchListStyle() -> some View {
@@ -875,6 +941,7 @@ private extension View {
         // A plain list boxes its headers there, across the whole window.
         // Inset lists start 4 pt outside the page's margins.
         listStyle(.inset).safeAreaPadding(.horizontal, Space.xs)
+            .environment(\.defaultMinListRowHeight, MacWindowMetrics.sidebarRow)
         #elseif os(iOS)
         listStyle(.plain).modifier(ListOnIPadColumn())
         #else

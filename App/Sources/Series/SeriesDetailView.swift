@@ -288,10 +288,8 @@ struct SeriesDetailContent: View {
             if !chapterSelection.isActive {
                 #if targetEnvironment(macCatalyst)
                 // The Mac draws a primary action after Search.
-                ToolbarItem(placement: .topBarTrailing) {
-                    BarActionGroup(actions: Group { favoriteButton; moreMenu }, isSingle: false)
-                }
-                MacSearchItem(search: macSearch)
+                MacBarItem { favoriteButton; moreMenu }
+                MacSearchItem(search: macSearch, width: MacSearchField.fullWidth)
                 #else
                 ToolbarItemGroup(placement: .primaryAction) {
                     favoriteButton

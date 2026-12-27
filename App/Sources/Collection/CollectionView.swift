@@ -75,7 +75,7 @@ struct CollectionView: View {
     #if targetEnvironment(macCatalyst)
     @State private var macRefresh = MacAction()
     /// The corner field's words, on a page that searches itself.
-    @State private var macQuery = ""
+    @State private var macSearch = MacSearch()
     #endif
     /// The one section shown, for the Mac sidebar.
     var only: CollectionSection? = nil
@@ -148,7 +148,11 @@ struct CollectionView: View {
             // Alone on its page, the title starts on the column's line.
             .environment(\.titleOnReadingColumn, only == .stats)
             #if targetEnvironment(macCatalyst)
-            .environment(\.macPageSearch, only.flatMap(MacCollectionPage.prompt).map { MacPageSearch(text: $macQuery, prompt: $0) })
+            .environment(\.macSearch, macSearch)
+            .onAppear {
+                macSearch.here = only.flatMap { $0 == .favorites || MacCollectionPage.prompt($0) != nil ? $0.title : nil }
+                macSearch.prompt = only.flatMap(MacCollectionPage.prompt) ?? "Search"
+            }
             .environment(\.macBarIsPages, only == .wordList || only == .updates)
             #endif
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
@@ -342,7 +346,7 @@ struct CollectionView: View {
     private func page(_ s: CollectionSection) -> some View {
         #if targetEnvironment(macCatalyst)
         if MacCollectionPage.prompt(s) != nil {
-            MacCollectionPage(section: s, path: $path, query: macQuery)
+            MacCollectionPage(section: s, path: $path, query: macSearch.narrows)
                 .macPage(s == .updates ? macRefresh : nil)
                 .onAppear { macRefresh.run = { Task { await model.refreshStaleFavorites(maxAge: 0) } } }
                 .iPadReadingScrollColumn()

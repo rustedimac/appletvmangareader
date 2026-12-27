@@ -171,6 +171,15 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
     public var authors: Set<String> = []
     /// Search's `no:genre` and `no:tag`: series without any; never saved.
     public var missing: Set<NameKind> = []
+    /// Words that are all in the title, typed in the Mac's search field; never
+    /// saved. Only for a server that can (`MangaServer.filtersTitles`).
+    public var title = ""
+
+    /// `title`, each word on its own.
+    var titleWords: [String] { title.split(whereSeparator: \.isWhitespace).map(String.init) }
+
+    /// Whether `title`'s words are in a series' title.
+    public func matches(title: String) -> Bool { ListSearch.matches(self.title, in: [title]) }
 
     public enum NameKind: String, CaseIterable, Sendable { case genre, tag }
 
@@ -205,7 +214,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
 
     public var isEmpty: Bool {
         statuses.isEmpty && readProgress == .any && genres.isEmpty && publishers.isEmpty && formats.isEmpty
-            && missing.isEmpty && years == nil && languages.isEmpty && authors.isEmpty
+            && missing.isEmpty && years == nil && languages.isEmpty && authors.isEmpty && titleWords.isEmpty
     }
 
     /// A stable string for this filter, for view identity and `.task(id:)`.
@@ -214,7 +223,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
         let genre = genres.map(Self.fold).sorted().joined(separator: ",")
         let publisher = publishers.map(Self.fold).sorted().joined(separator: ",")
         let format = formats.map(\.rawValue).sorted().joined(separator: ",")
-        return "s:\(status);r:\(readProgress.rawValue);g:\(genre);p:\(publisher);f:\(format);y:\(years.map { "\($0)" } ?? "");l:\(languages.sorted().joined(separator: ","));m:\(missing.map(\.rawValue).sorted().joined(separator: ","));a:\(authors.map(Self.fold).sorted().joined(separator: ","))"
+        return "s:\(status);r:\(readProgress.rawValue);g:\(genre);p:\(publisher);f:\(format);y:\(years.map { "\($0)" } ?? "");l:\(languages.sorted().joined(separator: ","));m:\(missing.map(\.rawValue).sorted().joined(separator: ","));a:\(authors.map(Self.fold).sorted().joined(separator: ","));t:\(titleWords.joined(separator: " "))"
     }
 
     /// How many parts are set, for the "2 filters" label.
@@ -234,7 +243,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
         return parts.isEmpty ? "Everything" : parts.joined(separator: ", ")
     }
 
-    /// Only the parts `support` covers.
+    /// Only the parts `support` covers, and `title`.
     public func limited(to support: LibraryFilterSupport) -> LibraryFilter {
         var out = LibraryFilter(statuses: support.contains(.status) ? statuses : [],
                                 readProgress: support.contains(.readProgress) ? readProgress : .any,
@@ -245,6 +254,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
         out.languages = support.contains(.languages) ? languages : []
         out.missing = support.contains(.missingNames) ? missing : []
         out.authors = support.contains(.authors) ? authors : []
+        out.title = title
         return out
     }
 

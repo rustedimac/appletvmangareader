@@ -70,7 +70,7 @@ private struct MacHistory: View {
                     .environment(\.macRows, MacRows(open: { [$path] series, _ in $path.wrappedValue.append(series) },
                                                     remove: .init(title: { $0 == 1 ? "Remove from History" : "Remove \($0) from History" },
                                                                   run: { [model] series, _ in model.hideFromHistory(series.map(\.ref)) })))
-                    MacSearchEverywhere(query: query)
+                    if found.isEmpty { MacNoMatch(place: "History") }
                 }
             }
         }

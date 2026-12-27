@@ -14,6 +14,7 @@ import AppKit
     private let afterFullScreen = NSMapTable<NSWindow, Work>.weakToStrongObjects()
 
     private(set) var cameByUpArrow = false
+    var isFromKey: Bool { NSApp.currentEvent?.type == .keyDown }
 
     private final class Work: NSObject {
         let run: () -> Void

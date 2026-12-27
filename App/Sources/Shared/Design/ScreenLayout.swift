@@ -173,10 +173,6 @@ extension EnvironmentValues {
     /// in a sheet or on a page that never takes the reading column. Nil: a
     /// page is as wide as the window.
     @Entry var pageWidth: CGFloat?
-    #if targetEnvironment(macCatalyst)
-    /// Search in a page's bar (`MacSearchItem`); nil on Search.
-    @Entry var macSearch: MacSearch?
-    #endif
 }
 
 /// A width in the environment that follows the window (`contentMargin`). An

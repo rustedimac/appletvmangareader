@@ -355,6 +355,8 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         LibraryFilterSupport.all.union(config.kind == .suwayomi ? .missingNames : [.missingNames, .years, .languages])
     }
 
+    public var filtersTitles: Bool { true }
+
     /// 2010 to 2019, by id.
     public static func year(for n: Int) -> Int { 2010 + n % 10 }
 
@@ -370,6 +372,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         try await wait()
         let inCategory = Array(1...seriesCount).filter { category.id != "short" || $0 % 3 == 0 }
+            .filter { filter.matches(title: Self.title(for: $0)) }
             .filter { filter.years?.contains(Self.year(for: $0)) ?? true }
             .filter { filter.languages.isEmpty || filter.languages.contains(Self.language(for: $0)) }
             .filter { n in

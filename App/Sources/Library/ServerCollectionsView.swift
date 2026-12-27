@@ -21,11 +21,14 @@ struct ServerCollectionsView: View {
     var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: Space.m) {
-                Text("\(kind.title) · \(server.name)")
-                    .font(AppFont.ui(.title3, weight: .bold))
-                    .fullTextWraps(1)
-                    .accessibilityIdentifier("collections.title")
-                    .fullTextMenu("\(kind.title) · \(server.name)")
+                // The Mac's title row has it.
+                if !Platform.isMac {
+                    Text("\(kind.title) · \(server.name)")
+                        .font(AppFont.ui(.title3, weight: .bold))
+                        .fullTextWraps(1)
+                        .accessibilityIdentifier("collections.title")
+                        .fullTextMenu("\(kind.title) · \(server.name)")
+                }
                 if let errorMessage {
                     BrowseMessage(title: "Couldn't load \(kind.title.lowercased())", message: errorMessage,
                                   systemImage: "wifi.exclamationmark") { Task { await load() } }
@@ -57,7 +60,7 @@ struct ServerCollectionsView: View {
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
-        .padding(.vertical, 30)
+        .padding(.vertical, Platform.isMac ? 0 : 30)
         .tvFocusSection()
     }
 
@@ -107,17 +110,22 @@ private struct CollectionPoster: View {
     }
 
     private func link<Content: View>(@ViewBuilder label: () -> Content) -> some View {
-        NavigationLink {
-            if collection.kind.holdsChapters {
-                ReadingListView(server: server, list: collection)
-            } else {
-                CollectionSeriesView(server: server, collection: collection)
-                    #if targetEnvironment(macCatalyst)
-                    .macSeriesPage()
-                    #endif
+        Group {
+            #if targetEnvironment(macCatalyst)
+            // In the stack's path (`MacServerListsPage`), so a search from the
+            // page comes back to it.
+            Button { MacSeriesRequest.shared.open(collection, profile: model.activeProfile.id) } label: { label() }
+            #else
+            NavigationLink {
+                if collection.kind.holdsChapters {
+                    ReadingListView(server: server, list: collection)
+                } else {
+                    CollectionSeriesView(server: server, collection: collection)
+                }
+            } label: {
+                label()
             }
-        } label: {
-            label()
+            #endif
         }
         .posterButtonStyle()
         .focused($isFocused)
@@ -353,11 +361,7 @@ struct ReadingListView: View {
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton { open(entry) }
             .fullTextMenu(entry.title, entry.seriesTitle)
-            // A destination link: this screen was pushed with one, and a
-            // value link here doesn't reach the stack's SeriesSummary route.
-            NavigationLink {
-                SeriesDetailView(series: entry.seriesSummary)
-            } label: {
+            seriesLink(entry) {
                 Image(panelName: "ellipsis")
                     #if os(iOS)
                     // The whole trailing end of the row, full height, not
@@ -385,6 +389,16 @@ struct ReadingListView: View {
         .fixedSize(horizontal: false, vertical: true)
         #else
         .frame(maxWidth: Size.formColumn + Size.heroColumn)
+        #endif
+    }
+
+    private func seriesLink<Content: View>(_ entry: ReadingListEntry, @ViewBuilder label: () -> Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        NavigationLink(value: entry.seriesSummary, label: label)
+        #else
+        // A destination link: this screen was pushed with one, and a
+        // value link here doesn't reach the stack's SeriesSummary route.
+        NavigationLink { SeriesDetailView(series: entry.seriesSummary) } label: { label() }
         #endif
     }
 

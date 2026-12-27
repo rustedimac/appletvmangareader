@@ -173,6 +173,30 @@ final class LibraryFilterTests: XCTestCase {
         XCTAssertTrue(mock.lastRequest(containing: "api/Metadata/genres")?.url?.absoluteString.contains("libraryIds=1") ?? false)
     }
 
+    /// What's typed in the Mac's search field: each word on its own, with the
+    /// other parts, and never saved.
+    func testTitleWordsGoWithTheListCall() throws {
+        var filter = LibraryFilter(readProgress: .unread)
+        filter.title = " harbor  Lights "
+        XCTAssertFalse(filter.isEmpty)
+        XCTAssertEqual(filter.limited(to: []).title, filter.title, "every server's list can be searched")
+        XCTAssertNotEqual(filter.key, LibraryFilter(readProgress: .unread).key)
+        XCTAssertEqual(try JSONDecoder().decode(LibraryFilter.self, from: JSONEncoder().encode(filter)), LibraryFilter(readProgress: .unread))
+        XCTAssertTrue(filter.matches(title: "Lights over the Hárbor"))
+        XCTAssertFalse(filter.matches(title: "Harbor Tales"))
+
+        XCTAssertEqual(KavitaClient.statements(for: filter, genreIDs: []).map { "\($0.field):\($0.comparison):\($0.value)" },
+                       ["20:0:0", "1:7:harbor", "1:7:Lights"])
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        filter.readProgress = .any
+        XCTAssertEqual(String(decoding: try encoder.encode(XCTUnwrap(KomgaClient.condition(library: "LIB", filter: filter))), as: UTF8.self),
+                       #"{"allOf":[{"libraryId":{"operator":"is","value":"LIB"}},{"title":{"operator":"contains","value":"harbor"}},{"title":{"operator":"contains","value":"Lights"}}]}"#)
+        filter.title = "harbor"
+        XCTAssertEqual(String(decoding: try encoder.encode(StumpClient.condition(library: "LIB", filter: filter)), as: UTF8.self),
+                       #"{"_and":[{"_or":[{"name":{"contains":"harbor"}},{"metadata":{"title":{"contains":"harbor"}}}]}],"libraryId":{"eq":"LIB"}}"#)
+    }
+
     func testKavitaUnknownGenreMatchesNothingWithoutListing() async throws {
         let mock = MockTransport()
         mock.on("GET", "api/Metadata/genres", body: #"[{"id":4,"title":"Mystery"}]"#)

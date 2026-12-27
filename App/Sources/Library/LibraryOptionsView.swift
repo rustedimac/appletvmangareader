@@ -68,20 +68,6 @@ struct FilterChoice: Identifiable {
     var id: String { identifier }
 }
 
-extension LibraryFilter {
-    func includes(genre: String) -> Bool {
-        genres.contains { Self.fold($0) == Self.fold(genre) }
-    }
-
-    mutating func toggle(genre: String) {
-        if includes(genre: genre) {
-            genres = genres.filter { Self.fold($0) != Self.fold(genre) }
-        } else {
-            genres.insert(genre)
-        }
-    }
-}
-
 /// Picks the genres one library shows. Loads the list from the server.
 struct GenreFilterView: View {
     @Environment(AppModel.self) private var model

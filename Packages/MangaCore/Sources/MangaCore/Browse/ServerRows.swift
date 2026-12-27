@@ -10,11 +10,10 @@ public enum ServerRows {
         return libraries.first { $0 == last } ?? libraries[0]
     }
 
-    /// The row above a server's own: the last library of the server before it,
-    /// or that server. Nil above the first one.
-    public static func above(_ server: Int, libraries: [[String]]) -> (server: Int, library: String?)? {
-        guard server > 0 else { return nil }
-        let before = libraries[server - 1]
-        return (server - 1, before.count > 1 ? before.last : nil)
+    /// The row above a server's own: the last row under the server before it,
+    /// or that server. Nil above the first one. `rows`: what each has under it,
+    /// its libraries only when there are several.
+    public static func above<Row>(_ server: Int, rows: [[Row]]) -> (server: Int, row: Row?)? {
+        server > 0 ? (server - 1, rows[server - 1].last) : nil
     }
 }

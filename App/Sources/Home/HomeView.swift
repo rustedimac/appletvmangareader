@@ -37,6 +37,10 @@ struct HomeView: View {
         case grid(HomeRowGridRoute)
     }
 
+    #if targetEnvironment(macCatalyst)
+    @State private var macSearch = MacSearch(browses: true)
+    #endif
+
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView(.vertical) {
@@ -84,6 +88,9 @@ struct HomeView: View {
                     .accessibilityIdentifier("home.switchProfile")
                 }
             }
+            #if targetEnvironment(macCatalyst)
+            .environment(\.macSearch, macSearch)
+            #endif
             .seriesNavigation(path: $path)
             .navigationDestination(for: Route.self) { route in
                 switch route {

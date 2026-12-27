@@ -70,6 +70,7 @@ final class MacSeriesActions: MacPageActions {
         download = {}
         toggleDetails = {}
         showTable = { _ in }
+        stepCovers = { _ in }
         newList = nil
     }
 
@@ -84,6 +85,8 @@ final class MacSeriesActions: MacPageActions {
         var details: Bool?
         /// The covers are a table; nil: this page has only covers.
         var isTable: Bool?
+        var canGrow = false
+        var canShrink = false
     }
 
     var shown = Shown()
@@ -92,6 +95,7 @@ final class MacSeriesActions: MacPageActions {
     @ObservationIgnored var download: () -> Void = {}
     @ObservationIgnored var toggleDetails: () -> Void = {}
     @ObservationIgnored var showTable: (Bool) -> Void = { _ in }
+    @ObservationIgnored var stepCovers: (_ bigger: Bool) -> Void = { _ in }
     /// A new list with the selected covers; nil on a series page.
     @ObservationIgnored var newList: (() -> Void)?
 
@@ -172,7 +176,9 @@ struct MacCommands: Commands {
         CommandGroup(after: .pasteboard) {
             Divider()
             Button("Find…") {
-                if let reader { reader.find() } else { tab?.wrappedValue = "search" }
+                if let reader { reader.find() }
+                else if let search = MacPages.shared.front(MacSearch.self) { search.focus() }
+                else { tab?.wrappedValue = "search" }
             }
             .macKey(.find)
             .disabled(reader.map { !$0.canFind } ?? (tab == nil))
@@ -186,6 +192,19 @@ struct MacCommands: Commands {
             Toggle("As a Table", isOn: Binding(get: { isTable == true }, set: { _ in seriesPage?.showTable(true) }))
                 .macKey(.asTable)
                 .disabled(isTable == nil)
+            Divider()
+            // The keys only without a reader in front: they're its zoom, and a
+            // greyed item still takes its key.
+            Button("Bigger Covers") { seriesPage?.stepCovers(true) }
+                .macKey(window?.reader == nil ? .biggerCovers : nil)
+                .disabled(seriesPage?.shown.canGrow != true)
+            Button("Smaller Covers") { seriesPage?.stepCovers(false) }
+                .macKey(window?.reader == nil ? .smallerCovers : nil)
+                .disabled(seriesPage?.shown.canShrink != true)
+            Divider()
+            // For every library (a library's own choices are in its "…").
+            Toggle("Show Percentage Read", isOn: browse(\.showsProgressPercent)).disabled(model == nil)
+            Toggle("Show Author", isOn: browse(\.showsAuthor)).disabled(model == nil)
             Divider()
             let details = seriesPage?.shown.details
             Button(details == true ? "Hide Details" : "Show Details") { seriesPage?.toggleDetails() }
@@ -204,6 +223,7 @@ struct MacCommands: Commands {
             go("Home", to: "home", key: .home)
             go("Library", to: "library", key: .library)
             go("Collection", to: CollectionSection.tab, key: .collection)
+            go("Search", to: "search", key: nil)
             Divider()
             // The sidebar's rows, in its order.
             ForEach(Array((model.map(CollectionView.sections) ?? []).enumerated()), id: \.element) { index, section in
@@ -235,7 +255,11 @@ struct MacCommands: Commands {
         }
     }
 
-    private func go(_ title: String, to place: String, key: MacKey) -> some View {
+    private func browse(_ choice: WritableKeyPath<BrowsePreferences, Bool>) -> Binding<Bool> {
+        Binding(get: { model?.browsePreferences[keyPath: choice] == true }, set: { on in model?.updateBrowse { $0[keyPath: choice] = on } })
+    }
+
+    private func go(_ title: String, to place: String, key: MacKey?) -> some View {
         Button(title) { tab?.wrappedValue = place }
             .macKey(key)
             .disabled(tab == nil)
@@ -249,9 +273,9 @@ struct MacCommands: Commands {
     /// The main window's. Every scene's window says it's the key one.
     static weak var mainScene: UIWindowScene?
 
-    /// The page before, in the main window.
-    /// `key`: ⌘←, which is a text field's own while typing.
-    static func goBack(key: Bool = true) {
+    /// The page before, in the main window. `isLineKey`: ⌘←, which is a text
+    /// field's own while typing; ⌘[ isn't.
+    static func goBack(isLineKey: Bool = true) {
         func pages(_ controller: UIViewController) -> UINavigationController? {
             for child in controller.children.reversed() {
                 if let found = pages(child) { return found }
@@ -260,13 +284,16 @@ struct MacCommands: Commands {
             return own
         }
         guard let window = mainScene?.keyWindow else { return }
-        // While typing, the key is the text's: to the start of the line.
-        if key, let text = editedText(in: window), let caret = text.selectedTextRange?.start {
+        // While typing, it's the text's: to the start of the line. Not when the
+        // menu's item was picked.
+        if isLineKey, MacBridge.shared?.isFromKey == true, let text = editedText(in: window), let caret = text.selectedTextRange?.start {
             let start = text.tokenizer.position(from: caret, toBoundary: .line, inDirection: .storage(.backward)) ?? caret
             text.selectedTextRange = text.textRange(from: start, to: start)
             return
         }
         guard let root = window.rootViewController, root.presentedViewController == nil else { return }
+        // A search over the page goes first.
+        if let search = MacPages.shared.front(MacSearch.self), search.showsAll || !search.words.isEmpty { return search.end() }
         pages(root)?.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
@@ -318,8 +345,8 @@ private struct MacReaderItems: View {
         .disabled(reader?.isLoaded != true)
         Divider()
         Group {
-            Button("Zoom In") { reader?.zoom(.closer) }.macKey(.zoomIn)
-            Button("Zoom Out") { reader?.zoom(.away) }.macKey(.zoomOut)
+            Button("Zoom In") { reader?.zoom(.closer) }.macKey(reader == nil ? nil : .zoomIn)
+            Button("Zoom Out") { reader?.zoom(.away) }.macKey(reader == nil ? nil : .zoomOut)
             Button("Fit to Window") { reader?.zoom(.fit) }.macKey(.fit)
                 .disabled(reader?.isBook == true)
         }

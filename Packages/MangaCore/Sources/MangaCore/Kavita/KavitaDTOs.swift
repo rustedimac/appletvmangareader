@@ -234,6 +234,8 @@ struct KavitaFilterV2: Encodable {
 
     /// `FilterField`.
     enum Field {
+        /// The name, the original, localized and sort name.
+        static let seriesName = 1
         static let publicationStatus = 2
         static let penciller = 16
         static let writers = 17
@@ -253,6 +255,8 @@ struct KavitaFilterV2: Encodable {
         static let greaterThanEqual = 2
         static let lessThan = 3
         static let contains = 5
+        /// A part of a text.
+        static let matches = 7
         static let isEmpty = 16
     }
 
