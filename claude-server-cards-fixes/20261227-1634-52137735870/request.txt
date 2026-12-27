@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ServerCardsUITests/testHardCardsStayOnScreen
+Commit: 62ac22254eda1e3d50e07fd96560c74a33cb0202
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52137735870
+Tests passed: yes
