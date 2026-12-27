@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: LibraryStatsUITests/testServerCardOpensALibrary
+Commit: 89b0d707fe074603ca0b8d70d93ecd409e713f13
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52114830912
+Tests passed: yes
