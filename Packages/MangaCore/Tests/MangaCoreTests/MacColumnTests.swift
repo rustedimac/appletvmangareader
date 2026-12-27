@@ -107,4 +107,16 @@ final class MacColumnTests: XCTestCase {
         XCTAssertFalse(ServerKind.kavita.givesSinglePages(of: chapter(.epub)))
         XCTAssertFalse(ServerKind.komga.givesSinglePages(of: chapter(.pdf)))
     }
+
+    /// In Santiago the clock jumps at midnight: 6 September 2026 has 23 hours.
+    func testYesterdayIsYesterdayAfterADayThatStartsLate() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Santiago"))
+        func at(_ day: Int, _ hour: Int) -> Date { calendar.date(from: DateComponents(year: 2026, month: 9, day: day, hour: hour))! }
+        XCTAssertEqual(TableDay.heading(at(6, 20), now: at(7, 9), calendar: calendar), "Yesterday")
+        XCTAssertEqual(TableDay.heading(at(5, 23), now: at(6, 2), calendar: calendar), "Yesterday")
+        XCTAssertEqual(TableDay.heading(at(6, 2), now: at(6, 23), calendar: calendar), "Today")
+        XCTAssertEqual(TableDay.heading(at(6, 20), now: at(12, 9), calendar: calendar), "Last 7 Days")
+        XCTAssertEqual(TableDay.heading(at(5, 20), now: at(12, 9), calendar: calendar), "Earlier")
+    }
 }

@@ -438,10 +438,13 @@ private final class MacPagePictures {
     private var found: [String: UIImage?] = [:]
     private var pages: [DownloadKey: [PageDescriptor]] = [:]
     private var chapters: [SeriesRef: [Chapter]] = [:]
+    private var filter = ""
     /// One line a server: one that's off holds up only its own.
     private var last: [UUID: Task<Void, Never>] = [:]
 
     func picture(_ target: BookmarkTarget, _ model: AppModel) async -> UIImage? {
+        // Another lock or level: nothing kept from before it.
+        if filter != model.contentFilterKey { (filter, found, pages, chapters) = (model.contentFilterKey, [:], [:], [:]) }
         if let known = found[target.id] { return known }
         let server = target.series.ref.serverID, before = last[server]
         let mine = Task {
@@ -458,6 +461,7 @@ private final class MacPagePictures {
     private func look(_ target: BookmarkTarget, _ model: AppModel) async throws -> UIImage? {
         let ref = target.series.ref, key = DownloadKey(serverID: ref.serverID, seriesID: ref.seriesID, chapterID: target.chapterID)
         guard let client = model.client(for: ref), let kind = model.state.server(ref.serverID)?.kind else { return nil }
+        guard !model.isBlurred(model.downloadedSummary(ref, title: target.series.title)) else { throw BookmarkTarget.ChapterGone() }
         var chapterPages = model.downloads?.localPages(key) ?? pages[key]
         if chapterPages == nil {
             // Asked again next time: that costs nothing, and it may be downloaded by then.

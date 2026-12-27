@@ -133,9 +133,10 @@ public extension ServerKind {
 
 /// A day as every table says it.
 public enum TableDay {
-    /// Days from `date` to `now`.
+    /// Days from `date` to `now`; to its middle, since a day the clock jumps at
+    /// midnight is an hour short.
     private static func age(_ date: Date, _ now: Date, _ calendar: Calendar) -> Int {
-        calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now).addingTimeInterval(12 * 3600)).day ?? 0
     }
 
     public static func heading(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {

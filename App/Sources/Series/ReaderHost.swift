@@ -132,6 +132,9 @@ struct ChapterReader: View {
     var body: some View {
         if model.asksPIN(toOpen: route.series) {
             PINGate(reason: "Enter the parental PIN to open \(route.series.title).", onCancel: { dismiss() }) { ReaderHost(route: route) }
+                #if os(tvOS)
+                .tvCoverGround()
+                #endif
         } else {
             ReaderHost(route: route)
         }
