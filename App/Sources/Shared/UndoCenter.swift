@@ -38,8 +38,25 @@ final class UndoCenter {
     static let duration: Duration = ProcessInfo.processInfo.arguments.contains("-uiTesting")
         ? .seconds(20) : .seconds(6)
 
+    #if targetEnvironment(macCatalyst)
+    /// The Undos of the changes made in `asOne`.
+    @ObservationIgnored private var collected: [@MainActor () -> Void]?
+
+    /// Several changes that each offer Undo, with one for all of them.
+    func asOne(_ text: String, _ changes: () -> Void) {
+        collected = []
+        changes()
+        let all = collected ?? []
+        collected = nil
+        if !all.isEmpty { post(text) { all.reversed().forEach { $0() } } }
+    }
+    #endif
+
     func post(_ text: String, systemImage: String = "arrow.uturn.backward",
               undo: @escaping @MainActor () -> Void) {
+        #if targetEnvironment(macCatalyst)
+        guard collected == nil else { collected?.append(undo); return }
+        #endif
         let notice = Notice(text: text, systemImage: systemImage)
         self.notice = notice
         undoAction = undo

@@ -8,6 +8,8 @@ import MangaCore
 struct LibraryView: View {
     /// Only this server's library, for the Mac sidebar.
     var serverID: ServerConfig.ID? = nil
+    /// The library the sidebar picked.
+    var category: MangaCategory.ID? = nil
     @Environment(AppModel.self) private var model
     @State private var path = NavigationPath()
 
@@ -23,7 +25,7 @@ struct LibraryView: View {
                 } else if let server = model.servers.first(where: { $0.id == serverID }) ?? (model.servers.count == 1 ? model.servers.first : nil) {
                     // Has its own margins and its own bar, titled with the
                     // server's name (it's also pushed on its own).
-                    ServerLibraryView(server: server, largeTitle: Platform.isMac)
+                    ServerLibraryView(server: server, category: category, largeTitle: Platform.isMac)
                 } else {
                     // Margins from its readable column.
                     ServerListView(servers: model.servers)
@@ -35,6 +37,10 @@ struct LibraryView: View {
             .navigationDestination(for: ServerConfig.self) { ServerLibraryRoutePage(route: ServerLibraryRoute(serverID: $0.id)) }
             .seriesNavigation(path: $path, keepsDetails: !model.servers.isEmpty)
         }
+        .onChange(of: category) { path = NavigationPath() }
+        #if targetEnvironment(macCatalyst)
+        .onChange(of: path.isEmpty, initial: true) { _, isEmpty in MacSeriesRequest.shared.isOverLibrary = !isEmpty }
+        #endif
         .resetsNavigationWhenLeft(path: $path)
     }
 }
@@ -153,7 +159,11 @@ struct ServerLibraryView: View {
     /// The library or category to open on, by name (the series page's
     /// location line); nil or unknown opens the first.
     var initialCategory: String? = nil
+    /// The one the Mac's sidebar picked: the page has no chips there.
+    var category: MangaCategory.ID? = nil
     var largeTitle = false
+    /// The Mac's sidebar has the server's libraries as rows.
+    private var hasSidebar: Bool { Platform.isMac && largeTitle }
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSearch) private var macSearch
     #endif
@@ -336,13 +346,17 @@ struct ServerLibraryView: View {
         #if os(iOS)
         // While selecting: Select All, how many are picked and Done in place
         // of the title and the library's icons, and the actions at the bottom.
-        .browseBar(server.name, titled: true, actionCount: barActionCount,
+        .browseBar(title, titled: true, actionCount: barActionCount,
                    showsTitle: !selection.isActive, showsActions: !selection.isActive,
                    largeTitle: largeTitle) {
             barActions
         }
         .selectionTopBar(selection)
         .modifier(LibrarySelectionBar(session: selection))
+        // Asked for before the page had its list, or after.
+        .onChange(of: [category] + categories.map { $0.id }) {
+            if let picked = categories.first(where: { $0.id == category }) { selected = picked }
+        }
         // Another library's series aren't the ones picked.
         .onChange(of: selected?.id) { selection.end() }
         .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }
@@ -438,11 +452,37 @@ struct ServerLibraryView: View {
         .accessibilityIdentifier("library.more")
     }
 
+    private var title: String {
+        hasSidebar && categories.count > 1 ? selected?.name ?? server.name : server.name
+    }
+
     /// The open library shows rows, not covers.
     private var showsList: Bool {
         guard let selected else { return false }
-        return model.libraryDisplay(server, selected).isList
+        let isList = model.libraryDisplay(server, selected).isList
+        #if targetEnvironment(macCatalyst)
+        return MacTables.shared.isTable(tablePlace(selected), otherwise: isList)
+        #else
+        return isList
+        #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    private func tablePlace(_ category: MangaCategory) -> String { "\(server.id.uuidString)|\(category.id)" }
+
+    /// No server sorts by author or unread; Author is in the Sort menu, which
+    /// loads the whole library for it.
+    private func table(_ category: MangaCategory, _ sort: LibrarySort) -> MacTablePlace {
+        let fields: [MacColumn: LibrarySort] = [.title: .titleAscending, .author: .authorAscending, .lastRead: .recentlyRead, .added: .recentlyAdded]
+        let sortable = MacColumn.sortable(on: server.kind)
+        let sorted = fields.first { $0.value == sort.field && ($0.key == .author || sortable.contains($0.key)) }?.key
+        return MacTablePlace(id: tablePlace(category), sorted: sorted, ascending: sort.ascending,
+                             sortable: sortable) { [model, server] column in
+            guard let field = fields[column] else { return }
+            model.updateLibraryOptions(server, category) { $0.sort = column == sorted ? sort.reversed : field }
+        }
+    }
+    #endif
 
     /// How many list buttons (`listButtons`) there are.
     private var listButtonCount: Int { model.client(for: server).collectionSupport.kinds.count + 1 }
@@ -459,7 +499,7 @@ struct ServerLibraryView: View {
         #endif
         let room = BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
                                               actionCount: 3 + listButtonCount)
-        return room >= BrowseBarMetrics.textWidth(server.name, large: largeTitle)
+        return room >= BrowseBarMetrics.textWidth(title, large: largeTitle)
     }
 
     /// The icons `barActions` puts in the bar.
@@ -531,7 +571,7 @@ struct ServerLibraryView: View {
                                       : "None of the \(server.kind.categoryNoun.lowercased()) you picked are on this server anymore.")
                     chooseLink.centeredFocusRow()
                 } else {
-                    categoryBar
+                    if !hasSidebar { categoryBar }
                     if let selected {
                         let options = model.resolvedLibraryOptions(server, selected)
                         let loads = grids(for: gridLoad(selected, options))
@@ -552,6 +592,10 @@ struct ServerLibraryView: View {
                             }
                         }
                         .onChange(of: loads.count) { nextIsSlow = false }
+                        #if targetEnvironment(macCatalyst)
+                        .environment(\.macLibraryServer, server.name)
+                        .environment(\.macTable, table(selected, options.sort ?? .default))
+                        #endif
                         // While two are here neither is the library to tap
                         // or read out.
                         .allowsHitTesting(loads.count == 1)
@@ -559,7 +603,7 @@ struct ServerLibraryView: View {
                         #if os(iOS)
                         // List rows reach the margin, where the A–Z
                         // letters sit: the trailing counts keep clear.
-                        .padding(.trailing, showsList && showsJumpBar && FoldLine.current?.isVertical != true ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
+                        .padding(.trailing, showsList && (showsJumpBar || Platform.isMac) && FoldLine.current?.isVertical != true ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
                         #endif
                         // Apple TV: Back from anywhere in the grid goes to
                         // the open library's chip first (John, 2026-12-07).
@@ -797,21 +841,23 @@ struct ServerLibraryView: View {
     #endif
 
     private func load(recounts: Bool = false) async {
-        let key = model.contentKey(for: server)
+        let key = model.contentKey(for: server), names = model.clientKey(for: server)
         do {
             let list = try await model.client(for: server).categories().sorted { ($0.order, $0.name) < ($1.order, $1.name) }
             guard !Task.isCancelled else { return }
             categories = list
             loadedKey = key
+            model.libraryNames.keep(list, of: server.id, key: names)
             model.refreshLibraryStats(for: server, categories: list, force: recounts)
             if selected == nil || !list.contains(where: { $0.id == selected?.id }) {
-                selected = list.first(where: { $0.name == initialCategory }) ?? list.first
+                selected = list.first { $0.id == category || $0.name == initialCategory } ?? list.first
             }
             errorMessage = nil
         } catch {
             guard !Task.isCancelled else { return }
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            errorMessage = ConnectionErrorText.message(for: error)
             let issue = ServerIssue(error: error)
+            model.libraryNames.failed(server.id, issue)
             signInIssue = issue.kind == .signIn ? issue : nil
             loadedKey = key
         }

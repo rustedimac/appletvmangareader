@@ -74,6 +74,8 @@ enum CollectionSection: String, CaseIterable, Identifiable {
 struct CollectionView: View {
     #if targetEnvironment(macCatalyst)
     @State private var macRefresh = MacAction()
+    /// The corner field's words, on a page that searches itself.
+    @State private var macQuery = ""
     #endif
     /// The one section shown, for the Mac sidebar.
     var only: CollectionSection? = nil
@@ -144,7 +146,11 @@ struct CollectionView: View {
                 if sortsFavorites { FavoritesSortControl().tint(.primary) }
             }
             // Alone on its page, the title starts on the column's line.
-            .environment(\.titleOnReadingColumn, only != nil && only != .favorites)
+            .environment(\.titleOnReadingColumn, only == .stats)
+            #if targetEnvironment(macCatalyst)
+            .environment(\.macPageSearch, only.flatMap(MacCollectionPage.prompt).map { MacPageSearch(text: $macQuery, prompt: $0) })
+            .environment(\.macBarIsPages, only == .wordList || only == .updates)
+            #endif
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
             .fullScreenCover(isPresented: $showsCameraLookUp) {
                 CameraLookupView { showsCameraLookUp = false }
@@ -152,24 +158,17 @@ struct CollectionView: View {
             #else
             .browseBar("Collection")
             #endif
-            .seriesNavigation(path: $path, keepsDetails: only == .favorites)
+            .seriesNavigation(path: $path, keepsDetails: [.favorites, .history, .updates, .bookmarks, .downloads].contains(only))
             #if os(iOS)
             .navigationDestination(for: ReadingListRoute.self) { route in
                 ListPage(id: route.id, path: $path, starting: $starting)
-                    #if targetEnvironment(macCatalyst)
-                    .macSeriesPage()
-                    #endif
                     .onAppear { listIsOpen = true; pickedList = route.id }
                     .onDisappear { listIsOpen = false }
             }
             #else
             .navigationDestination(for: ReadingListRoute.self) { ListPage(id: $0.id, path: $path) }
             #endif
-            .navigationDestination(for: SmartListEditorRoute.self) { SmartListEditor(id: $0.id, path: $path) }
-            .navigationDestination(for: SmartRuleRoute.self) { SmartRuleEditor(list: $0.list, ruleID: $0.rule) }
-            #if os(iOS)
-            .navigationDestination(for: ReadingListReorderRoute.self) { ListReorderPage(id: $0.id) }
-            #endif
+            .listNavigation(path: $path)
             // A day of the Stats calendar: what was read on it.
             .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
             .navigationDestination(for: StatsStateRoute.self) { StatsStateView(state: $0.state, path: $path) }
@@ -190,7 +189,7 @@ struct CollectionView: View {
         .onChange(of: sections) { _, _ in leaveHiddenSection() }
         #if os(iOS)
         .listReader($starting)
-        .readerCover(item: $reader) { ReaderHost(route: $0) }
+        .readerCover(item: $reader) { ChapterReader(route: $0) }
         // Folding keeps the list you're in: beside the lists held wide (also
         // when you come back to it from a series), over them otherwise.
         .onChange(of: path.count == 1 && listIsOpen) { _, listOnTop in
@@ -341,6 +340,23 @@ struct CollectionView: View {
     /// which scrolls itself.
     @ViewBuilder
     private func page(_ s: CollectionSection) -> some View {
+        #if targetEnvironment(macCatalyst)
+        if MacCollectionPage.prompt(s) != nil {
+            MacCollectionPage(section: s, path: $path, query: macQuery)
+                .macPage(s == .updates ? macRefresh : nil)
+                .onAppear { macRefresh.run = { Task { await model.refreshStaleFavorites(maxAge: 0) } } }
+                .iPadReadingScrollColumn()
+                .environment(\.pageWidth, .infinity)
+        } else {
+            otherPage(s)
+        }
+        #else
+        otherPage(s)
+        #endif
+    }
+
+    @ViewBuilder
+    private func otherPage(_ s: CollectionSection) -> some View {
         if s == .downloads {
             DownloadsSection()
         } else {
@@ -366,7 +382,7 @@ struct CollectionView: View {
                 }
             }
             #if targetEnvironment(macCatalyst)
-            .macPage(s == .favorites || s == .updates ? macRefresh : nil)
+            .macPage(s == .favorites ? macRefresh : nil)
             .onAppear { macRefresh.run = { Task { await model.refreshStaleFavorites(maxAge: 0) } } }
             #endif
             // iPad: the reading column, centered (the look update's iPad
@@ -411,7 +427,7 @@ struct CollectionView: View {
     /// A finger moves the pages, or the fling after it.
     private var isSwiping: Bool { pagerPhase == .interacting || pagerPhase == .decelerating }
 
-    private var offersCameraLookUp: Bool { section == .wordList && featureAccess.isUnlocked(.cameraLookUp) }
+    private var offersCameraLookUp: Bool { !Platform.isMac && section == .wordList && featureAccess.isUnlocked(.cameraLookUp) }
 
     @Environment(\.ipadTabMenuClearance) private var menuClearance
 
@@ -526,8 +542,14 @@ struct CollectionView: View {
     /// a guest.
     private var sections: [CollectionSection] { only.map { [$0] } ?? Self.sections(model) }
 
+    /// The Mac has the lists themselves in its sidebar, and Updates first.
     static func sections(_ model: AppModel) -> [CollectionSection] {
-        CollectionSection.available.filter { s in
+        #if targetEnvironment(macCatalyst)
+        let all: [CollectionSection] = [.updates, .favorites, .bookmarks, .wordList, .history, .downloads, .stats]
+        #else
+        let all = CollectionSection.available
+        #endif
+        return all.filter { s in
             if s == .stats { return !model.statsPreferences.hidesSection }
             if s == .updates { return !model.isGuest }
             #if os(iOS)

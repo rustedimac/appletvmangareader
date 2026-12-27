@@ -8,13 +8,15 @@ import MangaCore
 /// those are iPhone's and iPad's (`SelectionSession`).
 @MainActor @Observable
 final class MacSelection<ID: Hashable & Sendable> {
-    private(set) var rules = PointerSelection<ID>() {
+    fileprivate(set) var rules = PointerSelection<ID>() {
         didSet {
+            changes += 1
             for id in oldValue.selected.symmetricDifference(rules.selected) { marks[id]?.isOn = rules.selected.contains(id) }
             if isEmpty != rules.selected.isEmpty { isEmpty.toggle() }
         }
     }
     private(set) var isEmpty = true
+    @ObservationIgnored private(set) var changes = 0
     /// One per item that asked: a step redraws the items it changes, not all.
     @ObservationIgnored private var marks: [ID: Mark] = [:]
 
@@ -30,6 +32,9 @@ final class MacSelection<ID: Hashable & Sendable> {
     /// Pressed on one of several selected: only that one, once it's let go.
     @ObservationIgnored private var pressed: ID?
 
+    /// A table's header covers this much of the rows' top.
+    @ObservationIgnored var topRoom: CGFloat = 0
+
     var selected: Set<ID> { rules.selected }
     func isSelected(_ id: ID) -> Bool {
         if let mark = marks[id] { return mark.isOn }
@@ -42,10 +47,7 @@ final class MacSelection<ID: Hashable & Sendable> {
     func press(_ id: ID, _ keys: UIKeyModifierFlags, isSecondary: Bool = false) {
         // ⌃-click opens the menu: `secondary` has it.
         if keys.contains(.control) { return }
-        // Out of a search field: the arrows are the covers' now.
-        if UIResponder.withTheKeys is UITextInput {
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        }
+        UIResponder.endTyping() // the arrows are the covers' now
         tookKeys()
         pressed = nil
         if isSecondary {
@@ -68,7 +70,11 @@ final class MacSelection<ID: Hashable & Sendable> {
 
     func clear() { if !selected.isEmpty { rules.clear() } }
     func selectAll() { rules.selectAll(in: blocks()) }
-    func box(_ ids: Set<ID>, adding before: Set<ID>) { rules.box(ids, adding: before) }
+    func box(_ ids: Set<ID>, adding before: Set<ID>) {
+        // Each move of the pointer asks; most change nothing.
+        guard before.union(ids) != selected else { return }
+        rules.box(ids, adding: before)
+    }
 
     /// Lets go of what the page no longer shows.
     func keepShown() {
@@ -81,7 +87,9 @@ final class MacSelection<ID: Hashable & Sendable> {
         rules.move(step, extending: extending, in: blocks())
         guard let lead = rules.lead else { return }
         if lead != before {
-            if let frame = frames[lead] ?? estimate(lead) { MacScroll.reveal(frame, in: view) }
+            if let frame = frames[lead] ?? estimate(lead) {
+                MacScroll.reveal(CGRect(x: frame.minX, y: frame.minY - topRoom, width: frame.width, height: frame.height + topRoom), in: view)
+            }
         } else if step == .up || step == .down, let frame = frames[lead] {
             // The next row isn't there until it's scrolled to.
             MacScroll.reveal(frame.offsetBy(dx: 0, dy: step == .up ? -frame.height : frame.height), in: view)
@@ -102,6 +110,17 @@ final class MacSelection<ID: Hashable & Sendable> {
         let across = pitch(\.minX, near.1.width, { $0 % block.columns }, { $0 / block.columns == nearRow })
         let down = pitch(\.minY, near.1.height, { $0 / block.columns }, { $0 % block.columns == nearColumn })
         return near.1.offsetBy(dx: CGFloat(column - nearColumn) * across, dy: CGFloat(row - nearRow) * down)
+    }
+}
+
+extension MacSelection<MacSlot> {
+    /// The same series, drawn anew: sorted another way, or as a table.
+    func renameBlock(_ old: String, _ new: String) {
+        func renamed(_ slot: MacSlot) -> MacSlot { slot.block == old ? MacSlot(block: new, ref: slot.ref, item: slot.item) : slot }
+        guard selected.contains(where: { $0.block == old }) else { return }
+        let slots = Set(selected.map(renamed))
+        if let lead = rules.lead { rules.click(renamed(lead)) }
+        rules.box(slots, adding: [])
     }
 }
 
@@ -190,7 +209,17 @@ struct MacDoubleClick: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
-        if recognizer.state == .ended { action() }
+        if recognizer.state == .ended, CACurrentMediaTime() - Self.buttonPressed > 0.5 { action() }
+    }
+
+    /// When a button inside a row was last pressed (`ownsDoubleClick`).
+    fileprivate static var buttonPressed: CFTimeInterval = 0
+}
+
+extension View {
+    /// A button inside a row: two quick clicks on it aren't the row's double-click.
+    func ownsDoubleClick() -> some View {
+        gesture(MacPress { _, _ in MacDoubleClick.buttonPressed = CACurrentMediaTime() })
     }
 }
 
@@ -225,6 +254,7 @@ struct MacPageKeys: UIViewRepresentable {
     let read: () -> Void
     let clear: () -> Void
     let selectAll: () -> Void
+    let delete: () -> Void
     /// A right-click in the window, before its menu opens.
     let secondary: (_ at: CGPoint, _ isOnPage: Bool) -> Void
     /// Without covers the keys are the page's own: Escape closes one opened
@@ -279,7 +309,8 @@ struct MacPageKeys: UIViewRepresentable {
                  UIKeyCommand(input: arrow, modifierFlags: .shift, action: #selector(arrow(_:)))]
             }
             let all = arrows + [UIKeyCommand(input: "\r", modifierFlags: [], action: #selector(enter)),
-                                UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escape))]
+                                UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escape)),
+                                UIKeyCommand(input: UIKeyCommand.inputDelete, modifierFlags: [], action: #selector(remove))]
             for command in all {
                 command.wantsPriorityOverSystemBehavior = true
                 command.allowsAutomaticMirroring = false
@@ -292,6 +323,7 @@ struct MacPageKeys: UIViewRepresentable {
         }
         @objc private func enter() { keys?.read() }
         @objc private func escape() { keys?.clear() }
+        @objc private func remove() { keys?.delete() }
         override func selectAll(_ sender: Any?) { keys?.selectAll() }
         override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
             action == #selector(selectAll(_:)) || super.canPerformAction(action, withSender: sender)
@@ -309,6 +341,8 @@ struct MacPageKeys: UIViewRepresentable {
         @objc func takeKeys() {
             DispatchQueue.main.async { [weak self] in
                 guard let self, let window, MacCommands.editedText(in: window) == nil else { return }
+                // The Word List has its rows' own beside the page's.
+                if keys?.hasCovers() != true, let other = UIResponder.withTheKeys as? KeyView, other.keys?.hasCovers() == true { return }
                 becomeFirstResponder()
             }
         }

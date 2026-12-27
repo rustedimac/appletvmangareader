@@ -123,6 +123,11 @@ struct SeriesListRow: View {
     #endif
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSeriesPage) private var macPage
+    @Environment(\.macBlock) private var macBlock
+    /// In a table (`MacSeriesTable`): its columns, and the row's place in it.
+    var tableColumns: [(column: MacColumn, width: CGFloat)]?
+    var number = 0
+    var savedUnread: Int?
     #endif
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
@@ -136,10 +141,65 @@ struct SeriesListRow: View {
         } else {
             tvRow
         }
+        #elseif targetEnvironment(macCatalyst)
+        if let tableColumns { tableRow(tableColumns) } else { touchRow }
         #else
         touchRow
         #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    private func tableRow(_ columns: [(column: MacColumn, width: CGFloat)]) -> some View {
+        let shown = badgeSeries, badges = macBadges(shown)
+        let isSelected = macBlock.map { macPage?.selection.isSelected(MacSlot(block: $0, ref: series.ref)) == true } ?? false
+        return MacTableCells(columns: columns, isSelected: isSelected) { column in
+            switch column {
+            case .title: MacTableName(series: series, isSelected: isSelected, showsFavorite: showsFavoriteMark)
+            case .unread:
+                trailing(badges.corner, style: isSelected ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.secondary))
+            default: Text(text(column, shown) ?? "")
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(series.title)
+        .accessibilityValue(([showsFavoriteMark ? "Favorite" : "", model.blurNote(series)]
+            + columns.compactMap { spoken($0.column, shown, badges) }).filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+        .seriesMenu(series, title: [series.title])
+        .macSelectable(series, isRow: true, fill: AppColor.tintFill)
+        .help(series.title) // outside the menu
+        .onAppear { requestCountIfNeeded(.off) } // what the covers' badge needs
+        .onDisappear { model.seriesCounts.cancel(series.ref) }
+    }
+
+    /// The cover's, or the unread chapters saved with a favorite.
+    private func macBadges(_ shown: SeriesSummary) -> PosterBadges {
+        let badges = PosterBadges(series: shown, caption: .off)
+        guard badges.corner == .none, let savedUnread else { return badges }
+        return PosterBadges(corner: savedUnread > 0 ? .unread(savedUnread) : .finished, progress: badges.progress)
+    }
+
+    private func text(_ column: MacColumn, _ shown: SeriesSummary) -> String? {
+        switch column {
+        case .number: number.formatted()
+        case .author: shown.authorLine
+        case .lastRead: model.lastRead(series.ref).map { TableDay.text($0) }
+        case .added: series.serverAddedAt.map { TableDay.text($0) }
+        case .type: series.format.map { $0 == .images ? "Comic" : $0.browseTitle }
+        case .server: serverName
+        default: nil
+        }
+    }
+
+    /// "Last Read Yesterday": the row is read as one line.
+    private func spoken(_ column: MacColumn, _ shown: SeriesSummary, _ badges: PosterBadges) -> String? {
+        switch column {
+        case .title, .number: nil
+        case .unread: badges.accessibilityValue
+        default: text(column, shown).map { "\(column.title) \($0)" }
+        }
+    }
+    #endif
 
     #if os(tvOS)
     /// A link to the series, or a button where a link can't reach the
@@ -306,18 +366,18 @@ struct SeriesListRow: View {
     #endif
 
     @ViewBuilder
-    private func trailing(_ corner: PosterBadges.Corner) -> some View {
+    private func trailing(_ corner: PosterBadges.Corner, style: AnyShapeStyle = AnyShapeStyle(.secondary)) -> some View {
         switch corner {
         case .unread(let n):
             // Information, not a control: plain secondary digits like a
             // mail count, no tinted capsule (the row itself is the button).
             Text("\(n)")
                 .textStyle(.caption, digits: true)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(style)
                 .accessibilityLabel("\(n) unread")
         case .finished:
             Image(panelName: "checkmark.circle.fill")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(style)
                 .accessibilityLabel("Finished")
         case .none:
             EmptyView()

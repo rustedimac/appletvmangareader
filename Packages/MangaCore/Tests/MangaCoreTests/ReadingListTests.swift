@@ -542,4 +542,12 @@ final class ReadingListTests: XCTestCase {
         XCTAssertEqual(entry?.series.ref, SeriesRef(serverID: replacement, seriesID: "2"))
         XCTAssertEqual(entry?.series.title, "Paper Comet")
     }
+
+    func testDeletingTheOpenListGoesToTheNextOne() {
+        let (a, b, c) = (UUID(), UUID(), UUID())
+        XCTAssertEqual(ReadingList.next(after: b, of: [a, b, c], left: [a, c]), c)
+        XCTAssertEqual(ReadingList.next(after: c, of: [a, b, c], left: [a, b]), b)
+        XCTAssertEqual(ReadingList.next(after: a, of: [a, b, c], left: [c]), c)
+        XCTAssertNil(ReadingList.next(after: a, of: [a], left: []))
+    }
 }

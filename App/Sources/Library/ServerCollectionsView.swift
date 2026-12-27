@@ -302,7 +302,7 @@ struct ReadingListView: View {
         .defaultFocus($focus, "resume")
         .task(id: model.contentKey(for: server)) { await load() }
         .readerCover(item: $reader, onDismiss: { Task { await load() } }) { route in
-            ReaderHost(route: route)
+            ChapterReader(route: route)
         }
         .alert("Couldn't open the chapter", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
             Button("OK", role: .cancel) {}

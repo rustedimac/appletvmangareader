@@ -161,9 +161,13 @@ struct LibraryOptionsSheet: View {
     private var displayTab: some View {
         Section {
             Picker("Layout", selection: Binding(
-                get: { model.libraryDisplay(server, category) },
+                // The Mac has As a Table instead of List.
+                get: {
+                    let display = model.libraryDisplay(server, category)
+                    return Platform.isMac && display.isList ? .standard : display
+                },
                 set: { value in model.updateLibraryOptions(server, category) { $0.display = value } })) {
-                ForEach(GridDensity.allCases) { Text($0.title).tag($0) }
+                ForEach(GridDensity.allCases.filter { !Platform.isMac || !$0.isList }) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .settingsSegmentedRow()

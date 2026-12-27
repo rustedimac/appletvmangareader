@@ -110,6 +110,17 @@ public struct FavoriteUpdate: Hashable, Identifiable, Sendable {
             : "\(count) · \(label) \(Self.text(low))–\(Self.text(high))"
     }
 
+    /// The new chapters by name, the first one apart: "Ch. 41" and ", 42 and 3 more".
+    public var names: (first: String, rest: String) {
+        func name(_ item: FavoriteUpdates.Item) -> String {
+            item.number.map { "\(label) \(Self.text($0))" } ?? (item.title.isEmpty ? "Chapter" : item.title)
+        }
+        guard let first = chapters.first else { return ("", "") }
+        guard chapters.count > 1 else { return (name(first), "") }
+        let second = chapters[1].number.map(Self.text) ?? name(chapters[1])
+        return (name(first), ", \(second)" + (chapters.count > 2 ? " and \(chapters.count - 2) more" : ""))
+    }
+
     /// "Next for you: Ch. 12" for someone further behind; nil when the
     /// next chapter is one of the new ones.
     public var nextLine: String? {

@@ -46,6 +46,7 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSeriesPage) private var page
     @Environment(\.macBlock) private var block
+    @Environment(\.macItem) private var item
     #endif
     @State private var ownPrompt: ListNamePrompt?
     /// Apple TV: the whole-series mark waiting for OK.
@@ -87,10 +88,9 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
     @ViewBuilder
     private var items: some View {
         #if targetEnvironment(macCatalyst)
-        if let page, case let several = page.targets(block.map { MacSlot(block: $0, ref: series.ref) }, series), several.count > 1 {
-            SelectedSeriesMenuItems(page: page, series: several)
+        if let page, let block, page.selection.isSelected(MacSlot(block: block, ref: series.ref, item: item)), page.selectedCount > 1 {
+            SelectedSeriesMenuItems(page: page, series: page.selected)
         } else {
-            // Rows that can't be selected (History, Updates) have their own.
             if let page, block != nil {
                 Button { page.read(series) } label: { Label("Read", panelImage: "book") }
                 Button { page.showDetails(series) } label: { Label("Show Details", panelImage: "info.circle") }
@@ -277,7 +277,7 @@ private struct SelectedSeriesMenuItems: View {
             Label(unfavorites ? "Unfavorite" : "Favorite", panelImage: unfavorites ? "heart.slash" : "heart")
         }
         Menu {
-            AddSeriesToListItems(page: page, series: series)
+            AddSeriesToListItems(series: series)
         } label: {
             Label("Add to List", panelImage: "text.badge.plus")
         }
@@ -308,8 +308,17 @@ private struct SelectedSeriesMenuItems: View {
             }
         }
         if let downloads = model.downloads, series.contains(where: { !downloads.entries(of: $0.ref).isEmpty }) {
-            Button(role: .destructive) { page.deleteDownloads(of: series, model) } label: {
+            // On Downloads only the rows selected, a waiting chapter for one.
+            Button(role: .destructive) {
+                if let removal = page.removal, removal.title == nil { page.removeSelected(model) } else { page.deleteDownloads(of: series, model) }
+            } label: {
                 Label("Delete Downloads", panelImage: "trash")
+            }
+        }
+        if let title = page.removal?.title {
+            Divider()
+            Button(role: .destructive) { page.removeSelected(model) } label: {
+                Label(title(page.selectedCount), panelImage: "minus.circle")
             }
         }
     }
@@ -318,14 +327,13 @@ private struct SelectedSeriesMenuItems: View {
 /// Every list, and a new one, to add several series to.
 struct AddSeriesToListItems: View {
     @Environment(AppModel.self) private var model
-    let page: MacSeriesPage
     let series: [SeriesSummary]
 
     var body: some View {
         ForEach(model.readingLists.filter { !$0.isSmart }) { list in
             Button(list.name) { model.addSeries(series, toList: list.id) }
         }
-        Button { page.asksListName = .new(adding: nil) } label: { Label("New List…", panelImage: "plus") }
+        Button { MacLists.shared.make(with: series, model) } label: { Label("New List", panelImage: "plus") }
     }
 }
 #endif

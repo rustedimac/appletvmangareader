@@ -51,15 +51,7 @@ struct ListsSection: View {
         // about where Favorites' sort row does.
         .padding(.top, platformValue(tv: Space.s, touch: Space.s))
         .padding(.bottom, platformValue(tv: 30, touch: Space.l))
-        .alert("Delete \u{201C}\(deleting?.name ?? "")\u{201D}?",
-               isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-               presenting: deleting) { list in
-            Button("Delete List", role: .destructive) { model.deleteList(list.id) }
-                .accessibilityIdentifier("lists.delete.confirm")
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("The series stay in your libraries and in Favorites.")
-        }
+        .deleteListAlert($deleting)
     }
 
     private var newListButton: some View {
@@ -219,7 +211,6 @@ private struct ListCover: View {
 /// Duo it is beside the lists (`isPane`), its name and icons over the count.
 struct ListPage: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.featureAccess) private var featureAccess
     @Environment(\.dismiss) private var dismiss
     let id: UUID
     /// The tab's own path. Edit Rules and Reorder open through it: with
@@ -248,7 +239,8 @@ struct ListPage: View {
                     // with Read, the Home card's play capsule (John,
                     // 2026-12-15).
                     if isPane { paneTitle(list) }
-                    summaryRow(list, canRead: !series.isEmpty)
+                    // The Mac has the count under the covers, and Read in the bar.
+                    if !Platform.isMac || list.isSmart { summaryRow(list, canRead: !series.isEmpty && !Platform.isMac) }
                     #else
                     header(list)
                     #endif
@@ -272,7 +264,12 @@ struct ListPage: View {
         .readableButtons()
         #if os(iOS)
         .modifier(ListPageFrame(isPane: isPane, title: model.readingList(id)?.name ?? "",
-                                actions: ListBarActions(id: id) { moreItems }))
+                                actions: Group {
+                                    #if targetEnvironment(macCatalyst)
+                                    readButton
+                                    #endif
+                                    ListBarActions(id: id) { moreItems }
+                                }))
         #endif
         .listNamePrompt($prompt)
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
@@ -284,7 +281,8 @@ struct ListPage: View {
         #endif
         .alert("Delete \u{201C}\(model.readingList(id)?.name ?? "")\u{201D}?", isPresented: $confirmsDelete) {
             Button("Delete List", role: .destructive) {
-                if !isPane { dismiss() }
+                // On the Mac it's the window's page: the sidebar goes on.
+                if !isPane, !Platform.isMac { dismiss() }
                 model.deleteList(id)
             }
             .accessibilityIdentifier("list.delete.confirm")
@@ -390,49 +388,23 @@ struct ListPage: View {
 
     /// The list's More menu: in the bar on iPhone and iPad, beside the
     /// name on Apple TV.
-    @ViewBuilder private var moreItems: some View {
-        if let list = model.readingList(id) {
+    private var moreItems: some View {
+        ListMenuItems(id: id, rename: { prompt = .rename(id) }, open: { path.append($0) }, delete: { confirmsDelete = true })
+    }
+
+    #if targetEnvironment(macCatalyst)
+    @ViewBuilder private var readButton: some View {
+        if let queue = model.listPlayQueue(id) {
             Button {
-                prompt = .rename(id)
-            } label: {
-                Label("Rename", panelImage: "pencil")
-            }
-            .accessibilityIdentifier("list.more.rename")
-            Button {
-                model.duplicateList(id)
-            } label: {
-                Label("Duplicate", panelImage: "plus.square.on.square")
-            }
-            .accessibilityIdentifier("list.more.duplicate")
-            if list.isSmart && featureAccess.isUnlocked(.smartLists) {
-                Button {
-                    path.append(SmartListEditorRoute(id: id))
-                } label: {
-                    Label("Edit Rules", panelImage: "line.3.horizontal.decrease.circle")
-                }
-                .accessibilityIdentifier("list.more.rules")
-            }
-            startReadingPicker
-            moveOnPicker
-            #if os(iOS)
-            // Apple TV moves series from their hold menu.
-            if !list.items.isEmpty {
-                Button {
-                    path.append(ReadingListReorderRoute(id: id))
-                } label: {
-                    Label("Reorder", panelImage: "arrow.up.arrow.down")
-                }
-                .accessibilityIdentifier("list.more.reorder")
-            }
-            #endif
-            Button(role: .destructive) {
-                confirmsDelete = true
-            } label: {
-                Label("Delete List", panelImage: "trash")
-            }
-            .accessibilityIdentifier("list.more.delete")
+                // Asked again: page turns change the order without a redraw.
+                let now = model.listPlayQueue(id) ?? queue
+                starting = PlayRequest(series: now.first, queue: now)
+            } label: { Label("Read", panelImage: "play.fill") }
+                .help("Read the list")
+                .accessibilityIdentifier("list.start")
         }
     }
+    #endif
 
     #if os(iOS)
     /// Beside the lists: the name, and the icons the page has in its bar.
@@ -472,11 +444,13 @@ struct ListPage: View {
                         .lineLimit(1) // full-text: fixed label
                         .accessibilityIdentifier("list.smart")
                 }
-                Text(count == 1 ? "1 series" : "\(count) series")
-                    .font(TextStyle.detail)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1) // full-text: fixed label
-                    .accessibilityIdentifier("list.count")
+                if !Platform.isMac {
+                    Text(count == 1 ? "1 series" : "\(count) series")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1) // full-text: fixed label
+                        .accessibilityIdentifier("list.count")
+                }
                 if let rules = list.rules { rulesText(rules) }
             }
             Spacer(minLength: Space.s)
@@ -502,6 +476,62 @@ struct ListPage: View {
         .padding(.bottom, Space.s)
     }
     #endif
+}
+
+/// A list's menu: More on its page, and a right-click on its row in the Mac's
+/// sidebar.
+struct ListMenuItems: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.featureAccess) private var featureAccess
+    let id: UUID
+    let rename: () -> Void
+    /// Opens one of the list's pages (Edit Rules, Reorder).
+    let open: (any Hashable) -> Void
+    let delete: () -> Void
+
+    var body: some View {
+        if let list = model.readingList(id) {
+            Button {
+                rename()
+            } label: {
+                Label("Rename", panelImage: "pencil")
+            }
+            .accessibilityIdentifier("list.more.rename")
+            Button {
+                model.duplicateList(id)
+            } label: {
+                Label("Duplicate", panelImage: "plus.square.on.square")
+            }
+            .accessibilityIdentifier("list.more.duplicate")
+            if list.isSmart && featureAccess.isUnlocked(.smartLists) {
+                Button {
+                    open(SmartListEditorRoute(id: id))
+                } label: {
+                    Label("Edit Rules", panelImage: "line.3.horizontal.decrease.circle")
+                }
+                .accessibilityIdentifier("list.more.rules")
+            }
+            startReadingPicker
+            moveOnPicker
+            #if os(iOS)
+            // Apple TV moves series from their hold menu.
+            if !list.items.isEmpty {
+                Button {
+                    open(ReadingListReorderRoute(id: id))
+                } label: {
+                    Label("Reorder", panelImage: "arrow.up.arrow.down")
+                }
+                .accessibilityIdentifier("list.more.reorder")
+            }
+            #endif
+            Button(role: .destructive) {
+                delete()
+            } label: {
+                Label("Delete List", panelImage: "trash")
+            }
+            .accessibilityIdentifier("list.more.delete")
+        }
+    }
 
     /// More > Start Reading: whether Start Reading passes over finished
     /// series on this list, or follows Settings > Lists (Use Default, which
@@ -544,6 +574,36 @@ struct ListPage: View {
 }
 
 extension View {
+    func deleteListAlert(_ deleting: Binding<ReadingList?>) -> some View { modifier(DeleteListAlert(deleting: deleting)) }
+}
+
+private struct DeleteListAlert: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Binding var deleting: ReadingList?
+
+    func body(content: Content) -> some View {
+        content.alert("Delete \u{201C}\(deleting?.name ?? "")\u{201D}?",
+                      isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                      presenting: deleting) { list in
+            Button("Delete List", role: .destructive) { model.deleteList(list.id) }
+                .accessibilityIdentifier("lists.delete.confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("The series stay in your libraries and in Favorites.")
+        }
+    }
+}
+
+extension View {
+    /// A list's own pages, for a stack that has one.
+    func listNavigation(path: Binding<NavigationPath>) -> some View {
+        navigationDestination(for: SmartListEditorRoute.self) { SmartListEditor(id: $0.id, path: path) }
+            .navigationDestination(for: SmartRuleRoute.self) { SmartRuleEditor(list: $0.list, ruleID: $0.rule) }
+            #if os(iOS)
+            .navigationDestination(for: ReadingListReorderRoute.self) { ListReorderPage(id: $0.id) }
+            #endif
+    }
+
     /// The reader a list's Start Reading opens.
     func listReader(_ starting: Binding<PlayRequest?>) -> some View {
         readerCover(item: starting) { request in
@@ -577,7 +637,22 @@ private struct ListGrid: View {
             // Rebuild on a new order: LazyVGrid can keep stale cell
             // positions when every item moves at once.
             .id(sort)
+            #if targetEnvironment(macCatalyst)
+            .environment(\.macTable, table(sort))
+            #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    private func table(_ sort: ReadingListSort) -> MacTablePlace {
+        let keys: [MacColumn: ReadingListSortKey] = [.number: .listOrder, .title: .title, .unread: .unread, .lastRead: .lastRead,
+                                                        .added: .serverAdded]
+        let sorted = keys.first { $0.value == sort.key }?.key
+        return MacTablePlace(id: id.uuidString, sorted: sorted, ascending: sort.ascending, sortable: Set(keys.keys),
+                             unread: Dictionary(model.listEntries(id).compactMap { e in e.unreadChapters.map { (e.series.ref, $0) } }, uniquingKeysWith: { a, _ in a })) { [model, id] column in
+            if let key = keys[column] { model.setListSort(column == sorted ? sort.reversed() : sort.selecting(key), list: id) }
+        }
+    }
+    #endif
 }
 
 /// A list's sort (`ReadingListSort`): the row above the posters on Apple TV,
@@ -631,7 +706,7 @@ private struct ListPageFrame<Actions: View>: ViewModifier {
         if isPane {
             content
         } else {
-            content.screenMargins().browseBar(title, titled: true, actionCount: 3) { actions }
+            content.screenMargins().browseBar(title, titled: true, actionCount: Platform.isMac ? 4 : 3, largeTitle: Platform.isMac) { actions }
         }
     }
 }

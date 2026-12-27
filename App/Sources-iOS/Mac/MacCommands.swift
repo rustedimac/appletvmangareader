@@ -6,8 +6,6 @@ import MangaCore
 extension FocusedValues {
     /// The main window's tab (`RootView`), while it's in front.
     @Entry var macTab: Binding<String>?
-    /// Asks for a new list's name.
-    @Entry var macListPrompt: Binding<ListNamePrompt?>?
     /// The word Look Up shows.
     @Entry var macWord: MacAction?
     /// The open chapter's ink.
@@ -23,6 +21,12 @@ extension UIResponder {
         found = nil
         UIApplication.shared.sendAction(#selector(hasTheKeys), to: nil, from: nil, for: nil)
         return found
+    }
+
+    /// A click elsewhere: UIKit leaves a field the keys.
+    static func endTyping() {
+        guard withTheKeys is UITextInput else { return }
+        UIApplication.shared.sendAction(#selector(resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
@@ -51,6 +55,12 @@ final class MacPages {
     func front<Value: MacPageActions>(_ kind: Value.Type) -> Value? { shown.last { $0 is Value } as? Value }
 }
 
+/// File > Add from Picture…, on the Word List.
+final class MacPictureAction: MacPageActions {
+    var run: () -> Void = {}
+    func letGo() { run = {} }
+}
+
 /// The Series menu's items, for the series page in front.
 @MainActor @Observable
 final class MacSeriesActions: MacPageActions {
@@ -59,6 +69,7 @@ final class MacSeriesActions: MacPageActions {
         mark = {}
         download = {}
         toggleDetails = {}
+        showTable = { _ in }
         newList = nil
     }
 
@@ -71,6 +82,8 @@ final class MacSeriesActions: MacPageActions {
         var canDownload = false
         /// The details beside the covers are shown; nil: this page has none.
         var details: Bool?
+        /// The covers are a table; nil: this page has only covers.
+        var isTable: Bool?
     }
 
     var shown = Shown()
@@ -78,6 +91,7 @@ final class MacSeriesActions: MacPageActions {
     @ObservationIgnored var mark: () -> Void = {}
     @ObservationIgnored var download: () -> Void = {}
     @ObservationIgnored var toggleDetails: () -> Void = {}
+    @ObservationIgnored var showTable: (Bool) -> Void = { _ in }
     /// A new list with the selected covers; nil on a series page.
     @ObservationIgnored var newList: (() -> Void)?
 
@@ -97,7 +111,7 @@ extension MacKey {
             }
         }
         let key = keys.last ?? " "
-        return KeyboardShortcut(key == "←" ? .leftArrow : KeyEquivalent(Character(key.lowercased())), modifiers: modifiers)
+        return KeyboardShortcut(key == "←" ? .leftArrow : key == "→" ? .rightArrow : KeyEquivalent(Character(key.lowercased())), modifiers: modifiers)
     }
 }
 
@@ -123,7 +137,6 @@ struct MacCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.readingWindow) private var window
     @FocusedValue(\.macTab) private var tab
-    @FocusedValue(\.macListPrompt) private var listPrompt
     @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
 
     // The main window's, while it's in front (`tab`).
@@ -142,11 +155,14 @@ struct MacCommands: Commands {
         // One main window, back after it was closed.
         CommandGroup(replacing: .newItem) {
             Button("Main Window") { openWindow(id: MacWindow.main, value: MacWindow.main) }
-            Button(series?.newList == nil ? "New List…" : "New List with Selection…") {
-                if let new = series?.newList { new() } else { listPrompt?.wrappedValue = .new(adding: nil) }
+            Button(series?.newList == nil ? "New List" : "New List with Selection") {
+                if let new = series?.newList { new() } else if let model { MacLists.shared.make(model) }
             }
                 .macKey(.newList)
-                .disabled(listPrompt == nil)
+                .disabled(tab == nil || model == nil)
+            let picture = tab == nil ? nil : MacPages.shared.front(MacPictureAction.self)
+            Button("Add from Picture…") { picture?.run() }
+                .disabled(picture == nil)
             Divider()
             Button("Add Server…") { openSettings(.servers) }
                 .disabled(model?.isGuest != false)
@@ -163,6 +179,14 @@ struct MacCommands: Commands {
         }
         SidebarCommands()
         CommandGroup(after: .sidebar) {
+            let isTable = seriesPage?.shown.isTable
+            Toggle("As Covers", isOn: Binding(get: { isTable == false }, set: { _ in seriesPage?.showTable(false) }))
+                .macKey(.asCovers)
+                .disabled(isTable == nil)
+            Toggle("As a Table", isOn: Binding(get: { isTable == true }, set: { _ in seriesPage?.showTable(true) }))
+                .macKey(.asTable)
+                .disabled(isTable == nil)
+            Divider()
             let details = seriesPage?.shown.details
             Button(details == true ? "Hide Details" : "Show Details") { seriesPage?.toggleDetails() }
                 .macKey(.details)

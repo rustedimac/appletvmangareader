@@ -25,9 +25,9 @@ code; this page lists only what differs.
 
 ## Windows
 
-- **Main window** (`MacMainView`): a sidebar with Home, each server and each
-  Collection section, and the page beside it, instead of the iPad's floating
-  menu. Pages use the iPad's regular-width layout at every size (1280 × 820 to
+- **Main window** (`MacMainView`): a sidebar with Home, the servers, the
+  Collection sections and the lists, and the page beside it, instead of the
+  iPad's floating menu. Pages use the iPad's regular-width layout at every size (1280 × 820 to
   start, 800 × 600 at the smallest). On Deck floats at the page's bottom
   leading corner, and Search ends every page's bar. There is one: File > Main
   Window brings it back after it was closed.
@@ -42,7 +42,8 @@ code; this page lists only what differs.
   the system puts the card a title bar's height under it. No `NSToolbar`: with
   one, macOS takes every click in that row. `MacBridge.setButtons` places the
   buttons, and again whenever AppKit lays the title bar out. With the sidebar
-  hidden they keep a strip of their own: the page's bar leaves them no room.
+  hidden the page's bar starts after them (`MacBarPlace`, which moves the bar
+  itself: UIKit has no margin that moves the sidebar button and not the page).
 - **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
   part shows the iPad's own pages and rows (`IOSSettingsRoot.macPage`), so a new
   setting goes in the iPad's row and shows here too. Always 720 pt
@@ -150,7 +151,7 @@ Mac by hand.
 
 11 pt is the smallest: the Mac's own footnotes are 10 pt, too small under a
 cover. The text of a book's page has its own size setting and isn't part of
-this. Rows follow the text: 30 pt in a sidebar, 38 pt in Settings
+this. Rows follow the text: 28 pt in a sidebar, 38 pt in Settings
 (`MacWindowMetrics`, set on every page: a list resets it for the pages it
 opens). A sidebar's headers are 11 pt semibold, smaller than its
 rows. Section tabs and filter chips are 28 pt tall.
@@ -219,6 +220,23 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - The pointer hides two seconds after it stops on the page
   (Settings > Reader > Hide Pointer While Reading).
 
+## Sidebar
+
+- `MacPlace` is what a row opens. A server's libraries share its page
+  (`MacPlace.page`), so going from one to another doesn't load it again, and the
+  page has no chips. A server with several leads to one of them (`settled`).
+- The libraries come through `model.client(for:)`, like the page's: one the
+  profile may not see is no row and in no count. They are kept with the
+  `clientKey` they were loaded with, and none show under another. A sync leaves
+  them; another login forgets them.
+- Every list is a row and a page of its own (`MacListPage`); there is no Lists
+  page. Anything that asks for a list's name in the main window (`listNamePrompt`)
+  gets it in the list's row instead (`MacLists.naming`).
+- A list's page is the window's: nothing on it may call `dismiss()`, which would
+  close the window. `MacMainView` goes on to the next list after a delete.
+- Covers dragged onto a row stay in the app (`MacCoverDrag`). Which rows take
+  them, and what a drop adds, is MangaCore's `CoverDrop`.
+
 ## Selecting covers
 
 - `macSeriesPage()` makes a page of covers one where they are selected
@@ -234,6 +252,39 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - A cover watches only its own mark (`MacSelection.isSelected`), so a step of the
   selection redraws two covers and not the page. Keep what reads the whole
   selection in views of its own.
+
+## Tables
+
+- A library, Favorites and a list can be a table (`MacSeriesTable`): the page
+  gives its sort as a `MacTablePlace`, and `SeriesGrid` draws one or the other.
+  The choice is kept by place in `MacTables`, on this Mac only. The synced size
+  List only says how a place without a choice starts.
+- The rows are `SeriesListRow`s, so selecting, dragging, the menu and loading
+  more are the covers'. The system's `Table` scrolls by itself, so it can't stand
+  in a page, and brings its own selection.
+- Updates, Bookmarks, Word List, History and Downloads are only tables
+  (`MacCollectionPage`), on one view, `MacTable`. Their sort is kept by page in
+  `MacTables` too. A row of a series is a `MacSeriesRow`; `MacRows` says what
+  Return, Delete and the line under the page mean there. Bookmarks have several
+  rows for one series, told apart by `MacSlot.item`. The Word List's rows aren't
+  series: it has a `MacSelection` and `MacPageKeys` of its own.
+- Day headings stand only while a page is sorted by that day (`TableLine.make`),
+  and every table says a day the same way (`TableDay`).
+- The corner field searches those pages (`macPageSearch`); the row under what it
+  finds opens Search with the same words.
+- A bookmark's picture is asked for once its row has stood still, one at a time
+  (`MacPagePictures`): a download, the page cache, then the server. Never from
+  Suwayomi for a chapter it hasn't downloaded (it would ask the source), nor over
+  OPDS (some servers count the page as read), nor where a page means the whole
+  book (Calibre, folders, PDFs). The series' cover stays otherwise.
+- `UndoCenter.asOne` makes one Undo of several changes.
+- `MacColumn.layout` has the columns' widths, for the header and the rows. In a
+  narrow window the last columns go first.
+- A header sorts with the page's own sort. One the server can't sort by is plain
+  (`MacColumn.sortable(on:)`): never sort what's loaded so far. Recent words and
+  playlists keep their order, so their headers are plain too.
+- Another sort, or a table for covers, is a new block: `renameBlock` keeps what's
+  selected.
 
 ## Details beside the covers
 
@@ -254,6 +305,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
 - Send to Anki: it needs AnkiMobile.
 - Annotate's taps with two and three fingers: Undo and Redo are on the top bar.
+- The camera in the Word List: Add from Picture (also File > Add from Picture and
+  dropping one on the page) reads a picture the same way.
 - PDFKit's `selectionForWord(at:)`: it stops the app, so `PDFTextSelection`
   finds the word in the page's text.
 

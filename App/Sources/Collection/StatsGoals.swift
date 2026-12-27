@@ -75,7 +75,7 @@ struct StatsGoals: View {
 
     private func yearlyCard(_ year: YearlyGoalPace) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            text(value: "\(year.chapters.formatted()) of \(year.goal.formatted())", label: Self.paceLabel(year))
+            text(value: "\(year.chapters.formatted()) of \(year.goal.formatted())", label: Platform.isMac ? Self.paceLabel(year).replacingOccurrences(of: ", ", with: "\n") : Self.paceLabel(year))
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     TitleProgressBar(fraction: year.fraction)

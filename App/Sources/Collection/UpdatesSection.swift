@@ -98,6 +98,17 @@ struct UpdatesSection: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
+    #if targetEnvironment(macCatalyst)
+    /// The corner field's words.
+    var query = ""
+    @Environment(\.macPageSearch) private var macPageSearch
+    @Environment(\.macDetails) private var macDetails
+    /// The series whose new chapters show as rows of their own.
+    @State private var opened: Set<SeriesRef> = []
+    @State private var chapterReader: ReaderRoute?
+    /// A second click while the first one loads would start the reader over.
+    @State private var isOpening = false
+    #endif
 
     var body: some View {
         let updates = model.newChapters
@@ -105,6 +116,7 @@ struct UpdatesSection: View {
             if model.favorites.isEmpty {
                 BrowseMessage(title: "No favorites yet",
                               message: "Favorite a series, and its new chapters show up here.", systemImage: "heart")
+                    .modifier(MiddleOfMacWindow(isOn: true))
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     if updates.isEmpty, isChecking || !hasChecked, isStale {
@@ -113,14 +125,35 @@ struct UpdatesSection: View {
                     } else if updates.isEmpty {
                         BrowseMessage(title: "You're up to date", message: checkedLine, systemImage: "checkmark.circle")
                             .frame(maxWidth: .infinity)
+                            .modifier(MiddleOfMacWindow(isOn: model.upcomingChapters.isEmpty))
                     } else {
+                        #if targetEnvironment(macCatalyst)
+                        header(updates).padding(.vertical, Space.s)
+                        table(updates)
+                        #else
                         list(updates)
+                        #endif
                     }
+                    #if targetEnvironment(macCatalyst)
+                    likelyTable(model.upcomingChapters)
+                    MacSearchEverywhere(query: query)
+                    #else
                     upcoming(model.upcomingChapters)
+                    #endif
                 }
             }
         }
         .task(id: model.contentKey) { await check(maxAge: Self.fresh) }
+        #if targetEnvironment(macCatalyst)
+        .readerCover(item: $chapterReader) { ChapterReader(route: $0) }
+        .toolbar {
+            if !updates.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: moreMenu(updates), isSingle: false) }
+            }
+            // After it: the bar's own would come first.
+            MacSearchItem(search: nil, details: macDetails, own: macPageSearch)
+        }
+        #endif
         .readerCover(item: $reading) { request in
             PlayReaderView(series: request.series)
                 .buttonStyle(.automatic) // not the page's `readableButtons()`
@@ -164,6 +197,125 @@ struct UpdatesSection: View {
         .padding(.bottom, platformValue(tv: 40, touch: Space.l))
     }
 
+    #if targetEnvironment(macCatalyst)
+    // MARK: The Mac's tables
+
+    /// A favorite with new chapters, or one of them under it.
+    private struct Line: Identifiable {
+        let update: FavoriteUpdate
+        var chapter: FavoriteUpdates.Item?
+        var id: String { "\(update.id) \(chapter?.id ?? "")" }
+    }
+
+    private func table(_ updates: [FavoriteUpdate]) -> some View {
+        let place = MacTables.shared.place("updates", first: .arrived, sortable: [.series, .new, .server, .arrived])
+        let found = updates.filter { ListSearch.matches(query, in: [$0.series.title, server($0.series) ?? ""] + ($0.series.authors ?? [])) }
+            .sorted(by: place) { a, b in
+                switch place.sorted {
+                case .new: a.chapters.count.compared(to: b.chapters.count)
+                case .arrived: a.newestArrival.compare(b.newestArrival)
+                case .server: (server(a.series) ?? "").localizedStandardCompare(server(b.series) ?? "")
+                default: a.series.title.localizedStandardCompare(b.series.title)
+                }
+            }
+        let lines = found.flatMap { update in
+            [Line(update: update)] + (opened.contains(update.id) && update.chapters.count > 1 ? update.chapters.map { Line(update: update, chapter: $0) } : [])
+        }
+        return MacTable(columns: [.series, .new] + (model.servers.count > 1 ? [.server] : []) + [.arrived], place: place,
+                        lines: TableLine.make(lines, day: place.sorted == .arrived ? { $0.update.newestArrival } : nil)) { line, columns in
+            if let chapter = line.chapter {
+                MacTableCells(columns: columns, height: MacTableMetrics.row, isSelected: false) { column in
+                    switch column {
+                    case .new: MacCellLink(title: chapter.title.isEmpty ? "Chapter" : chapter.title) { read(chapter, of: line.update) }
+                    case .arrived: Text(chapter.arrivedAt.map { TableDay.text($0, underHeading: place.sorted == .arrived) } ?? "")
+                    default: Text("")
+                    }
+                }
+                .accessibilityIdentifier("updates.chapter.\(chapter.id)")
+            } else {
+                row(line.update, columns, isDated: place.sorted == .arrived)
+            }
+        }
+        .macBlock(found.map(\.series), isTable: true)
+    }
+
+    private func row(_ update: FavoriteUpdate, _ columns: [(column: MacColumn, width: CGFloat)], isDated: Bool) -> some View {
+        let names = update.names, isOpen = opened.contains(update.id)
+        let when = TableDay.text(update.newestArrival, underHeading: isDated)
+        return MacSeriesRow(series: update.series, columns: columns,
+                            spoken: [names.first + names.rest, server(update.series) ?? "", when],
+                            identifier: "updates.\(update.series.ref.seriesID)") { column in
+            switch column {
+            case .new:
+                HStack(spacing: Space.xs) {
+                    MacCellLink(title: names.first) { if let first = update.chapters.first { read(first, of: update) } }
+                    Text(names.rest).padding(.leading, -Space.xs)
+                    if update.chapters.count > 1 {
+                        Button { if isOpen { opened.remove(update.id) } else { opened.insert(update.id) } } label: {
+                            Image(panelName: "chevron.right") // row-ok: opens the rows below
+                                .imageScale(.small)
+                                .rotationEffect(.degrees(isOpen ? 90 : 0))
+                                .frame(width: Space.l, height: MacTableMetrics.row)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .ownsDoubleClick()
+                        .accessibilityLabel(isOpen ? "Hide New Chapters" : "Show New Chapters")
+                    }
+                }
+            case .server: Text(server(update.series) ?? "")
+            case .arrived: Text(when)
+            default: EmptyView()
+            }
+        } extras: {
+            Button("Go to Series") { path.append(update.series) }
+        }
+    }
+
+    private func server(_ series: SeriesSummary) -> String? { model.state.server(series.ref.serverID)?.name }
+
+    /// The chapter picked, not the one Continue opens.
+    private func read(_ chapter: FavoriteUpdates.Item, of update: FavoriteUpdate) {
+        guard !isOpening else { return }
+        isOpening = true
+        Task {
+            defer { isOpening = false }
+            do { chapterReader = try await model.readerRoute(update.series, chapterID: chapter.id) } catch {
+                failure = error is BookmarkTarget.ChapterGone ? "That chapter is no longer on the server."
+                    : (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
+        }
+    }
+
+    /// The favorites whose next chapter is likely soon.
+    @ViewBuilder private func likelyTable(_ chapters: [UpcomingChapter]) -> some View {
+        let found = chapters.filter { ListSearch.matches(query, in: [$0.series.title]) }
+        if !found.isEmpty {
+            Text("Likely Next")
+                .font(AppFont.ui(.headline))
+                .padding(.top, Space.l)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("updates.upcoming")
+            MacTable(columns: [.series, .likely], place: MacTablePlace(id: "likely", sorted: nil, ascending: true, sortable: [], sort: { _ in }),
+                     lines: TableLine.make(found)) { chapter, columns in
+                let day = Self.likelyDay(chapter.day), pace = "about every \(chapter.every) days"
+                MacSeriesRow(series: chapter.series, columns: columns, spoken: [day, pace],
+                             identifier: "updates.upcoming.\(chapter.series.ref.seriesID)") { _ in
+                    Text(day).help("Comes \(pace)")
+                } extras: {
+                    Button("Go to Series") { path.append(chapter.series) }
+                }
+            }
+            .macBlock(found.map(\.series), isTable: true)
+        }
+    }
+    #endif
+
+    private static func likelyDay(_ day: Date) -> String {
+        Calendar.current.isDateInToday(day) ? "Today" : Calendar.current.isDateInTomorrow(day) ? "Tomorrow"
+            : day.formatted(.dateTime.weekday(.wide).month().day())
+    }
+
     // MARK: Likely Next
 
     @ViewBuilder private func upcoming(_ chapters: [UpcomingChapter]) -> some View {
@@ -187,9 +339,7 @@ struct UpdatesSection: View {
     }
 
     private func upcomingRow(_ chapter: UpcomingChapter) -> some View {
-        let series = chapter.series, calendar = Calendar.current
-        let day = calendar.isDateInToday(chapter.day) ? "Today" : calendar.isDateInTomorrow(chapter.day) ? "Tomorrow"
-            : chapter.day.formatted(.dateTime.weekday(.wide).month().day())
+        let series = chapter.series, day = Self.likelyDay(chapter.day)
         let pace = "About every \(chapter.every) days"
         return Button {
             path.append(series)
@@ -219,34 +369,43 @@ struct UpdatesSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("updates.checked")
             }
-            #if os(iOS)
+            #if os(iOS) && !targetEnvironment(macCatalyst)
             Spacer(minLength: Space.s)
-            Menu {
-                if model.downloads?.canDownload == true {
-                    Button { run { try await model.downloadNewChapters(updates) } } label: {
-                        Label("Download All New", panelImage: "arrow.down.circle")
-                    }
-                    .accessibilityIdentifier("updates.downloadAll")
-                }
-                Button { run { try await model.markNewChaptersRead(updates) } } label: {
-                    Label("Mark All as Read", panelImage: "checkmark.circle")
-                }
-                .accessibilityIdentifier("updates.markAll")
-                Button { Task { await check(maxAge: 0) } } label: {
-                    Label("Check Now", panelImage: "arrow.clockwise")
-                }
-                .accessibilityIdentifier("updates.check")
-            } label: {
-                Image(panelName: "ellipsis")
-                    .frame(width: Size.minTarget, height: Size.minTarget, alignment: .trailing)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("More")
-            .accessibilityIdentifier("updates.more")
+            moreMenu(updates)
             #endif
         }
     }
+
+    #if os(iOS)
+    /// On the Mac in the title row.
+    private func moreMenu(_ updates: [FavoriteUpdate]) -> some View {
+        Menu {
+            if model.downloads?.canDownload == true {
+                Button { run { try await model.downloadNewChapters(updates) } } label: {
+                    Label("Download All New", panelImage: "arrow.down.circle")
+                }
+                .accessibilityIdentifier("updates.downloadAll")
+            }
+            Button { run { try await model.markNewChaptersRead(updates) } } label: {
+                Label("Mark All as Read", panelImage: "checkmark.circle")
+            }
+            .accessibilityIdentifier("updates.markAll")
+            Button { Task { await check(maxAge: 0) } } label: {
+                Label("Check Now", panelImage: "arrow.clockwise")
+            }
+            .accessibilityIdentifier("updates.check")
+        } label: {
+            Image(panelName: "ellipsis")
+                .frame(width: Size.minTarget, height: Size.minTarget, alignment: Platform.isMac ? .center : .trailing)
+                .contentShape(Rectangle())
+        }
+        #if !targetEnvironment(macCatalyst)
+        .buttonStyle(.plain)
+        #endif
+        .accessibilityLabel("More")
+        .accessibilityIdentifier("updates.more")
+    }
+    #endif
 
     /// "Checked 12 min ago", after the servers that can't be reached.
     private var checkedLine: String {
@@ -377,6 +536,19 @@ struct UpdatesSection: View {
                 failure = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }
         }
+    }
+}
+
+/// An empty page's message on the Mac.
+private struct MiddleOfMacWindow: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        if isOn { content.frame(maxWidth: .infinity).containerRelativeFrame(.vertical) } else { content }
+        #else
+        content
+        #endif
     }
 }
 

@@ -52,6 +52,9 @@ final class AppModel {
     /// server missing here hides all of its series while a filter is on.
     /// Refreshed by `refreshHiddenSeries()`.
     private(set) var contentGates: [UUID: SeriesGate] = [:]
+    /// What the server said when a series was last loaded, where that isn't
+    /// Visible: a bookmark or a panel may hold a copy from before a lock.
+    private var answeredLevels: [SeriesRef: ContentLevel] = [:]
     @ObservationIgnored let transport: HTTPTransport
     @ObservationIgnored private var clientCache: [String: MangaServer] = [:]
     /// Series whose genres Stats already asked a server for since launch.
@@ -443,6 +446,7 @@ final class AppModel {
         update { $0.setActiveProfile(id) }
         resetClients()
         contentGates = [:]
+        answeredLevels = [:]
         if previous != id { locks.lock(previous) }
     }
 
@@ -598,6 +602,7 @@ final class AppModel {
             libraryStats.forget(server: server.id)
             homeRows.forget(server: server.id)
             smartLists.forget(server.id)
+            libraryNames.forget(server.id)
         }
         resetClients()
     }
@@ -1318,9 +1323,15 @@ final class AppModel {
         // answers, and only this one's queue goes out with it.
         let profile = activeProfile.id
         let syncs = syncsProgress(to: ref.serverID)
+        let filterKey = contentFilterKey
         let detail: SeriesDetail
         do {
             detail = try await client.seriesDetail(ref.seriesID)
+            // Every poster reads these: only a change is written.
+            let level = detail.summary.filterLevel
+            if level != answeredLevels[ref] ?? .visible, activeProfile.id == profile, contentFilterKey == filterKey {
+                answeredLevels[ref] = level == .visible ? nil : level
+            }
         } catch {
             #if os(iOS)
             // Can't reach the server: the copy saved with its downloads.
@@ -1476,6 +1487,7 @@ final class AppModel {
     private func contentChanged() {
         clientCache.removeAll()
         contentGates = [:]
+        answeredLevels = [:]
     }
 
     /// Servers added for the active profile only, which follow its own
@@ -1582,7 +1594,7 @@ final class AppModel {
         let filter = contentFilter(for: series.ref.serverID)
         guard filter.keepsAnythingOffHome else { return .visible }
         let gate = contentGates[series.ref.serverID]?.level(of: series.ref.seriesID) ?? .visible
-        return max(series.filterLevel, filter.categoryLevel(of: series), gate)
+        return max(series.filterLevel, filter.categoryLevel(of: series), gate, answeredLevels[series.ref] ?? .visible)
     }
 
     /// Whether a poster or page preview of this series is blurred
