@@ -89,16 +89,8 @@ private struct MacHistory: View {
 }
 
 extension Array {
-    /// In the order a table's header asks for; those it calls the same keep theirs.
     func sorted(by place: MacTablePlace, _ compare: (Element, Element) -> ComparisonResult) -> [Element] {
-        enumerated().sorted { a, b in
-            switch compare(a.element, b.element) {
-            case .orderedSame: a.offset < b.offset
-            case .orderedAscending: place.ascending
-            case .orderedDescending: !place.ascending
-            }
-        }
-        .map(\.element)
+        sorted(ascending: place.ascending, compare)
     }
 }
 

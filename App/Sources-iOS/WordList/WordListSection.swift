@@ -76,7 +76,10 @@ struct WordListSection: View {
     var body: some View {
         Group {
             #if targetEnvironment(macCatalyst)
-            macPage
+            // Out here, so that the first word saved doesn't close the picture.
+            VStack(spacing: 0) { macPage }
+                .modifier(MacPictures(isOn: featureAccess.isUnlocked(.cameraLookUp), chooses: $choosesPicture, action: pictureAction) { picture = MacPicture(data: $0) })
+                .fullScreenCover(item: $picture) { picture in CameraLookupView(picture: picture.data) { self.picture = nil } }
             #else
             if words.list.isEmpty, words.recent.isEmpty {
                 BrowseMessage(title: "No saved words yet",
@@ -133,6 +136,9 @@ struct WordListSection: View {
             showsRecent = false
             playlist = nil
             query = ""
+            #if targetEnvironment(macCatalyst)
+            macPageSearch?.text.wrappedValue = ""
+            #endif
             selectedTags = [tag]
         }
         .readerCover(item: $reader) { ReaderHost(route: $0) }
@@ -216,43 +222,30 @@ struct WordListSection: View {
     #if targetEnvironment(macCatalyst)
     // MARK: The Mac's table
 
-    /// The menu's orders that no column has.
-    private var isInOrderOfItsOwn: Bool { !showsRecent && (openPlaylist != nil || ![.newest, .kana].contains(sort)) }
+    /// Recent's, a playlist's, and the menu's orders that no column has.
+    private var isInOrderOfItsOwn: Bool { keepsOrder || ![.newest, .kana].contains(sort) }
+    private var keepsOrder: Bool { showsRecent || openPlaylist != nil }
 
     private var place: MacTablePlace {
         let kept = MacTables.shared.place("words", first: .added, sortable: [.word, .reading, .meaning, .from, .added])
         guard isInOrderOfItsOwn else { return kept }
-        // A playlist keeps its order.
-        return MacTablePlace(id: kept.id, sorted: nil, ascending: true, sortable: openPlaylist == nil ? kept.sortable : []) { column in
+        return MacTablePlace(id: kept.id, sorted: nil, ascending: true, sortable: keepsOrder ? [] : kept.sortable) { column in
             sort = .newest
             MacTables.shared.sort("words", by: column, ascending: column.startsAscending)
         }
-    }
-
-    private func from(_ entry: WordListEntry) -> String {
-        entry.latest.map { [$0.series.title, $0.chapterTitle].filter { !$0.isEmpty }.joined(separator: ", ") } ?? ""
     }
 
     @ViewBuilder private var macPage: some View {
         if words.list.isEmpty, words.recent.isEmpty {
             MacEmptyPage(title: "No saved words yet",
                          message: "While reading, right-click a word and choose Look Up, then Save Word or Save Phrase.", image: "character.book.closed")
-                .modifier(MacPictures(isOn: featureAccess.isUnlocked(.cameraLookUp), chooses: $choosesPicture, action: pictureAction) { picture = MacPicture(data: $0) })
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: pictureButton, isSingle: true) }
                     MacSearchItem(search: nil, own: macPageSearch)
                 }
         } else {
             let place = place
-            let shown = isInOrderOfItsOwn ? shownEntries : shownEntries.sorted(by: place) { a, b in
-                switch place.sorted {
-                case .reading: (a.reading ?? a.text).localizedStandardCompare(b.reading ?? b.text)
-                case .meaning: (a.summary ?? "").localizedStandardCompare(b.summary ?? "")
-                case .from: from(a).localizedStandardCompare(from(b))
-                case .added: a.createdAt.compare(b.createdAt)
-                default: a.text.localizedStandardCompare(b.text)
-                }
-            }
+            let shown = shownEntries.sorted(by: place.sorted, ascending: place.ascending)
             let picked = shown.filter { selection.selected.contains($0.id) }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -275,7 +268,7 @@ struct WordListSection: View {
                             .padding(.vertical, Space.m)
                             .accessibilityIdentifier("wordList.noMatch")
                     } else {
-                        MacTable(columns: [.word, .reading, .meaning, .from, .added], place: place, lines: TableLine.make(shown)) { macRow($0, $1) }
+                        MacTable(columns: [.word, .reading, .meaning, .from, showsRecent ? .arrived : .added], place: place, lines: TableLine.make(shown)) { macRow($0, $1) }
                     }
                     MacSearchEverywhere(query: macQuery)
                 }
@@ -334,7 +327,6 @@ struct WordListSection: View {
                 // After them: the bar's own would come first.
                 MacSearchItem(search: nil, own: macPageSearch)
             }
-            .modifier(MacPictures(isOn: featureAccess.isUnlocked(.cameraLookUp), chooses: $choosesPicture, action: pictureAction) { picture = MacPicture(data: $0) })
         }
     }
 
@@ -343,21 +335,24 @@ struct WordListSection: View {
             Button { choosesPicture = true } label: { Label("Add from Picture", panelImage: "photo.on.rectangle") }
                 .help("Add from Picture…")
                 .accessibilityIdentifier("wordList.addFromPicture")
-                .fullScreenCover(item: $picture) { picture in CameraLookupView(picture: picture.data) { self.picture = nil } }
         }
     }
 
     /// The headers' orders, and the ones without a column.
     private var macSortMenu: some View {
-        SortControl(identifier: "wordList.sort", fields: WordListSort.allCases, title: \.title,
-                    selected: isInOrderOfItsOwn ? sort : place.sorted == .reading ? .kana : .newest,
-                    order: sort.directionLabel(reversed: sortReversed), ascending: false,
+        let place = place
+        let field: WordListSort? = isInOrderOfItsOwn ? sort : place.sorted == .reading ? .kana : place.sorted == .added ? .newest : nil
+        let isReversed = isInOrderOfItsOwn ? sortReversed : place.ascending == (field == .newest)
+        return SortControl(identifier: "wordList.sort", fields: WordListSort.allCases, title: \.title, selected: field,
+                    order: field?.directionLabel(reversed: isReversed), ascending: isInOrderOfItsOwn ? sortReversed : place.ascending,
                     pick: { field in
                         sort = field
                         sortReversed = false
                         if field == .newest { MacTables.shared.sort("words", by: .added, ascending: false) }
                         if field == .kana { MacTables.shared.sort("words", by: .reading, ascending: true) }
-                    }, flip: { sortReversed.toggle() })
+                    }, flip: {
+                        if isInOrderOfItsOwn { sortReversed.toggle() } else if let column = place.sorted { place.sort(column) }
+                    })
     }
 
     private func macRow(_ entry: WordListEntry, _ columns: [(column: MacColumn, width: CGFloat)]) -> some View {
@@ -369,14 +364,14 @@ struct WordListSection: View {
                     .foregroundStyle(isSelected ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.primary))
             case .reading: Text(entry.reading ?? "").font(AppFont.ui(.body, family: family))
             case .meaning: Text(entry.summary ?? "")
-            case .from: Text(from(entry))
-            case .added: Text(TableDay.text(entry.createdAt))
+            case .from: Text(entry.latestPlace)
+            case .added, .arrived: Text(day(entry))
             default: EmptyView()
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(entry.text)
-        .accessibilityValue([entry.reading, entry.summary, from(entry), TableDay.text(entry.createdAt)].compactMap(\.self)
+        .accessibilityValue([entry.reading, entry.summary, entry.latestPlace, day(entry)].compactMap(\.self)
             .filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityIdentifier("wordList.entry.\(entry.id)")
         .contextMenu {
@@ -393,14 +388,14 @@ struct WordListSection: View {
         .help(WordListRow(entry: entry).fullTextLines.compactMap(\.self).filter { !$0.isEmpty }.joined(separator: "\n"))
     }
 
-    /// With one Undo for all.
+    /// Added, or in Recent looked up last.
+    private func day(_ entry: WordListEntry) -> String { TableDay.text(showsRecent ? entry.updatedAt : entry.createdAt) }
+
+    /// Saved once, with one Undo for all.
     private func remove(_ entries: [WordListEntry]) {
-        model.undoCenter.asOne(entries.count == 1 ? "Removed \u{201C}\(entries[0].text)\u{201D}" : "Removed \(entries.count) words") {
-            for entry in entries {
-                words.remove(entry.id)
-                model.offerUndo("") { words.restore(entry) }
-            }
-        }
+        guard !entries.isEmpty else { return }
+        words.change { list in entries.forEach { list.remove($0.id) } }
+        model.offerUndo(entries.count == 1 ? "Removed \u{201C}\(entries[0].text)\u{201D}" : "Removed \(entries.count) words") { words.restore(entries) }
     }
     #endif
 
@@ -741,7 +736,7 @@ struct WordListSection: View {
             Divider()
             Button(role: .destructive) {
                 words.remove(entry.id)
-                model.offerUndo("Removed \u{201C}\(entry.text)\u{201D}") { words.restore(entry) }
+                model.offerUndo("Removed \u{201C}\(entry.text)\u{201D}") { words.restore([entry]) }
             } label: {
                 Label("Remove", panelImage: "trash")
             }

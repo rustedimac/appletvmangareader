@@ -474,9 +474,10 @@ struct ServerLibraryView: View {
     /// loads the whole library for it.
     private func table(_ category: MangaCategory, _ sort: LibrarySort) -> MacTablePlace {
         let fields: [MacColumn: LibrarySort] = [.title: .titleAscending, .author: .authorAscending, .lastRead: .recentlyRead, .added: .recentlyAdded]
-        let sorted = fields.first { $0.value == sort.field }?.key
+        let sortable = MacColumn.sortable(on: server.kind)
+        let sorted = fields.first { $0.value == sort.field && ($0.key == .author || sortable.contains($0.key)) }?.key
         return MacTablePlace(id: tablePlace(category), sorted: sorted, ascending: sort.ascending,
-                             sortable: [.title, .lastRead, .added]) { [model, server] column in
+                             sortable: sortable) { [model, server] column in
             guard let field = fields[column] else { return }
             model.updateLibraryOptions(server, category) { $0.sort = column == sorted ? sort.reversed : field }
         }

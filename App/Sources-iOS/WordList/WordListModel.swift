@@ -121,8 +121,8 @@ final class WordListModel {
     }
 
     /// Undo for Remove.
-    func restore(_ entry: WordListEntry) {
-        list.restore(entry)
+    func restore(_ entries: [WordListEntry]) {
+        list.restore(entries)
         persist()
     }
 

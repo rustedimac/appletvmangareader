@@ -52,6 +52,16 @@ public enum MacColumn: String, Hashable, Sendable {
         }
     }
 
+    /// The library columns this kind of server really sorts by. The others
+    /// answer with their own order (`series(in:page:pageSize:sort:filter:)`).
+    public static func sortable(on kind: ServerKind) -> Set<MacColumn> {
+        switch kind {
+        case .kavita, .suwayomi: [.title, .lastRead, .added]
+        case .komga, .stump, .calibre, .folder: [.title, .added]
+        case .opds, .freeLibrary: []
+        }
+    }
+
     /// A date or a number starts with the newest or the most.
     public var startsAscending: Bool {
         switch self {
@@ -135,5 +145,42 @@ public enum TableDay {
             let day = Date.FormatStyle.dateTime.month(.abbreviated).day()
             return date.formatted(calendar.isDate(date, equalTo: now, toGranularity: .year) ? day : day.year())
         }
+    }
+}
+
+public extension Array {
+    /// In the order a table's header asks for; those it calls the same keep theirs.
+    func sorted(ascending: Bool, _ compare: (Element, Element) -> ComparisonResult) -> [Element] {
+        enumerated().sorted { a, b in
+            switch compare(a.element, b.element) {
+            case .orderedSame: a.offset < b.offset
+            case .orderedAscending: ascending
+            case .orderedDescending: !ascending
+            }
+        }
+        .map(\.element)
+    }
+}
+
+public extension [WordListEntry] {
+    /// The Word List's table; nil keeps the order they come in.
+    func sorted(by column: MacColumn?, ascending: Bool) -> [WordListEntry] {
+        guard let column else { return self }
+        return sorted(ascending: ascending) { a, b in
+            switch column {
+            case .reading: (a.reading ?? a.text).localizedStandardCompare(b.reading ?? b.text)
+            case .meaning: (a.summary ?? "").localizedStandardCompare(b.summary ?? "")
+            case .from: a.latestPlace.localizedStandardCompare(b.latestPlace)
+            case .added: a.createdAt.compare(b.createdAt)
+            default: a.text.localizedStandardCompare(b.text)
+            }
+        }
+    }
+}
+
+public extension WordListEntry {
+    /// "Sample Series, Chapter 1": where it was last seen.
+    var latestPlace: String {
+        latest.map { [$0.series.title, $0.chapterTitle].filter { !$0.isEmpty }.joined(separator: ", ") } ?? ""
     }
 }

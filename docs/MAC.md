@@ -280,8 +280,9 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - `UndoCenter.asOne` makes one Undo of several changes.
 - `MacColumn.layout` has the columns' widths, for the header and the rows. In a
   narrow window the last columns go first.
-- A header sorts with the page's own sort. One the server can't sort by is plain:
-  never sort what's loaded so far.
+- A header sorts with the page's own sort. One the server can't sort by is plain
+  (`MacColumn.sortable(on:)`): never sort what's loaded so far. Recent words and
+  playlists keep their order, so their headers are plain too.
 - Another sort, or a table for covers, is a new block: `renameBlock` keeps what's
   selected.
 

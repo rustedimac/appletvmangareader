@@ -50,4 +50,41 @@ final class MacColumnTests: XCTestCase {
         XCTAssertFalse(text(2026, 3, 3).contains("2026"))
         XCTAssertTrue(text(2025, 12, 23).contains("2025"))
     }
+
+    private func word(_ text: String, saved: TimeInterval, seen: TimeInterval) -> WordListEntry {
+        var entry = WordListEntry.word(entryID: Int(saved), text: text, reading: nil, meanings: [], meaningLanguage: "eng",
+                                       now: Date(timeIntervalSince1970: saved))
+        entry.updatedAt = Date(timeIntervalSince1970: seen)
+        return entry
+    }
+
+    func testRecentKeepsItsOrderAndDateSavedTurnsAround() {
+        // Recent has the latest lookup first, whenever the word was first seen.
+        let recent = [word("a", saved: 1, seen: 90), word("b", saved: 3, seen: 80), word("c", saved: 2, seen: 70)]
+        XCTAssertEqual(recent.sorted(by: nil, ascending: true).map(\.text), ["a", "b", "c"])
+        XCTAssertEqual(recent.sorted(by: .added, ascending: false).map(\.text), ["b", "c", "a"])
+        XCTAssertEqual(recent.sorted(by: .added, ascending: true).map(\.text), ["a", "c", "b"])
+        XCTAssertEqual(recent.sorted(by: .reading, ascending: false).map(\.text), ["c", "b", "a"])
+        XCTAssertEqual(recent.sorted(by: .from, ascending: false).map(\.text), ["a", "b", "c"], "the same place: as they came")
+    }
+
+    func testSeveralWordsComeBackAsTheyWere() {
+        var list = WordList()
+        list.merge([word("a", saved: 1, seen: 90), word("b", saved: 3, seen: 80), word("c", saved: 2, seen: 70)])
+        let old = list, removed = [old.entries[2], old.entries[0]]
+        removed.forEach { list.remove($0.id) }
+        XCTAssertEqual(list.entries.map(\.text), ["b"])
+        list.restore(removed)
+        XCTAssertEqual(list, old)
+    }
+
+    /// A header with an arrow says how the rows are ordered: only where the
+    /// server does that.
+    func testHeadersOnlyWhereTheServerSorts() {
+        XCTAssertTrue(MacColumn.sortable(on: .kavita).contains(.lastRead))
+        for kind in ServerKind.allCases where kind != .kavita && kind != .suwayomi {
+            XCTAssertFalse(MacColumn.sortable(on: kind).contains(.lastRead), kind.rawValue)
+        }
+        XCTAssertEqual(MacColumn.sortable(on: .opds), [], "a feed has its own order")
+    }
 }
