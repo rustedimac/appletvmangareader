@@ -266,7 +266,7 @@ struct MacBookmarks: View {
         let added: Date
         /// Among the series' own.
         let place: (Double, Int, Int)
-        var bookmark: Bookmark?
+        /// Nil: a bookmark.
         var highlight: BookHighlight?
         var id: String { target.id }
         /// What Note shows: the highlighted words, or the note.
@@ -281,7 +281,7 @@ struct MacBookmarks: View {
         } else {
             let place = MacTables.shared.place("bookmarks", first: .added, sortable: [.series, .chapter, .page, .note, .added])
             let found = (bookmarks.filter { $0.matches(query) }.map {
-                Line(target: BookmarkTarget($0), added: $0.createdAt, place: ($0.chapterNumber ?? .infinity, $0.page, $0.bookOffset ?? 0), bookmark: $0)
+                Line(target: BookmarkTarget($0), added: $0.createdAt, place: ($0.chapterNumber ?? .infinity, $0.page, $0.bookOffset ?? 0))
             } + highlights.filter { $0.matches(query) }.map {
                 Line(target: BookmarkTarget($0), added: $0.createdAt, place: (.infinity, $0.section, $0.start), highlight: $0)
             })
@@ -301,7 +301,7 @@ struct MacBookmarks: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if let errorMessage { Text(errorMessage).foregroundStyle(.secondary).accessibilityIdentifier("bookmarks.error") }
                     MacTable(columns: [.series, .chapter, .page, .note, .added], place: place, lines: TableLine.make(found)) { line, columns in
-                        MacSeriesRow(series: line.target.series, item: line.id, page: line.bookmark == nil ? nil : line.target, columns: columns,
+                        MacSeriesRow(series: line.target.series, item: line.id, page: line.highlight == nil ? line.target : nil, columns: columns,
                                      spoken: columns.compactMap { text($0.column, line) }.filter { !$0.isEmpty },
                                      identifier: "bookmark.\(line.target.chapterID).\(line.target.page)") { column in
                             if column == .note, let highlight = line.highlight {
@@ -316,15 +316,15 @@ struct MacBookmarks: View {
                         } extras: {
                             Button(line.target.pageLabel.map { "Open \($0)" } ?? "Open in the Book") { open(line.target) }
                             Button("Go to Series") { path.append(line.target.series) }
-                            Button(line.bookmark == nil ? "Remove Highlight" : "Remove Bookmark", role: .destructive) { remove([line]) }
+                            Button(line.highlight == nil ? "Remove Bookmark" : "Remove Highlight", role: .destructive) { remove([line.id]) }
                         }
                     }
                     .macBlock(found.map(\.target.series), items: found.map(\.id), isTable: true)
                     .environment(\.macRows, MacRows(noun: ("bookmark", "bookmarks"),
                                                     open: { _, item in if let line = found.first(where: { $0.id == item }) { open(line.target) } },
                                                     remove: .init(title: { $0 == 1 ? "Remove Bookmark" : "Remove \($0) Bookmarks" },
-                                                                  run: { _, items in remove(found.filter { items.contains($0.id) }) }),
-                                                    aside: { item in found.first { $0.id == item }?.bookmark.map { AnyView(MacBookmarkNote(bookmark: $0).id(item)) } }))
+                                                                  run: { _, items in remove(items) }),
+                                                    aside: { [model] item in model.bookmark(id: item).map { AnyView(MacBookmarkNote(bookmark: $0).id(item)) } }))
                     MacSearchEverywhere(query: query)
                 }
             }
@@ -353,12 +353,13 @@ struct MacBookmarks: View {
         }
     }
 
-    private func remove(_ lines: [Line]) {
-        model.undoCenter.asOne(lines.count == 1 ? "Removed the \(lines[0].bookmark == nil ? "highlight" : "bookmark")" : "Removed \(lines.count) bookmarks") {
-            for line in lines {
-                if let bookmark = line.bookmark { model.removeBookmark(bookmark, undoable: true) }
-                if let highlight = line.highlight { model.removeBookHighlight(highlight) }
-            }
+    /// As they are now, for Undo: the page keeps this closure while a note changes.
+    private func remove(_ ids: [String]) {
+        let bookmarks = model.visibleBookmarks.filter { ids.contains($0.id) }
+        let highlights = model.visibleBookHighlights.filter { ids.contains($0.id.uuidString) }
+        model.undoCenter.asOne(ids.count > 1 ? "Removed \(ids.count) bookmarks" : bookmarks.isEmpty ? "Removed the highlight" : "Removed the bookmark") {
+            for bookmark in bookmarks { model.removeBookmark(bookmark, undoable: true) }
+            for highlight in highlights { model.removeBookHighlight(highlight) }
         }
     }
 }

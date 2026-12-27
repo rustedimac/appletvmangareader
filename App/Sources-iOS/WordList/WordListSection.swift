@@ -56,7 +56,8 @@ struct WordListSection: View {
     @State private var choosesPicture = false
     @State private var picture: MacPicture?
     @State private var pictureAction = MacPictureAction()
-    @State private var exporting: WordListFile?
+    @State private var exporting: CSVDocument?
+    @State private var exportFormat = WordListExport.Format.csv
 
     private struct MacPicture: Identifiable {
         let id = UUID()
@@ -299,9 +300,11 @@ struct WordListSection: View {
                 selection.blocks = { [.init(ids: ids, columns: 1)] }
                 selection.keepShown()
             }
-            .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }), item: exporting,
-                          contentTypes: [exporting?.format == .tsv ? .tabSeparatedText : .commaSeparatedText],
-                          defaultFilename: "Word List") { _ in }
+            .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }), document: exporting,
+                          contentType: exportFormat == .tsv ? .tabSeparatedText : .commaSeparatedText,
+                          defaultFilename: "\(AppName.written) Word List \(Date().formatted(.iso8601.year().month().day()))") { outcome in
+                if case .failure(let error) = outcome { errorMessage = "Couldn't export: \(error.localizedDescription)" }
+            }
             .onAppear {
                 selection.topRoom = MacTableMetrics.header
                 selection.tookKeys = { [$keyTurns] in $keyTurns.wrappedValue += 1 }
@@ -315,7 +318,10 @@ struct WordListSection: View {
                         if !shown.isEmpty {
                             Menu {
                                 ForEach(WordListExport.Format.allCases, id: \.self) { format in
-                                    Button("Export as \(format.title)…") { exporting = WordListFile(entries: picked.isEmpty ? shown : picked, format: format) }
+                                    Button("Export as \(format.title)…") {
+                                        exportFormat = format
+                                        exporting = CSVDocument(text: WordListExport.table(picked.isEmpty ? shown : picked, format: format))
+                                    }
                                 }
                             } label: {
                                 Label("Export", panelImage: "square.and.arrow.up")

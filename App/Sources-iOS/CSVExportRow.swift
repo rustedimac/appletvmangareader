@@ -31,9 +31,9 @@ struct CSVExportRow: View {
     }
 }
 
-/// CSV text as a document for `fileExporter`.
+/// CSV (or tab-separated) text as a document for `fileExporter`.
 struct CSVDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.commaSeparatedText] }
+    static var readableContentTypes: [UTType] { [.commaSeparatedText, .tabSeparatedText] }
     var text: String
 
     init(text: String) { self.text = text }
