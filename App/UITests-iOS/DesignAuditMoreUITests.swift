@@ -267,11 +267,7 @@ final class DesignAuditMoreUITests: AuditCase {
             guard light else { return }
             books("readerDefaults.pdf", "pdf"); books("readerDefaults.allReaders", "all-readers")
             launch(at("settings"), look); sleep(1)
-            if find("settings.readerDefaults", 12) {
-                let d = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Dictionar' OR label BEGINSWITH 'Look Up'")).firstMatch
-                for _ in 0..<6 where !(d.exists && d.isHittable) { drag(0.75, 0.4) }
-                if d.exists, d.isHittable { d.tap(); sleep(1); snap("pages-6look-up"); down(2); snap("pages-7look-up-end") } else { note("no Look Up settings") }
-            }
+            if find("settings.readerDefaults", 12), find("readerDefaults.allReaders"), find("readerDefaults.lookUpDictionary") { sleep(2); snap("pages-6look-up"); down(2); snap("pages-7look-up-end") }
             launch(at("settings"), look); sleep(1)
             if find("settings.servers", 12) {
                 if find("settings.server.Demo Kavita") { sleep(1); snap("pages-8one-server"); down(3); snap("pages-9one-server-end"); back() }
@@ -280,7 +276,7 @@ final class DesignAuditMoreUITests: AuditCase {
             launch(["-uiTestingSeed", "servers", "-uiTestingTab", "settings"], look); sleep(8); snap("pages-11unreachable")
             if find("settings.servers", 12) { sleep(3); snap("pages-12servers-unreachable") }
             launch(at("settings"), look); sleep(1)
-            if find("settings.guides", 12) { sleep(1); app.cells.firstMatch.tap(); sleep(2); snap("pages-13one-guide"); down(2); snap("pages-14one-guide-more") }
+            if find("settings.guides", 12), find("guides.awayFromHome") { sleep(2); snap("pages-13one-guide"); down(2); snap("pages-14one-guide-more") }
             launch(["-freeLibrary", "-uiTestingTab", "settings"], look); sleep(1)
             if find("settings.servers", 12), find("settings.server.Free Library") { sleep(1); snap("pages-15free-library"); down(2); snap("pages-16free-library-end") }
         }
