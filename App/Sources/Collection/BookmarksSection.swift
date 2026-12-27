@@ -386,6 +386,8 @@ private struct MacBookmarkNote: View {
     /// is written, not over a note that came from another device meanwhile.
     @State private var written = ""
     @State private var profile: UUID?
+    /// In `AppModel.openNotes`: saved before another profile takes over.
+    @State private var openID = UUID()
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -410,6 +412,7 @@ private struct MacBookmarkNote: View {
             text = bookmark.note
             written = text
             profile = model.activeProfile.id
+            model.openNotes[openID] = { save() }
         }
         .onChange(of: bookmark.note) { _, now in if text == written { (text, written) = (now, now) } }
         // As it's typed, after a short pause, and when it's left.
@@ -418,7 +421,10 @@ private struct MacBookmarkNote: View {
             if !Task.isCancelled { save() }
         }
         .onChange(of: isFocused) { _, now in if !now { save() } }
-        .onDisappear(perform: save)
+        .onDisappear {
+            save()
+            model.openNotes[openID] = nil
+        }
     }
 
     private func save() {
@@ -571,8 +577,6 @@ extension AppModel {
         }
         var series = series
         series.libraryID = series.libraryID ?? detail.summary.libraryID
-        // Locked since the row was loaded: the PIN is asked for.
-        series.filterLevel = max(series.filterLevel, detail.summary.filterLevel)
         // The reader doesn't wait for the bookmark sync.
         Task { await didLoadSeriesDetail(detail) }
         return ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: page,

@@ -404,7 +404,6 @@ struct ReadingListView: View {
                 var series = entry.seriesSummary
                 series.coverURL = detail.summary.coverURL
                 series.title = detail.summary.title.isEmpty ? series.title : detail.summary.title
-                series.filterLevel = max(series.filterLevel, detail.summary.filterLevel)
                 reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, tags: detail.genres + (detail.tags ?? []))
             } catch {
                 openError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription

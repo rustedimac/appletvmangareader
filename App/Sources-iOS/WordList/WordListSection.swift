@@ -783,7 +783,6 @@ struct WordListSection: View {
             errorMessage = nil
             var series = seen.series
             series.libraryID = series.libraryID ?? detail.summary.libraryID
-            series.filterLevel = max(series.filterLevel, detail.summary.filterLevel)
             reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: seen.page,
                                  tags: detail.genres + (detail.tags ?? []))
             await model.didLoadSeriesDetail(detail)

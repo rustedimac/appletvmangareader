@@ -161,8 +161,6 @@ struct ContinueReadingCard: View {
             return nil
         }
         #endif
-        var series = series
-        series.filterLevel = max(series.filterLevel, detail.summary.filterLevel)
         return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter, tags: detail.genres + (detail.tags ?? []),
                            continues: !card.chapter.isRead) // Read Again starts over
     }

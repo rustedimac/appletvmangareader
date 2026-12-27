@@ -105,7 +105,7 @@ struct HomeView: View {
                 await reload()
             }
         }) { route in
-            ChapterReader(route: route)
+            ReaderHost(route: route)
         }
         .resetsNavigationWhenLeft(path: $path)
         // Runs on every appear too, so coming back from another tab (after
