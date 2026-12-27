@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: LargestTextUITests/testBookOptions LookupUITests/testATapOnTextDoesNotLookUp LookupUITests/testAKanjiOpensItsPageOneLevelDeep ProfileSwitchUITests OfflineDownloadsUITests/testDownloadedChapterOpensWithTheServerUnreachable BookDownloadsUITests/testLockScreenPlayAfterClosingReadsFromThePageTurnedTo
+Commit: 6e00cd4f66e2a2f1aedec63feacfe62750924103
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52029349084
+Tests passed: no (exit 65)
