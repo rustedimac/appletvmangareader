@@ -262,7 +262,22 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - The rows are `SeriesListRow`s, so selecting, dragging, the menu and loading
   more are the covers'. The system's `Table` scrolls by itself, so it can't stand
   in a page, and brings its own selection.
-- `SeriesColumn.layout` has the columns' widths, for the header and the rows. In a
+- Updates, Bookmarks, Word List, History and Downloads are only tables
+  (`MacCollectionPage`), on one view, `MacTable`. Their sort is kept by page in
+  `MacTables` too. A row of a series is a `MacSeriesRow`; `MacRows` says what
+  Return, Delete and the line under the page mean there. Bookmarks have several
+  rows for one series, told apart by `MacSlot.item`. The Word List's rows aren't
+  series: it has a `MacSelection` and `MacPageKeys` of its own.
+- Day headings stand only while a page is sorted by that day (`TableLine.make`),
+  and every table says a day the same way (`TableDay`).
+- The corner field searches those pages (`macPageSearch`); the row under what it
+  finds opens Search with the same words.
+- A bookmark's picture is asked for once its row has stood still, one at a time
+  (`MacPagePictures`): a download, the page cache, then the server. Never from
+  Suwayomi for a chapter it hasn't downloaded (it would ask the source), nor over
+  OPDS (some servers count the page as read). The series' cover stays otherwise.
+- `UndoCenter.asOne` makes one Undo of several changes.
+- `MacColumn.layout` has the columns' widths, for the header and the rows. In a
   narrow window the last columns go first.
 - A header sorts with the page's own sort. One the server can't sort by is plain:
   never sort what's loaded so far.
@@ -288,6 +303,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
 - Send to Anki: it needs AnkiMobile.
 - Annotate's taps with two and three fingers: Undo and Redo are on the top bar.
+- The camera in the Word List: Add from Picture (also File > Add from Picture and
+  dropping one on the page) reads a picture the same way.
 - PDFKit's `selectionForWord(at:)`: it stops the app, so `PDFTextSelection`
   finds the word in the page's text.
 

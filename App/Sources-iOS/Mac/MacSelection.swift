@@ -116,7 +116,7 @@ final class MacSelection<ID: Hashable & Sendable> {
 extension MacSelection<MacSlot> {
     /// The same series, drawn anew: sorted another way, or as a table.
     func renameBlock(_ old: String, _ new: String) {
-        func renamed(_ slot: MacSlot) -> MacSlot { slot.block == old ? MacSlot(block: new, ref: slot.ref) : slot }
+        func renamed(_ slot: MacSlot) -> MacSlot { slot.block == old ? MacSlot(block: new, ref: slot.ref, item: slot.item) : slot }
         guard selected.contains(where: { $0.block == old }) else { return }
         let slots = Set(selected.map(renamed))
         if let lead = rules.lead { rules.click(renamed(lead)) }
@@ -331,6 +331,8 @@ struct MacPageKeys: UIViewRepresentable {
         @objc func takeKeys() {
             DispatchQueue.main.async { [weak self] in
                 guard let self, let window, MacCommands.editedText(in: window) == nil else { return }
+                // The Word List has its rows' own beside the page's.
+                if keys?.hasCovers() != true, let other = UIResponder.withTheKeys as? KeyView, other.keys?.hasCovers() == true { return }
                 becomeFirstResponder()
             }
         }

@@ -6,12 +6,15 @@ extension AppModel {
     var history: [HistoryEntry] { state.history(profile: activeProfile.id, gates: contentGates) }
 
     /// Removes a series from History until it's read again.
-    func hideFromHistory(_ ref: SeriesRef) {
+    func hideFromHistory(_ ref: SeriesRef) { hideFromHistory([ref]) }
+
+    /// Several, with one Undo for all.
+    func hideFromHistory(_ refs: [SeriesRef]) {
         let profile = activeProfile.id
-        let old = state.hiddenFromHistory(ref, profile: profile)
-        update { $0.hideFromHistory(ref, profile: profile) }
-        offerUndo("Removed from History") { [weak self] in
-            self?.update { $0.setHiddenFromHistory(ref, at: old, profile: profile) }
+        let old = refs.map { ($0, state.hiddenFromHistory($0, profile: profile)) }
+        update { state in for ref in refs { state.hideFromHistory(ref, profile: profile) } }
+        offerUndo("Removed \(refs.count == 1 ? "" : "\(refs.count) ")from History") { [weak self] in
+            self?.update { state in for (ref, date) in old { state.setHiddenFromHistory(ref, at: date, profile: profile) } }
         }
     }
 

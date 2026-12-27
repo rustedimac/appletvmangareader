@@ -469,6 +469,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌘N | New List, with the selected covers; its name is typed in the sidebar |
 | Return, in the sidebar | Rename the list; a double-click does too |
 | Delete, in a list | Take the selected covers out of it, with Undo |
+| Delete, on a table | History, Bookmarks and Word List: remove the selected rows, with one Undo. Downloads: cancel what waits; the finished ones it asks about |
 | Arrows, ⇧ with an arrow | Move the selection by cover and by row, extend it; they work as soon as a page opens |
 | Return | Read the selected series, or the chapter selected beside the covers |
 | ⌘A, Esc | Select all covers loaded so far, none |

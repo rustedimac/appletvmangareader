@@ -55,6 +55,12 @@ final class MacPages {
     func front<Value: MacPageActions>(_ kind: Value.Type) -> Value? { shown.last { $0 is Value } as? Value }
 }
 
+/// File > Add from Picture…, on the Word List.
+final class MacPictureAction: MacPageActions {
+    var run: () -> Void = {}
+    func letGo() { run = {} }
+}
+
 /// The Series menu's items, for the series page in front.
 @MainActor @Observable
 final class MacSeriesActions: MacPageActions {
@@ -154,6 +160,9 @@ struct MacCommands: Commands {
             }
                 .macKey(.newList)
                 .disabled(tab == nil || model == nil)
+            let picture = tab == nil ? nil : MacPages.shared.front(MacPictureAction.self)
+            Button("Add from Picture…") { picture?.run() }
+                .disabled(picture == nil)
             Divider()
             Button("Add Server…") { openSettings(.servers) }
                 .disabled(model?.isGuest != false)

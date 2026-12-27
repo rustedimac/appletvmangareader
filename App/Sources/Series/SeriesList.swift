@@ -125,7 +125,7 @@ struct SeriesListRow: View {
     @Environment(\.macSeriesPage) private var macPage
     @Environment(\.macBlock) private var macBlock
     /// In a table (`MacSeriesTable`): its columns, and the row's place in it.
-    var tableColumns: [(column: SeriesColumn, width: CGFloat)]?
+    var tableColumns: [(column: MacColumn, width: CGFloat)]?
     var number = 0
     #endif
 
@@ -148,23 +148,17 @@ struct SeriesListRow: View {
     }
 
     #if targetEnvironment(macCatalyst)
-    private func tableRow(_ columns: [(column: SeriesColumn, width: CGFloat)]) -> some View {
-        let shown = badgeSeries, badges = PosterBadges(series: shown, caption: .chapters)
+    private func tableRow(_ columns: [(column: MacColumn, width: CGFloat)]) -> some View {
+        let shown = badgeSeries, badges = PosterBadges(series: shown, caption: .off)
         let isSelected = macBlock.map { macPage?.selection.isSelected(MacSlot(block: $0, ref: series.ref)) == true } ?? false
-        let style = isSelected ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.secondary)
-        return HStack(spacing: 0) {
-            ForEach(columns, id: \.column) { column, width in
-                // A stack: an empty cell keeps its place.
-                ZStack { cell(column, shown, badges, isSelected ? style : AnyShapeStyle(.primary), style) }
-                    .lineLimit(1) // full-text: the tooltip
-                    .monospacedDigit()
-                    .frame(width: width - MacTableMetrics.gap, alignment: column.isTrailing ? .trailing : .leading)
-                    .padding(.trailing, MacTableMetrics.gap)
+        return MacTableCells(columns: columns, isSelected: isSelected) { column in
+            switch column {
+            case .title: MacTableName(series: series, isSelected: isSelected, showsFavorite: showsFavoriteMark)
+            case .unread:
+                trailing(badges.corner, style: isSelected ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.secondary))
+            default: Text(text(column, shown) ?? "")
             }
         }
-        .foregroundStyle(style)
-        .frame(height: MacTableMetrics.coverRow)
-        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(series.title)
         .accessibilityValue(([showsFavoriteMark ? "Favorite" : "", model.blurNote(series)]
@@ -173,41 +167,24 @@ struct SeriesListRow: View {
         .seriesMenu(series, title: [series.title])
         .macSelectable(series, isRow: true, fill: AppColor.tintFill)
         .help(series.title) // outside the menu
-        .onAppear { requestCountIfNeeded(.chapters) }
+        .onAppear { requestCountIfNeeded(.off) } // what the covers' badge needs
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
 
-    @ViewBuilder
-    private func cell(_ column: SeriesColumn, _ shown: SeriesSummary, _ badges: PosterBadges, _ titleStyle: AnyShapeStyle,
-                      _ style: AnyShapeStyle) -> some View {
-        switch column {
-        case .title:
-            HStack(spacing: Space.s) {
-                PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: model.isBlurred(series))
-                    .frame(width: MacTableMetrics.cover.width, height: MacTableMetrics.cover.height)
-                    .clipShape(RoundedRectangle(cornerRadius: Space.xxs))
-                Text(series.title).foregroundStyle(titleStyle)
-                if showsFavoriteMark { Image(panelName: "heart.fill").textStyle(.caption) }
-            }
-        case .unread: trailing(badges.corner, style: style)
-        default: Text(text(column, shown) ?? "")
-        }
-    }
-
-    private func text(_ column: SeriesColumn, _ shown: SeriesSummary) -> String? {
+    private func text(_ column: MacColumn, _ shown: SeriesSummary) -> String? {
         switch column {
         case .number: number.formatted()
         case .author: shown.authorLine
-        case .lastRead: model.lastRead(series.ref)?.tableDay
-        case .added: series.serverAddedAt?.tableDay
+        case .lastRead: model.lastRead(series.ref).map { TableDay.text($0) }
+        case .added: series.serverAddedAt.map { TableDay.text($0) }
         case .type: series.format.map { $0 == .images ? "Comic" : $0.browseTitle }
         case .server: serverName
-        case .title, .unread: nil
+        default: nil
         }
     }
 
     /// "Last Read Yesterday": the row is read as one line.
-    private func spoken(_ column: SeriesColumn, _ shown: SeriesSummary, _ badges: PosterBadges) -> String? {
+    private func spoken(_ column: MacColumn, _ shown: SeriesSummary, _ badges: PosterBadges) -> String? {
         switch column {
         case .title, .number: nil
         case .unread: badges.accessibilityValue

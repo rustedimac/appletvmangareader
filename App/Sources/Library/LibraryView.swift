@@ -473,7 +473,7 @@ struct ServerLibraryView: View {
     /// No server sorts by author or unread; Author is in the Sort menu, which
     /// loads the whole library for it.
     private func table(_ category: MangaCategory, _ sort: LibrarySort) -> MacTablePlace {
-        let fields: [SeriesColumn: LibrarySort] = [.title: .titleAscending, .author: .authorAscending, .lastRead: .recentlyRead, .added: .recentlyAdded]
+        let fields: [MacColumn: LibrarySort] = [.title: .titleAscending, .author: .authorAscending, .lastRead: .recentlyRead, .added: .recentlyAdded]
         let sorted = fields.first { $0.value == sort.field }?.key
         return MacTablePlace(id: tablePlace(category), sorted: sorted, ascending: sort.ascending,
                              sortable: [.title, .lastRead, .added]) { [model, server] column in

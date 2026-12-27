@@ -59,7 +59,7 @@ private struct FavoritesGrid: View {
 
     #if targetEnvironment(macCatalyst)
     private func table(_ sort: FavoritesSort) -> MacTablePlace {
-        let keys: [SeriesColumn: FavoritesSortKey] = [.title: .title, .author: .author, .unread: .unread, .lastRead: .lastRead,
+        let keys: [MacColumn: FavoritesSortKey] = [.title: .title, .author: .author, .unread: .unread, .lastRead: .lastRead,
                                                       .added: .serverAdded, .server: .server]
         let sorted = keys.first { $0.value == sort.key }?.key
         return MacTablePlace(id: "favorites", sorted: sorted, ascending: sort.ascending, sortable: Set(keys.keys)) { [model] column in

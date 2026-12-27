@@ -40,6 +40,17 @@ final class FavoriteUpdatesTests: XCTestCase {
         XCTAssertTrue(row.nextIsNew)
     }
 
+    /// The Mac's Updates: the first one is a link of its own.
+    func testNamesTheFirstTwoAndCountsTheRest() throws {
+        func names(_ count: Int) throws -> [String] {
+            let row = try XCTUnwrap(load([chapter(1, days: -9, read: true)] + (2...count + 1).map { chapter(Double($0), days: 1) }, onDay: 2))
+            return [row.names.first, row.names.rest]
+        }
+        XCTAssertEqual(try names(1), ["Ch. 2", ""])
+        XCTAssertEqual(try names(2), ["Ch. 2", ", 3"])
+        XCTAssertEqual(try names(5), ["Ch. 2", ", 3 and 3 more"])
+    }
+
     func testBehindPointsAtTheNextUnread() throws {
         let row = try XCTUnwrap(load([chapter(1, days: -9, read: true), chapter(2, days: -1), chapter(3, days: 1)], onDay: 2))
         XCTAssertEqual(row.next?.number, 2)

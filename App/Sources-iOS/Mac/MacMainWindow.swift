@@ -258,6 +258,8 @@ struct MacMainView<Page: View>: View {
 final class MacSeriesRequest {
     static let shared = MacSeriesRequest()
     private(set) var asked: Asked?
+    /// What Search opens with, asked for under a page's own search.
+    @ObservationIgnored var words: String?
     /// A page is open over a server's covers.
     var isOverLibrary = false
 
@@ -292,7 +294,8 @@ struct MacSearch {
     let isField: Bool
     let open: () -> Void
 
-    var width: CGFloat { isField ? 180 : Size.minTarget }
+    static let fieldWidth: CGFloat = 180
+    var width: CGFloat { isField ? Self.fieldWidth : Size.minTarget }
 
     /// What it takes from the bar's row, its glass and the gap before it included.
     var barRoom: CGFloat { width + 2 * BrowseBarMetrics.groupInset + Space.s }
@@ -393,6 +396,8 @@ struct MacSearchItem: ToolbarContent {
     let search: MacSearch?
     var details: MacDetailsButton?
     var layout: MacLayoutButton?
+    /// The page searches itself in the field's place.
+    var own: MacPageSearch?
 
     var body: some ToolbarContent {
         if let layout {
@@ -413,7 +418,10 @@ struct MacSearchItem: ToolbarContent {
                     .accessibilityIdentifier("mac.details")
             }
         }
-        if let search {
+        if let own {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) { MacPageSearchField(search: own) }
+        } else if let search {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: search.open) {
@@ -447,6 +455,34 @@ struct MacSearchItem: ToolbarContent {
             .accessibilityLabel(title)
             .accessibilityAddTraits(isOn ? .isSelected : [])
             .accessibilityIdentifier("mac.layout.\(title)")
+    }
+}
+
+private struct MacPageSearchField: View {
+    let search: MacPageSearch
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Image(panelName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField(search.prompt, text: search.text)
+                .textFieldStyle(.plain)
+                .font(SettingsFieldFont.text)
+                .characterLimit(.search, text: search.text)
+                .autocorrectionDisabled()
+                // Empties it first, then the rows have the keys again.
+                .onKeyPress(.escape) {
+                    if search.text.wrappedValue.isEmpty { UIResponder.endTyping() } else { search.text.wrappedValue = "" }
+                    return .handled
+                }
+                .accessibilityIdentifier("mac.pageSearch")
+            if !search.text.wrappedValue.isEmpty {
+                Button { search.text.wrappedValue = "" } label: { Image(panelName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear Search")
+            }
+        }
+        .padding(.horizontal, Space.s)
+        .frame(width: MacSearch.fieldWidth, height: Size.minTarget)
     }
 }
 

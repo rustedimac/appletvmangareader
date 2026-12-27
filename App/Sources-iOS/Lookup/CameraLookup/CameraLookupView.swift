@@ -11,6 +11,8 @@ import MangaCore
 /// under the finger. The photo is kept in memory only, never saved, and
 /// nothing leaves the device. iPhone and iPad.
 struct CameraLookupView: View {
+    /// The Mac: a picture chosen or dropped, instead of a photo.
+    var picture: Data?
     var onClose: () -> Void
     @Environment(AppModel.self) private var model
     @State private var lookup: LookupSession?
@@ -28,7 +30,7 @@ struct CameraLookupView: View {
         case hint, nothingThere, photoFailed
     }
 
-    static var canTakePhotos: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
+    static var canTakePhotos: Bool { !Platform.isMac && UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     var body: some View {
         ZStack {
@@ -97,6 +99,7 @@ struct CameraLookupView: View {
                 model.setDefaultReaderSettings(model.defaultReaderSettings.with(\.lookUpLanguage, language))
             }
             lookup = session
+            if let picture { await use(.data(picture)) }
             if UITestingSeed.cameraLookUpSample {
                 await use(.data(DemoJapanesePage.pngData(page: 0, size: CGSize(width: DemoMangaServer.japanesePage.width,
                                                                                 height: DemoMangaServer.japanesePage.height))))

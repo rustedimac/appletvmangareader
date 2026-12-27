@@ -6,6 +6,8 @@ import MangaCore
 struct MacSlot: Hashable, Sendable {
     let block: String
     let ref: SeriesRef
+    /// Bookmarks: which of the series' rows.
+    var item: String?
 }
 
 /// One page of covers: its grids and shelves, which covers are selected, and
@@ -25,10 +27,17 @@ final class MacSeriesPage {
         var list: UUID?
         /// The server whose library this is.
         var server: String?
-        /// Shown as a table; nil where covers are only covers.
-        var isTable: Bool?
-        /// The page's name for that choice.
+        var isTable = false
+        /// The page's name for its choice of covers or a table.
         var place: String?
+        /// Rows that aren't covers.
+        var rows: MacRows?
+        /// Which row each is, where a series has several.
+        var items: [String]?
+
+        func slots(_ id: String) -> [MacSlot] {
+            series.enumerated().map { MacSlot(block: id, ref: $1.ref, item: items?[$0]) }
+        }
     }
 
     let selection = MacSelection<MacSlot>()
@@ -48,6 +57,10 @@ final class MacSeriesPage {
     @ObservationIgnored private var blockOfPlace: [String: String] = [:]
     /// The first series in view when covers became a table, or back; nil at the start.
     @ObservationIgnored private(set) var top: SeriesRef?
+    /// The line under a page whose rows aren't series.
+    var countText: String?
+    /// What the rows are, for the line under them.
+    private(set) var noun = ("series", "series")
     /// A table's header, over the rows.
     @ObservationIgnored var header = CGRect.null
     /// Only a message is on it (a server that's off, an empty list).
@@ -107,11 +120,14 @@ final class MacSeriesPage {
     func set(_ block: Block?, _ id: String) {
         shown[id] = block
         if block == nil { tops[id] = nil }
+        if let block {
+            selection.topRoom = block.isTable ? MacTableMetrics.header : 0
+            if let rows = block.rows, rows.noun != noun { noun = rows.noun }
+        }
         if let block, let place = block.place {
             if let old = blockOfPlace[place], old != id { selection.renameBlock(old, id) }
             blockOfPlace[place] = id
             self.place = place
-            selection.topRoom = block.isTable == true ? MacTableMetrics.header : 0
             if isTable != block.isTable { isTable = block.isTable }
         }
         let now = shown.values.filter { !$0.isShelf }.reduce(0) { $0 + $1.total }
@@ -145,7 +161,7 @@ final class MacSeriesPage {
 
     private var blocks: [PointerSelection<MacSlot>.Block] {
         ordered.map { id, block in
-            .init(ids: block.series.map { MacSlot(block: id, ref: $0.ref) },
+            .init(ids: block.slots(id),
                   columns: block.isShelf ? block.series.count : columns(id))
         }
     }
@@ -163,10 +179,32 @@ final class MacSeriesPage {
         if kept.changes == changes, kept.ofSelection == selection.changes { return kept.series }
         var seen = Set<SeriesRef>()
         let series = ordered.flatMap { id, block in
-            block.series.filter { slots.contains(MacSlot(block: id, ref: $0.ref)) && seen.insert($0.ref).inserted }
+            zip(block.slots(id), block.series).filter { slots.contains($0.0) && seen.insert($0.1.ref).inserted }.map(\.1)
         }
         kept = (changes, selection.changes, series)
         return series
+    }
+
+    /// The selected rows' `items`, in the page's order.
+    var selectedItems: [String] {
+        let slots = selection.selected
+        return ordered.flatMap { id, block in block.slots(id).filter(slots.contains).compactMap(\.item) }
+    }
+
+    /// How many are selected: rows, where a series has several.
+    var selectedCount: Int { shown.values.contains { $0.items != nil } ? selection.selected.count : selected.count }
+
+    private var rows: MacRows? { shown.values.compactMap(\.rows).first }
+    var removal: MacRows.Removal? { rows?.remove }
+    /// Over the details of the one row selected.
+    var aside: AnyView? {
+        let items = selectedItems
+        return items.count == 1 ? rows?.aside?(items[0]) : nil
+    }
+
+    /// A double-click and Return.
+    func open(_ series: SeriesSummary, _ item: String?) {
+        if let open = rows?.open { open(series, item) } else { read(series) }
     }
 
     /// What a cover's right-click acts on: all selected, or it alone.
@@ -214,8 +252,10 @@ final class MacSeriesPage {
         }
     }
 
-    /// Delete, on a list's own page: out of the list, with Undo.
-    func removeFromList(_ model: AppModel) {
+    /// Delete, on a list's own page: out of the list, with Undo. On History and
+    /// the like what their rows' menu removes.
+    func removeSelected(_ model: AppModel) {
+        if !keysAtChapters, let removal, !selection.isEmpty { return removal.run(selected, selectedItems) }
         guard !keysAtChapters, let list = shown.values.compactMap(\.list).first, model.readingList(list)?.isSmart == false,
               !selected.isEmpty else { return }
         model.removeSeries(selected, fromList: list)
@@ -232,7 +272,7 @@ final class MacSeriesPage {
             return
         }
         let lead = selection.rules.lead
-        read(selected.first { $0.ref == lead?.ref } ?? selected.first)
+        if let series = selected.first(where: { $0.ref == lead?.ref }) ?? selected.first { open(series, lead?.item) }
     }
 
     /// Beside the covers, or on the series' own page where there's no room.
@@ -331,10 +371,10 @@ struct MacDetailsButton {
 
 extension View {
     /// This grid's or shelf's covers can be selected. `series` in its order.
-    func macBlock(_ series: [SeriesSummary], total: Int? = nil, hasMore: Bool = false, isShelf: Bool = false,
+    func macBlock(_ series: [SeriesSummary], items: [String]? = nil, total: Int? = nil, hasMore: Bool = false, isShelf: Bool = false,
                   isRightToLeft: Bool = false, isTable: Bool = false) -> some View {
         modifier(MacBlock(block: .init(series: series, total: total ?? series.count, hasMore: hasMore, isShelf: isShelf,
-                                       isRightToLeft: isRightToLeft, isTable: isTable)))
+                                       isRightToLeft: isRightToLeft, isTable: isTable, items: items)))
     }
 
     /// A cover: its press, its double-click, and the plate behind it while
@@ -353,6 +393,7 @@ private struct MacBlock: ViewModifier {
     @Environment(\.currentReadingList) private var list
     @Environment(\.macLibraryServer) private var server
     @Environment(\.macTable) private var table
+    @Environment(\.macRows) private var rows
     @Environment(\.macSeriesPage) private var page
     @State private var id = UUID().uuidString
 
@@ -361,6 +402,7 @@ private struct MacBlock: ViewModifier {
             .environment(\.macBlock, id)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { page?.tops[id] = $0 }
             .onChange(of: block.series, initial: true) { page?.set(onList, id) }
+            .onChange(of: block.items) { page?.set(onList, id) }
             .onChange(of: [block.total, block.hasMore ? 1 : 0, block.isRightToLeft ? 1 : 0]) { page?.set(onList, id) }
             .onDisappear { page?.set(nil, id) }
     }
@@ -370,40 +412,55 @@ private struct MacBlock: ViewModifier {
         block.list = list
         block.server = server
         block.place = table?.id
-        if table == nil { block.isTable = nil }
+        block.rows = rows
         return block
     }
 }
 
+/// One of a page's items: its press, its double-click, and the ground behind it
+/// while selected.
+struct MacSelectable<ID: Hashable & Sendable>: ViewModifier {
+    let selection: MacSelection<ID>
+    let id: ID
+    let isRow: Bool
+    let fill: Color
+    let open: () -> Void
+
+    func body(content: Content) -> some View {
+        let isSelected = selection.isSelected(id)
+        // Its edge around the item is the same on every side.
+        let side = -MacTableMetrics.plate, plate = RoundedRectangle(cornerRadius: Radius.cover + MacTableMetrics.plate)
+        let edge = EdgeInsets(top: isRow ? 0 : side, leading: side, bottom: isRow ? 0 : side, trailing: side)
+        content
+            .contentShape(Rectangle())
+            .background { if isSelected { plate.fill(fill).padding(edge) } }
+            .hoverFill(plate, edge: edge)
+            .gesture(MacPress { selection.press(id, $1) } released: { selection.release() })
+            .gesture(MacDoubleClick(action: open))
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { selection.frames[id] = $0 }
+            .onDisappear { selection.frames[id] = nil }
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { selection.press(id, []) }
+    }
+}
+
 private struct MacCover: ViewModifier {
-    /// The plate's edge around the cover and its lines, the same on every side.
-    static let plate = MacTableMetrics.plate
     let series: SeriesSummary
     let isRow: Bool
     let fill: Color
+    @Environment(\.macItem) private var item
     @Environment(\.macSeriesPage) private var page
     @Environment(\.macBlock) private var block
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
         if let page, let block {
-            let slot = MacSlot(block: block, ref: series.ref)
-            let isSelected = page.selection.isSelected(slot)
-            let plate = RoundedRectangle(cornerRadius: Radius.cover + Self.plate)
-            let edge = EdgeInsets(top: isRow ? 0 : -Self.plate, leading: -Self.plate, bottom: isRow ? 0 : -Self.plate, trailing: -Self.plate)
+            let slot = MacSlot(block: block, ref: series.ref, item: item)
             content
-                .contentShape(Rectangle())
-                .background { if isSelected { plate.fill(fill).padding(edge) } }
-                .hoverFill(plate, edge: edge)
-                .gesture(MacPress { page.selection.press(slot, $1) } released: { page.selection.release() })
-                .gesture(MacDoubleClick { page.read(series) })
+                .modifier(MacSelectable(selection: page.selection, id: slot, isRow: isRow, fill: fill) { page.open(series, item) })
                 .onDrag { MacCoverDrag.begin(page.targets(slot, series)) } preview: {
                     MacDragPicture(series: page.targets(slot, series), model: model)
                 }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { page.selection.frames[slot] = $0 }
-                .onDisappear { page.selection.frames[slot] = nil }
-                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-                .accessibilityAction { page.selection.press(slot, []) }
                 .accessibilityAction(named: "Read") { page.read(series) }
         } else {
             content
@@ -447,7 +504,7 @@ struct MacSeriesPageHost: ViewModifier {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 covers(content)
-                if page.total > 0 { MacCountLine(page: page) }
+                if let text = page.countText { MacCountText(text: text) } else if page.total > 0 { MacCountLine(page: page) }
             }
             if isBeside {
                 Divider()
@@ -483,7 +540,7 @@ struct MacSeriesPageHost: ViewModifier {
             .overlay { if let box { MacBox(rect: box) } }
             .background {
                 MacPageKeys(step: page.step, read: page.readLead, clear: page.clear,
-                            selectAll: page.selectAll, delete: { page.removeFromList(model) }, secondary: page.secondary,
+                            selectAll: page.selectAll, delete: { page.removeSelected(model) }, secondary: page.secondary,
                             hasCovers: { page.hasCovers }, turns: page.keyTurns)
                     .accessibilityHidden(true)
             }
@@ -544,9 +601,17 @@ private struct MacCountLine: View {
     let page: MacSeriesPage
 
     var body: some View {
-        let selected = page.selected.count
-        Text((page.server.map { "\($0), " } ?? "") + "\(page.total.formatted())\(page.hasMore ? "+" : "") series"
+        let selected = page.selectedCount
+        MacCountText(text: (page.server.map { "\($0), " } ?? "") + "\(page.total.formatted())\(page.hasMore ? "+" : "") \(page.total == 1 ? page.noun.0 : page.noun.1)"
             + (selected == 0 ? "" : ", \(selected.formatted()) selected"))
+    }
+}
+
+struct MacCountText: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
             .font(TextStyle.detail)
             .foregroundStyle(.secondary)
             .padding(.horizontal, Space.l + Space.xs) // the covers' margin

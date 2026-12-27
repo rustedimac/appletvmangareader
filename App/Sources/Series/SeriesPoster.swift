@@ -1028,7 +1028,7 @@ struct SeriesGrid: View {
         let fit = PosterGridMetrics.fit(available: available, minimum: density.points(largeCanvas: isLargeCanvas),
                                         spacing: density.spacingPoints)
         let _ = follower?.watch(series, columns: fit.columns.count, proxy: proxy)
-        LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
+        LazyVGrid(columns: fit.columns, alignment: .leading, spacing: Platform.isMac ? 22 : density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
                 SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
                              showsAuthor: model.browsePreferences.showsAuthor, focus: focus, follower: follower)

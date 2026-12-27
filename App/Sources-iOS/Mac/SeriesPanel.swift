@@ -16,6 +16,7 @@ struct SeriesPanel: View {
     var body: some View {
         let selected = drawn ?? page.selected
         VStack(spacing: 0) {
+            if let aside = page.aside { aside }
             if selected.count > 1 {
                 SeveralSeriesPanel(page: page, series: selected)
             } else if let series = selected.first {

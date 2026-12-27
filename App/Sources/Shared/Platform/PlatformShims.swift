@@ -305,6 +305,8 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     @Environment(\.macSearch) private var macSearch
     @Environment(\.macDetails) private var macDetails
     @Environment(\.macLayout) private var macLayout
+    @Environment(\.macPageSearch) private var macPageSearch
+    @Environment(\.macBarIsPages) private var macBarIsPages
     #endif
     let title: String
     let alwaysTitled: Bool
@@ -385,7 +387,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
                     #if targetEnvironment(macCatalyst)
-                    MacSearchItem(search: macSearch, details: macDetails, layout: macLayout)
+                    if !macBarIsPages { MacSearchItem(search: macSearch, details: macDetails, layout: macLayout, own: macPageSearch) }
                     #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }

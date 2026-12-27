@@ -644,7 +644,7 @@ private struct ListGrid: View {
 
     #if targetEnvironment(macCatalyst)
     private func table(_ sort: ReadingListSort) -> MacTablePlace {
-        let keys: [SeriesColumn: ReadingListSortKey] = [.number: .listOrder, .title: .title, .unread: .unread, .lastRead: .lastRead,
+        let keys: [MacColumn: ReadingListSortKey] = [.number: .listOrder, .title: .title, .unread: .unread, .lastRead: .lastRead,
                                                         .added: .serverAdded]
         let sorted = keys.first { $0.value == sort.key }?.key
         return MacTablePlace(id: id.uuidString, sorted: sorted, ascending: sort.ascending, sortable: Set(keys.keys)) { [model, id] column in
