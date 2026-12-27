@@ -5,6 +5,12 @@ options:
     tvOS: "26.0"
     iOS: "26.0"
   createIntermediateGroups: true
+  # Links this Mac's own build settings, if it has any (App/Build.xcconfig).
+  # Not in CI: its runners share the Mac, and its builds are public downloads.
+  preGenCommand: 'f="$HOME/.config/ato-reader/Local.xcconfig"; [ -n "$CI" ] || [ ! -f "$f" ] || ln -sf "$f" App/Local.xcconfig'
+configFiles:
+  Debug: App/Build.xcconfig
+  Release: App/Build.xcconfig
 packages:
   MangaCore:
     path: Packages/MangaCore
@@ -16,9 +22,6 @@ settings:
     ANILIST_CLIENT_ID: "58543"
     MAL_CLIENT_ID: "cd9a31f2670ec927241e9324024c5bc8"
     HARDCOVER_CLIENT_ID: "5599d438-350a-46cc-8335-3b3bde114cd9"
-    # Passed to xcodebuild, never kept here (docs/ICLOUD.md, "Google Drive").
-    # Empty hides Google Drive.
-    GOOGLE_CLIENT_ID: ""
     DEVELOPMENT_TEAM: ""
     # The build number (CFBundleVersion) of the app and its extension.
     # tools/testflight_upload.sh sets a fresh one for each upload.
