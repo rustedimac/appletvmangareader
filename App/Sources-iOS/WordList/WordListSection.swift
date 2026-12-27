@@ -141,7 +141,7 @@ struct WordListSection: View {
             #endif
             selectedTags = [tag]
         }
-        .readerCover(item: $reader) { ReaderHost(route: $0) }
+        .readerCover(item: $reader) { ChapterReader(route: $0) }
         // Open Page in the sheet waits for it to close: a cover can't
         // come up while the sheet is still going down.
         .sheet(item: $lookingUp, onDismiss: {
@@ -783,6 +783,7 @@ struct WordListSection: View {
             errorMessage = nil
             var series = seen.series
             series.libraryID = series.libraryID ?? detail.summary.libraryID
+            series.filterLevel = max(series.filterLevel, detail.summary.filterLevel)
             reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: seen.page,
                                  tags: detail.genres + (detail.tags ?? []))
             await model.didLoadSeriesDetail(detail)

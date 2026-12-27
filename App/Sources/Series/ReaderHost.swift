@@ -121,3 +121,19 @@ extension View {
     /// by then someone else is active, and that reader mustn't open.
     func opened(from route: UUID) -> some View { modifier(OpenedBy(route: route)) }
 }
+
+/// A chapter opened from a row (a bookmark, a new chapter, a saved word), not
+/// from its series' page: the PIN first where the series asks.
+struct ChapterReader: View {
+    @Environment(AppModel.self) private var model
+    @ReaderDismiss private var dismiss
+    let route: ReaderRoute
+
+    var body: some View {
+        if model.asksPIN(toOpen: route.series) {
+            PINGate(reason: "Enter the parental PIN to open \(route.series.title).", onCancel: { dismiss() }) { ReaderHost(route: route) }
+        } else {
+            ReaderHost(route: route)
+        }
+    }
+}

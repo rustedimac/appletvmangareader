@@ -143,7 +143,7 @@ struct UpdatesSection: View {
         }
         .task(id: model.contentKey) { await check(maxAge: Self.fresh) }
         #if targetEnvironment(macCatalyst)
-        .readerCover(item: $chapterReader) { MacChapterReader(route: $0) }
+        .readerCover(item: $chapterReader) { ChapterReader(route: $0) }
         .toolbar {
             if !updates.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: moreMenu(updates), isSingle: false) }
@@ -553,20 +553,3 @@ enum UpdatesMetrics {
     /// Rows under Likely Next.
     static let upcoming = 10
 }
-
-#if targetEnvironment(macCatalyst)
-/// A chapter opened straight from its row: the PIN first where its series asks.
-private struct MacChapterReader: View {
-    @Environment(AppModel.self) private var model
-    @ReaderDismiss private var dismiss
-    let route: ReaderRoute
-
-    var body: some View {
-        if model.asksPIN(toOpen: route.series) {
-            PINGate(reason: "Enter the parental PIN to open \(route.series.title).", onCancel: { dismiss() }) { ReaderHost(route: route) }
-        } else {
-            ReaderHost(route: route)
-        }
-    }
-}
-#endif

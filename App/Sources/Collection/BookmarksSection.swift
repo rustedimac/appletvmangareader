@@ -61,7 +61,7 @@ struct BookmarksSection: View {
         }
         // Again after a server is added or a login changes.
         .task(id: model.contentKey) { await model.syncAllBookmarks() }
-        .readerCover(item: $reader) { ReaderHost(route: $0).buttonStyle(.automatic) }
+        .readerCover(item: $reader) { ChapterReader(route: $0).buttonStyle(.automatic) }
         .bookmarkNoteEditor(item: $noteTarget)
     }
 
@@ -277,7 +277,7 @@ struct MacBookmarks: View {
         Group { page }
             // Again after a server is added or a login changes.
             .task(id: model.contentKey) { await model.syncAllBookmarks() }
-            .readerCover(item: $reader) { ReaderHost(route: $0) }
+            .readerCover(item: $reader) { ChapterReader(route: $0) }
             .bookmarkNoteEditor(item: $noteTarget)
     }
 
@@ -433,18 +433,19 @@ private final class MacPagePictures {
     private var found: [String: UIImage?] = [:]
     private var pages: [DownloadKey: [PageDescriptor]] = [:]
     private var chapters: [SeriesRef: [Chapter]] = [:]
-    private var last: Task<Void, Never>?
+    /// One line a server: one that's off holds up only its own.
+    private var last: [UUID: Task<Void, Never>] = [:]
 
     func picture(_ target: BookmarkTarget, _ model: AppModel) async -> UIImage? {
         if let known = found[target.id] { return known }
-        let before = last
+        let server = target.series.ref.serverID, before = last[server]
         let mine = Task {
             await before?.value
             guard !Task.isCancelled, found[target.id] == nil else { return }
             // After a failure the row asks again when it's next on screen.
             do { found[target.id] = .some(try await look(target, model)) } catch {}
         }
-        last = mine
+        last[server] = mine
         await withTaskCancellationHandler { await mine.value } onCancel: { mine.cancel() }
         return found[target.id] ?? nil
     }
@@ -459,7 +460,11 @@ private final class MacPagePictures {
             // Not the model's: that one sends waiting progress and starts downloads.
             func find() -> Chapter? { chapters[ref]?.first { $0.id == target.chapterID } }
             // Suwayomi's each time: what it has downloaded changes.
-            if find() == nil || kind == .suwayomi { chapters[ref] = try await client.seriesDetail(ref.seriesID).chapters }
+            if find() == nil || kind == .suwayomi {
+                let detail = try await client.seriesDetail(ref.seriesID)
+                guard !detail.summary.filterLevel.blursCover else { throw BookmarkTarget.ChapterGone() }
+                chapters[ref] = detail.chapters
+            }
             guard let chapter = find(), kind.givesSinglePages(of: chapter) else { throw BookmarkTarget.ChapterGone() }
             chapterPages = try await client.pages(for: chapter)
             pages[key] = chapterPages
