@@ -1,0 +1,115 @@
+Optional(Attributes: Application, 0x11a9faf80, pid: 48466, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11a9faf80, pid: 48466, label: 'Ato Reader'
+    Window (Main), 0x11a9fb0c0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11a9f8780, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11a9f8280, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11a9f83c0, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x11a9f8000, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x11a9f8140, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11a9f8500, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x11a9f8640, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11a9f9cc0, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x11a9f9680, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x11a9f97c0, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x11a9f9400, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x11a9f9540, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x11a9f8f00, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'New Profile'
+                              Button, 0x11a9f92c0, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Profiles'
+                              StaticText, 0x11a9f9180, {{391.3, 35.7}, {91.3, 20.7}}, label: 'New Profile'
+                            Other, 0x11a9f9900, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x11a9f9a40, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x11a9fa080, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x11a9fa440, {{0.0, 0.0}, {874.0, 402.0}}
+                                    CollectionView, 0x11a9fa800, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x11a9fa580, {{-70.0, -726.0}, {1048.0, 908.7}}
+                                      Other, 0x11a9fb480, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x11a9fb5c0, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x11a9f88c0, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x11a9fae40, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x11a9fb340, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Cell, 0x11a9fa6c0, {{70.0, 113.0}, {700.0, 52.0}}
+                                        Other, 0x11a9f9b80, {{70.0, 113.0}, {700.0, 52.0}}
+                                          Other, 0x11a9f9040, {{70.0, 113.0}, {700.0, 52.0}}
+                                        Other, 0x11a9f9e00, {{70.0, 113.0}, {700.0, 52.0}}
+                                          Other, 0x11a9fa1c0, {{70.0, 113.0}, {700.0, 52.0}}
+                                            Other, 0x11a9fa300, {{70.0, 113.0}, {700.0, 52.0}}
+                                              TextField, 0x11a9fa940, {{90.0, 128.0}, {660.0, 22.0}}, identifier: 'profileEditor.name', placeholderValue: 'Name', value: Profile 3
+                                      Other, 0x11a9f8dc0, {{-70.0, 182.7}, {1048.0, 199.3}}
+                                      Cell, 0x11a9f9f40, {{70.0, 182.7}, {700.0, 35.7}}
+                                        Other, 0x11a9f8b40, {{70.0, 182.7}, {700.0, 35.7}}
+                                        Other, 0x11a9faa80, {{70.0, 182.7}, {700.0, 35.7}}
+                                          Other, 0x11a9f8c80, {{70.0, 182.7}, {700.0, 35.7}}
+                                            Other, 0x11a9fb200, {{70.0, 182.7}, {700.0, 35.7}}
+                                              StaticText, 0x11a9f8a00, {{70.0, 182.7}, {700.0, 35.7}}, label: 'Avatar'
+                                      Cell, 0x11a9fad00, {{70.0, 218.3}, {700.0, 146.0}}
+                                        Other, 0x11a9fabc0, {{70.0, 218.3}, {700.0, 146.0}}
+                                          Other, 0x11a9fed00, {{70.0, 218.3}, {700.0, 146.0}}
+                                        Other, 0x11a9ffd40, {{70.0, 218.3}, {700.0, 146.0}}
+                                          Other, 0x11a9ff840, {{70.0, 218.3}, {700.0, 146.0}}
+                                            Other, 0x11a9ff0c0, {{70.0, 218.3}, {700.0, 146.0}}
+                                              Other, 0x11a9ffe80, {{90.0, 241.3}, {660.0, 100.0}}
+                                                Button, 0x11a9fcf00, {{90.0, 241.3}, {44.0, 44.0}}, identifier: 'person.fill', label: 'Person'
+                                                Button, 0x11a9ffc00, {{146.0, 241.3}, {44.0, 44.0}}, identifier: 'face.smiling', label: 'Smiling Face'
+                                                Button, 0x11a9fef80, {{202.0, 241.3}, {44.0, 44.0}}, identifier: 'star.fill', label: 'Star', Selected
+                                                Button, 0x11a9fdcc0, {{258.0, 241.3}, {44.0, 44.0}}, identifier: 'heart.fill', label: 'Heart'
+                                                Button, 0x11a9fe080, {{314.0, 241.3}, {44.0, 44.0}}, identifier: 'bolt.fill', label: 'Bolt'
+                                                Button, 0x11a9fe1c0, {{370.0, 241.3}, {44.0, 44.0}}, identifier: 'flame.fill', label: 'Flame'
+                                                Button, 0x11a9fdf40, {{426.0, 241.3}, {44.0, 44.0}}, identifier: 'leaf.fill', label: 'Leaf'
+                                                Button, 0x11a9fd180, {{482.0, 241.3}, {44.0, 44.0}}, identifier: 'moon.fill', label: 'Moon'
+                                                Button, 0x11a9fc780, {{538.0, 241.3}, {44.0, 44.0}}, identifier: 'sun.max.fill', label: 'Sun'
+                                                Button, 0x11a9fd040, {{594.0, 241.3}, {44.0, 44.0}}, identifier: 'cloud.fill', label: 'Cloud'
+                                                Button, 0x11a9ff980, {{650.0, 241.3}, {44.0, 44.0}}, identifier: 'pawprint.fill', label: 'Paw Print'
+                                                Button, 0x11a9ff200, {{706.0, 241.3}, {44.0, 44.0}}, identifier: 'hare.fill', label: 'Hare'
+                                                Button, 0x11a9ff340, {{90.0, 297.3}, {44.0, 44.0}}, identifier: 'tortoise.fill', label: 'Tortoise'
+                                                Button, 0x11a9fe580, {{146.0, 297.3}, {44.0, 44.0}}, identifier: 'bird.fill', label: 'Bird'
+                                                Button, 0x11a9fcdc0, {{202.0, 297.3}, {44.0, 44.0}}, identifier: 'fish.fill', label: 'Fish'
+                                                Button, 0x11a9fd2c0, {{258.0, 297.3}, {44.0, 44.0}}, identifier: 'gamecontroller.fill', label: 'Game Controller'
+                                                Button, 0x11a9febc0, {{314.0, 297.3}, {44.0, 44.0}}, identifier: 'book.fill', label: 'Book'
+                                                Button, 0x11a9fee40, {{370.0, 297.3}, {44.0, 44.0}}, identifier: 'crown.fill', label: 'Crown'
+                                      Other, 0x11a9fde00, {{-70.0, 381.7}, {1048.0, 143.3}}
+                                      Cell, 0x11a9ff5c0, {{70.0, 381.7}, {700.0, 35.7}}
+                                        Other, 0x11a9fd7c0, {{70.0, 381.7}, {700.0, 35.7}}
+                                        Other, 0x11a9ffac0, {{70.0, 381.7}, {700.0, 35.7}}
+                                          Other, 0x11a9fd400, {{70.0, 381.7}, {700.0, 35.7}}
+                                            Other, 0x11a9fda40, {{70.0, 381.7}, {700.0, 35.7}}
+                                              StaticText, 0x11a9fe6c0, {{70.0, 381.7}, {700.0, 35.7}}, label: 'Color'
+                                      Other, 0x11a9fe300, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                                        Other, 0x11a9ff700, {{868.0, 81.0}, {3.0, 150.7}}
+                                      Other, 0x11a9fc8c0, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                                        Other, 0x11a9fea80, {{868.0, 81.0}, {3.0, 150.7}}
+                                    Other, 0x11a9fe800, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x11a9fdb80, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x11a9fe440, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x11a9fd900, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11a9fcc80, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x11a9fd540, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x11a9fd680, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x110d9b0c0, {{38.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x110d9b200, {{38.0, 338.0}, {44.0, 44.0}}
+                            Button, 0x110d9b480, {{38.0, 338.0}, {44.0, 44.0}}, label: 'Settings', value: Collapsed, Selected
+                              Image, 0x110d9b5c0, {{50.3, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                          Other, 0x110d9b700, {{38.0, 338.0}, {44.0, 44.0}}
+                        Other, 0x110d9b840, {{792.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x110d9b980, {{792.0, 338.0}, {44.0, 44.0}}
+                            Other, 0x110d9bac0, {{792.0, 338.0}, {44.0, 44.0}}
+                              Button, 0x110d9bc00, {{792.0, 338.0}, {44.0, 44.0}}, label: 'Search'
+                                Image, 0x110d9bd40, {{804.3, 350.7}, {19.3, 20.0}}, identifier: 'panel.search'
+                            Other, 0x110d9be80, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x110d9b340, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x11aa00000, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x11aa00140, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x11aa00280, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x11aa003c0, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x11aa00500, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x11aa00640, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x11aa00780, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x11aa008c0, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x11a9faf80, pid: 48466, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11aa00a00, pid: 48466, label: 'Ato Reader'
+  }
+)

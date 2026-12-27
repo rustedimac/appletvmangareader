@@ -1,0 +1,95 @@
+Optional(Attributes: Application, 0x11aa00c80, pid: 44433, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11aa00c80, pid: 44433, label: 'Ato Reader'
+    Window (Main), 0x11aa00dc0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11aa00b40, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11aa00640, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x11aa00a00, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x11aa00780, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11aa008c0, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x11aa00f00, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11aa01040, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x11aa01180, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x11aa012c0, {{0.0, 0.0}, {874.0, 402.0}}
+                        CollectionView, 0x11aa01400, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x11aa03d40, {{-70.0, -489.3}, {1014.0, 503.3}}
+                          Cell, 0x11aa03e80, {{70.0, -15.3}, {734.0, 29.7}}
+                            Other, 0x11aa03ac0, {{70.0, -15.3}, {734.0, 29.7}}
+                            Other, 0x11aa03c00, {{70.0, -15.3}, {734.0, 29.7}}
+                              Other, 0x11aa02d00, {{70.0, -15.3}, {734.0, 29.7}}
+                                Other, 0x11aa030c0, {{70.0, -15.3}, {734.0, 29.7}}
+                                  StaticText, 0x11aa03200, {{70.0, -15.3}, {734.0, 29.7}}, label: 'Change these any time in Settings → Servers → Free Library.'
+                          Other, 0x11aa03340, {{-70.0, 14.3}, {1014.0, 87.0}}
+                          Cell, 0x11aa03480, {{70.0, 31.7}, {734.0, 52.0}}
+                            Other, 0x11aa03980, {{70.0, 31.7}, {734.0, 52.0}}
+                              Other, 0x11aa03840, {{70.0, 31.7}, {734.0, 52.0}}
+                                Other, 0x11aa03700, {{70.0, 31.7}, {734.0, 52.0}}
+                                  Other, 0x11aa035c0, {{70.0, 31.7}, {734.0, 52.0}}
+                            Other, 0x11aa02e40, {{70.0, 31.7}, {734.0, 52.0}}
+                              Other, 0x11aa02f80, {{70.0, 31.7}, {734.0, 52.0}}
+                                Other, 0x11aa02580, {{70.0, 31.7}, {734.0, 52.0}}
+                                  Button, 0x11aa02800, {{70.0, 31.7}, {734.0, 52.0}}, identifier: 'welcome.start', label: 'Start Reading'
+                                    StaticText, 0x11aa02940, {{70.0, 32.7}, {734.0, 50.3}}, label: 'Start Reading'
+                                    Image, 0x11aa02a80, {{366.3, 47.7}, {22.0, 20.3}}, label: 'Reader'
+                          Other, 0x11aa02bc0, {{-70.0, 101.3}, {1014.0, 121.3}}
+                          Cell, 0x11aa026c0, {{70.0, 101.3}, {734.0, 35.7}}
+                            Other, 0x11aa02440, {{70.0, 101.3}, {734.0, 35.7}}
+                            Other, 0x11aa01680, {{70.0, 101.3}, {734.0, 35.7}}
+                              Other, 0x11aa01cc0, {{70.0, 101.3}, {734.0, 35.7}}
+                                Other, 0x11aa01e00, {{70.0, 101.3}, {734.0, 35.7}}
+                                  StaticText, 0x11aa01f40, {{70.0, 101.3}, {734.0, 35.7}}, label: 'Your Own Server'
+                          Cell, 0x11aa02300, {{70.0, 137.0}, {734.0, 68.0}}
+                            Other, 0x11aa021c0, {{70.0, 137.0}, {734.0, 68.0}}
+                              Other, 0x11aa02080, {{70.0, 137.0}, {734.0, 68.0}}
+                            Other, 0x11aa017c0, {{70.0, 137.0}, {734.0, 68.0}}
+                              Other, 0x11aa01900, {{70.0, 137.0}, {734.0, 68.0}}
+                                Other, 0x11aa01a40, {{70.0, 137.0}, {734.0, 68.0}}
+                                  Button, 0x11aa01b80, {{70.0, 137.0}, {734.0, 68.0}}, identifier: 'welcome.addServer', label: 'Add Server, Kavita, Komga, Suwayomi or OPDS'
+                                    Image, 0x11aa01540, {{89.7, 159.3}, {25.0, 23.7}}, label: 'Server'
+                                    StaticText, 0x11a9f8000, {{130.0, 152.0}, {85.3, 20.3}}, label: 'Add Server'
+                                    Image, 0x11a9f8140, {{774.7, 165.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                    StaticText, 0x11a9f8280, {{130.0, 174.3}, {201.7, 15.7}}, label: 'Kavita, Komga, Suwayomi or OPDS'
+                          Other, 0x11a9f83c0, {{-70.0, 222.3}, {1014.0, 963.7}}
+                          Cell, 0x11a9f8500, {{70.0, 222.3}, {734.0, 35.7}}
+                            Other, 0x11a9f8640, {{70.0, 222.3}, {734.0, 35.7}}
+                            Other, 0x11a9f8780, {{70.0, 222.3}, {734.0, 35.7}}
+                              Other, 0x11a9f88c0, {{70.0, 222.3}, {734.0, 35.7}}
+                                Other, 0x11a9f8a00, {{70.0, 222.3}, {734.0, 35.7}}
+                                  StaticText, 0x11a9f8b40, {{70.0, 222.3}, {734.0, 35.7}}, label: 'On This Device'
+                          Cell, 0x11a9f8c80, {{70.0, 258.0}, {734.0, 52.0}}
+                            Other, 0x11a9f8dc0, {{70.0, 258.0}, {734.0, 52.0}}
+                              Other, 0x11a9f8f00, {{70.0, 258.0}, {734.0, 52.0}}
+                            Other, 0x11a9f9040, {{70.0, 258.0}, {734.0, 52.0}}
+                              Other, 0x11a9f9180, {{70.0, 258.0}, {734.0, 52.0}}
+                                Other, 0x11a9f92c0, {{70.0, 258.0}, {734.0, 52.0}}
+                                  Button, 0x11a9f9400, {{70.0, 258.0}, {734.0, 52.0}}, identifier: 'welcome.addFolder', label: 'Add a Folder of Books'
+                                    StaticText, 0x11a9f9540, {{91.0, 273.8}, {206.3, 20.3}}, label: 'Add a Folder of Books'
+                                    Image, 0x11a9f9680, {{91.0, 274.3}, {22.0, 19.7}}, label: 'Folder'
+                                    Image, 0x11a9f97c0, {{774.7, 278.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                          Cell, 0x11a9f9900, {{70.0, 310.0}, {734.0, 52.0}}
+                            Other, 0x11a9f9a40, {{70.0, 310.0}, {734.0, 52.0}}
+                              Other, 0x11a9f9b80, {{70.0, 310.0}, {734.0, 52.0}}
+                            Other, 0x11a9f9cc0, {{70.0, 310.0}, {734.0, 52.0}}
+                              Other, 0x11a9f9e00, {{70.0, 310.0}, {734.0, 52.0}}
+                                Other, 0x11a9f9f40, {{70.0, 310.0}, {734.0, 52.0}}
+                                  Button, 0x11a9fa080, {{70.0, 310.0}, {734.0, 52.0}}, identifier: 'welcome.restore', label: 'Restore from a Backup'
+                                    StaticText, 0x11a9fa1c0, {{91.7, 325.0}, {210.7, 22.0}}, label: 'Restore from a Backup'
+                                    Image, 0x11a9fa300, {{91.7, 325.0}, {20.7, 22.0}}, label: 'Download'
+                                    Image, 0x11a9fa440, {{774.7, 330.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                          Other, 0x11a9fa580, {{130.0, 309.0}, {654.0, 1.0}}
+                          Other, 0x11a9fa6c0, {{841.0, 62.0}, {30.0, 278.0}}, label: 'Vertical scroll bar, 3 pages', value: 100%
+                            Other, 0x11a9fa800, {{868.0, 242.7}, {3.0, 94.3}}
+                          Other, 0x11a9fa940, {{841.0, 62.0}, {30.0, 278.0}}, label: 'Vertical scroll bar, 3 pages', value: 100%
+                            Other, 0x11a9faa80, {{868.0, 242.7}, {3.0, 94.3}}
+                        Other, 0x11a9fabc0, {{0.0, 0.0}, {0.0, 0.0}}
+                Toolbar, 0x11a9fad00, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                  Other, 0x11a9fae40, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11a9faf80, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x11aa00c80, pid: 44433, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11a9fb0c0, pid: 44433, label: 'Ato Reader'
+  }
+)

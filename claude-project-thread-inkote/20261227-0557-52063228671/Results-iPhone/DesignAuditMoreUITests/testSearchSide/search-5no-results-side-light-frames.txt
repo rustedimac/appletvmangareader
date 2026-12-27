@@ -1,0 +1,92 @@
+Optional(Attributes: Application, 0x110ff7ac0, pid: 34190, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x110ff7ac0, pid: 34190, label: 'Ato Reader'
+    Window (Main), 0x110ff7e80, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x110ff7340, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x110ff70c0, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x110ff7840, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x110ff75c0, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x110ff7480, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x110ff7700, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x110ff61c0, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x110ff6e40, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x110ff6f80, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x110ff6a80, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x110ff66c0, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x110ff6580, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x110ff6940, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Search'
+                              SearchField, 0x110ff7980, {{78.0, 24.0}, {663.0, 44.0}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre', value: Lantern genre:nosuch
+                                Image, 0x110ff6bc0, {{90.0, 36.0}, {20.3, 19.3}}, identifier: 'magnifyingglass', label: 'Search'
+                                Button, 0x110ff6d00, {{706.7, 35.7}, {19.7, 19.7}}, label: 'Clear text'
+                              Button, 0x110ff7c00, {{752.0, 24.0}, {44.0, 44.0}}, label: 'Close'
+                            Other, 0x110ff6440, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x110ff7d40, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x110ff6800, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x110ff7200, {{0.0, 0.0}, {874.0, 402.0}}
+                                    ScrollView, 0x110ff6080, {{0.0, 0.0}, {874.0, 402.0}}
+                                      Other, 0x106da0000, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x106da0140, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x106da0280, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x106da03c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x106da0500, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x106da0640, {{0.0, 78.0}, {804.0, 296.0}}
+                                        Other, 0x106da0780, {{213.2, 107.7}, {447.7, 241.7}}
+                                          Image, 0x106da08c0, {{406.7, 107.7}, {65.0, 65.0}}, label: 'Search'
+                                          StaticText, 0x106da0a00, {{391.8, 190.3}, {90.3, 24.0}}, label: 'No results'
+                                          StaticText, 0x106da0b40, {{213.2, 226.3}, {447.7, 40.7}}, label: 'Nothing matched “Lantern genre:nosuch” on your servers. Check the spelling, or try fewer words.'
+                                          Button, 0x106da0c80, {{312.7, 315.0}, {249.0, 34.3}}, identifier: 'search.without.genre:nosuch', label: 'Search Without genre:nosuch'
+                                    Other, 0x106da0dc0, {{62.0, 78.0}, {750.0, 260.0}}
+                                    Other, 0x106da0f00, {{0.0, 0.0}, {0.0, 0.0}}
+                                Other, 0x106da1040, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x106da1180, {{0.0, 0.0}, {874.0, 402.0}}
+                                    Other, 0x106da12c0, {{0.0, 0.0}, {874.0, 402.0}}
+                            Toolbar, 0x106da1400, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x106da1540, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x106da1680, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x106da17c0, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x106da1900, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x106da1a40, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x106da1b80, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x106da1cc0, {{201.7, 338.0}, {84.7, 36.0}}
+                          Other, 0x106da1e00, {{201.7, 338.0}, {471.0, 44.0}}
+                            Button, 0x106da1f40, {{205.7, 342.0}, {79.0, 36.0}}, identifier: 'tab.home', label: 'Home'
+                              Image, 0x106da2080, {{211.7, 350.0}, {19.7, 20.3}}, identifier: 'panel.home'
+                            Button, 0x106da21c0, {{288.7, 342.0}, {89.0, 36.0}}, identifier: 'tab.library', label: 'Library'
+                              Image, 0x106da2300, {{294.7, 350.0}, {23.3, 21.3}}, identifier: 'panel.library'
+                            Button, 0x106da2440, {{381.7, 342.0}, {102.0, 36.0}}, identifier: 'tab.collection', label: 'Collection'
+                              Image, 0x106da2580, {{387.7, 351.3}, {19.0, 18.3}}, identifier: 'panel.collection'
+                            Button, 0x106da26c0, {{487.7, 342.0}, {92.3, 36.0}}, identifier: 'tab.settings', label: 'Settings'
+                              Image, 0x106da2800, {{493.7, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                            Button, 0x106da2940, {{584.0, 342.0}, {84.7, 36.0}}, identifier: 'tab.search', label: 'Search', Selected
+                              Image, 0x106da2a80, {{590.0, 350.7}, {19.3, 20.3}}, identifier: 'panel.search'
+                          Other, 0x106da2bc0, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x106da2d00, {{584.0, 342.0}, {84.7, 36.0}}
+                            Other, 0x106da2e40, {{584.0, 342.0}, {84.7, 36.0}}
+                              Other, 0x106da2f80, {{584.0, 342.0}, {84.7, 36.0}}
+                              Other, 0x106da30c0, {{584.0, 342.0}, {84.7, 36.0}}
+                                Other, 0x106da3200, {{584.0, 342.0}, {84.7, 36.0}}
+                                  Other, 0x106da3340, {{584.0, 342.0}, {84.7, 36.0}}
+                                    Other, 0x106da3480, {{584.0, 342.0}, {84.7, 36.0}}
+                                  Other, 0x106da35c0, {{584.0, 342.0}, {84.7, 36.0}}
+                                Other, 0x106da3700, {{584.0, 342.0}, {84.7, 36.0}}
+                        Other, 0x106da3840, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x106da3980, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x106da3ac0, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x106da3c00, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x106da3d40, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x106da3e80, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x106d90000, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x106d90140, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x106d90280, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x106d903c0, {{62.0, 0.0}, {750.0, 382.0}}
+    Window, 0x106d90500, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x106d90640, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x106d90780, {{0.0, 0.0}, {874.0, 402.0}}
+Path to element:
+ →Application, 0x110ff7ac0, pid: 34190, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x106d908c0, pid: 34190, label: 'Ato Reader'
+  }
+)

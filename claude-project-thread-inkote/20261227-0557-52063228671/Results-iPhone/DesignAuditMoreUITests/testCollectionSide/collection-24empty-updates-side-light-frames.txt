@@ -1,0 +1,125 @@
+Optional(Attributes: Application, 0x102dcb840, pid: 28354, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x102dcb840, pid: 28354, label: 'Ato Reader'
+    Window (Main), 0x102dcb340, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x102dc8f00, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x102dcae40, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x102dcb480, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x102dca800, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x102dcb700, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x102dcaf80, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x105c28780, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x105c2bac0, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x105c29040, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x105c28c80, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x105c28280, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x105c29e00, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x105c29b80, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Collection'
+                              Other, 0x105c2a800, {{38.0, 24.0}, {154.0, 44.0}}
+                                Other, 0x105c2b840, {{38.0, 24.0}, {154.0, 44.0}}
+                                  Other, 0x105c2bd40, {{38.0, 22.7}, {154.0, 46.7}}
+                                  StaticText, 0x105c297c0, {{70.0, 22.7}, {154.0, 46.7}}, identifier: 'browseBar.title', label: 'Collection'
+                              Other, 0x105c2b200, {{698.0, 28.0}, {134.0, 36.0}}
+                                Other, 0x105c2ad00, {{698.0, 28.0}, {134.0, 36.0}}
+                                  Button, 0x105c29a40, {{698.0, 24.0}, {134.0, 44.0}}, identifier: 'collection.sections', label: 'Section', value: Updates
+                                    Button, 0x105c2a080, {{698.0, 24.0}, {134.0, 44.0}}
+                                      Image, 0x105c2a1c0, {{659.3, 36.7}, {21.0, 18.7}}, label: 'Heart'
+                                      StaticText, 0x105c2a440, {{689.7, 36.3}, {68.3, 19.3}}, label: 'Favorites'
+                                      Image, 0x105c2a580, {{706.3, 34.7}, {24.0, 22.7}}, label: 'Tray'
+                                      StaticText, 0x105c2a6c0, {{738.7, 36.3}, {62.7, 19.3}}, label: 'Updates'
+                                      Image, 0x105c28140, {{756.7, 37.7}, {19.7, 17.0}}, label: 'List'
+                                      StaticText, 0x105c2b340, {{785.7, 36.3}, {35.0, 19.3}}, label: 'Lists'
+                                      Image, 0x105c29f40, {{806.0, 35.0}, {15.3, 22.0}}, label: 'Bookmark'
+                                      Image, 0x105c28a00, {{811.0, 42.7}, {11.3, 6.7}}, identifier: 'chevron.down', label: 'Go Down'
+                                      StaticText, 0x105c2a300, {{833.3, 36.3}, {83.3, 19.3}}, label: 'Bookmarks'
+                                      Image, 0x105c2b700, {{851.0, 35.3}, {21.3, 21.3}}, label: 'Save Word'
+                                      StaticText, 0x105c29680, {{881.7, 36.3}, {70.0, 19.3}}, label: 'Word List'
+                                      Image, 0x105c2b0c0, {{899.3, 35.3}, {21.0, 21.0}}, label: 'History'
+                                      StaticText, 0x105c2b5c0, {{929.7, 36.3}, {54.0, 19.3}}, label: 'History'
+                                      Image, 0x105c29540, {{947.7, 35.3}, {20.0, 21.0}}, label: 'Download'
+                                      StaticText, 0x105c2a940, {{977.3, 36.3}, {82.7, 19.3}}, label: 'Downloads'
+                                      Image, 0x105c28dc0, {{995.7, 35.7}, {20.0, 20.3}}, label: 'Stats'
+                                      StaticText, 0x105c29900, {{1025.3, 36.3}, {38.7, 19.3}}, label: 'Stats'
+                            Other, 0x105c2bc00, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x105c29cc0, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x105c2aa80, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x117d5c000, {{0.0, 0.0}, {874.0, 402.0}}
+                                    Other, 0x117d5c140, {{378.0, 82.0}, {118.0, 6.0}}
+                                    ScrollView, 0x117d5c280, {{0.0, 96.0}, {874.0, 306.0}}, identifier: 'collection.pages'
+                                      Other, 0x117d5c3c0, {{-874.0, 96.0}, {6992.0, 242.0}}
+                                        Other, 0x117d5c500, {{70.0, 96.0}, {4672.0, 306.0}}
+                                          ScrollView, 0x117d5c640, {{-874.0, 96.0}, {0.0, 0.0}}
+                                            Other, 0x117d5c780, {{-874.0, 96.0}, {0.0, 0.0}}
+                                              Button, 0x117d5c8c0, {{4016.0, 116.3}, {88.3, 19.3}}, identifier: 'lists.new', label: 'New List'
+                                                StaticText, 0x117d5ca00, {{4016.0, 116.3}, {88.3, 19.3}}, label: 'New List'
+                                                Image, 0x117d5cb40, {{4018.3, 119.3}, {13.3, 13.3}}, label: 'Plus'
+                                              Button, 0x117d5cc80, {{4120.3, 116.3}, {136.0, 19.3}}, identifier: 'lists.newSmart', label: 'New Smart List'
+                                                StaticText, 0x117d5cdc0, {{4120.3, 116.3}, {136.0, 19.3}}, label: 'New Smart List'
+                                                Image, 0x117d5cf00, {{4121.3, 118.0}, {16.0, 13.3}}, label: 'Smart Filter'
+                                              Image, 0x117d5d040, {{4347.0, 185.7}, {60.3, 52.7}}, label: 'List'
+                                              StaticText, 0x117d5d180, {{4325.5, 256.0}, {99.0, 24.0}}, label: 'No lists yet'
+                                              StaticText, 0x117d5d2c0, {{4142.0, 292.0}, {466.0, 40.7}}, label: 'Make a list for anything you want to find fast, then add series to it from a series page or by holding a poster.'
+                                          ScrollView, 0x117d5d400, {{-874.0, 96.0}, {874.0, 306.0}}
+                                            Other, 0x117d5d540, {{-874.0, 96.0}, {804.0, 184.0}}
+                                              Image, 0x117d5d680, {{4343.0, 125.7}, {64.0, 56.3}}, label: 'Heart'
+                                              StaticText, 0x117d5d7c0, {{4304.3, 199.7}, {141.3, 24.0}}, label: 'No favorites yet'
+                                              StaticText, 0x117d5d900, {{4185.2, 235.7}, {379.7, 20.3}}, label: 'Open a series and choose Favorite to keep it here.'
+                                          ScrollView, 0x117d5da40, {{0.0, 96.0}, {874.0, 306.0}}
+                                            Other, 0x117d5db80, {{0.0, 96.0}, {804.0, 184.0}}
+                                              Image, 0x117d5dcc0, {{405.0, 125.7}, {64.0, 56.3}}, label: 'Heart'
+                                              StaticText, 0x117d5de00, {{366.3, 199.7}, {141.3, 24.0}}, label: 'No favorites yet'
+                                              StaticText, 0x117d5df40, {{236.0, 235.7}, {402.0, 20.3}}, label: 'Favorite a series, and its new chapters show up here.'
+                                          Other, 0x117d5e080, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Other, 0x117d5e1c0, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Other, 0x117d5e300, {{0.0, 0.0}, {0.0, 0.0}}
+                                      Other, 0x117d5e440, {{0.0, 96.0}, {874.0, 306.0}}
+                                        Other, 0x117d5e580, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x117d5e6c0, {{0.0, 96.0}, {874.0, 306.0}}
+                                        Other, 0x117d5e800, {{0.0, 288.0}, {874.0, 114.0}}
+                            Toolbar, 0x117d5e940, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x117d5ea80, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x117d5ebc0, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x117d5ed00, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x117d5ee40, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x117d5ef80, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x117d5f0c0, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x117d5f200, {{201.7, 338.0}, {102.0, 36.0}}
+                          Other, 0x117d5f340, {{201.7, 338.0}, {471.0, 44.0}}
+                            Button, 0x117d5f480, {{205.7, 342.0}, {79.0, 36.0}}, label: 'Home'
+                              Image, 0x117d5f5c0, {{211.7, 350.0}, {19.7, 20.3}}, identifier: 'panel.home'
+                            Button, 0x117d5f700, {{288.7, 342.0}, {89.0, 36.0}}, label: 'Library'
+                              Image, 0x117d5f840, {{294.7, 350.0}, {23.3, 21.3}}, identifier: 'panel.library'
+                            Button, 0x117d5f980, {{381.7, 342.0}, {102.0, 36.0}}, label: 'Collection', Selected
+                              Image, 0x117d5fac0, {{387.7, 351.3}, {19.0, 18.3}}, identifier: 'panel.collection'
+                            Button, 0x117d5fc00, {{487.7, 342.0}, {92.3, 36.0}}, label: 'Settings'
+                              Image, 0x117d5fd40, {{493.7, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                            Button, 0x117d5fe80, {{584.0, 342.0}, {84.7, 36.0}}, label: 'Search'
+                              Image, 0x110da8000, {{590.0, 350.7}, {19.3, 20.3}}, identifier: 'panel.search'
+                          Other, 0x110da8140, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x110da8280, {{381.7, 342.0}, {102.0, 36.0}}
+                            Other, 0x110da83c0, {{381.7, 342.0}, {102.0, 36.0}}
+                              Other, 0x110da8500, {{381.7, 342.0}, {102.0, 36.0}}
+                              Other, 0x110da8640, {{381.7, 342.0}, {102.0, 36.0}}
+                                Other, 0x110da8780, {{381.7, 342.0}, {102.0, 36.0}}
+                                  Other, 0x110da88c0, {{381.7, 342.0}, {102.0, 36.0}}
+                                    Other, 0x110da8a00, {{381.7, 342.0}, {102.0, 36.0}}
+                                  Other, 0x110da8b40, {{381.7, 342.0}, {102.0, 36.0}}
+                                Other, 0x110da8c80, {{381.7, 342.0}, {102.0, 36.0}}
+                        Other, 0x110da8dc0, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x110da8f00, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x110da9040, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x110da9180, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x110da92c0, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x110da9400, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x110da9540, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x110da9680, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x110da97c0, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x110da9900, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x102dcb840, pid: 28354, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x110da9a40, pid: 28354, label: 'Ato Reader'
+  }
+)

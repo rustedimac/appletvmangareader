@@ -1,0 +1,94 @@
+Optional(Attributes: Application, 0x11a9f9cc0, pid: 44433, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11a9f9cc0, pid: 44433, label: 'Ato Reader'
+    Window (Main), 0x11a9f8dc0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11a9f9f40, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11a9f8500, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x11a9fa440, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x11a9f88c0, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11a9fa1c0, {{0.0, 0.0}, {874.0, 402.0}}
+                NavigationBar, 0x11a9f8a00, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Add Server'
+                  Button, 0x11a9fad00, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Back'
+                  StaticText, 0x11a9f9a40, {{392.7, 35.7}, {88.3, 20.7}}, label: 'Add Server'
+                Other, 0x11a9f9b80, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11a9f8c80, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x11a9f9040, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x11a9f9180, {{0.0, 0.0}, {874.0, 402.0}}
+                        CollectionView, 0x11a9f92c0, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'settingsPage.form'
+                          Other, 0x11a9f9400, {{-70.0, -726.0}, {1048.0, 909.3}}
+                          Other, 0x11a9f97c0, {{0.0, 0.0}, {874.0, 402.0}}
+                            Other, 0x11a9f9e00, {{0.0, 0.0}, {874.0, 118.0}}
+                          Other, 0x11a9f9540, {{0.0, 0.0}, {874.0, 402.0}}
+                          Cell, 0x11a9fa080, {{70.0, 78.0}, {700.0, 35.7}}
+                            Other, 0x11a9f8f00, {{70.0, 78.0}, {700.0, 35.7}}
+                            Other, 0x11a9fa300, {{70.0, 78.0}, {700.0, 35.7}}
+                              Other, 0x11a9f8780, {{70.0, 78.0}, {700.0, 35.7}}
+                                Other, 0x11a9f8b40, {{70.0, 78.0}, {700.0, 35.7}}
+                                  StaticText, 0x11a9faf80, {{70.0, 78.0}, {700.0, 35.7}}, label: 'Server Type'
+                          Cell, 0x11a9fabc0, {{70.0, 113.7}, {700.0, 52.0}}
+                            Other, 0x11a9faa80, {{70.0, 113.7}, {700.0, 52.0}}
+                              Other, 0x11a9fa6c0, {{70.0, 113.7}, {700.0, 52.0}}
+                                Other, 0x11a9fb200, {{70.0, 113.7}, {700.0, 52.0}}
+                                  Other, 0x11a9fa940, {{70.0, 113.7}, {700.0, 52.0}}
+                            Other, 0x11a9fae40, {{70.0, 113.7}, {700.0, 52.0}}
+                              Other, 0x11a9fa800, {{70.0, 113.7}, {700.0, 52.0}}
+                                Other, 0x11a9fa580, {{70.0, 113.7}, {700.0, 52.0}}
+                                  SegmentedControl, 0x11a9f9900, {{70.0, 124.3}, {700.0, 31.0}}, identifier: 'serverEditor.kind'
+                                    Button, 0x11a9f9680, {{70.0, 124.3}, {100.0, 32.0}}, label: 'Kavita', Selected
+                                    Button, 0x11a9f8640, {{170.0, 124.3}, {100.0, 32.0}}, label: 'Komga'
+                                    Button, 0x11a9f83c0, {{270.0, 124.3}, {100.0, 32.0}}, label: 'Stump'
+                                    Button, 0x11a9f8280, {{370.0, 124.3}, {100.0, 32.0}}, label: 'Suwayomi'
+                                    Button, 0x11a9f8140, {{470.0, 124.3}, {100.0, 32.0}}, label: 'Calibre'
+                                    Button, 0x11a9f8000, {{570.0, 124.3}, {100.0, 32.0}}, label: 'OPDS'
+                                    Button, 0x11a9fcf00, {{670.0, 124.3}, {100.0, 32.0}}, label: 'Folder'
+                          Other, 0x11a9fd180, {{-70.0, 183.3}, {1048.0, 185.0}}
+                          Cell, 0x11a9fca00, {{70.0, 183.3}, {700.0, 35.7}}
+                            Other, 0x11a9fd040, {{70.0, 183.3}, {700.0, 35.7}}
+                            Other, 0x11a9fcb40, {{70.0, 183.3}, {700.0, 35.7}}
+                              Other, 0x11a9fc780, {{70.0, 183.3}, {700.0, 35.7}}
+                                Other, 0x11aa00000, {{70.0, 183.3}, {700.0, 35.7}}
+                                  StaticText, 0x11aa00140, {{70.0, 183.3}, {700.0, 35.7}}, label: 'Kavita Server'
+                          Cell, 0x11aa00280, {{70.0, 218.7}, {700.0, 52.0}}
+                            Other, 0x11aa003c0, {{70.0, 218.7}, {700.0, 52.0}}
+                              Other, 0x11aa00500, {{70.0, 218.7}, {700.0, 52.0}}
+                            Other, 0x11aa00640, {{70.0, 218.7}, {700.0, 52.0}}
+                              Other, 0x11aa00780, {{70.0, 218.7}, {700.0, 52.0}}
+                                Other, 0x11aa008c0, {{70.0, 218.7}, {700.0, 52.0}}
+                                  TextField, 0x11aa00a00, {{90.0, 233.7}, {660.0, 22.0}}, identifier: 'serverEditor.name', placeholderValue: 'Name (optional)'
+                          Cell, 0x11aa00b40, {{70.0, 271.0}, {700.0, 52.0}}
+                            Other, 0x11aa00c80, {{70.0, 271.0}, {700.0, 52.0}}
+                              Other, 0x11aa00dc0, {{70.0, 271.0}, {700.0, 52.0}}
+                            Other, 0x11aa00f00, {{70.0, 271.0}, {700.0, 52.0}}
+                              Other, 0x11aa01040, {{70.0, 271.0}, {700.0, 52.0}}
+                                Other, 0x11aa01180, {{70.0, 271.0}, {700.0, 52.0}}
+                                  TextField, 0x11aa012c0, {{90.0, 286.0}, {660.0, 22.0}}, identifier: 'serverEditor.address', placeholderValue: 'Address, e.g. kavita.local:5000'
+                          Other, 0x11aa01400, {{90.0, 270.0}, {660.0, 1.0}}
+                          Cell, 0x11aa01540, {{70.0, 323.0}, {700.0, 45.3}}
+                            Other, 0x11aa01680, {{70.0, 323.0}, {700.0, 45.3}}
+                            Other, 0x11aa017c0, {{70.0, 323.0}, {700.0, 45.3}}
+                              Other, 0x11aa01900, {{70.0, 323.0}, {700.0, 45.3}}
+                                Other, 0x11aa01a40, {{70.0, 323.0}, {700.0, 45.3}}
+                                  StaticText, 0x11aa01b80, {{70.0, 323.0}, {700.0, 45.3}}, identifier: 'serverEditor.addressHelp', label: 'The address you open Kavita at in a browser, for example http://kavita.local:5000. The full OPDS URL from Kavita → User Settings → 3rd Party Clients works too.'
+                          Other, 0x11aa01cc0, {{-70.0, 368.0}, {1048.0, 209.3}}
+                          Cell, 0x11aa01e00, {{70.0, 368.0}, {700.0, 35.7}}
+                            Other, 0x11aa01f40, {{70.0, 368.0}, {700.0, 35.7}}
+                            Other, 0x11aa02080, {{70.0, 368.0}, {700.0, 35.7}}
+                              Other, 0x11aa021c0, {{70.0, 368.0}, {700.0, 35.7}}
+                                Other, 0x11aa02300, {{70.0, 368.0}, {700.0, 35.7}}
+                                  StaticText, 0x11aa02440, {{70.0, 368.0}, {700.0, 35.7}}, label: 'Sign-In for Me'
+                          Other, 0x11aa02580, {{841.0, 78.0}, {30.0, 262.0}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                            Other, 0x11aa026c0, {{868.0, 81.0}, {3.0, 112.7}}
+                          Other, 0x11aa02800, {{841.0, 78.0}, {30.0, 262.0}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                            Other, 0x11aa02940, {{868.0, 81.0}, {3.0, 112.7}}
+                        Other, 0x11aa02a80, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                Toolbar, 0x11aa02bc0, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                  Other, 0x11aa02d00, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11aa02e40, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x11a9f9cc0, pid: 44433, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11aa02f80, pid: 44433, label: 'Ato Reader'
+  }
+)

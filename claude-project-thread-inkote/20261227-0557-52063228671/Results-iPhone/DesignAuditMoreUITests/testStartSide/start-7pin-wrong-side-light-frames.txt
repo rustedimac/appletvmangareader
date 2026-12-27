@@ -1,0 +1,42 @@
+Optional(Attributes: Application, 0x11a9ff480, pid: 46854, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11a9ff480, pid: 46854, label: 'Ato Reader'
+    Window (Main), 0x11a9ff340, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11a9fe940, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11a9fef80, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x11a9ff5c0, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x11a9ff980, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11a9ff200, {{0.0, 0.0}, {874.0, 402.0}}
+                NavigationBar, 0x11a9fe1c0, {{0.0, 24.0}, {874.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting'
+                  Button, 0x11a9fdf40, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Back'
+                Other, 0x11a9fdcc0, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11a9fe080, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x11aa00000, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x11aa00140, {{0.0, 0.0}, {874.0, 402.0}}
+                        Button, 0x11aa00280, {{468.7, 95.0}, {96.0, 60.0}}, identifier: 'pin.key.1', label: '1'
+                        Button, 0x11aa003c0, {{574.7, 95.0}, {96.0, 60.0}}, identifier: 'pin.key.2', label: '2'
+                        Button, 0x11aa00500, {{680.7, 95.0}, {96.0, 60.0}}, identifier: 'pin.key.3', label: '3'
+                        Image, 0x11aa00640, {{237.3, 145.7}, {28.7, 34.3}}, label: 'Lock'
+                        Button, 0x11aa00780, {{468.7, 165.0}, {96.0, 60.0}}, identifier: 'pin.key.4', label: '4'
+                        Button, 0x11aa008c0, {{574.7, 165.0}, {96.0, 60.0}}, identifier: 'pin.key.5', label: '5'
+                        Button, 0x11aa00a00, {{680.7, 165.0}, {96.0, 60.0}}, identifier: 'pin.key.6', label: '6'
+                        StaticText, 0x11aa00b40, {{140.2, 192.8}, {222.7, 26.3}}, identifier: 'pin.title', label: 'Enter the Parental PIN'
+                        StaticText, 0x11aa00c80, {{124.8, 229.2}, {253.3, 18.0}}, label: 'Me asks for the parental PIN to open.'
+                        Button, 0x11aa00dc0, {{468.7, 235.0}, {96.0, 60.0}}, identifier: 'pin.key.7', label: '7'
+                        Button, 0x11aa00f00, {{574.7, 235.0}, {96.0, 60.0}}, identifier: 'pin.key.8', label: '8'
+                        Button, 0x11aa01040, {{680.7, 235.0}, {96.0, 60.0}}, identifier: 'pin.key.9', label: '9'
+                        Other, 0x11aa01180, {{185.7, 263.3}, {132.0, 18.0}}, identifier: 'pin.dots', label: 'PIN', value: 0
+                        StaticText, 0x11aa012c0, {{209.0, 297.2}, {85.0, 20.3}}, identifier: 'pin.message', label: 'Wrong PIN.'
+                        Button, 0x11aa01400, {{574.7, 305.0}, {96.0, 60.0}}, identifier: 'pin.key.0', label: '0'
+                        Button, 0x11aa01540, {{680.7, 305.0}, {96.0, 60.0}}, identifier: 'pin.delete', label: 'Delete'
+                Toolbar, 0x11aa01680, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                  Other, 0x11aa017c0, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11aa01900, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x11a9ff480, pid: 46854, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11aa01a40, pid: 46854, label: 'Ato Reader'
+  }
+)

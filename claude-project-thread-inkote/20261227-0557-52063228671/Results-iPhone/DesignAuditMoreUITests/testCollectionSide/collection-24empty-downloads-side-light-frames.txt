@@ -1,0 +1,176 @@
+Optional(Attributes: Application, 0x102dcb840, pid: 31465, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x102dcb840, pid: 31465, label: 'Ato Reader'
+    Window (Main), 0x102dcb340, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x102dcae40, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x102dcb480, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x102dcb700, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x102dc8f00, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x105c29040, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x105c28280, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x105c2bc00, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x105c29cc0, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x105c2aa80, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x105c28c80, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x105c29b80, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x105c29900, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x105c28dc0, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Collection'
+                              Other, 0x105c29680, {{38.0, 24.0}, {154.0, 44.0}}
+                                Other, 0x105c2b700, {{38.0, 24.0}, {154.0, 44.0}}
+                                  Other, 0x105c2b5c0, {{38.0, 22.7}, {154.0, 46.7}}
+                                  StaticText, 0x105c2b0c0, {{70.0, 22.7}, {154.0, 46.7}}, identifier: 'browseBar.title', label: 'Collection'
+                              Other, 0x105c29540, {{679.3, 28.0}, {152.7, 36.0}}
+                                Other, 0x105c2a6c0, {{679.3, 28.0}, {152.7, 36.0}}
+                                  Button, 0x105c2a580, {{679.3, 24.0}, {152.7, 44.0}}, identifier: 'collection.sections', label: 'Section', value: Downloads
+                                    Button, 0x105c2a440, {{679.3, 24.0}, {152.7, 44.0}}
+                                      Image, 0x105c2a1c0, {{400.7, 36.7}, {21.0, 18.7}}, label: 'Heart'
+                                      StaticText, 0x105c29a40, {{431.0, 36.3}, {68.3, 19.3}}, label: 'Favorites'
+                                      Image, 0x105c2a080, {{447.7, 34.7}, {24.0, 22.7}}, label: 'Tray'
+                                      StaticText, 0x105c2ad00, {{480.0, 36.3}, {62.7, 19.3}}, label: 'Updates'
+                                      Image, 0x105c2b200, {{498.0, 37.7}, {19.7, 17.0}}, label: 'List'
+                                      StaticText, 0x105c2a300, {{527.0, 36.3}, {35.0, 19.3}}, label: 'Lists'
+                                      Image, 0x105c28a00, {{547.3, 35.0}, {15.3, 22.0}}, label: 'Bookmark'
+                                      StaticText, 0x105c2bd40, {{574.7, 36.3}, {83.3, 19.3}}, label: 'Bookmarks'
+                                      Image, 0x105c297c0, {{592.3, 35.3}, {21.3, 21.3}}, label: 'Save Word'
+                                      StaticText, 0x105c2b840, {{623.0, 36.3}, {70.0, 19.3}}, label: 'Word List'
+                                      Image, 0x105c2a800, {{640.7, 35.3}, {21.0, 21.0}}, label: 'History'
+                                      StaticText, 0x105c2a940, {{671.0, 36.3}, {54.0, 19.3}}, label: 'History'
+                                      Image, 0x105c29f40, {{689.0, 35.3}, {20.0, 21.0}}, label: 'Download'
+                                      StaticText, 0x105c28140, {{718.7, 36.3}, {82.7, 19.3}}, label: 'Downloads'
+                                      Image, 0x105c2b340, {{737.0, 35.7}, {20.0, 20.3}}, label: 'Stats'
+                                      StaticText, 0x105c29e00, {{766.7, 36.3}, {38.7, 19.3}}, label: 'Stats'
+                                      Image, 0x117d5c000, {{811.0, 42.7}, {11.3, 6.7}}, identifier: 'chevron.down', label: 'Go Down'
+                            Other, 0x117d5c140, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x117d5c280, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x117d5c3c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x117d5c500, {{0.0, 0.0}, {874.0, 402.0}}
+                                    Other, 0x117d5c640, {{378.0, 82.0}, {118.0, 6.0}}
+                                    ScrollView, 0x117d5c780, {{0.0, 96.0}, {874.0, 306.0}}, identifier: 'collection.pages'
+                                      Other, 0x117d5c8c0, {{-5244.0, 96.0}, {6992.0, 242.0}}
+                                        Other, 0x117d5ca00, {{70.0, 96.0}, {4664.0, 306.0}}
+                                          ScrollView, 0x117d5cb40, {{-5244.0, 96.0}, {0.0, 0.0}}
+                                            Other, 0x117d5cc80, {{-5244.0, 96.0}, {0.0, 0.0}}
+                                              Image, 0x117d5cdc0, {{4343.0, 125.7}, {64.3, 64.3}}, label: 'History'
+                                              StaticText, 0x117d5cf00, {{4300.2, 207.7}, {149.7, 24.0}}, label: 'Nothing read yet'
+                                              StaticText, 0x117d5d040, {{4179.3, 243.7}, {391.3, 20.3}}, label: 'Series you read show up here, the most recent first.'
+                                          ScrollView, 0x117d5d180, {{-5244.0, 96.0}, {0.0, 0.0}}, identifier: 'stats.page.stats'
+                                            Other, 0x117d5d2c0, {{-5244.0, 96.0}, {0.0, 0.0}}
+                                              StaticText, 0x117d5d400, {{4016.0, 104.0}, {355.0, 102.0}}, identifier: 'stats.today', label: 'Today, 0m'
+                                                StaticText, 0x117d5d540, {{4024.0, 112.0}, {44.0, 19.3}}, label: 'Today'
+                                                StaticText, 0x117d5d680, {{4024.0, 133.3}, {33.0, 26.3}}, label: '0m'
+                                              Other, 0x117d5d7c0, {{4379.0, 104.0}, {355.0, 102.0}}, identifier: 'stats.streak', label: 'Streak, 0 days, 0 of 7 days read this week'
+                                                StaticText, 0x117d5d900, {{4387.0, 112.0}, {46.3, 19.3}}, label: 'Streak'
+                                                StaticText, 0x117d5da40, {{4387.0, 133.3}, {66.7, 26.3}}, label: '0 days'
+                                                Other, 0x117d5db80, {{4390.7, 165.7}, {157.3, 32.3}}, label: '0 of 7 days read this week'
+                                                  StaticText, 0x117d5dcc0, {{4395.5, 184.7}, {7.0, 13.3}}, label: 'S'
+                                                  StaticText, 0x117d5de00, {{4418.2, 184.7}, {9.7, 13.3}}, label: 'M'
+                                                  StaticText, 0x117d5df40, {{4443.5, 184.7}, {7.0, 13.3}}, label: 'T'
+                                                  StaticText, 0x117d5e080, {{4465.8, 184.7}, {10.3, 13.3}}, label: 'W'
+                                                  StaticText, 0x117d5e1c0, {{4491.5, 184.7}, {7.0, 13.3}}, label: 'T'
+                                                  StaticText, 0x117d5e300, {{4515.8, 184.7}, {6.3, 13.3}}, label: 'F'
+                                                  StaticText, 0x117d5e440, {{4539.5, 184.7}, {7.0, 13.3}}, label: 'S'
+                                              Other, 0x117d5e580, {{4016.0, 222.0}, {256.0, 52.0}}, identifier: 'stats.ranges'
+                                                Button, 0x117d5e6c0, {{4020.0, 226.0}, {65.0, 44.0}}, identifier: 'stats.range.week', label: 'Week'
+                                                Button, 0x117d5e800, {{4089.0, 226.0}, {72.0, 44.0}}, identifier: 'stats.range.month', label: 'Month', Selected
+                                                Button, 0x117d5e940, {{4165.0, 226.0}, {56.7, 44.0}}, identifier: 'stats.range.year', label: 'Year'
+                                                Button, 0x117d5ea80, {{4225.7, 226.0}, {42.3, 44.0}}, identifier: 'stats.range.all', label: 'All'
+                                              Button, 0x117d5ebc0, {{4690.0, 226.0}, {44.0, 44.0}}, identifier: 'stats.menu', label: 'More'
+                                                Button, 0x117d5ed00, {{0.0, 0.0}, {0.0, 0.0}}
+                                                  Image, 0x117d5ee40, {{4690.0, 226.0}, {44.0, 44.0}}, label: 'More'
+                                              Button, 0x117d5ef80, {{4010.0, 282.0}, {44.0, 44.0}}, identifier: 'stats.period.back', label: 'Previous Month', Disabled
+                                              Button, 0x117d5f0c0, {{4301.7, 285.0}, {145.3, 20.3}}, identifier: 'stats.period', label: 'December 2026'
+                                                StaticText, 0x117d5f200, {{4301.7, 285.0}, {129.3, 20.3}}, label: 'December 2026'
+                                                Image, 0x117d5f340, {{4436.3, 292.0}, {10.7, 6.3}}, identifier: 'chevron.down', label: 'Go Down'
+                                              StaticText, 0x117d5f480, {{4328.0, 307.3}, {94.0, 15.7}}, label: 'Dec 1 – 27, so far'
+                                              Button, 0x117d5f5c0, {{4696.0, 282.0}, {44.0, 44.0}}, identifier: 'stats.period.next', label: 'Next Month', Disabled
+                                              StaticText, 0x117d5f700, {{4016.0, 342.0}, {173.7, 63.7}}, identifier: 'stats.range.time', label: 'Time Read, 0m'
+                                                StaticText, 0x117d5f840, {{4024.0, 350.0}, {76.0, 19.3}}, label: 'Time Read'
+                                                StaticText, 0x117d5f980, {{4024.0, 371.3}, {33.0, 26.3}}, label: '0m'
+                                              StaticText, 0x117d5fac0, {{4197.7, 342.0}, {173.3, 63.7}}, identifier: 'stats.range.pages', label: 'Pages Read, 0'
+                                                StaticText, 0x117d5fc00, {{4205.5, 350.0}, {85.0, 19.3}}, label: 'Pages Read'
+                                                StaticText, 0x117d5fd40, {{4205.5, 371.3}, {14.0, 26.3}}, label: '0'
+                                              StaticText, 0x117d5fe80, {{4379.0, 342.0}, {173.7, 63.7}}, identifier: 'stats.range.days', label: 'Days Read, 0 of 27'
+                                                StaticText, 0x110da8000, {{4387.0, 350.0}, {76.3, 19.3}}, label: 'Days Read'
+                                                StaticText, 0x110da8140, {{4387.0, 371.3}, {71.7, 26.3}}, label: '0 of 27'
+                                              StaticText, 0x110da8280, {{4560.7, 342.0}, {173.3, 63.7}}, identifier: 'stats.range.best', label: 'Best Day, 0m'
+                                                StaticText, 0x110da83c0, {{4568.5, 350.0}, {64.0, 19.3}}, label: 'Best Day'
+                                                StaticText, 0x110da8500, {{4568.5, 371.3}, {33.0, 26.3}}, label: '0m'
+                                              StaticText, 0x110da8640, {{4016.0, 421.7}, {206.3, 19.3}}, identifier: 'stats.empty', label: 'Days you read show up here.'
+                                              Other, 0x110da8780, {{4016.0, 457.0}, {718.0, 244.7}}, identifier: 'stats.more'
+                                                StaticText, 0x110da88c0, {{4016.0, 457.0}, {80.7, 19.3}}, label: 'More Stats'
+                                                Button, 0x110da8a00, {{4016.0, 480.3}, {718.0, 44.0}}, identifier: 'stats.more.patterns', label: 'Reading Patterns'
+                                                  StaticText, 0x110da8b40, {{4016.0, 480.3}, {718.0, 44.0}}, label: 'Reading Patterns'
+                                                  Image, 0x110da8c80, {{4727.0, 497.0}, {6.3, 10.7}}, identifier: 'chevron.right', label: 'Forward'
+                                                Button, 0x110da8dc0, {{4016.0, 524.7}, {718.0, 44.0}}, identifier: 'stats.more.whatYouRead', label: 'What You Read'
+                                                  StaticText, 0x110da8f00, {{4016.0, 524.7}, {718.0, 44.0}}, label: 'What You Read'
+                                                  Image, 0x110da9040, {{4727.0, 541.3}, {6.3, 10.7}}, identifier: 'chevron.right', label: 'Forward'
+                                                Button, 0x110da9180, {{4016.0, 569.0}, {718.0, 44.0}}, identifier: 'stats.more.goals', label: 'Goals'
+                                                  StaticText, 0x110da92c0, {{4016.0, 569.0}, {718.0, 44.0}}, label: 'Goals'
+                                                  Image, 0x110da9400, {{4727.0, 585.7}, {6.3, 10.7}}, identifier: 'chevron.right', label: 'Forward'
+                                                Button, 0x110da9540, {{4016.0, 613.3}, {718.0, 44.0}}, identifier: 'stats.more.achievements', label: 'Achievements'
+                                                  StaticText, 0x110da9680, {{4016.0, 613.3}, {718.0, 44.0}}, label: 'Achievements'
+                                                  Image, 0x110da97c0, {{4727.0, 630.0}, {6.3, 10.7}}, identifier: 'chevron.right', label: 'Forward'
+                                                Button, 0x110da9900, {{4016.0, 657.7}, {718.0, 44.0}}, identifier: 'stats.more.allTime', label: 'Totals, 0 chapters'
+                                                  StaticText, 0x110da9a40, {{4016.0, 669.5}, {46.0, 20.3}}, label: 'Totals'
+                                                  StaticText, 0x110da9b80, {{4623.7, 670.0}, {77.0, 19.3}}, label: '0 chapters'
+                                                  Image, 0x110da9cc0, {{4727.0, 674.3}, {6.3, 10.7}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x110da9e00, {{4016.0, 717.7}, {444.3, 19.3}}, identifier: 'stats.footnote', label: 'Reading time and pages start counting the next time you read.'
+                                          ScrollView, 0x110da9f40, {{0.0, 96.0}, {874.0, 306.0}}
+                                            Other, 0x110daa080, {{0.0, 96.0}, {804.0, 232.7}}
+                                              Image, 0x110daa1c0, {{406.7, 125.7}, {60.7, 64.3}}, identifier: 'downloads.empty', label: 'Download'
+                                              StaticText, 0x110daa300, {{372.7, 207.7}, {128.7, 24.0}}, identifier: 'downloads.empty', label: 'No downloads'
+                                              StaticText, 0x110daa440, {{202.5, 243.7}, {469.0, 61.0}}, identifier: 'downloads.empty', label: 'Open a series and tap the download button next to a chapter, or choose Download at the top of the page. Downloaded chapters open with no network.'
+                                          Other, 0x110daa580, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Other, 0x110daa6c0, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Other, 0x110daa800, {{0.0, 0.0}, {0.0, 0.0}}
+                                      Other, 0x110daa940, {{0.0, 96.0}, {874.0, 306.0}}
+                                        Other, 0x110daaa80, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x110daabc0, {{0.0, 96.0}, {874.0, 306.0}}
+                                        Other, 0x110daad00, {{0.0, 288.0}, {874.0, 114.0}}
+                            Toolbar, 0x110daae40, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x110daaf80, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x110dab0c0, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x110dab200, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x110dab340, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x110dab480, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x110dab5c0, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x110dab700, {{201.7, 338.0}, {102.0, 36.0}}
+                          Other, 0x110dab840, {{201.7, 338.0}, {471.0, 44.0}}
+                            Button, 0x110dab980, {{205.7, 342.0}, {79.0, 36.0}}, label: 'Home'
+                              Image, 0x110dabac0, {{211.7, 350.0}, {19.7, 20.3}}, identifier: 'panel.home'
+                            Button, 0x110dabc00, {{288.7, 342.0}, {89.0, 36.0}}, label: 'Library'
+                              Image, 0x110dabd40, {{294.7, 350.0}, {23.3, 21.3}}, identifier: 'panel.library'
+                            Button, 0x110dabe80, {{381.7, 342.0}, {102.0, 36.0}}, label: 'Collection', Selected
+                              Image, 0x110ff4000, {{387.7, 351.3}, {19.0, 18.3}}, identifier: 'panel.collection'
+                            Button, 0x110ff4140, {{487.7, 342.0}, {92.3, 36.0}}, label: 'Settings'
+                              Image, 0x110ff4280, {{493.7, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                            Button, 0x110ff43c0, {{584.0, 342.0}, {84.7, 36.0}}, label: 'Search'
+                              Image, 0x110ff4500, {{590.0, 350.7}, {19.3, 20.3}}, identifier: 'panel.search'
+                          Other, 0x110ff4640, {{201.7, 338.0}, {471.0, 44.0}}
+                          Other, 0x110ff4780, {{381.7, 342.0}, {102.0, 36.0}}
+                            Other, 0x110ff48c0, {{381.7, 342.0}, {102.0, 36.0}}
+                              Other, 0x110ff4a00, {{381.7, 342.0}, {102.0, 36.0}}
+                              Other, 0x110ff4b40, {{381.7, 342.0}, {102.0, 36.0}}
+                                Other, 0x110ff4c80, {{381.7, 342.0}, {102.0, 36.0}}
+                                  Other, 0x110ff4dc0, {{381.7, 342.0}, {102.0, 36.0}}
+                                    Other, 0x110ff4f00, {{381.7, 342.0}, {102.0, 36.0}}
+                                  Other, 0x110ff5040, {{381.7, 342.0}, {102.0, 36.0}}
+                                Other, 0x110ff5180, {{381.7, 342.0}, {102.0, 36.0}}
+                        Other, 0x110ff52c0, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x110ff5400, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x110ff5540, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x110ff5680, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x110ff57c0, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x110ff5900, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x110ff5a40, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x110ff5b80, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x110ff5cc0, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x110ff5e00, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x102dcb840, pid: 31465, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x110ff5f40, pid: 31465, label: 'Ato Reader'
+  }
+)

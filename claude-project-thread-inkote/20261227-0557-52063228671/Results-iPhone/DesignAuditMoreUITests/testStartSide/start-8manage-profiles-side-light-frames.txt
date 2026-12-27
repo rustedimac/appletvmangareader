@@ -1,0 +1,108 @@
+Optional(Attributes: Application, 0x11a9fe940, pid: 48466, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11a9fe940, pid: 48466, label: 'Ato Reader'
+    Window (Main), 0x11a9fb700, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11a9fb980, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11a9fbac0, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11a9fbc00, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x11a9fbd40, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x11a9fbe80, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11a9fb840, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x110da0000, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x110da0140, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x110da0280, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x110da03c0, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x110da0500, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x110da0640, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x110da0780, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Profiles'
+                              Button, 0x110da08c0, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x110da0a00, {{406.7, 35.7}, {60.7, 20.7}}, label: 'Profiles'
+                            Other, 0x110da0b40, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x110da0c80, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x110da0dc0, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x110da0f00, {{0.0, 0.0}, {874.0, 402.0}}
+                                    CollectionView, 0x110da1040, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x110da1180, {{-70.0, -726.0}, {1048.0, 992.7}}
+                                      Other, 0x110da12c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x110da1400, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x110da1540, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x110da1680, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x110da17c0, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Cell, 0x110da1900, {{70.0, 113.0}, {700.0, 62.0}}
+                                        Other, 0x110da1a40, {{70.0, 113.0}, {700.0, 62.0}}
+                                          Other, 0x110da1b80, {{70.0, 113.0}, {700.0, 62.0}}
+                                        Other, 0x110da1cc0, {{70.0, 113.0}, {700.0, 62.0}}
+                                          Other, 0x110da1e00, {{70.0, 113.0}, {700.0, 62.0}}
+                                            Other, 0x110da1f40, {{70.0, 113.0}, {700.0, 62.0}}
+                                              Button, 0x110da2080, {{70.0, 113.0}, {700.0, 62.0}}, identifier: 'profiles.row.Me', label: 'Me, Current'
+                                                Image, 0x110da21c0, {{100.0, 137.7}, {12.0, 13.0}}, identifier: 'person.fill', label: 'Person Silhouette, Filled'
+                                                StaticText, 0x110da2300, {{134.0, 133.8}, {24.0, 20.3}}, label: 'Me'
+                                                StaticText, 0x110da2440, {{670.3, 133.8}, {57.7, 20.3}}, label: 'Current'
+                                                Image, 0x110da2580, {{740.7, 138.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x110da26c0, {{70.0, 175.0}, {700.0, 62.0}}
+                                        Other, 0x110da2800, {{70.0, 175.0}, {700.0, 62.0}}
+                                          Other, 0x110da2940, {{70.0, 175.0}, {700.0, 62.0}}
+                                        Other, 0x110da2a80, {{70.0, 175.0}, {700.0, 62.0}}
+                                          Other, 0x110da2bc0, {{70.0, 175.0}, {700.0, 62.0}}
+                                            Other, 0x110da2d00, {{70.0, 175.0}, {700.0, 62.0}}
+                                              Button, 0x110da2e40, {{70.0, 175.0}, {700.0, 62.0}}, identifier: 'profiles.row.Kid', label: 'Kid'
+                                                Image, 0x110da2f80, {{98.0, 198.3}, {16.3, 15.7}}, identifier: 'star.fill', label: 'Favorite'
+                                                StaticText, 0x110da30c0, {{134.0, 195.8}, {25.0, 20.3}}, label: 'Kid'
+                                                Image, 0x110da3200, {{740.7, 200.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x110da3340, {{134.0, 174.0}, {616.0, 1.0}}
+                                      Cell, 0x110da3480, {{70.0, 237.0}, {700.0, 29.7}}
+                                        Other, 0x110da35c0, {{70.0, 237.0}, {700.0, 29.7}}
+                                        Other, 0x110da3700, {{70.0, 237.0}, {700.0, 29.7}}
+                                          Other, 0x110da3840, {{70.0, 237.0}, {700.0, 29.7}}
+                                            Other, 0x110da3980, {{70.0, 237.0}, {700.0, 29.7}}
+                                              StaticText, 0x110da3ac0, {{70.0, 237.0}, {700.0, 29.7}}, label: 'Each profile has its own favorites, reading progress, reader settings and server logins.'
+                                      Other, 0x110da3c00, {{-70.0, 266.7}, {1048.0, 893.7}}
+                                      Cell, 0x110da3d40, {{70.0, 284.3}, {700.0, 52.0}}
+                                        Other, 0x110da3e80, {{70.0, 284.3}, {700.0, 52.0}}
+                                          Other, 0x110d98000, {{70.0, 284.3}, {700.0, 52.0}}
+                                        Other, 0x110d98140, {{70.0, 284.3}, {700.0, 52.0}}
+                                          Other, 0x110d98280, {{70.0, 284.3}, {700.0, 52.0}}
+                                            Other, 0x110d983c0, {{70.0, 284.3}, {700.0, 52.0}}
+                                              Button, 0x110d98500, {{70.0, 284.3}, {700.0, 52.0}}, identifier: 'profiles.add', label: 'Add Profile'
+                                                StaticText, 0x110d98640, {{93.0, 300.2}, {120.7, 20.3}}, label: 'Add Profile'
+                                                Image, 0x110d98780, {{93.0, 301.3}, {18.0, 18.0}}, label: 'Plus'
+                                                Image, 0x110d988c0, {{740.7, 304.3}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x110d98a00, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                        Other, 0x110d98b40, {{868.0, 81.0}, {3.0, 243.0}}
+                                      Other, 0x110d98c80, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                        Other, 0x110d98dc0, {{868.0, 81.0}, {3.0, 243.0}}
+                                    Other, 0x110d98f00, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x110d99040, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x110d99180, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x110d992c0, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x110d99400, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x110d99540, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x110d99680, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x110d997c0, {{38.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x110d99900, {{38.0, 338.0}, {44.0, 44.0}}
+                            Button, 0x110d99a40, {{38.0, 338.0}, {44.0, 44.0}}, label: 'Settings', value: Collapsed, Selected
+                              Image, 0x110d99b80, {{50.3, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                          Other, 0x110d99cc0, {{38.0, 338.0}, {44.0, 44.0}}
+                        Other, 0x110d99e00, {{792.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x110d99f40, {{792.0, 338.0}, {44.0, 44.0}}
+                            Other, 0x110d9a080, {{792.0, 338.0}, {44.0, 44.0}}
+                              Button, 0x110d9a1c0, {{792.0, 338.0}, {44.0, 44.0}}, label: 'Search'
+                                Image, 0x110d9a300, {{804.3, 350.7}, {19.3, 20.0}}, identifier: 'panel.search'
+                            Other, 0x110d9a440, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x110d9a580, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x110d9a6c0, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x110d9a800, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x110d9a940, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x110d9aa80, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x110d9abc0, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x110d9ad00, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x110d9ae40, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x110d9af80, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x11a9fe940, pid: 48466, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x110d9b0c0, pid: 48466, label: 'Ato Reader'
+  }
+)
