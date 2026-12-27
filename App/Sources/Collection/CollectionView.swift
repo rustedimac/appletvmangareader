@@ -179,7 +179,6 @@ struct CollectionView: View {
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .resetsNavigationWhenLeft(path: $path)
         .onAppear {
-            PagerTrace.log("appear restored \(restored) section \(section) profile \(model.activeProfile.name)")
             if !restored {
                 restored = true
                 open(only ?? UITestingSeed.initialCollectionSection ?? model.collectionSection)
@@ -215,9 +214,8 @@ struct CollectionView: View {
             model.setCollectionSection(new)
             #if os(iOS)
             // A tapped tab (or a command) turns the pages; a swipe already has.
-            PagerTrace.log("section \(new) w\(pagerWidth) phase \(pagerPhase)")
             if !isSwiping {
-                withAnimation(PagerTrace.fix == "1" ? nil : .snappy) { turnPages(to: new, width: pagerWidth) }
+                withAnimation(.snappy) { turnPages(to: new, width: pagerWidth) }
             }
             #endif
             // Picking another section ends a command's request.
@@ -269,7 +267,6 @@ struct CollectionView: View {
             if !sectionsInBar, only == nil {
                 CollectionPageDots(count: sections.count, position: pagerPosition)
             }
-            if restored || !["B", "C"].contains(PagerTrace.fix) {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(sections) { s in
@@ -288,33 +285,8 @@ struct CollectionView: View {
             .scrollPosition($pagerScroll)
             .scrollIndicators(.never)
             .accessibilityIdentifier("collection.pages")
-            .overlay(alignment: .bottom) {
-                TimelineView(.periodic(from: .now, by: 2)) { _ in
-                    Text(PagerTrace.lines.suffix(60).joined(separator: " | ")).font(.system(size: 4))
-                        .accessibilityIdentifier("pager.trace")
-                }
-            }
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.width } action: { _, width in
-                PagerTrace.log("content \(width)")
-                if PagerTrace.fix == "2", !isSwiping { turnPages(to: section, width: pagerWidth) }
-            }
-            .onAppear {
-                PagerTrace.log("pager appear section \(section) w\(pagerWidth)")
-            }
-            .task {
-                guard PagerTrace.fix == "A" else { return }
-                for _ in 0..<50 {
-                    try? await Task.sleep(for: .milliseconds(100))
-                    if !isSwiping, let index = sections.firstIndex(of: section), index != pagerIndex {
-                        PagerTrace.log("loop at \(pagerIndex)")
-                        turnPages(to: section, width: pagerWidth)
-                    }
-                }
-            }
-            .defaultScrollAnchor(PagerTrace.fix == "C" ? UnitPoint(x: CGFloat(sections.firstIndex(of: section) ?? 0) / CGFloat(max(sections.count - 1, 1)), y: 0) : nil, for: .initialOffset)
             .onScrollPhaseChange { _, phase in
                 pagerPhase = phase
-                PagerTrace.log("phase \(phase) idx \(pagerIndex)")
                 // Settled: the page in view wins, also over a tapped tab's
                 // scroll that a swipe cut short.
                 guard phase == .idle, sections.indices.contains(pagerIndex) else { return }
@@ -331,26 +303,22 @@ struct CollectionView: View {
                 return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / width).rounded())
             } action: { _, index in
                 pagerIndex = index
-                PagerTrace.log("index \(index) section \(section)")
                 guard isSwiping, sections.indices.contains(index) else { return }
                 section = sections[index]
             }
             // A new width (a rotation, or a launch in landscape) keeps
             // the old offset, which can settle on the page before.
             .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width } action: { _, width in
-                PagerTrace.log("container \(width) section \(section)")
                 if !isSwiping { turnPages(to: section, width: width) }
             }
             // A section that comes or goes moves the pages after it.
             .onChange(of: sections) { _, _ in turnPages(to: section, width: pagerWidth) }
-            } else { Color.clear }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
         // After a profile switch the section can be set before the width is
         // known, and the pager would stay on Favorites under its name.
         .onChange(of: pagerWidth) { _, width in
-            PagerTrace.log("pagerWidth \(width) section \(section)")
             if !isSwiping { turnPages(to: section, width: width) }
         }
     }
@@ -361,7 +329,6 @@ struct CollectionView: View {
     private func turnPages(to section: CollectionSection, width: CGFloat) {
         guard let index = sections.firstIndex(of: section) else { return }
         pagerScroll.scrollTo(x: CGFloat(index) * width)
-        PagerTrace.log("turn \(section) x\(CGFloat(index) * width)")
     }
 
     /// One section's page. Downloads is a `List` (Edit picks its rows),
@@ -652,10 +619,3 @@ enum CameraButtonMetrics {
     static let gap: CGFloat = 16
 }
 #endif
-
-@MainActor enum PagerTrace {
-    static var lines: [String] = []
-    static let start = Date()
-    static let fix = UserDefaults.standard.string(forKey: "pagerFix") ?? "0"
-    static func log(_ t: String) { lines.append(String(format: "%.2f ", Date().timeIntervalSince(start)) + t) }
-}
