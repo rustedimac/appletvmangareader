@@ -1,0 +1,140 @@
+Optional(Attributes: Application, 0x10298e940, pid: 13058, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10298e940, pid: 13058, label: 'Ato Reader'
+    Window (Main), 0x105f5ed00, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x105f5ee40, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x105f5ebc0, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x105f5e6c0, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x105f5ea80, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x105f5e800, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x105f5e580, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x105f5ef80, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x105f5f0c0, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x105f5f200, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x105f5f340, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x105f5f480, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x105f5f5c0, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x105f5f700, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Trackers'
+                              Button, 0x105f5f840, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x105f5f980, {{402.3, 35.7}, {69.0, 20.7}}, label: 'Trackers'
+                            Other, 0x105f5fac0, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x105f5fc00, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x105f5fd40, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x105f5fe80, {{0.0, 0.0}, {874.0, 402.0}}
+                                    CollectionView, 0x105f5e940, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x10627c000, {{-70.0, -726.0}, {1048.0, 1129.3}}
+                                      Other, 0x10627c140, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x10627c280, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x10627c3c0, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x10627c500, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x10627c640, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Cell, 0x10627c780, {{70.0, 78.0}, {700.0, 35.7}}
+                                        Other, 0x10627c8c0, {{70.0, 78.0}, {700.0, 35.7}}
+                                        Other, 0x10627ca00, {{70.0, 78.0}, {700.0, 35.7}}
+                                          Other, 0x10627cb40, {{70.0, 78.0}, {700.0, 35.7}}
+                                            Other, 0x10627cc80, {{70.0, 78.0}, {700.0, 35.7}}
+                                              StaticText, 0x10627cdc0, {{70.0, 78.0}, {700.0, 35.7}}, label: 'Accounts'
+                                      Cell, 0x10627cf00, {{70.0, 113.7}, {700.0, 52.0}}
+                                        Other, 0x10627d040, {{70.0, 113.7}, {700.0, 52.0}}
+                                          Other, 0x10627d180, {{70.0, 113.7}, {700.0, 52.0}}
+                                        Other, 0x10627d2c0, {{70.0, 113.7}, {700.0, 52.0}}
+                                          Other, 0x10627d400, {{70.0, 113.7}, {700.0, 52.0}}
+                                            Other, 0x10627d540, {{70.0, 113.7}, {700.0, 52.0}}
+                                              Button, 0x10627d680, {{70.0, 113.7}, {700.0, 52.0}}, identifier: 'trackers.anilist', label: 'AniList, Not Signed In'
+                                                Image, 0x10627d7c0, {{92.3, 130.7}, {20.7, 18.3}}, label: 'List'
+                                                StaticText, 0x10627d900, {{92.3, 129.5}, {89.0, 20.3}}, label: 'AniList'
+                                                StaticText, 0x10627da40, {{625.3, 129.5}, {102.7, 20.3}}, label: 'Not Signed In'
+                                                Image, 0x10627db80, {{740.7, 133.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x10627dcc0, {{70.0, 165.7}, {700.0, 52.0}}
+                                        Other, 0x10627de00, {{70.0, 165.7}, {700.0, 52.0}}
+                                          Other, 0x10627df40, {{70.0, 165.7}, {700.0, 52.0}}
+                                        Other, 0x10627e080, {{70.0, 165.7}, {700.0, 52.0}}
+                                          Other, 0x10627e1c0, {{70.0, 165.7}, {700.0, 52.0}}
+                                            Other, 0x10627e300, {{70.0, 165.7}, {700.0, 52.0}}
+                                              Button, 0x10627e440, {{70.0, 165.7}, {700.0, 52.0}}, identifier: 'trackers.myanimelist', label: 'MyAnimeList, Not Signed In'
+                                                Image, 0x10627e580, {{90.0, 180.0}, {26.7, 23.7}}, label: 'Library'
+                                                StaticText, 0x10627e6c0, {{90.0, 180.0}, {137.3, 23.7}}, label: 'MyAnimeList'
+                                                StaticText, 0x10627e800, {{625.3, 181.5}, {102.7, 20.3}}, label: 'Not Signed In'
+                                                Image, 0x10627e940, {{740.7, 185.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x10627ea80, {{130.0, 164.7}, {620.0, 1.0}}
+                                      Cell, 0x10627ebc0, {{70.0, 217.7}, {700.0, 52.0}}
+                                        Other, 0x10627ed00, {{70.0, 217.7}, {700.0, 52.0}}
+                                          Other, 0x10627ee40, {{70.0, 217.7}, {700.0, 52.0}}
+                                        Other, 0x10627ef80, {{70.0, 217.7}, {700.0, 52.0}}
+                                          Other, 0x10627f0c0, {{70.0, 217.7}, {700.0, 52.0}}
+                                            Other, 0x10627f200, {{70.0, 217.7}, {700.0, 52.0}}
+                                              Button, 0x10627f340, {{70.0, 217.7}, {700.0, 52.0}}, identifier: 'trackers.mangaupdates', label: 'MangaUpdates, Not Signed In'
+                                                StaticText, 0x10627f480, {{90.7, 233.5}, {156.0, 20.5}}, label: 'MangaUpdates'
+                                                Image, 0x10627f5c0, {{90.7, 233.7}, {22.3, 20.3}}, label: 'Checklist'
+                                                StaticText, 0x10627f700, {{625.3, 233.5}, {102.7, 20.3}}, label: 'Not Signed In'
+                                                Image, 0x10627f840, {{740.7, 237.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x10627f980, {{130.0, 216.7}, {620.0, 1.0}}
+                                      Cell, 0x10627fac0, {{70.0, 269.7}, {700.0, 52.0}}
+                                        Other, 0x10627fc00, {{70.0, 269.7}, {700.0, 52.0}}
+                                          Other, 0x10627fd40, {{70.0, 269.7}, {700.0, 52.0}}
+                                        Other, 0x10627fe80, {{70.0, 269.7}, {700.0, 52.0}}
+                                          Other, 0x105df4000, {{70.0, 269.7}, {700.0, 52.0}}
+                                            Other, 0x105df4140, {{70.0, 269.7}, {700.0, 52.0}}
+                                              Button, 0x105df4280, {{70.0, 269.7}, {700.0, 52.0}}, identifier: 'trackers.kitsu', label: 'Kitsu, Not Signed In'
+                                                Image, 0x105df43c0, {{94.0, 284.3}, {16.0, 22.7}}, label: 'Bookmark'
+                                                StaticText, 0x105df4500, {{94.0, 284.3}, {74.3, 22.7}}, label: 'Kitsu'
+                                                StaticText, 0x105df4640, {{625.3, 285.5}, {102.7, 20.3}}, label: 'Not Signed In'
+                                                Image, 0x105df4780, {{740.7, 289.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x105df48c0, {{130.0, 268.7}, {620.0, 1.0}}
+                                      Cell, 0x105df4a00, {{70.0, 321.7}, {700.0, 52.0}}
+                                        Other, 0x105df4b40, {{70.0, 321.7}, {700.0, 52.0}}
+                                          Other, 0x105df4c80, {{70.0, 321.7}, {700.0, 52.0}}
+                                        Other, 0x105df4dc0, {{70.0, 321.7}, {700.0, 52.0}}
+                                          Other, 0x105df4f00, {{70.0, 321.7}, {700.0, 52.0}}
+                                            Other, 0x105df5040, {{70.0, 321.7}, {700.0, 52.0}}
+                                              Button, 0x105df5180, {{70.0, 321.7}, {700.0, 52.0}}, identifier: 'trackers.hardcover', label: 'Hardcover, Not Signed In'
+                                                StaticText, 0x105df52c0, {{91.0, 337.5}, {118.3, 20.5}}, label: 'Hardcover'
+                                                Image, 0x105df5400, {{91.0, 337.7}, {22.0, 20.3}}, label: 'Reader'
+                                                StaticText, 0x105df5540, {{625.3, 337.5}, {102.7, 20.3}}, label: 'Not Signed In'
+                                                Image, 0x105df5680, {{740.7, 341.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x105df57c0, {{130.0, 320.7}, {620.0, 1.0}}
+                                      Cell, 0x105df5900, {{70.0, 373.7}, {700.0, 29.7}}
+                                        Other, 0x105df5a40, {{70.0, 373.7}, {700.0, 29.7}}
+                                        Other, 0x105df5b80, {{70.0, 373.7}, {700.0, 29.7}}
+                                          Other, 0x105df5cc0, {{70.0, 373.7}, {700.0, 29.7}}
+                                            Other, 0x105df5e00, {{70.0, 373.7}, {700.0, 29.7}}
+                                              StaticText, 0x105df5f40, {{70.0, 373.7}, {700.0, 29.7}}, label: 'Each profile signs in separately. Sign-ins stay on this iPhone.'
+                                      Other, 0x105df6080, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                        Other, 0x105df61c0, {{868.0, 81.0}, {3.0, 180.3}}
+                                      Other, 0x105df6300, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                        Other, 0x105df6440, {{868.0, 81.0}, {3.0, 180.3}}
+                                    Other, 0x105df6580, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x105df66c0, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x105df6800, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x105df6940, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x105df6a80, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x105df6bc0, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x105df6d00, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x105df6e40, {{38.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x105df6f80, {{38.0, 338.0}, {44.0, 44.0}}
+                            Button, 0x105df70c0, {{38.0, 338.0}, {44.0, 44.0}}, label: 'Settings', value: Collapsed, Selected
+                              Image, 0x105df7200, {{50.3, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                          Other, 0x105df7340, {{38.0, 338.0}, {44.0, 44.0}}
+                        Other, 0x105df7480, {{792.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x105df75c0, {{792.0, 338.0}, {44.0, 44.0}}
+                            Other, 0x105df7700, {{792.0, 338.0}, {44.0, 44.0}}
+                              Button, 0x105df7840, {{792.0, 338.0}, {44.0, 44.0}}, label: 'Search'
+                                Image, 0x105df7980, {{804.3, 350.7}, {19.3, 20.0}}, identifier: 'panel.search'
+                            Other, 0x105df7ac0, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x105df7c00, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x105df7d40, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x105df7e80, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x112d6c000, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x112d6c140, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x112d6c280, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x112d6c3c0, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x112d6c500, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x112d6c640, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x10298e940, pid: 13058, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x112d6c780, pid: 13058, label: 'Ato Reader'
+  }
+)

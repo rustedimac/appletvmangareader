@@ -1,0 +1,107 @@
+Optional(Attributes: Application, 0x10298ebc0, pid: 17214, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10298ebc0, pid: 17214, label: 'Ato Reader'
+    Window (Main), 0x112d6ea80, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x112d6e800, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x112d6ed00, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x112d6ebc0, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x112d6e940, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x112d6f0c0, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x112d6ef80, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x112d6f200, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x112d6f340, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x112d6f480, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x112d6f5c0, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x112d6f700, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x112d6f840, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x112d6f980, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Guides'
+                              Button, 0x112d6fac0, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x112d6fc00, {{409.0, 35.7}, {55.7, 20.7}}, label: 'Guides'
+                            Other, 0x112d6fd40, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x112d6fe80, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x112d6ee40, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x105f5c000, {{0.0, 0.0}, {874.0, 402.0}}
+                                    CollectionView, 0x105f5c140, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x105f5c280, {{-70.0, -726.0}, {1048.0, 909.3}}
+                                      Other, 0x105f5c3c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x105f5c500, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x105f5c640, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x105f5c780, {{0.0, 0.0}, {874.0, 402.0}}
+                                      Cell, 0x105f5c8c0, {{70.0, 78.0}, {700.0, 35.7}}
+                                        Other, 0x105f5ca00, {{70.0, 78.0}, {700.0, 35.7}}
+                                        Other, 0x105f5cb40, {{70.0, 78.0}, {700.0, 35.7}}
+                                          Other, 0x105f5cc80, {{70.0, 78.0}, {700.0, 35.7}}
+                                            Other, 0x105f5cdc0, {{70.0, 78.0}, {700.0, 35.7}}
+                                              StaticText, 0x105f5cf00, {{70.0, 78.0}, {700.0, 35.7}}, label: 'Reading'
+                                      Cell, 0x105f5d040, {{70.0, 113.7}, {700.0, 52.0}}
+                                        Other, 0x105f5d180, {{70.0, 113.7}, {700.0, 52.0}}
+                                          Other, 0x105f5d2c0, {{70.0, 113.7}, {700.0, 52.0}}
+                                        Other, 0x105f5d400, {{70.0, 113.7}, {700.0, 52.0}}
+                                          Other, 0x105f5d540, {{70.0, 113.7}, {700.0, 52.0}}
+                                            Other, 0x105f5d680, {{70.0, 113.7}, {700.0, 52.0}}
+                                              Button, 0x105f5d7c0, {{70.0, 113.7}, {700.0, 52.0}}, identifier: 'settings.annotationGestures', label: 'Annotation Gestures'
+                                                Image, 0x105f5d900, {{91.0, 128.7}, {22.0, 22.0}}, label: 'Pencil Circle'
+                                                StaticText, 0x105f5da40, {{91.0, 128.7}, {195.0, 22.0}}, label: 'Annotation Gestures'
+                                                Image, 0x105f5db80, {{742.3, 133.7}, {7.0, 12.0}}, identifier: 'chevron.right', label: 'Forward'
+                                      Other, 0x105f5dcc0, {{-70.0, 183.3}, {1048.0, 921.3}}
+                                      Cell, 0x105f5de00, {{70.0, 183.3}, {700.0, 35.7}}
+                                        Other, 0x105f5df40, {{70.0, 183.3}, {700.0, 35.7}}
+                                        Other, 0x105f5e080, {{70.0, 183.3}, {700.0, 35.7}}
+                                          Other, 0x105f5e1c0, {{70.0, 183.3}, {700.0, 35.7}}
+                                            Other, 0x105f5e300, {{70.0, 183.3}, {700.0, 35.7}}
+                                              StaticText, 0x105f5e440, {{70.0, 183.3}, {700.0, 35.7}}, label: 'Servers'
+                                      Cell, 0x105f5e580, {{70.0, 218.7}, {700.0, 52.0}}
+                                        Other, 0x105f5e6c0, {{70.0, 218.7}, {700.0, 52.0}}
+                                          Other, 0x105f5e800, {{70.0, 218.7}, {700.0, 52.0}}
+                                        Other, 0x105f5e940, {{70.0, 218.7}, {700.0, 52.0}}
+                                          Other, 0x105f5ea80, {{70.0, 218.7}, {700.0, 52.0}}
+                                            Other, 0x105f5ebc0, {{70.0, 218.7}, {700.0, 52.0}}
+                                              Button, 0x105f5ed00, {{70.0, 218.7}, {700.0, 52.0}}, identifier: 'guides.awayFromHome', label: 'Reading Away from Home'
+                                                Image, 0x105f5ee40, {{90.3, 233.7}, {23.7, 22.0}}, label: 'Home'
+                                                StaticText, 0x105f5ef80, {{90.3, 233.7}, {235.7, 22.0}}, label: 'Reading Away from Home'
+                                                Image, 0x105f5f0c0, {{740.7, 238.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x105f5f200, {{70.0, 271.0}, {700.0, 29.7}}
+                                        Other, 0x105f5f340, {{70.0, 271.0}, {700.0, 29.7}}
+                                        Other, 0x105f5f480, {{70.0, 271.0}, {700.0, 29.7}}
+                                          Other, 0x105f5f5c0, {{70.0, 271.0}, {700.0, 29.7}}
+                                            Other, 0x105f5f700, {{70.0, 271.0}, {700.0, 29.7}}
+                                              StaticText, 0x105f5f840, {{70.0, 271.0}, {700.0, 29.7}}, label: 'How to reach a home server from outside your home network.'
+                                      Other, 0x105f5f980, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x105f5fac0, {{868.0, 118.3}, {3.0, 216.7}}
+                                      Other, 0x105f5fc00, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x105f5fd40, {{868.0, 118.3}, {3.0, 216.7}}
+                                    Other, 0x105f5fe80, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x10627c000, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x10627c140, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x10627c280, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x10627c3c0, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x10627c500, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x10627c640, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x10627c780, {{38.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x10627c8c0, {{38.0, 338.0}, {44.0, 44.0}}
+                            Button, 0x10627ca00, {{38.0, 338.0}, {44.0, 44.0}}, label: 'Settings', value: Collapsed, Selected
+                              Image, 0x10627cb40, {{50.3, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                          Other, 0x10627cc80, {{38.0, 338.0}, {44.0, 44.0}}
+                        Other, 0x10627cdc0, {{792.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x10627cf00, {{792.0, 338.0}, {44.0, 44.0}}
+                            Other, 0x10627d040, {{792.0, 338.0}, {44.0, 44.0}}
+                              Button, 0x10627d180, {{792.0, 338.0}, {44.0, 44.0}}, label: 'Search'
+                                Image, 0x10627d2c0, {{804.3, 350.7}, {19.3, 20.0}}, identifier: 'panel.search'
+                            Other, 0x10627d400, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x10627d540, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x10627d680, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x10627d7c0, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x10627d900, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x10627da40, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x10627db80, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x10627dcc0, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x10627de00, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x10627df40, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x10298ebc0, pid: 17214, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10627e080, pid: 17214, label: 'Ato Reader'
+  }
+)

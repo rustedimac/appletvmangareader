@@ -1,0 +1,141 @@
+Optional(Attributes: Application, 0x1058726c0, pid: 21501, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1058726c0, pid: 21501, label: 'Ato Reader'
+    Window (Main), 0x105873e80, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x105872e40, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x1058730c0, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x105871f40, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x105871680, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x105870f00, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x1058717c0, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x1058735c0, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x105873ac0, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x105871b80, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x105872940, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x105870140, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x105871180, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x105872800, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Books'
+                              Button, 0x105871040, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Default Reader Settings'
+                              StaticText, 0x105872a80, {{412.3, 35.7}, {49.0, 20.7}}, label: 'Books'
+                            Other, 0x105873480, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x105871900, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x105872bc0, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x105873700, {{0.0, 0.0}, {874.0, 402.0}}
+                                    CollectionView, 0x105873d40, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x105873c00, {{-70.0, -159.0}, {1048.0, 1301.0}}
+                                      Cell, 0x1058712c0, {{70.0, -19.3}, {700.0, 52.0}}
+                                        Other, 0x105872080, {{70.0, -19.3}, {700.0, 52.0}}
+                                          Other, 0x105871e00, {{70.0, -19.3}, {700.0, 52.0}}
+                                        Other, 0x105872f80, {{70.0, -19.3}, {700.0, 52.0}}
+                                          Other, 0x105872580, {{70.0, -19.3}, {700.0, 52.0}}
+                                            Other, 0x105872440, {{70.0, -19.3}, {700.0, 52.0}}
+                                              Button, 0x105873840, {{70.0, -19.3}, {700.0, 52.0}}, identifier: 'readerDefaults.bookDarkTheme', label: 'Dark Theme', value: Dark
+                                                Button, 0x105870dc0, {{90.0, -15.3}, {660.0, 44.0}}
+                                                  StaticText, 0x105871a40, {{90.0, -3.5}, {93.0, 20.3}}, label: 'Dark Theme'
+                                                  StaticText, 0x105870a00, {{696.8, -3.5}, {35.7, 20.3}}, label: 'Dark'
+                                                  Image, 0x1058708c0, {{738.0, 0.0}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x105873340, {{0.0, -0.0}, {874.0, 402.0}}
+                                        Other, 0x105872d00, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x105871cc0, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x1058703c0, {{0.0, -0.0}, {874.0, 402.0}}
+                                        Other, 0x105873200, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x1058721c0, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Cell, 0x105873980, {{70.0, 32.7}, {700.0, 52.0}}
+                                        Other, 0x10298ebc0, {{70.0, 32.7}, {700.0, 52.0}}
+                                          Other, 0x10298f5c0, {{70.0, 32.7}, {700.0, 52.0}}
+                                        Other, 0x10298f0c0, {{70.0, 32.7}, {700.0, 52.0}}
+                                          Other, 0x10298e940, {{70.0, 32.7}, {700.0, 52.0}}
+                                            Other, 0x10298cf00, {{70.0, 32.7}, {700.0, 52.0}}
+                                              Switch, 0x10298f340, {{70.0, 32.7}, {700.0, 52.0}}, identifier: 'readerDefaults.bookBoldText', label: 'Bold Text, Bold Text', value: 0
+                                                StaticText, 0x10298ed00, {{90.0, 48.5}, {71.0, 20.3}}, label: 'Bold Text'
+                                                Switch, 0x10298ea80, {{684.7, 44.7}, {63.0, 28.0}}, value: 0
+                                      Other, 0x10298f700, {{90.0, 31.7}, {660.0, 1.0}}
+                                      Cell, 0x10298f480, {{70.0, 84.7}, {700.0, 52.0}}
+                                        Other, 0x10298ef80, {{70.0, 84.7}, {700.0, 52.0}}
+                                          Other, 0x105df75c0, {{70.0, 84.7}, {700.0, 52.0}}
+                                        Other, 0x105df48c0, {{70.0, 84.7}, {700.0, 52.0}}
+                                          Other, 0x105df4a00, {{70.0, 84.7}, {700.0, 52.0}}
+                                            Other, 0x105df6bc0, {{70.0, 84.7}, {700.0, 52.0}}
+                                              Switch, 0x105df6d00, {{70.0, 84.7}, {700.0, 52.0}}, identifier: 'readerDefaults.bookPublisherStyles', label: 'Publisher Styles, Publisher Styles', value: 1
+                                                StaticText, 0x105df6e40, {{90.0, 100.5}, {121.7, 20.3}}, label: 'Publisher Styles'
+                                                Switch, 0x105df7340, {{684.7, 96.7}, {63.0, 28.0}}, value: 1
+                                      Other, 0x105df7480, {{90.0, 83.7}, {660.0, 1.0}}
+                                      Cell, 0x105df6f80, {{70.0, 136.7}, {700.0, 52.0}}
+                                        Other, 0x105df4c80, {{70.0, 136.7}, {700.0, 52.0}}
+                                          Other, 0x105df6a80, {{70.0, 136.7}, {700.0, 52.0}}
+                                        Other, 0x105df4dc0, {{70.0, 136.7}, {700.0, 52.0}}
+                                          Other, 0x105df5f40, {{70.0, 136.7}, {700.0, 52.0}}
+                                            Other, 0x105df6080, {{70.0, 136.7}, {700.0, 52.0}}
+                                              Button, 0x105df43c0, {{70.0, 136.7}, {700.0, 52.0}}, identifier: 'readerDefaults.bookMargins', label: 'Margins', value: Normal
+                                                Button, 0x105df4000, {{90.0, 140.7}, {660.0, 44.0}}
+                                                  StaticText, 0x105df4140, {{90.0, 152.5}, {61.0, 20.3}}, label: 'Margins'
+                                                  StaticText, 0x105df5680, {{677.4, 152.5}, {55.0, 20.3}}, label: 'Normal'
+                                                  Image, 0x105df5540, {{738.0, 156.0}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x105df5180, {{90.0, 135.7}, {660.0, 1.0}}
+                                      Cell, 0x105df52c0, {{70.0, 188.7}, {700.0, 52.0}}
+                                        Other, 0x105df4f00, {{70.0, 188.7}, {700.0, 52.0}}
+                                          Other, 0x105df4640, {{70.0, 188.7}, {700.0, 52.0}}
+                                        Other, 0x105df4280, {{70.0, 188.7}, {700.0, 52.0}}
+                                          Other, 0x105df4500, {{70.0, 188.7}, {700.0, 52.0}}
+                                            Other, 0x105df4780, {{70.0, 188.7}, {700.0, 52.0}}
+                                              Button, 0x105df57c0, {{70.0, 188.7}, {700.0, 52.0}}, identifier: 'readerDefaults.bookIndent', label: 'First-line Indent', value: Automatic
+                                                Button, 0x105df5400, {{90.0, 192.7}, {660.0, 44.0}}
+                                                  StaticText, 0x105df5cc0, {{90.0, 204.5}, {119.3, 20.3}}, label: 'First-line Indent'
+                                                  StaticText, 0x105df5a40, {{654.8, 204.5}, {77.7, 20.3}}, label: 'Automatic'
+                                                  Image, 0x105df5900, {{738.0, 208.0}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x105df5e00, {{90.0, 187.7}, {660.0, 1.0}}
+                                      Cell, 0x105df5b80, {{70.0, 240.7}, {700.0, 52.0}}
+                                        Other, 0x105df5040, {{70.0, 240.7}, {700.0, 52.0}}
+                                          Other, 0x105df6940, {{70.0, 240.7}, {700.0, 52.0}}
+                                        Other, 0x105df6800, {{70.0, 240.7}, {700.0, 52.0}}
+                                          Other, 0x105df6580, {{70.0, 240.7}, {700.0, 52.0}}
+                                            Other, 0x105df66c0, {{70.0, 240.7}, {700.0, 52.0}}
+                                              Switch, 0x105df61c0, {{70.0, 240.7}, {700.0, 52.0}}, identifier: 'readerDefaults.bookHyphenation', label: 'Hyphenation, Hyphenation', value: 1
+                                                StaticText, 0x105df6440, {{90.0, 256.5}, {97.0, 20.3}}, label: 'Hyphenation'
+                                                Switch, 0x105df6300, {{684.7, 252.7}, {63.0, 28.0}}, value: 1
+                                      Other, 0x105df70c0, {{90.0, 239.7}, {660.0, 1.0}}
+                                      Cell, 0x105df4b40, {{70.0, 292.7}, {700.0, 45.3}}
+                                        Other, 0x105df7200, {{70.0, 292.7}, {700.0, 45.3}}
+                                        Other, 0x105def980, {{70.0, 292.7}, {700.0, 45.3}}
+                                          Other, 0x105defac0, {{70.0, 292.7}, {700.0, 45.3}}
+                                            Other, 0x105defd40, {{70.0, 292.7}, {700.0, 45.3}}
+                                              StaticText, 0x105defe80, {{70.0, 292.7}, {700.0, 45.3}}, label: 'Publisher Styles is the book's own look. Automatic follows the app's look for Theme, and the book for First-line Indent.'
+                                      Other, 0x105defc00, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 3 pages', value: 100%
+                                        Other, 0x10627c000, {{868.0, 223.0}, {3.0, 112.0}}
+                                      Other, 0x10627c140, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 3 pages', value: 100%
+                                        Other, 0x10627c280, {{868.0, 223.0}, {3.0, 112.0}}
+                                    Other, 0x10627c3c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x10627c500, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x10627c640, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x10627c780, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x10627c8c0, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x10627ca00, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x10627cb40, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x10627cc80, {{38.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x10627cdc0, {{38.0, 338.0}, {44.0, 44.0}}
+                            Button, 0x10627cf00, {{38.0, 338.0}, {44.0, 44.0}}, label: 'Settings', value: Collapsed, Selected
+                              Image, 0x10627d040, {{50.3, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                          Other, 0x10627d180, {{38.0, 338.0}, {44.0, 44.0}}
+                        Other, 0x10627d2c0, {{792.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x10627d400, {{792.0, 338.0}, {44.0, 44.0}}
+                            Other, 0x10627d540, {{792.0, 338.0}, {44.0, 44.0}}
+                              Button, 0x10627d680, {{792.0, 338.0}, {44.0, 44.0}}, label: 'Search'
+                                Image, 0x10627d7c0, {{804.3, 350.7}, {19.3, 20.0}}, identifier: 'panel.search'
+                            Other, 0x10627d900, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x10627da40, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x10627db80, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x10627dcc0, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x10627de00, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x10627df40, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x10627e080, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x10627e1c0, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x10627e300, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x10627e440, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x1058726c0, pid: 21501, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10627e580, pid: 21501, label: 'Ato Reader'
+  }
+)

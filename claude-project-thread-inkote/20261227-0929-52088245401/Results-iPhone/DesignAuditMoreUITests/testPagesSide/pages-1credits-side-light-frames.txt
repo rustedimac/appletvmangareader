@@ -1,0 +1,109 @@
+Optional(Attributes: Application, 0x10298ef80, pid: 18837, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10298ef80, pid: 18837, label: 'Ato Reader'
+    Window (Main), 0x112d6ebc0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x112d6e940, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x112d6ee40, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x112d6ed00, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x112d6ea80, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x112d6f200, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x112d6f0c0, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x112d6f340, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x112d6f480, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x112d6f5c0, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x112d6f700, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x112d6f840, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x112d6f980, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x112d6fac0, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Acknowledgements'
+                              Button, 0x112d6fc00, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x112d6fd40, {{358.3, 35.7}, {157.0, 20.7}}, label: 'Acknowledgements'
+                            Other, 0x112d6fe80, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x112d6ef80, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x105f5c000, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x105f5c140, {{0.0, 0.0}, {874.0, 402.0}}
+                                    CollectionView, 0x105f5c280, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x105f5c3c0, {{-70.0, -726.0}, {1048.0, 908.7}}
+                                      Other, 0x105f5c500, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x105f5c640, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x105f5c780, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Other, 0x105f5c8c0, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x105f5ca00, {{0.0, 288.0}, {874.0, 114.0}}
+                                      Cell, 0x105f5cb40, {{70.0, 113.0}, {700.0, 52.0}}
+                                        Other, 0x105f5cc80, {{70.0, 113.0}, {700.0, 52.0}}
+                                          Other, 0x105f5cdc0, {{70.0, 113.0}, {700.0, 52.0}}
+                                            Other, 0x105f5cf00, {{70.0, 113.0}, {700.0, 52.0}}
+                                              Other, 0x105f5d040, {{70.0, 113.0}, {700.0, 52.0}}
+                                        Other, 0x105f5d180, {{70.0, 113.0}, {700.0, 52.0}}
+                                          Other, 0x105f5d2c0, {{70.0, 113.0}, {700.0, 52.0}}
+                                            Other, 0x105f5d400, {{70.0, 113.0}, {700.0, 52.0}}
+                                              StaticText, 0x105f5d540, {{70.0, 113.0}, {700.0, 52.0}}, identifier: 'acknowledgements.intro', label: 'Ato Reader is made with the help of the people and projects below. Thank you.'
+                                      Other, 0x105f5d680, {{-70.0, 182.7}, {1048.0, 367.7}}
+                                      Cell, 0x105f5d7c0, {{70.0, 182.7}, {700.0, 142.0}}
+                                        Other, 0x105f5d900, {{70.0, 182.7}, {700.0, 142.0}}
+                                        Other, 0x105f5da40, {{70.0, 182.7}, {700.0, 142.0}}
+                                          Other, 0x105f5db80, {{70.0, 182.7}, {700.0, 142.0}}
+                                            Other, 0x105f5dcc0, {{70.0, 182.7}, {700.0, 142.0}}
+                                              StaticText, 0x105f5de00, {{90.0, 192.7}, {123.7, 15.7}}, label: 'Japanese Look Up'
+                                              StaticText, 0x105f5df40, {{90.0, 208.3}, {635.0, 98.3}}, identifier: 'acknowledgements.item.jmdict-and-kanjidic2', label: 'JMdict and KANJIDIC2, Electronic Dictionary Research and Development Group · CC BY-SA 4.0, This app uses the JMdict and KANJIDIC2 dictionary files. These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence.'
+                                                StaticText, 0x105f5e080, {{90.0, 208.3}, {173.3, 20.3}}, label: 'JMdict and KANJIDIC2'
+                                                StaticText, 0x105f5e1c0, {{90.0, 230.7}, {475.0, 18.0}}, label: 'Electronic Dictionary Research and Development Group · CC BY-SA 4.0'
+                                                StaticText, 0x105f5e300, {{90.0, 252.7}, {635.0, 54.0}}, label: 'This app uses the JMdict and KANJIDIC2 dictionary files. These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence.'
+                                      Cell, 0x105f5e440, {{70.0, 324.7}, {700.0, 52.0}}
+                                        Other, 0x105f5e580, {{70.0, 324.7}, {700.0, 52.0}}
+                                          Other, 0x105f5e6c0, {{70.0, 324.7}, {700.0, 52.0}}
+                                        Other, 0x105f5e800, {{70.0, 324.7}, {700.0, 52.0}}
+                                          Other, 0x105f5e940, {{70.0, 324.7}, {700.0, 52.0}}
+                                            Other, 0x105f5ea80, {{70.0, 324.7}, {700.0, 52.0}}
+                                              Button, 0x105f5ebc0, {{70.0, 324.7}, {700.0, 52.0}}, identifier: 'acknowledgements.dictionarySources', label: 'Dictionary Sources'
+                                                StaticText, 0x105f5ed00, {{93.0, 339.7}, {180.7, 22.0}}, label: 'Dictionary Sources'
+                                                Image, 0x105f5ee40, {{93.0, 339.7}, {18.3, 22.0}}, label: 'Dictionary'
+                                                Image, 0x105f5ef80, {{740.7, 344.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x105f5f0c0, {{70.0, 376.7}, {700.0, 52.0}}
+                                        Other, 0x105f5f200, {{70.0, 376.7}, {700.0, 52.0}}
+                                          Other, 0x105f5f340, {{70.0, 376.7}, {700.0, 52.0}}
+                                        Other, 0x105f5f480, {{70.0, 376.7}, {700.0, 52.0}}
+                                          Other, 0x105f5f5c0, {{70.0, 376.7}, {700.0, 52.0}}
+                                            Other, 0x105f5f700, {{70.0, 376.7}, {700.0, 52.0}}
+                                              Link, 0x105f5f840, {{70.0, 376.7}, {700.0, 52.0}}, identifier: 'acknowledgements.link.jmdict-and-kanjidic2.EDRDG licence', label: 'EDRDG licence'
+                                                Image, 0x105f5f980, {{92.3, 393.0}, {19.3, 19.3}}, label: 'Open External'
+                                                StaticText, 0x105f5fac0, {{92.3, 392.5}, {151.0, 20.3}}, label: 'EDRDG licence'
+                                      Other, 0x105f5fc00, {{130.0, 375.7}, {620.0, 1.0}}
+                                      Other, 0x105f5fd40, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 12 pages', value: 0%
+                                        Other, 0x105f5fe80, {{868.0, 81.0}, {3.0, 36.0}}
+                                      Other, 0x105df4000, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 12 pages', value: 0%
+                                        Other, 0x105df4140, {{868.0, 81.0}, {3.0, 36.0}}
+                                    Other, 0x105df4280, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x105df43c0, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x105df4500, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x105df4640, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x105df4780, {{0.0, 338.0}, {874.0, 64.0}}
+                    Other, 0x105df48c0, {{0.0, 0.0}, {874.0, 402.0}}
+                      TabBar, 0x105df4a00, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x105df4b40, {{38.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x105df4c80, {{38.0, 338.0}, {44.0, 44.0}}
+                            Button, 0x105df4dc0, {{38.0, 338.0}, {44.0, 44.0}}, label: 'Settings', value: Collapsed, Selected
+                              Image, 0x105df4f00, {{50.3, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                          Other, 0x105df5040, {{38.0, 338.0}, {44.0, 44.0}}
+                        Other, 0x105df5180, {{792.0, 338.0}, {44.0, 44.0}}
+                          Other, 0x105df52c0, {{792.0, 338.0}, {44.0, 44.0}}
+                            Other, 0x105df5400, {{792.0, 338.0}, {44.0, 44.0}}
+                              Button, 0x105df5540, {{792.0, 338.0}, {44.0, 44.0}}, label: 'Search'
+                                Image, 0x105df5680, {{804.3, 350.7}, {19.3, 20.0}}, identifier: 'panel.search'
+                            Other, 0x105df57c0, {{792.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x105df5900, {{0.0, 338.0}, {874.0, 64.0}}
+                      Other, 0x105df5a40, {{0.0, 338.0}, {874.0, 64.0}}
+                        Other, 0x105df5b80, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x105df5cc0, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x105df5e00, {{0.0, 338.0}, {874.0, 64.0}}
+                              Other, 0x105df5f40, {{0.0, 338.0}, {874.0, 64.0}}
+                          Other, 0x105df6080, {{0.0, 338.0}, {874.0, 64.0}}
+                            Other, 0x105df61c0, {{0.0, 338.0}, {874.0, 64.0}}
+              Other, 0x105df6300, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x10298ef80, pid: 18837, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x105df6440, pid: 18837, label: 'Ato Reader'
+  }
+)
