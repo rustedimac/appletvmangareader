@@ -310,6 +310,17 @@ struct CollectionView: View {
             .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width } action: { _, width in
                 if !isSwiping { turnPages(to: section, width: width) }
             }
+            // SwiftUI drops a turn made as a profile switch builds the
+            // pager, leaving Favorites under another section's name: turn
+            // again until it lands.
+            .task {
+                for _ in 0..<20 {
+                    try? await Task.sleep(for: .milliseconds(100))
+                    if pagerPhase == .idle, sections.firstIndex(of: section) != pagerIndex {
+                        turnPages(to: section, width: pagerWidth)
+                    }
+                }
+            }
             // A section that comes or goes moves the pages after it.
             .onChange(of: sections) { _, _ in turnPages(to: section, width: pagerWidth) }
         }

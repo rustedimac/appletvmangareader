@@ -11,6 +11,10 @@ final class LargestTextUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo", "-UIPreferredContentSizeCategoryName",
                                "UICTContentSizeCategoryAccessibilityXXXL"] + args
         app.launch()
+        // The options button moves to the page's bar once the book is in.
+        if args.contains("-readerBook") {
+            XCTAssertTrue(app.descendants(matching: .any)["book.page"].firstMatch.waitForExistence(timeout: 45), "The book didn't load")
+        }
         let target = app.descendants(matching: .any)[button].firstMatch
         if !target.waitForExistence(timeout: 15) {
             app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
@@ -85,7 +89,12 @@ final class LargestTextUITests: XCTestCase {
         let app = assertOptionsStayOnScreen(["-readerBook"], rows: ["book.menu.size.smaller", "book.menu.font"])
         // The book's title used to hold most of the sheet, where it can't scroll.
         let font = app.descendants(matching: .any)["book.menu.font"].firstMatch
-        for _ in 0..<4 where !font.isHittable { app.swipeUp() }
+        // On the options: on iPad they're a popover in a corner.
+        let menu = app.descendants(matching: .any)["book.menu"].firstMatch
+        for _ in 0..<4 where !font.isHittable {
+            menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+        }
         XCTAssertTrue(font.isHittable, "The options don't scroll")
     }
 

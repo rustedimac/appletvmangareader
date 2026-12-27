@@ -27,13 +27,14 @@ final class SeriesFocusMapUITests: XCTestCase {
 
     /// The focused element's identifier. A tvOS `Menu` reports focus on an
     /// inner element with no identifier; then the smallest identified
-    /// element whose frame holds its center.
+    /// element whose frame holds its center, not one of Home's posters,
+    /// which are still listed behind the page.
     private func focused() -> String {
         let all = app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).allElementsBoundByIndex
         if let named = all.first(where: { !$0.identifier.isEmpty }) { return named.identifier }
         guard let f = all.first?.frame else { return "none" }
         let c = CGPoint(x: f.midX, y: f.midY)
-        let ids = app.descendants(matching: .any).matching(NSPredicate(format: "identifier != ''")).allElementsBoundByIndex
+        let ids = app.descendants(matching: .any).matching(NSPredicate(format: "identifier != '' AND NOT identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
         let hit = ids.filter { $0.frame.contains(c) }.min { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
         return hit.map { "~" + $0.identifier } ?? "?\(all.first?.label ?? "")"
     }

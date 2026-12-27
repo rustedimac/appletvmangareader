@@ -172,7 +172,11 @@ final class ProfileSwitchUITests: XCTestCase {
         read.tap()
     }
 
-    private func tab(_ name: String) { app.tabBars.buttons[name].tap() }
+    /// The iPad menu's button, or the iPhone tab bar's.
+    private func tab(_ name: String) {
+        let menuTab = app.buttons["ipadMenu.tab.\(name.lowercased())"]
+        (menuTab.exists ? menuTab : app.tabBars.buttons[name]).tap()
+    }
 
     private func tap(_ id: String) {
         let button = app.buttons[id].firstMatch
