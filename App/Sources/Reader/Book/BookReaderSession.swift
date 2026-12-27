@@ -1227,6 +1227,7 @@ final class BookReaderSession {
         let count = sectionCount
         searchTask = Task { [weak self] in
             for index in 0..<count {
+                await Task.yield() // so the next key can stop a long book's search
                 guard let self, !Task.isCancelled else { return }
                 var text = self.searchTexts[index] ?? self.sections[index].map(BookSearch.text(of:))
                 if text == nil, let section = try? await server.bookSection(index, of: chapter) {

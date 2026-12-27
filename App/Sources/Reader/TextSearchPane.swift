@@ -29,6 +29,8 @@ struct TextSearchPane: View {
     /// TV drawer): the places are a plain list in it.
     var scrolls = true
     @State private var text = ""
+    /// The Search key searched this text already.
+    @State private var submitted = false
     @FocusState private var fieldFocused: Bool
 
     var body: some View {
@@ -42,11 +44,12 @@ struct TextSearchPane: View {
                 .submitLabel(.search)
                 #endif
                 .focused($fieldFocused)
-                .onSubmit { search(text) }
+                .onSubmit { submitted = true; search(text) }
                 // Without waiting for the keyboard's Search key.
                 .task(id: text) {
+                    submitted = false
                     try? await Task.sleep(for: .milliseconds(300))
-                    if !Task.isCancelled, BookSearch.normalized(text) ?? "" != query { search(text) }
+                    if !Task.isCancelled, !submitted, BookSearch.normalized(text) ?? "" != query { search(text) }
                 }
                 .accessibilityIdentifier("\(identifier).field")
             if let status {
