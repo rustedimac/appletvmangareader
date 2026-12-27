@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ServerCardsUITests HomeLibraryLookUITests
+Commit: 3b743ad4680b7639a03d21799ad4ca08ded761db
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52102505896
+Tests passed: yes
