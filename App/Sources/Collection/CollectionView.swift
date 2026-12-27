@@ -316,6 +316,11 @@ struct CollectionView: View {
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
+        // After a profile switch the section can be set before the width is
+        // known, and the pager would stay on Favorites under its name.
+        .onChange(of: pagerWidth) { _, width in
+            if !isSwiping { turnPages(to: section, width: width) }
+        }
     }
 
     /// The pager runs under the side safe areas.
