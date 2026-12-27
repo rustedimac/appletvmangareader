@@ -11,7 +11,7 @@ code; this page lists only what differs.
 | Approach | Mac Catalyst (`SUPPORTS_MACCATALYST`), not a native AppKit target. | The touch readers, the web-based book reader and the page views are UIKit. Catalyst runs them as they are. |
 | Interface | `TARGETED_DEVICE_FAMILY 1,2,6`: the Mac idiom (`.mac`), at its own text and control sizes. | The iPad idiom scales the whole app to 77 %, which blurs text and shrinks every control. |
 | Bundle id | `com.rustedimac.MangaReader`, the same as the other apps. | One App Store listing and purchase. |
-| Sandbox | `App/MangaReaderMac.entitlements`, set for the Mac only: network client, folders the user picks (kept with security-scoped bookmarks), the microphone (voice search) and the camera (Camera Look Up). | Data lives in `~/Library/Containers/com.rustedimac.MangaReader`. The App Store requires it. |
+| Sandbox | `App/MangaReaderMac.entitlements`, set for the Mac only: network client, folders the user picks (kept with security-scoped bookmarks) and the camera (Camera Look Up). | Data lives in `~/Library/Containers/com.rustedimac.MangaReader`. The App Store requires it. |
 | Signing | "Sign to Run Locally", no team. | Runs on the Mac that built it. Logins then go to the file fallback in the sandbox (`KeychainSecretStore`), because the Keychain needs a team. |
 | Extensions | The widget extension has Reading Today only (no Live Activity) and its own `App/WidgetsMac.entitlements`. The notification extension is embedded on iOS only (`platformFilter: iOS`). | The held notification it draws is an iPhone and iPad gesture. |
 
@@ -29,7 +29,7 @@ code; this page lists only what differs.
   Collection sections and the lists, and the page beside it, instead of the
   iPad's floating menu. Pages use the iPad's regular-width layout at every size (1280 × 820 to
   start, 800 × 600 at the smallest). On Deck floats at the page's bottom
-  leading corner, and Search ends every page's bar. There is one: File > Main
+  leading corner, and the search field ends every page's bar. There is one: File > Main
   Window brings it back after it was closed.
   Links (a click on the widget) and opened files always go to it.
 - A window's smallest size comes from `windowMinimum`: `.defaultSize` alone
@@ -160,10 +160,6 @@ rows. Section tabs and filter chips are 28 pt tall.
 another page has the small one beside Back. Pages of covers fill the window;
 pages of text and cards keep the iPad's 700 pt column.
 
-**Search** ends every page's bar as a 180 pt button shaped like the field it
-opens. On a page under 900 pt wide it is only the icon, round like the bar's
-others, so the page's title and buttons keep their room.
-
 ## Reading spaces
 
 A reading window's size and place, picked from the Space button in the reader's
@@ -237,6 +233,48 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - Covers dragged onto a row stay in the app (`MacCoverDrag`). Which rows take
   them, and what a drop adds, is MangaCore's `CoverDrop`.
 
+- Under a server's libraries stand its reading lists, collections and smart
+  filters, only the kinds it has any of (`macRows`, asked for with the libraries).
+
+## The title row and the filter
+
+- Each group of icons, and the field, is a `MacBarItem`: a tile of its own, since
+  the system's glass is as white as the page in Light. An icon has 36 pt here
+  (`BrowseBarMetrics.actionWidth`). `macTitleBar` says what the tiles leave the
+  title; count a new one there, or the bar puts the last one (Search) into a menu.
+- The row is there at once, greyed until the libraries are loaded.
+- `MacFilterMenu` stands in for the Filter & Display sheet of iPhone and iPad and
+  changes the same saved filter. A server that can't filter has no button. What is
+  on stands under the title (`FilterToken`, `MacScopeLine`); how many that leaves
+  is in the line under the covers, "7 of 60 series" (`MacSeriesPage.whole`).
+- Under All Servers' results the page's buttons stay in their places, greyed.
+- The rest of that sheet: Shelf Direction and Reading Direction are in the
+  library's "…", Show Percentage Read and Show Author in the View menu.
+
+## Search
+
+- The field at the end of the title row is the only one, and it never moves
+  (`MacSearch`, `MacSearchField`). It is 180 pt wide, 150 at the least; with less
+  room it is an icon that opens in place, over the page's buttons. ⌘F puts the
+  keys in it on every page.
+- In a library, a list and Collection's pages, typing narrows the page
+  (`MacSearch.here`). The line under the page says how many were found. A line
+  under the title offers All Servers: the results every platform has, over the
+  page. On Home, a series page and Stats the field searches all servers at once.
+- Escape, Back, the cross or an emptied field bring the page back as it was: it
+  stays under the results (`MacSearchHost`) with its scroll place and selection.
+- A library finds titles only, with its filter and its order, and asks its
+  server (`LibraryFilter.title`, never saved) 0.3 s after the last letter. The
+  covers found before stay until the new ones are there. OPDS can't look inside
+  one section, so from two letters on (or one character of Japanese or Korean)
+  the section is read to its end once, one page after the other, until the search
+  is closed.
+- The page with Browse and Surprise Me is under Home's empty field, and at
+  Go > Search.
+- SwiftUI doesn't tell whether a field in a bar has the keys, and `onKeyPress`
+  doesn't reach it: `MacFieldKeys` hears it from UIKit, and Escape is a
+  `closesOnEscape`.
+
 ## Selecting covers
 
 - `macSeriesPage()` makes a page of covers one where they are selected
@@ -252,6 +290,26 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - A cover watches only its own mark (`MacSelection.isSelected`), so a step of the
   selection redraws two covers and not the page. Keep what reads the whole
   selection in views of its own.
+- Letters go to the next title that starts with them, as in Finder (`TypedWord`,
+  `AlphabetIndex.starts`): there is no A–Z strip. A library in title order loads
+  on until the title is there. Space counts only within a word.
+
+## Cover size
+
+- The slider at the end of the line under the covers (`MacCoverSlider`) sets one
+  size, 82 to 190 pt, for the covers of every page that wraps them, on this Mac
+  only (`MacCoverSize`). Until then it's the profile's poster size. Home's rows
+  keep that one.
+- The knob follows the pointer. The covers change once, after 0.15 s of rest or on
+  letting go: 2,000 covers take 0.2 to 0.5 s, and laying out only those near the
+  window while dragging still stuttered at every change of columns.
+- Covers fill their row, so nothing is laid out until the number of columns
+  changes (`CoverColumns`). Bigger and Smaller Covers go one column at a time.
+- Under covers narrower than 110 pt the title has two lines, the second in the
+  author's place (`isNarrowPoster`), so the caption keeps its height.
+- A selected cover in view stays in its place, or else the middle one
+  (`layOutCovers`). The lazy grid only estimates rows it never drew, so this
+  scrolls to the cover, then corrects by where it really is.
 
 ## Tables
 
@@ -270,8 +328,6 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   series: it has a `MacSelection` and `MacPageKeys` of its own.
 - Day headings stand only while a page is sorted by that day (`TableLine.make`),
   and every table says a day the same way (`TableDay`).
-- The corner field searches those pages (`macPageSearch`); the row under what it
-  finds opens Search with the same words.
 - A bookmark's picture is asked for once its row has stood still, one at a time
   (`MacPagePictures`): a download, the page cache, then the server. Never from
   Suwayomi for a chapter it hasn't downloaded (it would ask the source), nor over
@@ -304,6 +360,7 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   Finder doesn't show it. Any other folder can be picked.
 - Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
 - Send to Anki: it needs AnkiMobile.
+- Voice search: macOS has Dictation in every text field.
 - Annotate's taps with two and three fingers: Undo and Redo are on the top bar.
 - The camera in the Word List: Add from Picture (also File > Add from Picture and
   dropping one on the page) reads a picture the same way.

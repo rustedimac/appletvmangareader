@@ -458,7 +458,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌃⌘D | Look Up at the pointer |
 | ⌥⌘L | Add the word Look Up shows to the Word List |
 | ⌥⌘1 to ⌥⌘6, ⌥⌘T, ⌃⌘F | Reading spaces, Keep on Top, full screen ([MAC.md](MAC.md)) |
-| ⌘F | Find in the book or PDF; search all servers in the main window |
+| ⌘F | Find in the book or PDF; the search field in the main window |
 
 | Keys, main window | Do |
 | --- | --- |
@@ -474,6 +474,8 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | Return | Read the selected series, or the chapter selected beside the covers |
 | ⌘A, Esc | Select all covers loaded so far, none |
 | ⌥⌘← ⌥⌘→ | A library, Favorites or a list as covers, as a table (kept for each on this Mac) |
+| ⌘+ ⌘- | Bigger or smaller covers, one column at a time |
+| Letters | Go to the next title that starts with them, in covers and tables; those typed within a second are one word |
 | ⌘I | Show or hide the details beside the covers; without room for them, the series page |
 | ⌘Z | Undo, while the notice at the bottom offers it; typed text first |
 | ⌘L, ⇧⌘U, ⇧⌘D | The selected covers, or a series page: Favorite, Mark as Read or Unread, Download Next 5 Unread of each (more than 25 chapters ask first) |
@@ -486,6 +488,9 @@ the selection selects it first; on a selected one the menu acts on all of them.
 The chapters beside the covers work the same way. There is no Select mode, and
 a click doesn't open the series page: the details beside the covers have
 **Open Series Page**.
+
+**The Mac's filter.** A library's Filter button is a menu. What is on stands under
+the title; a click on its cross turns it off.
 
 **The Mac's sidebar.** A click on a server opens its libraries as rows and shows
 the one open last; only the arrow closes them. Covers can be dragged onto

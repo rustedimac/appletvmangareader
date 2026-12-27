@@ -78,6 +78,8 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     /// them there (`sortQuery`).
     public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .missingNames, .years, .languages]) }
 
+    public var filtersTitles: Bool { true }
+
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         let search = KomgaSearch(condition: Self.condition(library: category.id, filter: filter.limited(to: libraryFilterSupport)))
@@ -125,6 +127,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
             parts.append(.released("after", "\(String(format: "%04d", years.lowerBound - 1))-12-31T12:00:00Z"))
             parts.append(.released("before", "\(years.upperBound + 1)-01-01T12:00:00Z"))
         }
+        parts += filter.titleWords.map { .contains(field: "title", value: $0) }
         parts += filter.missing.map(\.rawValue).sorted().map { .isNull(field: $0) }
         return .all(parts)
     }

@@ -99,8 +99,16 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort) async throws -> Paged<SeriesSummary> {
+        try await series(in: category, page: page, pageSize: pageSize, sort: sort, filter: .empty)
+    }
+
+    /// The whole library is here.
+    public var filtersTitles: Bool { true }
+
+    public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
+                       filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         let books = try await index(category.id)
-        let groups = Self.sorted(books.groups, by: sort)
+        let groups = Self.sorted(books.groups.filter { filter.matches(title: $0.title) }, by: sort)
         let size = max(1, pageSize)
         let start = (max(1, page) - 1) * size
         guard start < groups.count else { return Paged(items: [], hasMore: false, leftOut: books.leftOut) }

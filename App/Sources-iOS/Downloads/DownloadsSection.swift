@@ -325,7 +325,7 @@ struct MacDownloads: View {
                     .environment(\.macRows, MacRows(noun: ("download", "downloads"),
                                                     open: { [$path] series, _ in $path.wrappedValue.append(series) },
                                                     remove: .init { _, items in remove(items, waiting) }))
-                    MacSearchEverywhere(query: query)
+                    if waiting.isEmpty, done.isEmpty { MacNoMatch(place: "Downloads") }
                 }
             }
             .confirmDestructive(deleting.count == 1 ? "Delete this series' downloads?" : "Delete the downloads of \(deleting.count) series?",

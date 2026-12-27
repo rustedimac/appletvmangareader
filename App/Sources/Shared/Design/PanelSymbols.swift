@@ -171,6 +171,9 @@ enum PanelSymbol {
     /// glyphs that replace no SF Symbol.
     static func glyph(for systemName: String) -> String? {
         guard isEnabled else { return nil }
+        // Panel has no tag: "tag" draws its server, which stands beside real
+        // servers on the Mac.
+        if Platform.isMac, systemName == "tag" { return nil }
         return systemName.hasPrefix("panel.") ? systemName : map[systemName]
     }
 

@@ -47,6 +47,7 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
         try await base.series(in: category, page: page, pageSize: pageSize, sort: sort)
     }
     public var libraryFilterSupport: LibraryFilterSupport { base.libraryFilterSupport }
+    public var filtersTitles: Bool { base.filtersTitles }
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         try await base.series(in: category, page: page, pageSize: pageSize, sort: sort, filter: filter)

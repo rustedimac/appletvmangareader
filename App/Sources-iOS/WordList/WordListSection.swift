@@ -48,11 +48,14 @@ struct WordListSection: View {
     #if targetEnvironment(macCatalyst)
     /// The corner field's words.
     var macQuery = ""
-    @Environment(\.macPageSearch) private var macPageSearch
+    @Environment(\.macSearch) private var macSearch
+    @Environment(\.macFieldWidth) private var macFieldWidth
     @Environment(\.macSeriesPage) private var macSeriesPage
     @State private var selection = MacSelection<String>()
     /// Goes up when the rows should have the keys again.
     @State private var keyTurns = 0
+    @State private var typed = TypedWord()
+    @State private var beforeSearch: Set<WordListEntry.ID> = []
     @State private var choosesPicture = false
     @State private var picture: MacPicture?
     @State private var pictureAction = MacPictureAction()
@@ -137,7 +140,7 @@ struct WordListSection: View {
             playlist = nil
             query = ""
             #if targetEnvironment(macCatalyst)
-            macPageSearch?.text.wrappedValue = ""
+            macSearch?.text = ""
             #endif
             selectedTags = [tag]
         }
@@ -201,13 +204,15 @@ struct WordListSection: View {
 
     /// The rows: the list or Recent, searched, then (when organizing is
     /// open) narrowed to the picked tags and sorted.
-    private var shownEntries: [WordListEntry] {
+    private var shownEntries: [WordListEntry] { entries(searched) }
+
+    private func entries(_ query: String) -> [WordListEntry] {
         if showsRecent {
-            let found = words.recent.filtered(nil, query: searched)
+            let found = words.recent.filtered(nil, query: query)
             guard organizes, notSavedOnly else { return found }
             return found.filter { !words.list.contains($0.id) }.sorted { $0.timesSeen > $1.timesSeen }
         }
-        var found = words.list.filtered(kind, query: searched)
+        var found = words.list.filtered(kind, query: query)
         if let open = openPlaylist {
             let kept = Set(found.map(\.id))
             found = words.list.entries(in: open).filter { kept.contains($0.id) }
@@ -240,12 +245,13 @@ struct WordListSection: View {
             MacEmptyPage(title: "No saved words yet",
                          message: "While reading, right-click a word and choose Look Up, then Save Word or Save Phrase.", image: "character.book.closed")
                 .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: pictureButton, isSingle: true) }
-                    MacSearchItem(search: nil, own: macPageSearch)
+                    MacBarItem { pictureButton }
+                    MacSearchItem(search: macSearch, width: macFieldWidth)
                 }
         } else {
             let place = place
             let shown = shownEntries.sorted(by: place.sorted, ascending: place.ascending)
+            let whole = macQuery.isEmpty ? shown.count : entries("").count
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -261,20 +267,21 @@ struct WordListSection: View {
                     .padding(.vertical, Space.s)
                     if showsRecent, !words.recent.isEmpty { recentHeader.padding(.bottom, Space.s) }
                     if let errorMessage { Text(errorMessage).foregroundStyle(.secondary).accessibilityIdentifier("wordList.error") }
-                    if shown.isEmpty {
-                        Text(macQuery.isEmpty ? emptyKindMessage : "Nothing matches \u{201C}\(macQuery)\u{201D}.")
+                    if shown.isEmpty, !macQuery.isEmpty {
+                        MacNoMatch(place: "Word List")
+                    } else if shown.isEmpty {
+                        Text(emptyKindMessage)
                             .foregroundStyle(.secondary)
                             .padding(.vertical, Space.m)
                             .accessibilityIdentifier("wordList.noMatch")
                     } else {
                         MacTable(columns: [.word, .reading, .meaning, .from, showsRecent ? .arrived : .added], place: place, lines: TableLine.make(shown)) { macRow($0, $1) }
                     }
-                    MacSearchEverywhere(query: macQuery)
                 }
             }
             .background {
                 WithSelected(selection: selection) { ids in
-                    Color.clear.accessibilityHidden(true).onChange(of: (shown.count == 1 ? "1 word" : "\(shown.count.formatted()) words")
+                    Color.clear.accessibilityHidden(true).onChange(of: shown.count.formatted() + (macQuery.isEmpty ? "" : " of \(whole.formatted())") + (whole == 1 ? " word" : " words")
                         + (ids.isEmpty ? "" : ", \(ids.count.formatted()) selected"), initial: true) { _, text in macSeriesPage?.countText = text }
                 }
             }
@@ -289,11 +296,20 @@ struct WordListSection: View {
                 }, read: {
                     let picked = shown.filter { selection.isSelected($0.id) }
                     lookingUp = picked.first { $0.id == selection.rules.lead } ?? picked.first
-                }, clear: selection.clear,
-                            selectAll: selection.selectAll, delete: { if !showsRecent { remove(shown.filter { selection.isSelected($0.id) }) } }, secondary: { at, isOnPage in
-                    if isOnPage, macSeriesPage?.isOnHeader(at) != true, let id = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(id, [], isSecondary: true) }
-                }, hasCovers: { !shown.isEmpty }, turns: keyTurns)
+                }, clear: { if !(selection.isEmpty && MacSearch.endInFront()) { selection.clear() } },
+                            selectAll: selection.selectAll, delete: { if !showsRecent { remove(shown.filter { selection.isSelected($0.id) }) } },
+                            type: { letters, view in
+                    guard let isNew = typed.type(letters, at: CACurrentMediaTime()) else { return }
+                    selection.type(typed.text, isNew: isNew, titles: shown.map { ($0.id, $0.text) }, in: view)
+                }, secondary: { at, isOnPage in
+                    if isOnPage, macSeriesPage?.isCovered != true, macSeriesPage?.isOnHeader(at) != true, let id = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(id, [], isSecondary: true) }
+                }, hasCovers: { !shown.isEmpty && macSeriesPage?.isCovered != true }, turns: keyTurns)
                     .accessibilityHidden(true)
+            }
+            // What was selected before a search, back after it. Before the rows it
+            // hides are let go of.
+            .onChange(of: macQuery.isEmpty) {
+                if $1 { Task { selection.box(beforeSearch, adding: []); selection.keepShown() } } else { beforeSearch = selection.selected }
             }
             .onChange(of: shown.map(\.id), initial: true) { _, ids in
                 selection.blocks = { [.init(ids: ids, columns: 1)] }
@@ -310,30 +326,28 @@ struct WordListSection: View {
                 selection.tookKeys()
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    BarActionGroup(actions: Group {
-                        pictureButton
-                        if organizes, !showsRecent, openPlaylist == nil { macSortMenu }
-                        if !shown.isEmpty {
-                            WithSelected(selection: selection) { ids in
-                                Menu {
-                                    ForEach(WordListExport.Format.allCases, id: \.self) { format in
-                                        Button("Export as \(format.title)…") {
-                                            exportFormat = format
-                                            exporting = CSVDocument(text: WordListExport.table(ids.isEmpty ? shown : shown.filter { ids.contains($0.id) }, format: format))
-                                        }
+                MacBarItem {
+                    pictureButton
+                    if organizes, !showsRecent, openPlaylist == nil { macSortMenu }
+                    if !shown.isEmpty {
+                        WithSelected(selection: selection) { ids in
+                            Menu {
+                                ForEach(WordListExport.Format.allCases, id: \.self) { format in
+                                    Button("Export as \(format.title)…") {
+                                        exportFormat = format
+                                        exporting = CSVDocument(text: WordListExport.table(ids.isEmpty ? shown : shown.filter { ids.contains($0.id) }, format: format))
                                     }
-                                } label: {
-                                    Label("Export", panelImage: "square.and.arrow.up")
                                 }
-                                .help(ids.isEmpty ? "Export the words shown" : "Export the selected words")
-                                .accessibilityIdentifier("wordList.export")
+                            } label: {
+                                Label("Export", panelImage: "square.and.arrow.up")
                             }
+                            .help(ids.isEmpty ? "Export the words shown" : "Export the selected words")
+                            .accessibilityIdentifier("wordList.export")
                         }
-                    }, isSingle: false)
+                    }
                 }
                 // After them: the bar's own would come first.
-                MacSearchItem(search: nil, own: macPageSearch)
+                MacSearchItem(search: macSearch, width: macFieldWidth)
             }
         }
     }

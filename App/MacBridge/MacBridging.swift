@@ -44,4 +44,6 @@ import Foundation
     /// The last key or click was the up arrow. Kept: by the time a page
     /// changes, the press is over.
     var cameByUpArrow: Bool { get }
+    /// What runs now was started with a key, not picked with the mouse.
+    var isFromKey: Bool { get }
 }

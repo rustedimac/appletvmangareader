@@ -144,6 +144,8 @@ public final class StumpClient: MangaServer, @unchecked Sendable {
     /// books, which it doesn't filter series by either.
     public var libraryFilterSupport: LibraryFilterSupport { [.status, .readProgress] }
 
+    public var filtersTitles: Bool { true }
+
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         // Stump has no last-read order, so that one stays by title.
@@ -176,7 +178,14 @@ public final class StumpClient: MangaServer, @unchecked Sendable {
         case .read: read = ["FINISHED"]
         }
         if !read.isEmpty { parts["readingStatus"] = .object(["isAnyOf": .array(read.map(JSONValue.string))]) }
+        if !filter.titleWords.isEmpty { parts["_and"] = .array(filter.titleWords.map { .object(titled($0)) }) }
         return .object(parts)
+    }
+
+    /// Series with `words` in the folder's name or the title.
+    private static func titled(_ words: String) -> [String: JSONValue] {
+        let contains = JSONValue.object(["contains": .string(words)])
+        return ["_or": .array([.object(["name": contains]), .object(["metadata": .object(["title": contains])])])]
     }
 
     public func seriesCount(in category: MangaCategory) async throws -> Int? {
@@ -224,7 +233,7 @@ public final class StumpClient: MangaServer, @unchecked Sendable {
         guard !trimmed.isEmpty, categoryScope?.isEmpty != true else { return [] }
         let contains = JSONValue.object(["contains": .string(trimmed)])
         var byTitle = scopeParts
-        byTitle["_or"] = .array([.object(["name": contains]), .object(["metadata": .object(["title": contains])])])
+        byTitle.merge(Self.titled(trimmed)) { $1 }
         var byPerson: [String: JSONValue] = ["metadata": .object(["_or": .array([
             .object(["writers": contains]), .object(["pencillers": contains]),
         ])])]

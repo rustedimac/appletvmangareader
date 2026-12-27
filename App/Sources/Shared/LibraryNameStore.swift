@@ -17,7 +17,7 @@ final class LibraryNameStore {
     /// and another login forgets them).
     private var libraries: [UUID: (key: String, list: [MangaCategory])] = [:]
 
-    func forget(_ server: UUID) { libraries[server] = nil }
+    func forget(_ server: UUID) { (libraries[server], lists[server]) = (nil, nil) }
 
     /// None that were loaded with another pick or content filter.
     func libraries(of server: UUID, key: String) -> [MangaCategory] {
@@ -28,6 +28,12 @@ final class LibraryNameStore {
         libraries[server] = (key, list)
         issues[server] = nil
     }
+
+    /// The Mac's sidebar: which of reading lists, collections and smart filters
+    /// a server has any of; nil until it was asked.
+    private var lists: [UUID: (key: String, kinds: [ServerCollectionKind])] = [:]
+    func lists(of server: UUID, key: String) -> [ServerCollectionKind]? { lists[server].flatMap { $0.key == key ? $0.kinds : nil } }
+    func keep(_ kinds: [ServerCollectionKind], of server: UUID, key: String) { lists[server] = (key, kinds) }
 
     /// Why a server's libraries didn't load the last time they were asked for.
     private var issues: [UUID: ServerIssue] = [:]

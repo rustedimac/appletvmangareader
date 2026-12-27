@@ -46,6 +46,8 @@ struct MacTablePlace {
     let sortable: Set<MacColumn>
     /// The unread chapters it sorts by, for rows the server hasn't said more of yet.
     var unread: [SeriesRef: Int] = [:]
+    /// A list's own numbers: with a search only some of its rows show.
+    var numbers: [SeriesRef: Int] = [:]
     let sort: (MacColumn) -> Void
 }
 
@@ -62,7 +64,6 @@ extension EnvironmentValues {
     @Entry var macRows: MacRows?
     /// Which of a series' rows this is.
     @Entry var macItem: String?
-    @Entry var macPageSearch: MacPageSearch?
     /// The page puts its search in the bar itself, after buttons of its own.
     @Entry var macBarIsPages = false
     @Entry var macRowIsSelected = false
@@ -152,7 +153,7 @@ struct MacSeriesTable: View {
                     // it goes through all rows before the ones in view, at every frame.
                     HStack(spacing: 0) {
                         SeriesListRow(series: item, showsServer: showsServer, tableColumns: columns,
-                                      number: place.ascending ? index + 1 : series.count - index, savedUnread: place.unread[item.ref])
+                                      number: place.numbers[item.ref] ?? index + 1, savedUnread: place.unread[item.ref])
                     }
                         .background { if index.isMultiple(of: 2) { MacTableStripe() } }
                         .id(item.ref)
@@ -344,34 +345,6 @@ struct MacEmptyPage: View {
         BrowseMessage(title: title, message: message, systemImage: image)
             .frame(maxWidth: .infinity)
             .containerRelativeFrame(.vertical)
-    }
-}
-
-/// The corner field of a page that searches itself.
-struct MacPageSearch {
-    let text: Binding<String>
-    let prompt: String
-}
-
-/// Under the rows found: the same words everywhere.
-struct MacSearchEverywhere: View {
-    let query: String
-    @Environment(\.macSearch) private var search
-
-    var body: some View {
-        if !query.isEmpty {
-            Button {
-                MacSeriesRequest.shared.words = query
-                search?.open()
-            } label: {
-                Label("Search all libraries for \u{201C}\(query)\u{201D}", panelImage: "magnifyingglass")
-                    .frame(height: MacTableMetrics.coverRow)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.tint)
-            .accessibilityIdentifier("table.searchEverywhere")
-        }
     }
 }
 

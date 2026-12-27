@@ -624,8 +624,16 @@ private struct ListGrid: View {
     let id: UUID
     let series: [SeriesSummary]
 
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSearch) private var search
+    #endif
+
     var body: some View {
         let sort = model.listSort(id)
+        #if targetEnvironment(macCatalyst)
+        let series = search?.narrowed(self.series) ?? self.series
+        if series.isEmpty { MacNoMatch(place: model.readingList(id)?.name ?? "this list") }
+        #endif
         SeriesGrid(series: series, showsServer: model.servers.count > 1)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("list.grid")
@@ -648,7 +656,8 @@ private struct ListGrid: View {
                                                         .added: .serverAdded]
         let sorted = keys.first { $0.value == sort.key }?.key
         return MacTablePlace(id: id.uuidString, sorted: sorted, ascending: sort.ascending, sortable: Set(keys.keys),
-                             unread: Dictionary(model.listEntries(id).compactMap { e in e.unreadChapters.map { (e.series.ref, $0) } }, uniquingKeysWith: { a, _ in a })) { [model, id] column in
+                             unread: Dictionary(model.listEntries(id).compactMap { e in e.unreadChapters.map { (e.series.ref, $0) } }, uniquingKeysWith: { a, _ in a }),
+                             numbers: Dictionary(series.enumerated().map { ($1.ref, sort.ascending ? $0 + 1 : series.count - $0) }, uniquingKeysWith: { a, _ in a })) { [model, id] column in
             if let key = keys[column] { model.setListSort(column == sorted ? sort.reversed() : sort.selecting(key), list: id) }
         }
     }

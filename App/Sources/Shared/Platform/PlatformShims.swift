@@ -302,10 +302,13 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     @Environment(\.horizontalSizeClass) private var sizeClass
     #if targetEnvironment(macCatalyst)
-    @Environment(\.macSearch) private var macSearch
+    @Environment(\.macSearch) private var givenSearch
+    @State private var ownSearch = MacSearch()
+    @Environment(\.macNamesListsInSidebar) private var isMainWindow
+    /// Every page of the main window has one; Settings has none.
+    private var macSearch: MacSearch? { givenSearch ?? (isMainWindow ? ownSearch : nil) }
     @Environment(\.macDetails) private var macDetails
     @Environment(\.macLayout) private var macLayout
-    @Environment(\.macPageSearch) private var macPageSearch
     @Environment(\.macBarIsPages) private var macBarIsPages
     #endif
     let title: String
@@ -327,18 +330,37 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     /// Less room for the title beside the Mac's Search button.
     private var titleBarWidth: CGFloat {
         #if targetEnvironment(macCatalyst)
-        if let macSearch {
-            // Covers or a table: two more icons in glass of their own.
-            let layout = macLayout == nil ? 0 : 2 * (Size.minTarget + BrowseBarMetrics.groupInset) + Space.s
-            // The bar goes on over the details beside the page.
-            let details = macDetails?.isOn == true ? SeriesPanelMetrics.width : 0
-            return max(0, barWidth + details - macSearch.barRoom - layout)
-        }
-        #endif
+        guard macSearch != nil else { return barWidth }
+        return BrowseBarMetrics.macTitleBar(barWidth, field: fieldWidth, layout: macLayout, details: macDetails)
+        #else
         return barWidth
+        #endif
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// Nil: an icon that opens the field.
+    private var fieldWidth: CGFloat? {
+        let actions = showsActions ? max(1, actionCount) : 0
+        let room = BrowseBarMetrics.titleRoom(barWidth: BrowseBarMetrics.macTitleBar(barWidth, field: 0, layout: macLayout, details: macDetails),
+                                              sizeClass: sizeClass, actionCount: actions, hasBack: !(largeTitle || !alwaysTitled))
+            - BrowseBarMetrics.textWidth(title, large: largeTitle || !alwaysTitled)
+        return room >= MacSearchField.leastWidth ? min(MacSearchField.fullWidth, room) : nil
+    }
+    #endif
+
     func body(content: Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        if let macSearch {
+            bar(content.modifier(MacSearchHost(search: macSearch)).environment(\.macFieldWidth, fieldWidth))
+        } else {
+            bar(content)
+        }
+        #else
+        bar(content)
+        #endif
+    }
+
+    @ViewBuilder private func bar(_ content: some View) -> some View {
         if tabBarNamesScreen && !alwaysTitled {
             // The title stays the page's name (back buttons, VoiceOver)
             // but isn't drawn: the highlighted tab already says it.
@@ -363,7 +385,8 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
             // SE) and 10 pt on an iPad mini in portrait (content: 20 pt).
             let room: CGFloat = alwaysTitled
                 ? BrowseBarMetrics.titleRoom(barWidth: titleBarWidth, sizeClass: sizeClass,
-                                             actionCount: actionCount, besideTabBar: tabBarNamesScreen)
+                                             actionCount: actionCount, besideTabBar: tabBarNamesScreen,
+                                             hasBack: !(Platform.isMac && largeTitle))
                 : .infinity
             content
                 .navigationTitle(title)
@@ -383,11 +406,17 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     if let center {
                         ToolbarItem(placement: .principal) { center }
                     }
+                    #if targetEnvironment(macCatalyst)
+                    if showsActions, macSearch == nil || fieldWidth != nil || macSearch?.isOpen == false && macSearch?.text.isEmpty == true {
+                        MacBarItem(isOff: macSearch?.showsAll == true) { actions }
+                    }
+                    #else
                     if showsActions {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
+                    #endif
                     #if targetEnvironment(macCatalyst)
-                    if !macBarIsPages { MacSearchItem(search: macSearch, details: macDetails, layout: macLayout, own: macPageSearch) }
+                    if !macBarIsPages, macSearch != nil { MacSearchItem(search: macSearch, width: fieldWidth, details: macDetails, layout: macLayout) }
                     #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }
@@ -424,9 +453,6 @@ struct BarActionGroup<Actions: View>: View {
         if isSingle {
             actions
                 .labelStyle(.iconOnly)
-                #if targetEnvironment(macCatalyst)
-                .tint(.primary) // iOS does this to a bar's buttons itself.
-                #endif
         } else {
             HStack(spacing: 0) { actions }
                 .labelStyle(.iconOnly)
@@ -443,7 +469,7 @@ private struct BarIconButtonStyle: ButtonStyle {
         configuration.label
             .imageScale(.large)
             .foregroundStyle(.primary)
-            .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+            .frame(minWidth: BrowseBarMetrics.actionWidth, minHeight: BrowseBarMetrics.actionWidth)
             .contentShape(Rectangle())
             .hoverFill(Circle())
             .pressDim(configuration.isPressed, touch: 0.4)
@@ -452,8 +478,9 @@ private struct BarIconButtonStyle: ButtonStyle {
 
 /// How much of a browse bar's row a drawn title may take.
 enum BrowseBarMetrics {
-    /// One icon in the bar's trailing group (`BarActionGroup`).
-    static let actionWidth: CGFloat = Size.minTarget
+    /// One icon in the bar's trailing group (`BarActionGroup`): a finger's
+    /// target, or a mouse's.
+    static let actionWidth: CGFloat = Platform.isMac ? 36 : Size.minTarget
     /// The glass capsule around the group, past its icons on each side
     /// (measured 4–4.7 pt on iOS 27).
     static let groupInset: CGFloat = 5
@@ -488,16 +515,29 @@ enum BrowseBarMetrics {
         #endif
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// What the bar keeps between two of the title row's tiles (measured).
+    static let macGap: CGFloat = 20
+
+    /// What the Mac's own buttons leave of a page's bar.
+    static func macTitleBar(_ barWidth: CGFloat, field: CGFloat?, layout: MacLayoutButton?, details: MacDetailsButton?) -> CGFloat {
+        // The bar goes on over the details beside the page.
+        let beside = details?.isOn == true ? SeriesPanelMetrics.width : 0
+        let button = details == nil ? 0 : actionWidth + macGap
+        return max(0, barWidth + beside - (field ?? actionWidth) - macGap - button - (layout == nil ? 0 : 2 * actionWidth + macGap))
+    }
+    #endif
+
     /// The width left for the title after the back button and `actionCount`
     /// trailing icons, keeping `titleGap` clear of the icons' group; beside
     /// the iPad top tab bar, at most the room to its leading side (at 220 pt
     /// on a 1032 pt bar a long name made the toolbar move the title itself
     /// into its overflow menu). Zero before the bar's width is known.
     static func titleRoom(barWidth: CGFloat, sizeClass: UserInterfaceSizeClass?, actionCount: Int,
-                          besideTabBar: Bool = false) -> CGFloat {
+                          besideTabBar: Bool = false, hasBack: Bool = true) -> CGFloat {
         guard barWidth > 0 else { return 0 }
         let edge = barEdge(width: barWidth, sizeClass: sizeClass)
-        let leading = edge + Size.minTarget + Space.m
+        let leading = hasBack ? edge + Size.minTarget + Space.m : Space.xl + Space.xs
         let group = CGFloat(actionCount) * actionWidth + 2 * groupInset
         let trailing = edge + (actionCount > 0 ? group + titleGap : 0)
         let room = max(0, barWidth - leading - trailing)

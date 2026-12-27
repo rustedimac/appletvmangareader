@@ -126,7 +126,7 @@ struct BrowseTiles: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
-            SettingsHeader("Browse")
+            SearchHeader(title: "Browse")
                 .padding(.top, platformValue(tv: 0, touch: Space.s))
             LazyVGrid(columns: [GridItem(textSize.stacksRows ? .flexible() : .adaptive(minimum: platformValue(tv: 360, touch: 150)),
                                          spacing: platformValue(tv: 40, touch: Space.m))],
@@ -135,7 +135,8 @@ struct BrowseTiles: View {
                     Button { open(page) } label: {
                         Label(page.tileTitle, panelImage: page.symbol)
                             .lineLimit(1) // full-text: fixed label
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            // The icons differ in height by a point.
+                            .frame(maxWidth: .infinity, minHeight: Platform.isMac ? 20 : nil, alignment: .leading)
                             .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
                     }
                     .borderedButtonStyle()
