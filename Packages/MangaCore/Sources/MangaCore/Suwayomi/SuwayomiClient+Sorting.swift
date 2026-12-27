@@ -25,7 +25,8 @@ extension SuwayomiClient {
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         guard let id = Int(category.id) else { throw MangaError.notFound }
         let all: [SuwayomiGridManga]
-        if page > 1, let cached = await gridCache.get(categoryID: id) {
+        // A first page is a refresh, but not one more pause in typing.
+        if page > 1 || !filter.titleWords.isEmpty, let cached = await gridCache.get(categoryID: id) {
             all = cached
         } else {
             all = try await fetchGrid(categoryID: id)

@@ -135,7 +135,8 @@ struct BrowseTiles: View {
                     Button { open(page) } label: {
                         Label(page.tileTitle, panelImage: page.symbol)
                             .lineLimit(1) // full-text: fixed label
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            // The icons differ in height by a point.
+                            .frame(maxWidth: .infinity, minHeight: Platform.isMac ? 20 : nil, alignment: .leading)
                             .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
                     }
                     .borderedButtonStyle()

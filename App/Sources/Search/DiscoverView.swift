@@ -64,7 +64,12 @@ struct SearchHeader: View {
     let title: String
 
     var body: some View {
-        if Platform.isMac { ShelfHeader(title: title, identifier: title) } else { SettingsHeader(title) }
+        if Platform.isMac {
+            // A section's header is dimmed already.
+            ShelfHeader(title: title, identifier: title).foregroundStyle(Color.primary)
+        } else {
+            SettingsHeader(title)
+        }
     }
 }
 
@@ -97,7 +102,7 @@ struct DiscoverSections<Recents: View>: View {
             } else if Platform.isMac, !asked {
                 // Their room, so Surprise Me doesn't jump down when they come.
                 VStack(alignment: .leading, spacing: Space.s) {
-                    SearchHeader(title: Platform.isMac ? "Popular Genres and Tags" : "In Your Libraries")
+                    SearchHeader(title: "Popular Genres and Tags")
                     Color.clear.frame(height: 28)
                 }
             }

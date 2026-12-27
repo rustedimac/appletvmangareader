@@ -474,6 +474,8 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | Return | Read the selected series, or the chapter selected beside the covers |
 | ⌘A, Esc | Select all covers loaded so far, none |
 | ⌥⌘← ⌥⌘→ | A library, Favorites or a list as covers, as a table (kept for each on this Mac) |
+| ⌘+ ⌘- | Bigger or smaller covers, one column at a time |
+| Letters | Go to the next title that starts with them, in covers and tables; those typed within a second are one word |
 | ⌘I | Show or hide the details beside the covers; without room for them, the series page |
 | ⌘Z | Undo, while the notice at the bottom offers it; typed text first |
 | ⌘L, ⇧⌘U, ⇧⌘D | The selected covers, or a series page: Favorite, Mark as Read or Unread, Download Next 5 Unread of each (more than 25 chapters ask first) |

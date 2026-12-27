@@ -96,7 +96,7 @@ struct MacMainView<Page: View>: View {
         // As in Safari and Finder, beside Go > Back's ⌘←. Here only: in a
         // reading window ⌘[ is Previous Chapter.
         .background {
-            Button("Back") { MacCommands.goBack() }
+            Button("Back") { MacCommands.goBack(isLineKey: false) }
                 .macKey(.backBracket)
                 .opacity(0)
                 .accessibilityHidden(true)
@@ -151,7 +151,8 @@ struct MacMainView<Page: View>: View {
             switch place {
             case .list: break // above
             case .collection: place = .collection(.favorites)
-            case .library(let server, _), .serverLists(let server, _) where model.servers.contains { $0.id == server }: place = .server(server)
+            case .library(let server, _), .serverLists(let server, _):
+                place = model.servers.contains { $0.id == server } ? .server(server) : .home
             default: place = .home
             }
         }
@@ -389,13 +390,14 @@ struct MacSearchItem: ToolbarContent {
 
     var body: some ToolbarContent {
         // Over the page they're for what's over it.
-        let cover = search?.showsAll == true || search?.isNarrowed == true ? search?.cover : nil
+        let isAll = search?.showsAll == true
+        let cover = isAll || search?.isNarrowed == true ? search?.cover : nil
         // An opened field needs the room.
         let isAlone = width == nil && (search?.isOpen == true || search?.text.isEmpty == false)
-        if let layout = cover.map(\.layout) ?? layout, !isAlone {
-            MacBarItem {
-                layoutButton("As Covers", "square.grid.2x2", isOn: !layout.isTable) { layout.show(false) }
-                layoutButton("As a Table", "list.bullet", isOn: layout.isTable) { layout.show(true) }
+        if let layout = isAll ? layout : cover.map(\.layout) ?? layout, !isAlone {
+            MacBarItem(isOff: isAll) {
+                layoutButton("As Covers", "square.grid.2x2", isOn: !layout.isTable && !isAll) { layout.show(false) }
+                layoutButton("As a Table", "list.bullet", isOn: layout.isTable && !isAll) { layout.show(true) }
             }
         }
         if let details = cover?.details ?? details, !isAlone {

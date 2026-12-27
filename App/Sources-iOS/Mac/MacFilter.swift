@@ -12,6 +12,7 @@ extension EnvironmentValues {
 struct MacFilterMenu: View {
     @Environment(AppModel.self) private var model
     @Environment(\.macBarWords) private var hasWord
+    @Environment(\.isEnabled) private var isEnabled
     let server: ServerConfig
     /// Nil until the server has named its libraries.
     let category: MangaCategory?
@@ -53,7 +54,7 @@ struct MacFilterMenu: View {
             }
         } label: {
             MacBarLabel(title: "Filter", image: "line.3.horizontal.decrease", hasWord: hasWord)
-                .foregroundStyle(filter.isEmpty ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+                .foregroundStyle(filter.isEmpty || !isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
         }
         .help("Filter")
         .accessibilityLabel("Filter")
@@ -70,7 +71,7 @@ struct MacFilterMenu: View {
     }
 
     private func toggle(_ token: FilterToken, _ filter: LibraryFilter) -> some View {
-        let isOn = filter.tokens.contains(token)
+        let isOn = if case .genre(let name) = token { filter.includes(genre: name) } else { filter.tokens.contains(token) }
         return Toggle(token.title, isOn: Binding(get: { isOn }, set: { _ in change { $0.toggle(token) } }))
     }
 
@@ -93,11 +94,13 @@ extension AppModel {
 /// A group of the title row's icons, or its field. The system's glass is as
 /// white as the page in Light, so each stands on a tile of its own.
 struct MacBarItem<Content: View>: ToolbarContent {
+    /// Greyed: all servers' results are over the page these are for.
+    var isOff = false
     @ViewBuilder let content: Content
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            BarActionGroup(actions: content, isSingle: false)
+            BarActionGroup(actions: content.disabled(isOff).opacity(isOff ? 0.4 : 1), isSingle: false)
                 .frame(height: BrowseBarMetrics.actionWidth)
                 .fixedSize() // the bar squeezed the field
                 .background { Capsule().fill(Color(uiColor: .tertiarySystemFill)).background(Color(uiColor: .systemBackground), in: Capsule()) }
@@ -211,21 +214,5 @@ struct MacFilterTokens: View {
     /// The line under the title row.
     static let line: CGFloat = 36
     static let token: CGFloat = 24
-}
-
-/// "37 found". A view of its own: it follows every page that loads.
-struct MacFoundCount: View {
-    @Environment(\.macSeriesPage) private var page
-
-    var body: some View {
-        if let page, page.countText == nil {
-            Text("\(page.total.formatted())\(page.hasMore ? "+" : "") found")
-                .font(TextStyle.detail)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .fixedSize()
-                .accessibilityIdentifier("filter.found")
-        }
-    }
 }
 #endif

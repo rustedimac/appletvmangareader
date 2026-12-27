@@ -304,7 +304,9 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSearch) private var givenSearch
     @State private var ownSearch = MacSearch()
-    private var macSearch: MacSearch { givenSearch ?? ownSearch }
+    @Environment(\.macNamesListsInSidebar) private var isMainWindow
+    /// Every page of the main window has one; Settings has none.
+    private var macSearch: MacSearch? { givenSearch ?? (isMainWindow ? ownSearch : nil) }
     @Environment(\.macDetails) private var macDetails
     @Environment(\.macLayout) private var macLayout
     @Environment(\.macBarIsPages) private var macBarIsPages
@@ -328,6 +330,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     /// Less room for the title beside the Mac's Search button.
     private var titleBarWidth: CGFloat {
         #if targetEnvironment(macCatalyst)
+        guard macSearch != nil else { return barWidth }
         return BrowseBarMetrics.macTitleBar(barWidth, field: fieldWidth, layout: macLayout, details: macDetails)
         #else
         return barWidth
@@ -347,7 +350,11 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         #if targetEnvironment(macCatalyst)
-        bar(content.modifier(MacSearchHost(search: macSearch)).environment(\.macFieldWidth, fieldWidth))
+        if let macSearch {
+            bar(content.modifier(MacSearchHost(search: macSearch)).environment(\.macFieldWidth, fieldWidth))
+        } else {
+            bar(content)
+        }
         #else
         bar(content)
         #endif
@@ -400,9 +407,8 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                         ToolbarItem(placement: .principal) { center }
                     }
                     #if targetEnvironment(macCatalyst)
-                    if showsActions, fieldWidth != nil || !macSearch.isOpen && macSearch.text.isEmpty {
-                        // All servers' results are over the page these are for.
-                        MacBarItem { actions.disabled(macSearch.showsAll).opacity(macSearch.showsAll ? 0.4 : 1) }
+                    if showsActions, macSearch == nil || fieldWidth != nil || macSearch?.isOpen == false && macSearch?.text.isEmpty == true {
+                        MacBarItem(isOff: macSearch?.showsAll == true) { actions }
                     }
                     #else
                     if showsActions {
@@ -410,7 +416,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     }
                     #endif
                     #if targetEnvironment(macCatalyst)
-                    if !macBarIsPages { MacSearchItem(search: macSearch, width: fieldWidth, details: macDetails, layout: macLayout) }
+                    if !macBarIsPages, macSearch != nil { MacSearchItem(search: macSearch, width: fieldWidth, details: macDetails, layout: macLayout) }
                     #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }

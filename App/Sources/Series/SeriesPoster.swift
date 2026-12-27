@@ -47,6 +47,10 @@ extension EnvironmentValues {
         set { self[PosterWidthKey.self] = newValue }
     }
 
+    /// The Mac's smallest covers: the title's second line takes the author's
+    /// place, so the caption keeps its height.
+    @Entry var isNarrowPoster = false
+
     /// Opens a poster's series in place of its `NavigationLink`, for
     /// posters hosted outside the NavigationStack's own view tree, where a
     /// link can't reach the stack (Apple TV Search, `TVSearchField`).
@@ -60,6 +64,7 @@ extension EnvironmentValues {
 struct SeriesPoster: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterWidth) private var width
+    @Environment(\.isNarrowPoster) private var isNarrow
     @Environment(\.openSeriesFromPoster) private var openSeries
     @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
     /// The Library grid's selection; nil where the page offers no Select.
@@ -202,7 +207,8 @@ struct SeriesPoster: View {
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
                 // full-text: long-press menu; Apple TV: opens the series page; Mac: tooltip
-                .lineLimit(Platform.isMac ? 1 : 2, reservesSpace: reservesTitleLines)
+                .lineLimit(Platform.isMac && !isNarrow ? 1 : 2, reservesSpace: reservesTitleLines || isNarrow)
+                .multilineTextAlignment(Platform.isMac ? .center : .leading)
                 // Take the height two lines need; without it a shelf can
                 // squeeze a long title onto one truncated line.
                 .fixedSize(horizontal: false, vertical: true)
@@ -216,7 +222,7 @@ struct SeriesPoster: View {
             } else if showsPlace {
                 secondaryLine(placeText, identifier: "poster.place.\(id)")
             } else {
-                if showsAuthorLine {
+                if showsAuthorLine, !isNarrow {
                     // Always takes its line (blank without an author), so
                     // the row keeps its height.
                     secondaryLine(authorText ?? "", identifier: "poster.author.\(id)")
@@ -685,7 +691,6 @@ struct SeriesShelf: View {
     var showsServer = false
     /// Home rows: the server and library under each title.
     var showsPlace = false
-    var showsAuthor = false
     /// When set, posters offer "Remove from Continue Reading" (or
     /// `removesFrom`'s row).
     var onRemove: ((SeriesSummary) -> Void)? = nil
@@ -728,7 +733,7 @@ struct SeriesShelf: View {
                     lead
                     LazyHStack(alignment: .top, spacing: density.spacingPoints) {
                         ForEach(series) { item in
-                            SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace, showsAuthor: showsAuthor,
+                            SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
                                          onRemove: onRemove == nil ? nil : { onRemove?(item) },
                                          removesFrom: removesFrom,
                                          focus: focus, captionOverride: caption?(item))
@@ -1012,11 +1017,11 @@ struct SeriesGrid: View {
     }
 
     @ViewBuilder private func coversOrRows(_ density: GridDensity) -> some View {
-        if density.isList {
+        if density.isList, !Platform.isMac {
             SeriesList(series: series, showsServer: showsServer, rightToLeft: rightToLeft, focus: focus,
                        total: total, hasMore: hasMore, onShow: onShow)
         } else {
-            grid(density.fitting(textSize))
+            grid(Platform.isMac && density.isList ? .standard : density.fitting(textSize))
         }
     }
 
@@ -1032,8 +1037,12 @@ struct SeriesGrid: View {
 
     @ViewBuilder private func grid(_ density: GridDensity, focus: FocusState<SeriesRef?>.Binding?,
                                    follower: GridFocusFollower?, proxy: ScrollViewProxy?) -> some View {
-        let fit = PosterGridMetrics.fit(available: available, minimum: density.points(largeCanvas: isLargeCanvas),
-                                        spacing: density.spacingPoints)
+        #if targetEnvironment(macCatalyst)
+        let minimum = macPage?.laidOutSize.map { CGFloat($0) } ?? density.points(largeCanvas: isLargeCanvas)
+        #else
+        let minimum = density.points(largeCanvas: isLargeCanvas)
+        #endif
+        let fit = PosterGridMetrics.fit(available: available, minimum: minimum, spacing: density.spacingPoints)
         let _ = follower?.watch(series, columns: fit.columns.count, proxy: proxy)
         LazyVGrid(columns: fit.columns, alignment: .leading, spacing: Platform.isMac ? 22 : density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
@@ -1062,6 +1071,10 @@ struct SeriesGrid: View {
         // screen margin settles a frame later) kept that width forever.
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { Platform.isMac ? 0 : $0.size.width } action: { available = $0 }
+        #if targetEnvironment(macCatalyst)
+        .environment(\.isNarrowPoster, macPage?.isNarrow == true && model.browsePreferences.showsAuthor)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { macPage?.gridIs($0, start: density.points(largeCanvas: isLargeCanvas), gap: density.spacingPoints) }
+        #endif
         // Lazy grids can keep cells at their old size; rebuild on a new one.
         .id(density)
         .environment(\.posterWidth, Platform.isMac ? nil : fit.posterWidth)
@@ -1109,6 +1122,7 @@ private struct GridFocusLogger: View {
 /// before focus gets there, or when the slot comes on screen.
 struct PosterSlot: View {
     @Environment(\.posterWidth) private var width
+    @Environment(\.isNarrowPoster) private var isNarrow
     /// The grid shows an author line under each title.
     var showsAuthor = false
 
@@ -1122,9 +1136,9 @@ struct PosterSlot: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(" ")
                     .textStyle(PosterMetrics.titleRole(forWidth: width ?? PosterMetrics.width))
-                    .lineLimit(Platform.isMac ? 1 : 2, reservesSpace: true) // full-text: hidden spacer, no text
+                    .lineLimit(Platform.isMac && !isNarrow ? 1 : 2, reservesSpace: true) // full-text: hidden spacer, no text
                     .fixedSize(horizontal: false, vertical: true)
-                if showsAuthor {
+                if showsAuthor, !isNarrow {
                     Text(" ").textStyle(.badge).lineLimit(1) // full-text: hidden spacer, no text
                 }
             }

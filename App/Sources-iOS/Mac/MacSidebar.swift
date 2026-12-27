@@ -371,13 +371,29 @@ extension AppModel {
     func macRows(_ server: ServerConfig) -> [MacPlace] {
         let libraries = macLibraries(server)
         return (libraries.count > 1 ? libraries.map { .library(server.id, $0.id) } : [])
-            + libraryNames.lists(of: server.id, key: clientKey(for: server)).map { .serverLists(server.id, $0) }
+            + (libraryNames.lists(of: server.id, key: clientKey(for: server)) ?? []).map { .serverLists(server.id, $0) }
     }
 
     /// The server's libraries this profile may see, in the server's order;
     /// none until they're loaded.
     func macLibraries(_ server: ServerConfig) -> [MangaCategory] {
         libraryNames.libraries(of: server.id, key: clientKey(for: server))
+    }
+
+    /// Which kinds of lists the server has any of. One it couldn't say keeps its
+    /// row, or gets one: there is no other way to it.
+    func loadMacLists(_ server: ServerConfig) async {
+        let key = clientKey(for: server), client = client(for: server), known = libraryNames.lists(of: server.id, key: key)
+        var kinds: [ServerCollectionKind] = []
+        for kind in client.collectionSupport.kinds {
+            do {
+                if try await !client.collections(kind).isEmpty { kinds.append(kind) }
+            } catch {
+                if known?.contains(kind) ?? true { kinds.append(kind) }
+            }
+        }
+        guard !Task.isCancelled else { return }
+        libraryNames.keep(kinds, of: server.id, key: key)
     }
 
     func loadMacLibraries(_ server: ServerConfig) async {
@@ -390,13 +406,7 @@ extension AppModel {
                 guard !Task.isCancelled else { return }
                 libraryNames.keep(list, of: server.id, key: key)
                 refreshLibraryStats(for: server, categories: list)
-                let client = client(for: server)
-                var kinds: [ServerCollectionKind] = []
-                for kind in client.collectionSupport.kinds {
-                    if let found = try? await client.collections(kind), !found.isEmpty { kinds.append(kind) }
-                }
-                guard !Task.isCancelled else { return }
-                return libraryNames.keep(kinds, of: server.id, key: key)
+                return await loadMacLists(server)
             } catch {
                 guard !Task.isCancelled else { return }
                 let issue = ServerIssue(error: error)

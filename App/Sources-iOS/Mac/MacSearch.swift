@@ -59,6 +59,13 @@ final class MacSearch: MacPageActions {
         UIResponder.endTyping()
     }
 
+    /// Escape with nothing selected. False: nothing is typed.
+    static func endInFront() -> Bool {
+        guard let search = MacPages.shared.front(MacSearch.self), !search.words.isEmpty else { return false }
+        search.end()
+        return true
+    }
+
     func letGo() {}
 }
 
@@ -81,8 +88,9 @@ struct MacPageCovered: PreferenceKey {
 struct MacSearchHost: ViewModifier {
     let search: MacSearch
     @Environment(\.macSeriesPage) private var page
-    /// What was selected before the page was narrowed.
+    /// What was selected before the page was narrowed, and how many there were.
     @State private var selected: Set<MacSlot> = []
+    @State private var total: Int?
 
     func body(content: Content) -> some View {
         let narrowsInPlace = !search.narrows.isEmpty && !search.isLibrary
@@ -96,6 +104,8 @@ struct MacSearchHost: ViewModifier {
                     guard let page else { return }
                     if now { selected = page.selection.selected } else { Task { page.selection.box(selected, adding: []) } }
                 }
+                .onChange(of: narrowsInPlace ? nil : page?.total, initial: true) { if let now = $1 { total = now } }
+                .onChange(of: narrowsInPlace) { page?.whole = $1 ? .init(total: total) : nil }
                 .opacity(search.showsAll ? 0 : 1)
                 .allowsHitTesting(!search.showsAll)
                 .accessibilityHidden(search.showsAll)
@@ -131,19 +141,12 @@ private struct MacScrollKeeper: UIViewRepresentable {
             didSet {
                 guard isNarrowed != oldValue else { return }
                 if isNarrowed {
-                    kept = scroll(in: superview).map { ($0, $0.contentOffset.y) }
+                    kept = window.flatMap(MacScroll.page).map { ($0, $0.contentOffset.y) }
                 } else if let kept {
                     // Once every row is there again.
                     DispatchQueue.main.async { DispatchQueue.main.async { kept.scroll.contentOffset.y = kept.y } }
                 }
             }
-        }
-
-        /// The page's: the biggest that scrolls down.
-        private func scroll(in view: UIView?) -> UIScrollView? {
-            guard let view else { return nil }
-            let found = view.subviews.compactMap(scroll) + [view as? UIScrollView].compactMap(\.self)
-            return found.filter { $0.contentSize.height > $0.contentSize.width / 4 }.max { $0.bounds.height * $0.bounds.width < $1.bounds.height * $1.bounds.width }
         }
     }
 }
@@ -171,8 +174,7 @@ struct MacOwnSearch: ViewModifier {
     func body(content: Content) -> some View { content.modifier(MacSearchHost(search: search)) }
 }
 
-/// "Search: This Library | All Servers", what is on of a library's filter, and
-/// how many were found.
+/// "Search: This Library | All Servers", and what is on of a library's filter.
 struct MacScopeLine: View {
     let search: MacSearch
     var tokens: [FilterToken] = []
@@ -190,7 +192,6 @@ struct MacScopeLine: View {
             }
             if !search.all, !tokens.isEmpty { MacFilterTokens(tokens: tokens, remove: remove) }
             Spacer(minLength: 0)
-            if !search.all { MacFoundCount() }
         }
         .frame(height: MacFilterTokens.line)
         .accessibilityElement(children: .contain)
@@ -219,24 +220,58 @@ struct MacNoMatch: View {
     let place: String
     /// A library is only searched for titles.
     var isLibrary = false
+    /// The library's filter is on too.
+    var clearFilters: (() -> Void)?
     @Environment(\.macSearch) private var search
 
     var body: some View {
         if let search {
             HStack(spacing: Space.s) {
-                Text(isLibrary ? "No titles in \(place) match \u{201C}\(search.words)\u{201D}." : "Nothing in \(place) matches \u{201C}\(search.words)\u{201D}.")
+                Text(isLibrary ? "No titles in \(place) match \u{201C}\(search.words)\u{201D}\(clearFilters == nil ? "" : " with these filters")." : "Nothing in \(place) matches \u{201C}\(search.words)\u{201D}.")
                     .foregroundStyle(.secondary)
-                Button("Search All Servers", action: search.everywhere)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.tint)
-                    .accessibilityIdentifier("search.everywhere")
+                if let clearFilters {
+                    Button("Clear Filters", action: clearFilters).foregroundStyle(.tint).accessibilityIdentifier("search.clearFilters")
+                    Text("\u{00B7}").foregroundStyle(.secondary)
+                }
+                Button("Search All Servers", action: search.everywhere).foregroundStyle(.tint).accessibilityIdentifier("search.everywhere")
             }
+            .buttonStyle(.plain)
             .font(AppFont.ui(.body))
             .padding(.vertical, Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("search.noMatch")
         }
+    }
+}
+
+/// What one server found, as covers like a library's: three rows, and the rest
+/// at a click.
+struct MacServerResults: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
+    @Environment(\.macSeriesPage) private var page
+    let server: String
+    let series: [SeriesSummary]
+    @State private var width: CGFloat = 0
+    @State private var showsAll = false
+
+    var body: some View {
+        let density = model.gridDensity.isList ? .standard : model.gridDensity
+        let columns = CoverColumns(width: width, gap: density.spacingPoints).count(size: page?.laidOutSize ?? density.points(largeCanvas: isLargeCanvas))
+        let shown = showsAll ? series : Array(series.prefix(columns * 3))
+        VStack(alignment: .leading, spacing: 0) {
+            ShelfHeader(title: server, identifier: "search.\(server)")
+            SeriesGrid(series: shown, display: density, total: series.count)
+            if shown.count < series.count {
+                Button("Show All \(series.count.formatted())") { showsAll = true }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.tint)
+                    .accessibilityIdentifier("search.showAll.\(server)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
 
@@ -270,7 +305,7 @@ struct MacSearchField: View {
                     .characterLimit(.search, text: $search.text)
                     .autocorrectionDisabled()
                     .focused($takesKeys)
-                    .onSubmit { if search.narrows.isEmpty { search.asksResults = true } else { UIResponder.endTyping() } }
+                    .onSubmit { if search.narrows.isEmpty { search.asksResults = !search.words.isEmpty } else { UIResponder.endTyping() } }
                     .accessibilityIdentifier("mac.search")
                 if !search.text.isEmpty || search.showsAll {
                     Button(action: search.end) { Image(panelName: "xmark.circle.fill").imageScale(.medium).foregroundStyle(.secondary) }

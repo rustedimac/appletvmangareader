@@ -74,6 +74,18 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(vars?["id"] as? Int, 1)
     }
 
+    func testTypedWordsDontFetchTheCategoryAgain() async throws {
+        mock.onGraphQL("category(id", body: loadFixture("suwayomi-category-mangas"))
+        let cat = MangaCategory(id: "1", name: "Manga")
+        var filter = LibraryFilter()
+        for (words, found) in [("lan", ["Lantern Courier"]), ("moon", ["Paper Moon Post"])] {
+            filter.title = words
+            let page = try await client.series(in: cat, page: 1, pageSize: 10, sort: .default, filter: filter)
+            XCTAssertEqual(page.items.map(\.title), found)
+        }
+        XCTAssertEqual(mock.requests.count, 1)
+    }
+
     func testChapterFeedsDedupeAndFilterUnread() async throws {
         mock.onGraphQL("LAST_READ_AT", body: loadFixture("suwayomi-chapters-last-read"))
         mock.onGraphQL("FETCHED_AT", body: loadFixture("suwayomi-chapters-fetched"))

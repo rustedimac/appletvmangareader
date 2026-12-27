@@ -96,6 +96,28 @@ final class MacSelection<ID: Hashable & Sendable> {
         }
     }
 
+    /// Typed letters: the next of `titles` that starts with them. While the word
+    /// grows, the one selected can be it still.
+    func type(_ word: String, isNew: Bool, titles: [(id: ID, title: String)], in view: UIView) {
+        let at = titles.firstIndex { $0.id == rules.lead }
+        let start = at.map { $0 + (isNew ? 1 : 0) } ?? 0
+        if let found = AlphabetIndex.title(startingWith: word, in: titles.map(\.title), from: start) { pick(titles[found].id, in: view) }
+    }
+
+    /// Selects it and goes there, however far it is.
+    func pick(_ id: ID, in view: UIView) {
+        rules.click(id)
+        Task {
+            // From an estimate first; exact once it's drawn.
+            for _ in 0..<3 where rules.lead == id {
+                if let frame = frames[id] ?? estimate(id) {
+                    MacScroll.reveal(CGRect(x: frame.minX, y: frame.minY - topRoom, width: frame.width, height: frame.height + topRoom), in: view)
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+    }
+
     /// Where an item that isn't drawn yet will be, counted on from one that is.
     private func estimate(_ id: ID) -> CGRect? {
         guard let block = blocks().first(where: { $0.ids.contains(id) }), let index = block.ids.firstIndex(of: id) else { return nil }
@@ -148,6 +170,12 @@ enum MacScroll {
             rect = rect.offsetBy(dx: scroll.contentOffset.x - offset.x, dy: scroll.contentOffset.y - offset.y)
             scroll.setContentOffset(offset, animated: false)
         }
+    }
+
+    /// What the page itself scrolls in: the biggest that goes down.
+    static func page(in window: UIWindow) -> UIScrollView? {
+        guard let root = window.rootViewController?.view else { return nil }
+        return scrollViews(in: root).filter { $0.contentSize.height > $0.bounds.height + 1 }.max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }
     }
 
     /// How far to go so that `low...high` is inside, with a little air.
@@ -247,7 +275,7 @@ struct MacBoxDrag: UIGestureRecognizerRepresentable {
     }
 }
 
-/// The page's keys: the arrows, Return, Escape and ⌘A. They work as soon as the
+/// The page's keys: the arrows, Return, Escape, ⌘A and letters. They work as soon as the
 /// page is there, and go to a text field while one is being typed in.
 struct MacPageKeys: UIViewRepresentable {
     let step: (_ input: String, _ extending: Bool, UIView) -> Void
@@ -255,6 +283,7 @@ struct MacPageKeys: UIViewRepresentable {
     let clear: () -> Void
     let selectAll: () -> Void
     let delete: () -> Void
+    let type: (_ letters: String, UIView) -> Void
     /// A right-click in the window, before its menu opens.
     let secondary: (_ at: CGPoint, _ isOnPage: Bool) -> Void
     /// Without covers the keys are the page's own: Escape closes one opened
@@ -317,6 +346,15 @@ struct MacPageKeys: UIViewRepresentable {
             }
             return all
         }
+
+        /// Letters go to a title, as in Finder. Not Space.
+        override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            guard let keys, keys.hasCovers(), let key = presses.first?.key, key.characters.count == 1,
+                  key.modifierFlags.isDisjoint(with: [.command, .control, .alternate]),
+                  key.characters.unicodeScalars.allSatisfy(Self.letters.contains) else { return super.pressesBegan(presses, with: event) }
+            keys.type(key.characters, self)
+        }
+        private static let letters = CharacterSet.alphanumerics.union(.punctuationCharacters).union(.symbols)
 
         @objc private func arrow(_ command: UIKeyCommand) {
             keys?.step(command.input ?? "", command.modifierFlags.contains(.shift), self)

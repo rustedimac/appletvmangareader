@@ -54,6 +54,7 @@ struct WordListSection: View {
     @State private var selection = MacSelection<String>()
     /// Goes up when the rows should have the keys again.
     @State private var keyTurns = 0
+    @State private var typed = TypedWord()
     @State private var choosesPicture = false
     @State private var picture: MacPicture?
     @State private var pictureAction = MacPictureAction()
@@ -202,13 +203,15 @@ struct WordListSection: View {
 
     /// The rows: the list or Recent, searched, then (when organizing is
     /// open) narrowed to the picked tags and sorted.
-    private var shownEntries: [WordListEntry] {
+    private var shownEntries: [WordListEntry] { entries(searched) }
+
+    private func entries(_ query: String) -> [WordListEntry] {
         if showsRecent {
-            let found = words.recent.filtered(nil, query: searched)
+            let found = words.recent.filtered(nil, query: query)
             guard organizes, notSavedOnly else { return found }
             return found.filter { !words.list.contains($0.id) }.sorted { $0.timesSeen > $1.timesSeen }
         }
-        var found = words.list.filtered(kind, query: searched)
+        var found = words.list.filtered(kind, query: query)
         if let open = openPlaylist {
             let kept = Set(found.map(\.id))
             found = words.list.entries(in: open).filter { kept.contains($0.id) }
@@ -247,6 +250,7 @@ struct WordListSection: View {
         } else {
             let place = place
             let shown = shownEntries.sorted(by: place.sorted, ascending: place.ascending)
+            let whole = macQuery.isEmpty ? shown.count : entries("").count
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -276,7 +280,7 @@ struct WordListSection: View {
             }
             .background {
                 WithSelected(selection: selection) { ids in
-                    Color.clear.accessibilityHidden(true).onChange(of: (shown.count == 1 ? "1 word" : "\(shown.count.formatted()) words")
+                    Color.clear.accessibilityHidden(true).onChange(of: shown.count.formatted() + (macQuery.isEmpty ? "" : " of \(whole.formatted())") + (whole == 1 ? " word" : " words")
                         + (ids.isEmpty ? "" : ", \(ids.count.formatted()) selected"), initial: true) { _, text in macSeriesPage?.countText = text }
                 }
             }
@@ -291,10 +295,14 @@ struct WordListSection: View {
                 }, read: {
                     let picked = shown.filter { selection.isSelected($0.id) }
                     lookingUp = picked.first { $0.id == selection.rules.lead } ?? picked.first
-                }, clear: selection.clear,
-                            selectAll: selection.selectAll, delete: { if !showsRecent { remove(shown.filter { selection.isSelected($0.id) }) } }, secondary: { at, isOnPage in
-                    if isOnPage, macSeriesPage?.isOnHeader(at) != true, let id = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(id, [], isSecondary: true) }
-                }, hasCovers: { !shown.isEmpty }, turns: keyTurns)
+                }, clear: { if !(selection.isEmpty && MacSearch.endInFront()) { selection.clear() } },
+                            selectAll: selection.selectAll, delete: { if !showsRecent { remove(shown.filter { selection.isSelected($0.id) }) } },
+                            type: { letters, view in
+                    let isNew = typed.type(letters, at: CACurrentMediaTime())
+                    selection.type(typed.text, isNew: isNew, titles: shown.map { ($0.id, $0.text) }, in: view)
+                }, secondary: { at, isOnPage in
+                    if isOnPage, macSeriesPage?.isCovered != true, macSeriesPage?.isOnHeader(at) != true, let id = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(id, [], isSecondary: true) }
+                }, hasCovers: { !shown.isEmpty && macSeriesPage?.isCovered != true }, turns: keyTurns)
                     .accessibilityHidden(true)
             }
             .onChange(of: shown.map(\.id), initial: true) { _, ids in
