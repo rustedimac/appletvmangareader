@@ -303,8 +303,11 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
             chapter.id = saved.chapterID
             let summary = SeriesSummary(ref: ref(seriesID), title: book.title, coverURL: book.cover.flatMap(URL.init(string:)),
                                         format: book.format)
+            let listed = await underSavedIDs([chapter], of: seriesID)
+            // The chapter's id leaves the cover out.
+            await state.setCovers(listed.compactMap { chapter in summary.coverURL.map { (chapter.id, $0) } })
             return SeriesDetail(summary: summary, synopsis: book.summary, authors: book.authors, genres: [], status: nil,
-                                chapters: await underSavedIDs([chapter], of: seriesID))
+                                chapters: listed)
         case nil:
             throw MangaError.notFound
         }

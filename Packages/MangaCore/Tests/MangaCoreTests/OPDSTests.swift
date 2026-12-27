@@ -235,6 +235,11 @@ final class OPDSClientTests: XCTestCase {
         // The id carries everything, so it works without the catalog.
         let pages = try await client().pages(for: detail.chapters[0])
         XCTAssertEqual(pages.count, detail.chapters[0].pageCount)
+        // Its tile too, after a relaunch.
+        let later = client()
+        let chapter = try await later.seriesDetail(first.ref.seriesID).chapters[0]
+        let tile = await later.chapterCoverURL(for: chapter)
+        XCTAssertEqual(tile, try XCTUnwrap(first.coverURL))
     }
 
     func testHomeRowsComeFromNamedSections() async throws {
