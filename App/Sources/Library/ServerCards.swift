@@ -51,7 +51,7 @@ struct ServerStatusLabelStyle: LabelStyle {
         } else {
             // Not a Label: in a list it sets the icon in a wide column.
             HStack(spacing: Space.s) {
-                if !textSize.isAccessibilitySize { configuration.icon }
+                if !textSize.isAccessibilitySize { configuration.icon.accessibilityHidden(true) }
                 configuration.title
             }
         }
