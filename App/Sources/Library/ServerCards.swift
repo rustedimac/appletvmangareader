@@ -39,6 +39,21 @@ struct ServerCardsView: View {
     }
 }
 
+/// "Sign-in needed" and "Only John" on a card. At the largest text only the
+/// words show, as for the server's own icon: the icons differ in width and
+/// hang out past the name's edge.
+private struct ServerStatusLabelStyle: LabelStyle {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func makeBody(configuration: Configuration) -> some View {
+        if textSize.isAccessibilitySize, !Platform.isTV {
+            configuration.title
+        } else {
+            Label(configuration).labelStyle(.titleAndIcon)
+        }
+    }
+}
+
 private struct ServerCard: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
@@ -103,6 +118,7 @@ private struct ServerCard: View {
                     }
                     ServerScopeBadge(server: server)
                 }
+                .labelStyle(ServerStatusLabelStyle())
                 #if os(tvOS)
                 Spacer(minLength: 0)
                 Image(panelName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout

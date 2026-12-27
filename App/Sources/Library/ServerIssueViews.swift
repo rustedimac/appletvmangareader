@@ -19,7 +19,6 @@ struct ServerIssueLabel: View {
         Label(issue.title, panelImage: issue.systemImage)
             .font(font)
             .foregroundStyle(issue.tint)
-            .labelStyle(.titleAndIcon)
     }
 }
 

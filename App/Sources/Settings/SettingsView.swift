@@ -422,7 +422,7 @@ private struct ServerRow: View {
     private func status(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 4) {
             if let issue {
-                ServerIssueLabel(issue: issue, font: TextStyle.value)
+                ServerIssueLabel(issue: issue, font: TextStyle.value).labelStyle(.titleAndIcon)
             } else if server.kind.requiresLogin && credential == nil {
                 Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.value).foregroundStyle(AppColor.errorText)
             } else if let user = credential?.username {
