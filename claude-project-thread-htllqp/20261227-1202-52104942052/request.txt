@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: BookPageBarUITests/testSearchOpensAPlace BookPageBarUITests/testAPlaceAcrossALineBreakOpens BookPageBarUITests/testPDFSearchOpensAPage
+Commit: 97a5089ecf994a8b5a0a9d1901d846e9139373b1
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52104942052
+Tests passed: yes
