@@ -338,7 +338,7 @@ struct MacBookmarks: View {
                                                     remove: .init(title: { $0 == 1 ? "Remove Bookmark" : "Remove \($0) Bookmarks" },
                                                                   run: { _, items in remove(items) }),
                                                     aside: { [model] item in model.bookmark(id: item).map { AnyView(MacBookmarkNote(bookmark: $0).id(item)) } }))
-                    MacSearchEverywhere(query: query)
+                    if found.isEmpty { MacNoMatch(place: "Bookmarks") }
                 }
             }
         }

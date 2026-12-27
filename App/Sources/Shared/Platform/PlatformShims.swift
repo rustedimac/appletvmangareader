@@ -302,10 +302,11 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     @Environment(\.horizontalSizeClass) private var sizeClass
     #if targetEnvironment(macCatalyst)
-    @Environment(\.macSearch) private var macSearch
+    @Environment(\.macSearch) private var givenSearch
+    @State private var ownSearch = MacSearch()
+    private var macSearch: MacSearch { givenSearch ?? ownSearch }
     @Environment(\.macDetails) private var macDetails
     @Environment(\.macLayout) private var macLayout
-    @Environment(\.macPageSearch) private var macPageSearch
     @Environment(\.macBarIsPages) private var macBarIsPages
     #endif
     let title: String
@@ -327,13 +328,32 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     /// Less room for the title beside the Mac's Search button.
     private var titleBarWidth: CGFloat {
         #if targetEnvironment(macCatalyst)
-        return BrowseBarMetrics.macTitleBar(barWidth, search: macSearch, layout: macLayout, details: macDetails)
+        return BrowseBarMetrics.macTitleBar(barWidth, field: fieldWidth, layout: macLayout, details: macDetails)
         #else
         return barWidth
         #endif
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// Nil: an icon that opens the field.
+    private var fieldWidth: CGFloat? {
+        let actions = showsActions ? max(1, actionCount) : 0
+        let room = BrowseBarMetrics.titleRoom(barWidth: BrowseBarMetrics.macTitleBar(barWidth, field: 0, layout: macLayout, details: macDetails),
+                                              sizeClass: sizeClass, actionCount: actions, hasBack: !(largeTitle || !alwaysTitled))
+            - BrowseBarMetrics.textWidth(title, large: largeTitle || !alwaysTitled)
+        return room >= MacSearchField.leastWidth ? min(MacSearchField.fullWidth, room) : nil
+    }
+    #endif
+
     func body(content: Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        bar(content.modifier(MacSearchHost(search: macSearch)).environment(\.macFieldWidth, fieldWidth))
+        #else
+        bar(content)
+        #endif
+    }
+
+    @ViewBuilder private func bar(_ content: some View) -> some View {
         if tabBarNamesScreen && !alwaysTitled {
             // The title stays the page's name (back buttons, VoiceOver)
             // but isn't drawn: the highlighted tab already says it.
@@ -380,14 +400,17 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                         ToolbarItem(placement: .principal) { center }
                     }
                     #if targetEnvironment(macCatalyst)
-                    if showsActions { MacBarItem { actions } }
+                    if showsActions, fieldWidth != nil || !macSearch.isOpen && macSearch.text.isEmpty {
+                        // All servers' results are over the page these are for.
+                        MacBarItem { actions.disabled(macSearch.showsAll).opacity(macSearch.showsAll ? 0.4 : 1) }
+                    }
                     #else
                     if showsActions {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
                     #endif
                     #if targetEnvironment(macCatalyst)
-                    if !macBarIsPages { MacSearchItem(search: macSearch, details: macDetails, layout: macLayout, own: macPageSearch) }
+                    if !macBarIsPages { MacSearchItem(search: macSearch, width: fieldWidth, details: macDetails, layout: macLayout) }
                     #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }
@@ -491,12 +514,11 @@ enum BrowseBarMetrics {
     static let macGap: CGFloat = 20
 
     /// What the Mac's own buttons leave of a page's bar.
-    static func macTitleBar(_ barWidth: CGFloat, search: MacSearch?, layout: MacLayoutButton?, details: MacDetailsButton?) -> CGFloat {
-        guard let search else { return barWidth }
+    static func macTitleBar(_ barWidth: CGFloat, field: CGFloat?, layout: MacLayoutButton?, details: MacDetailsButton?) -> CGFloat {
         // The bar goes on over the details beside the page.
         let beside = details?.isOn == true ? SeriesPanelMetrics.width : 0
         let button = details == nil ? 0 : actionWidth + macGap
-        return max(0, barWidth + beside - search.barRoom - button - (layout == nil ? 0 : 2 * actionWidth + macGap))
+        return max(0, barWidth + beside - (field ?? actionWidth) - macGap - button - (layout == nil ? 0 : 2 * actionWidth + macGap))
     }
     #endif
 

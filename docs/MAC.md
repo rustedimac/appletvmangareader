@@ -29,7 +29,7 @@ code; this page lists only what differs.
   Collection sections and the lists, and the page beside it, instead of the
   iPad's floating menu. Pages use the iPad's regular-width layout at every size (1280 × 820 to
   start, 800 × 600 at the smallest). On Deck floats at the page's bottom
-  leading corner, and Search ends every page's bar. There is one: File > Main
+  leading corner, and the search field ends every page's bar. There is one: File > Main
   Window brings it back after it was closed.
   Links (a click on the widget) and opened files always go to it.
 - A window's smallest size comes from `windowMinimum`: `.defaultSize` alone
@@ -160,10 +160,6 @@ rows. Section tabs and filter chips are 28 pt tall.
 another page has the small one beside Back. Pages of covers fill the window;
 pages of text and cards keep the iPad's 700 pt column.
 
-**Search** ends every page's bar as a 180 pt button shaped like the field it
-opens. On a page under 900 pt wide it is only the icon, round like the bar's
-others, so the page's title and buttons keep their room.
-
 ## Reading spaces
 
 A reading window's size and place, picked from the Space button in the reader's
@@ -253,6 +249,29 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - The rest of that sheet: Shelf Direction and Reading Direction are in the
   library's "…", Show Percentage Read and Show Author in the View menu.
 
+## Search
+
+- The field at the end of the title row is the only one, and it never moves
+  (`MacSearch`, `MacSearchField`). It is 180 pt wide, 150 at the least; with less
+  room it is an icon that opens in place, over the page's buttons. ⌘F puts the
+  keys in it on every page.
+- In a library, a list and Collection's pages, typing narrows the page
+  (`MacSearch.here`). A line under the title says how many were found and offers
+  All Servers: the results every platform has, over the page. On Home, a series
+  page and Stats the field searches all servers at once.
+- Escape, Back, the cross or an emptied field bring the page back as it was: it
+  stays under the results (`MacSearchHost`) with its scroll place and selection.
+- A library finds titles only, with its filter and its order, and asks its
+  server (`LibraryFilter.title`, never saved) 0.3 s after the last letter. The
+  covers found before stay until the new ones are there. OPDS can't look inside
+  one section, so from two letters on the section is read to its end once, one
+  page after the other, until the search is closed.
+- The page with Browse and Surprise Me is under Home's empty field, and at
+  Go > Search.
+- SwiftUI doesn't tell whether a field in a bar has the keys, and `onKeyPress`
+  doesn't reach it: `MacFieldKeys` hears it from UIKit, and Escape is a
+  `closesOnEscape`.
+
 ## Selecting covers
 
 - `macSeriesPage()` makes a page of covers one where they are selected
@@ -286,8 +305,6 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   series: it has a `MacSelection` and `MacPageKeys` of its own.
 - Day headings stand only while a page is sorted by that day (`TableLine.make`),
   and every table says a day the same way (`TableDay`).
-- The corner field searches those pages (`macPageSearch`); the row under what it
-  finds opens Search with the same words.
 - A bookmark's picture is asked for once its row has stood still, one at a time
   (`MacPagePictures`): a download, the page cache, then the server. Never from
   Suwayomi for a chapter it hasn't downloaded (it would ask the source), nor over

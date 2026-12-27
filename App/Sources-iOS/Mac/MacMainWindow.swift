@@ -11,7 +11,7 @@ enum MacPlace: Hashable {
     case serverLists(ServerConfig.ID, ServerCollectionKind)
     case collection(CollectionSection)
     case list(UUID)
-    /// Not a row: the toolbar's Search button.
+    /// Not a row: Go > Search.
     case search
 
     /// The one open last, for a window made again.
@@ -58,7 +58,6 @@ struct MacMainView<Page: View>: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
     @State private var place: MacPlace?
-    @State private var isWide = false
     @State private var columns = NavigationSplitViewVisibility.all
     /// As it was dragged last; the split view takes it only as it opens.
     @AppStorage("mac.sidebarWidth") private var sidebarWidth = MacWindowMetrics.sidebar
@@ -84,13 +83,11 @@ struct MacMainView<Page: View>: View {
             let shown = place ?? .home
             page(shown, AnyView(view(shown)))
                 .id(shown.page)
-                .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
         }
         .navigationSplitViewStyle(.balanced)
         .sharesTitleBar(sidebarShown: columns != .detailOnly)
         // On the split view: a page pushed in the detail's stack gets its environment, not the detail's.
         .environment(\.pageWidth, 0)
-        .environment(\.macSearch, place == .search ? nil : MacSearch(isField: isWide) { place = .search })
         .windowTitle(title)
         .focusedSceneValue(\.macTab, $tab)
         .environment(\.macNamesListsInSidebar, true)
@@ -99,7 +96,7 @@ struct MacMainView<Page: View>: View {
         // As in Safari and Finder, beside Go > Back's ⌘←. Here only: in a
         // reading window ⌘[ is Previous Chapter.
         .background {
-            Button("Back") { MacCommands.goBack(key: false) }
+            Button("Back") { MacCommands.goBack() }
                 .macKey(.backBracket)
                 .opacity(0)
                 .accessibilityHidden(true)
@@ -232,7 +229,7 @@ struct MacMainView<Page: View>: View {
         case .serverLists(let id, let kind): if let server = model.servers.first(where: { $0.id == id }) { MacServerListsPage(server: server, kind: kind) }
         case .collection(let section): CollectionView(only: section)
         case .list(let id): MacListPage(id: id)
-        case .search: SearchView()
+        case .search: MacSearchPage()
         }
     }
 
@@ -255,24 +252,26 @@ struct MacMainView<Page: View>: View {
     }
 }
 
-/// A series page asked for from outside the main window's page (On Deck's Go to
-/// Series, a link). The page shown pushes it, so Back returns to it.
+/// A page asked for from outside the main window's page (On Deck's Go to Series,
+/// a link, a search over the page). The page shown pushes it, so Back returns to it.
 @MainActor @Observable
 final class MacSeriesRequest {
     static let shared = MacSeriesRequest()
     private(set) var asked: Asked?
-    /// What Search opens with, asked for under a page's own search.
-    @ObservationIgnored var words: String?
     /// A page is open over a server's covers.
     var isOverLibrary = false
 
     /// For the profile it was asked in: never on another's page.
     struct Asked: Equatable {
-        let series: SeriesSummary
+        let id = UUID()
+        let push: (inout NavigationPath) -> Void
         let profile: Profile.ID
+
+        static func == (a: Asked, b: Asked) -> Bool { a.id == b.id }
     }
 
-    func open(_ series: SeriesSummary, profile: Profile.ID) { asked = Asked(series: series, profile: profile) }
+    /// A series, or any other value the page's stack has a page for.
+    func open<Page: Hashable>(_ page: Page, profile: Profile.ID) { asked = Asked(push: { $0.append(page) }, profile: profile) }
 
     /// Taken by the page that opens it, or let go.
     func clear() { asked = nil }
@@ -286,22 +285,9 @@ struct OpensAskedSeries: ViewModifier {
         content.onChange(of: MacSeriesRequest.shared.asked, initial: true) { _, asked in
             guard let asked else { return }
             MacSeriesRequest.shared.clear()
-            if asked.profile == model.activeProfile.id { path.append(asked.series) }
+            if asked.profile == model.activeProfile.id { asked.push(&path) }
         }
     }
-}
-
-/// What a page's Search button does and how much room it has.
-struct MacSearch {
-    /// Shaped like the field it opens; on a narrow page only its icon.
-    let isField: Bool
-    let open: () -> Void
-
-    static let fieldWidth: CGFloat = 180
-    var width: CGFloat { isField ? Self.fieldWidth : BrowseBarMetrics.actionWidth }
-
-    /// What it takes from the bar's row, the gap before it included.
-    var barRoom: CGFloat { width + BrowseBarMetrics.macGap }
 }
 
 /// A row of the main window's or Settings' sidebar. It draws its own fill
@@ -394,22 +380,25 @@ private struct WindowTitle: ViewModifier {
     }
 }
 
-/// The Search button at the end of every page's bar.
+/// The end of every page's title row: covers or a table, the details, the field.
 struct MacSearchItem: ToolbarContent {
     let search: MacSearch?
+    let width: CGFloat?
     var details: MacDetailsButton?
     var layout: MacLayoutButton?
-    /// The page searches itself in the field's place.
-    var own: MacPageSearch?
 
     var body: some ToolbarContent {
-        if let layout {
+        // Over the page they're for what's over it.
+        let cover = search?.showsAll == true || search?.isNarrowed == true ? search?.cover : nil
+        // An opened field needs the room.
+        let isAlone = width == nil && (search?.isOpen == true || search?.text.isEmpty == false)
+        if let layout = cover.map(\.layout) ?? layout, !isAlone {
             MacBarItem {
                 layoutButton("As Covers", "square.grid.2x2", isOn: !layout.isTable) { layout.show(false) }
                 layoutButton("As a Table", "list.bullet", isOn: layout.isTable) { layout.show(true) }
             }
         }
-        if let details {
+        if let details = cover?.details ?? details, !isAlone {
             MacBarItem {
                 Button(action: details.toggle) {
                     Image(systemName: "sidebar.right") // system-symbol: the pair of the sidebar's own button
@@ -421,29 +410,7 @@ struct MacSearchItem: ToolbarContent {
                 .accessibilityIdentifier("mac.details")
             }
         }
-        if let own {
-            MacBarItem { MacPageSearchField(search: own) }
-        } else if let search {
-            MacBarItem {
-                Button(action: search.open) {
-                    if search.isField {
-                        HStack(spacing: Space.s) {
-                            Image(panelName: "magnifyingglass").imageScale(.medium)
-                            Text("Search")
-                        }
-                        .font(AppFont.ui(.body))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, Space.m)
-                        .frame(width: search.width, alignment: .leading)
-                    } else {
-                        Image(panelName: "magnifyingglass")
-                    }
-                }
-                .help("Search all servers")
-                .accessibilityLabel("Search")
-                .accessibilityIdentifier("mac.search")
-            }
-        }
+        if let search { MacBarItem { MacSearchField(search: search, width: width) } }
     }
 
     private func layoutButton(_ title: String, _ image: String, isOn: Bool, show: @escaping () -> Void) -> some View {
@@ -452,37 +419,6 @@ struct MacSearchItem: ToolbarContent {
             .accessibilityLabel(title)
             .accessibilityAddTraits(isOn ? .isSelected : [])
             .accessibilityIdentifier("mac.layout.\(title)")
-    }
-}
-
-private struct MacPageSearchField: View {
-    let search: MacPageSearch
-
-    var body: some View {
-        HStack(spacing: Space.s) {
-            Image(panelName: "magnifyingglass").imageScale(.medium).foregroundStyle(.secondary)
-            // As grey as Search on the other pages: `.secondary` is a part of
-            // the example text's own light grey here.
-            TextField(search.prompt, text: search.text,
-                      prompt: Text(search.prompt).foregroundStyle(Color.primary.opacity(0.6)))
-                .textFieldStyle(.plain)
-                .font(SettingsFieldFont.text)
-                .characterLimit(.search, text: search.text)
-                .autocorrectionDisabled()
-                // Empties it first, then the rows have the keys again.
-                .onKeyPress(.escape) {
-                    if search.text.wrappedValue.isEmpty { UIResponder.endTyping() } else { search.text.wrappedValue = "" }
-                    return .handled
-                }
-                .accessibilityIdentifier("mac.pageSearch")
-            if !search.text.wrappedValue.isEmpty {
-                Button { search.text.wrappedValue = "" } label: { Image(panelName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Clear Search")
-            }
-        }
-        .padding(.horizontal, Space.m)
-        .frame(width: MacSearch.fieldWidth)
     }
 }
 
@@ -503,7 +439,7 @@ enum MacWindowMetrics {
     /// The line under the covers.
     static let countLine: CGFloat = 28
     static let settingsRowsTop: CGFloat = 36
-    /// A page this wide splits the series page and has the Search field.
+    /// A page this wide splits the series page.
     static let widePage: CGFloat = 900
     static let settings = CGSize(width: 720, height: 640)
     static let shortcuts = CGSize(width: 520, height: 640)

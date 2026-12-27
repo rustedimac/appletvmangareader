@@ -458,7 +458,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌃⌘D | Look Up at the pointer |
 | ⌥⌘L | Add the word Look Up shows to the Word List |
 | ⌥⌘1 to ⌥⌘6, ⌥⌘T, ⌃⌘F | Reading spaces, Keep on Top, full screen ([MAC.md](MAC.md)) |
-| ⌘F | Find in the book or PDF; search all servers in the main window |
+| ⌘F | Find in the book or PDF; the search field in the main window |
 
 | Keys, main window | Do |
 | --- | --- |

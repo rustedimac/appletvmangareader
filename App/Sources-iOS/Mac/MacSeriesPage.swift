@@ -499,6 +499,10 @@ struct MacSeriesPageHost: ViewModifier {
     @AppStorage(MacSeriesPage.showsDetailsKey) private var showsDetails = true
     @State private var page = MacSeriesPage()
     @State private var actions = MacSeriesActions()
+    /// A search is over it.
+    @State private var isCovered = false
+    @Environment(\.macSearch) private var search
+    @Environment(\.macIsCover) private var isCover
     /// The box being dragged, and what was selected before it.
     @State private var box: CGRect?
     @State private var boxBefore: Set<MacSlot>?
@@ -507,7 +511,7 @@ struct MacSeriesPageHost: ViewModifier {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 covers(content)
-                if let text = page.countText { MacCountText(text: text) } else if page.total > 0 { MacCountLine(page: page) }
+                if isCovered { EmptyView() } else if let text = page.countText { MacCountText(text: text) } else if page.total > 0 { MacCountLine(page: page) }
             }
             if isBeside {
                 Divider()
@@ -515,11 +519,23 @@ struct MacSeriesPageHost: ViewModifier {
             }
         }
         .onGeometryChange(for: Bool.self) { $0.size.width >= MacSeriesPage.roomWidth } action: { page.hasRoom = $0 }
-        .environment(\.macDetails, MacDetailsButton(isOn: isBeside, isEnabled: canShowDetails, toggle: toggleDetails))
-        .environment(\.macLayout, page.isTable.map { MacLayoutButton(isTable: $0, show: page.showTable) })
+        .onPreferenceChange(MacPageCovered.self) {
+            isCovered = $0
+            // The keys went with what was over it.
+            if !$0 { page.selection.tookKeys() }
+        }
+        .environment(\.macDetails, details)
+        .environment(\.macLayout, layout)
+        // Over a page it's this one's buttons the title row shows.
+        .onChange(of: [isBeside, canShowDetails, page.isTable == true, page.isTable != nil], initial: true) {
+            if isCover { search?.cover = (details, layout) }
+        }
     }
 
-    private var isBeside: Bool { page.hasRoom && showsDetails && canShowDetails }
+    private var details: MacDetailsButton { MacDetailsButton(isOn: isBeside, isEnabled: canShowDetails, toggle: toggleDetails) }
+    private var layout: MacLayoutButton? { page.isTable.map { MacLayoutButton(isTable: $0, show: page.showTable) } }
+
+    private var isBeside: Bool { !isCovered && page.hasRoom && showsDetails && canShowDetails }
     /// Without room they're the selected series' page.
     private var canShowDetails: Bool { (keepsDetails && page.hasRoom && !page.isBlank) || !page.selection.isEmpty }
 
@@ -542,9 +558,9 @@ struct MacSeriesPageHost: ViewModifier {
             .gesture(MacBoxDrag(changed: dragBox))
             .overlay { if let box { MacBox(rect: box) } }
             .background {
-                MacPageKeys(step: page.step, read: page.readLead, clear: page.clear,
+                MacPageKeys(step: page.step, read: page.readLead, clear: clear,
                             selectAll: page.selectAll, delete: { page.removeSelected(model) }, secondary: page.secondary,
-                            hasCovers: { page.hasCovers }, turns: page.keyTurns)
+                            hasCovers: { page.hasCovers && !isCovered }, turns: page.keyTurns)
                     .accessibilityHidden(true)
             }
             .onDisappear { page.isOnScreen = false }
@@ -558,6 +574,10 @@ struct MacSeriesPageHost: ViewModifier {
             .modifier(MacPageAlerts(page: page))
             .macPage(actions)
             .background { MacActionsOfSelected(page: page, actions: actions, details: canShowDetails ? isBeside : nil, toggleDetails: toggleDetails) }
+    }
+
+    private func clear() {
+        if page.selection.isEmpty, let search, !search.words.isEmpty { search.end() } else { page.clear() }
     }
 
     private func isOnCover(_ point: CGPoint) -> Bool { page.isOnHeader(point) || page.selection.frames.values.contains { $0.contains(point) } }

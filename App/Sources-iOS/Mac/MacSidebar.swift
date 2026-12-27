@@ -331,10 +331,12 @@ struct MacListPage: View {
     let id: UUID
     @State private var path = NavigationPath()
     @State private var starting: PlayRequest?
+    @State private var search = MacSearch(here: "This List")
 
     var body: some View {
         NavigationStack(path: $path) {
             ListPage(id: id, path: $path, starting: $starting)
+                .environment(\.macSearch, search)
                 .seriesNavigation(path: $path, keepsDetails: true)
                 .listNavigation(path: $path)
         }

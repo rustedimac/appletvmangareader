@@ -39,10 +39,19 @@ struct FavoritesSection: View {
 /// re-run during the press that changes the sort.
 private struct FavoritesGrid: View {
     @Environment(AppModel.self) private var model
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSearch) private var search
+    #endif
 
     var body: some View {
         let sort = model.favoritesSort
-        let favorites = model.sortedFavorites.map(\.series)
+        let all = model.sortedFavorites.map(\.series)
+        #if targetEnvironment(macCatalyst)
+        let favorites = search?.narrowed(all) ?? all
+        if favorites.isEmpty { MacNoMatch(place: "Favorites") }
+        #else
+        let favorites = all
+        #endif
         SeriesGrid(series: favorites, showsServer: model.servers.count > 1)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("favorites.grid")

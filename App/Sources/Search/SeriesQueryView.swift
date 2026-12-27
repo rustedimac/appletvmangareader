@@ -146,6 +146,7 @@ extension View {
                 #if targetEnvironment(macCatalyst)
                 // Not the covers' page it came from.
                 .environment(\.macSeriesPage, nil)
+                .modifier(MacOwnSearch())
                 #endif
                 .environment(\.openSeriesQuery, open)
                 .environment(\.openServerLibrary, openLibrary)

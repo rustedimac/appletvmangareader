@@ -58,6 +58,16 @@ extension AppModel {
     }
 }
 
+/// A group's title on the search page. On the Mac like its rows of covers, not
+/// Settings' capitals.
+struct SearchHeader: View {
+    let title: String
+
+    var body: some View {
+        if Platform.isMac { ShelfHeader(title: title, identifier: title) } else { SettingsHeader(title) }
+    }
+}
+
 /// Search's Discover page, under the search field until something is typed
 /// and searched (John 2026-12-05, D3): Browse tiles, genres in the
 /// profile's libraries and Surprise Me. Apple TV, whose keyboard is always
@@ -87,13 +97,13 @@ struct DiscoverSections<Recents: View>: View {
             } else if Platform.isMac, !asked {
                 // Their room, so Surprise Me doesn't jump down when they come.
                 VStack(alignment: .leading, spacing: Space.s) {
-                    SettingsHeader("In Your Libraries")
+                    SearchHeader(title: Platform.isMac ? "Popular Genres and Tags" : "In Your Libraries")
                     Color.clear.frame(height: 28)
                 }
             }
             surprise
             if !suggestions.authorsRow.isEmpty {
-                SeriesShelf(title: "More by Writers You Read", series: suggestions.authorsRow,
+                SeriesShelf(title: Platform.isMac ? "More by Authors You Read" : "More by Writers You Read", series: suggestions.authorsRow,
                             identifier: "discover.byAuthors")
             }
             if let genre = suggestions.genre {
@@ -126,7 +136,7 @@ struct DiscoverSections<Recents: View>: View {
 
     private var genreChips: some View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
-            SettingsHeader("In Your Libraries")
+            SearchHeader(title: Platform.isMac ? "Popular Genres and Tags" : "In Your Libraries")
             FlowLayout(spacing: platformValue(tv: Space.l, touch: Space.s),
                        lineSpacing: platformValue(tv: Space.m, touch: Space.s)) {
                 ForEach(chips.prefix(12)) { facet in

@@ -48,7 +48,8 @@ struct WordListSection: View {
     #if targetEnvironment(macCatalyst)
     /// The corner field's words.
     var macQuery = ""
-    @Environment(\.macPageSearch) private var macPageSearch
+    @Environment(\.macSearch) private var macSearch
+    @Environment(\.macFieldWidth) private var macFieldWidth
     @Environment(\.macSeriesPage) private var macSeriesPage
     @State private var selection = MacSelection<String>()
     /// Goes up when the rows should have the keys again.
@@ -137,7 +138,7 @@ struct WordListSection: View {
             playlist = nil
             query = ""
             #if targetEnvironment(macCatalyst)
-            macPageSearch?.text.wrappedValue = ""
+            macSearch?.text = ""
             #endif
             selectedTags = [tag]
         }
@@ -241,7 +242,7 @@ struct WordListSection: View {
                          message: "While reading, right-click a word and choose Look Up, then Save Word or Save Phrase.", image: "character.book.closed")
                 .toolbar {
                     MacBarItem { pictureButton }
-                    MacSearchItem(search: nil, own: macPageSearch)
+                    MacSearchItem(search: macSearch, width: macFieldWidth)
                 }
         } else {
             let place = place
@@ -261,15 +262,16 @@ struct WordListSection: View {
                     .padding(.vertical, Space.s)
                     if showsRecent, !words.recent.isEmpty { recentHeader.padding(.bottom, Space.s) }
                     if let errorMessage { Text(errorMessage).foregroundStyle(.secondary).accessibilityIdentifier("wordList.error") }
-                    if shown.isEmpty {
-                        Text(macQuery.isEmpty ? emptyKindMessage : "Nothing matches \u{201C}\(macQuery)\u{201D}.")
+                    if shown.isEmpty, !macQuery.isEmpty {
+                        MacNoMatch(place: "Word List")
+                    } else if shown.isEmpty {
+                        Text(emptyKindMessage)
                             .foregroundStyle(.secondary)
                             .padding(.vertical, Space.m)
                             .accessibilityIdentifier("wordList.noMatch")
                     } else {
                         MacTable(columns: [.word, .reading, .meaning, .from, showsRecent ? .arrived : .added], place: place, lines: TableLine.make(shown)) { macRow($0, $1) }
                     }
-                    MacSearchEverywhere(query: macQuery)
                 }
             }
             .background {
@@ -331,7 +333,7 @@ struct WordListSection: View {
                     }
                 }
                 // After them: the bar's own would come first.
-                MacSearchItem(search: nil, own: macPageSearch)
+                MacSearchItem(search: macSearch, width: macFieldWidth)
             }
         }
     }

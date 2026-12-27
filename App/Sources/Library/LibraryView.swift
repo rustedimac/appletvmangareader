@@ -86,7 +86,7 @@ struct ServerLibraryView: View {
     /// The Mac's sidebar has the server's libraries as rows.
     private var hasSidebar: Bool { Platform.isMac && largeTitle }
     #if targetEnvironment(macCatalyst)
-    @Environment(\.macSearch) private var macSearch
+    @State private var search = MacSearch(here: "This Library", isLibrary: true)
     @Environment(\.macDetails) private var macDetails
     @Environment(\.macLayout) private var macLayout
     @Environment(\.openWindow) private var openWindow
@@ -244,6 +244,10 @@ struct ServerLibraryView: View {
                     }
                 }
                 .animation(.easeOut(duration: 0.15), value: touchedLetter == nil)
+                #if targetEnvironment(macCatalyst)
+                .modifier(SearchedLibrary(server: server, category: errorMessage == nil ? selected : nil, search: search,
+                                          table: selected.map { table($0, model.resolvedLibraryOptions(server, $0).sort ?? .default) }))
+                #endif
             #endif
         }
         #if os(tvOS)
@@ -272,6 +276,9 @@ struct ServerLibraryView: View {
         #if os(iOS)
         // While selecting: Select All, how many are picked and Done in place
         // of the title and the library's icons, and the actions at the bottom.
+        #if targetEnvironment(macCatalyst)
+        .onDisappear { search.isNarrowed = false }
+        #endif
         .browseBar(title, titled: true, actionCount: barActionCount,
                    showsTitle: !selection.isActive, showsActions: !selection.isActive,
                    largeTitle: largeTitle) {
@@ -281,6 +288,10 @@ struct ServerLibraryView: View {
             barActions
             #endif
         }
+        #if targetEnvironment(macCatalyst)
+        .environment(\.macSearch, search)
+        .onChange(of: category) { search.end() }
+        #endif
         .selectionTopBar(selection)
         .modifier(LibrarySelectionBar(session: selection))
         // Asked for before the page had its list, or after.
@@ -446,7 +457,7 @@ struct ServerLibraryView: View {
 
     /// Sort and Filter with their words, where the whole title still fits.
     private var barHasWords: Bool {
-        let room = BrowseBarMetrics.titleRoom(barWidth: BrowseBarMetrics.macTitleBar(barWidth, search: macSearch, layout: macLayout, details: macDetails),
+        let room = BrowseBarMetrics.titleRoom(barWidth: BrowseBarMetrics.macTitleBar(barWidth, field: MacSearchField.leastWidth, layout: macLayout, details: macDetails),
                                               sizeClass: sizeClass, actionCount: canFilter ? 3 : 2, hasBack: !largeTitle)
         return room - MacBarLabel.wordWidth("Sort") - (canFilter ? MacBarLabel.wordWidth("Filter") : 0) >= BrowseBarMetrics.textWidth(title, large: largeTitle)
     }
@@ -505,14 +516,7 @@ struct ServerLibraryView: View {
 
     @ViewBuilder private var filterLine: some View {
         if let selected, errorMessage == nil {
-            let filter = model.resolvedLibraryOptions(server, selected).activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
-            ZStack {
-                if !filter.isEmpty {
-                    MacFilterLine(tokens: filter.tokens) { token in model.changeFilter(server, selected) { $0.toggle(token) } }
-                        .transition(.opacity)
-                }
-            }
-            .animation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.15), value: filter.isEmpty)
+            LibraryLine(server: server, category: selected, search: search)
         }
     }
     #endif
@@ -874,6 +878,154 @@ struct ServerLibraryView: View {
     }
 }
 
+#if targetEnvironment(macCatalyst)
+/// Under the title row while something is typed or a filter is on.
+private struct LibraryLine: View {
+    @Environment(AppModel.self) private var model
+    let server: ServerConfig
+    let category: MangaCategory
+    let search: MacSearch
+
+    var body: some View {
+        let filter = model.resolvedLibraryOptions(server, category).activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
+        let isShown = !filter.isEmpty || !search.words.isEmpty
+        ZStack {
+            if isShown {
+                MacScopeLine(search: search, tokens: filter.tokens) { token in model.changeFilter(server, category) { $0.toggle(token) } }
+                    .transition(.opacity)
+            }
+        }
+        .animation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.15), value: isShown)
+    }
+}
+
+/// A library with the titles found over it: the library itself keeps its place
+/// and what's selected (docs/MAC.md, "Search").
+private struct SearchedLibrary: ViewModifier {
+    let server: ServerConfig
+    let category: MangaCategory?
+    let search: MacSearch
+    let table: MacTablePlace?
+
+    func body(content: Content) -> some View {
+        ZStack {
+            content
+                .opacity(search.isNarrowed ? 0 : 1)
+                .allowsHitTesting(!search.isNarrowed)
+                .accessibilityHidden(search.isNarrowed)
+            if !search.narrows.isEmpty, let category {
+                FoundInLibrary(server: server, category: category, search: search)
+                    .safeAreaBar(edge: .top, spacing: 0) { LibraryLine(server: server, category: category, search: search) }
+                    .screenMargins()
+                    .environment(\.macTable, table)
+                    .macSeriesPage(keepsDetails: true)
+                    .environment(\.macIsCover, true)
+                    .opacity(search.isNarrowed ? 1 : 0)
+                    .allowsHitTesting(search.isNarrowed)
+                    .onDisappear { search.isNarrowed = false }
+            }
+        }
+        .transformPreference(MacPageCovered.self) { $0 = $0 || search.isNarrowed }
+    }
+}
+
+/// The titles of one library with the words typed. The ones for the words
+/// before stay until the new ones are there; an answer for older words is dropped
+/// with its grid.
+private struct FoundInLibrary: View {
+    @Environment(AppModel.self) private var model
+    let server: ServerConfig
+    let category: MangaCategory
+    let search: MacSearch
+    /// `search`'s words once typing paused.
+    @State private var words = ""
+    @State private var shown: GridLoad?
+    /// A server that can't look for titles in one section (OPDS): all of it, read
+    /// once and looked through here.
+    @State private var all: [SeriesSummary]?
+    @State private var loaded = 0
+    @State private var failure: String?
+    @State private var letters: [String]?
+    private static let top = "found.top"
+
+    var body: some View {
+        let options = model.resolvedLibraryOptions(server, category)
+        ScrollViewReader { proxy in
+            ScrollView {
+                if model.client(for: server).filtersTitles {
+                    let loads = loads(options)
+                    ZStack(alignment: .topLeading) {
+                        ForEach(loads) { load in
+                            let waits = load.id != loads[0].id
+                            CategoryGridView(server: server, category: category, options: options, filter: load.filter,
+                                             display: model.libraryDisplay(server, category), seed: load.seed, jump: nil,
+                                             indexLetters: $letters, proxy: proxy, waits: waits, words: search.words) {
+                                shown = load
+                                search.isNarrowed = true
+                            }
+                            .opacity(waits ? 0 : 1)
+                        }
+                    }
+                    .id(Self.top)
+                } else {
+                    readThrough
+                }
+            }
+            .onChange(of: shown?.id) { proxy.scrollTo(Self.top, anchor: .top) }
+        }
+        .environment(\.macLibraryServer, server.name)
+        .task(id: search.words) {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            words = search.words
+        }
+        .task(id: words.count > 1) {
+            // Not for one letter: it reads the section to its end.
+            guard words.count > 1, all == nil, !model.client(for: server).filtersTitles else { return }
+            failure = nil
+            do {
+                all = try await model.wholeCategory(server, category, filter: .empty, authors: false) { loaded = $0 ?? 0 }.series
+            } catch {
+                if !Task.isCancelled { failure = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+            }
+        }
+        .onChange(of: words.count > 1) { if $1, !model.client(for: server).filtersTitles { search.isNarrowed = true } }
+    }
+
+    @ViewBuilder private var readThrough: some View {
+        if let failure {
+            BrowseMessage(title: "Couldn't search \(category.name)", message: failure, systemImage: "exclamationmark.triangle")
+        } else if let all {
+            let found = all.filter { ListSearch.matches(words, in: [$0.title]) }
+            if found.isEmpty { MacNoMatch(place: category.name, isLibrary: true) } else {
+                SeriesGrid(series: found, display: model.libraryDisplay(server, category))
+            }
+        } else {
+            VStack(spacing: Space.m) {
+                ProgressView()
+                Text(loaded == 0 ? "Reading \(category.name)…" : "Reading \(category.name): \(loaded.formatted()) series so far…")
+                    .font(TextStyle.detail)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("search.reading")
+            }
+            .frame(maxWidth: .infinity)
+            .padding(Space.xxl)
+        }
+    }
+
+    private func loads(_ options: LibraryOptions) -> [GridLoad] {
+        guard !words.isEmpty else { return [] }
+        let sort = options.sort ?? .default
+        var filter = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
+        filter.title = words
+        let load = GridLoad(place: category.id, sort: sort, filter: filter, seed: sort == .random ? model.shuffleSeed(server, category) : 0, refreshes: 0)
+        guard let shown, shown.id != load.id else { return [load] }
+        return [shown, load]
+    }
+}
+#endif
+
 /// A press on the A–Z bar. Each press is new, so the same letter twice
 /// jumps twice.
 struct LetterJump: Equatable {
@@ -930,6 +1082,8 @@ private struct CategoryGridView: View {
     let proxy: ScrollViewProxy
     /// Loading unseen behind the grid it replaces (`grids(for:)`).
     let waits: Bool
+    /// What the Mac's field says, for when nothing matches.
+    var words = ""
     /// The first page came, or failed.
     let onReady: () -> Void
 
@@ -970,7 +1124,11 @@ private struct CategoryGridView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            if pager.isEmpty, !filter.isEmpty {
+            if pager.isEmpty, !filter.title.isEmpty {
+                #if targetEnvironment(macCatalyst)
+                MacNoMatch(place: category.name, isLibrary: true)
+                #endif
+            } else if pager.isEmpty, !filter.isEmpty {
                 BrowseMessage(title: "Nothing matches your filters",
                               message: "No series in \(category.name) match its filters.",
                               systemImage: "line.3.horizontal.decrease.circle")
@@ -1120,11 +1278,15 @@ private struct CategoryGridView: View {
                         if !Task.isCancelled { showsWholeProgress = true }
                     }
                     defer { reveal.cancel() }
-                    let whole = try await model.wholeCategory(server, category, filter: filter,
+                    // Kept without the words typed: the next ones need it too.
+                    var all = filter
+                    all.title = ""
+                    let whole = try await model.wholeCategory(server, category, filter: all,
                                                               authors: sort.field == .authorAscending) { wholeLoaded = $0 }
                     truncated = whole.truncated
-                    shuffled = sort == .random ? RandomOrder.shuffled(whole.series, seed: seed)
-                        : AuthorOrder.sorted(whole.series, ascending: sort.ascending)
+                    let series = whole.series.filter { filter.matches(title: $0.title) }
+                    shuffled = sort == .random ? RandomOrder.shuffled(series, seed: seed)
+                        : AuthorOrder.sorted(series, ascending: sort.ascending)
                 }
                 page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
             } else {

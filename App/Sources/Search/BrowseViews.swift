@@ -126,7 +126,7 @@ struct BrowseTiles: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
-            SettingsHeader("Browse")
+            SearchHeader(title: "Browse")
                 .padding(.top, platformValue(tv: 0, touch: Space.s))
             LazyVGrid(columns: [GridItem(textSize.stacksRows ? .flexible() : .adaptive(minimum: platformValue(tv: 360, touch: 150)),
                                          spacing: platformValue(tv: 40, touch: Space.m))],

@@ -172,7 +172,7 @@ struct MacCommands: Commands {
         CommandGroup(after: .pasteboard) {
             Divider()
             Button("Find…") {
-                if let reader { reader.find() } else { tab?.wrappedValue = "search" }
+                if let reader { reader.find() } else { MacPages.shared.front(MacSearch.self)?.focus() }
             }
             .macKey(.find)
             .disabled(reader.map { !$0.canFind } ?? (tab == nil))
@@ -208,6 +208,7 @@ struct MacCommands: Commands {
             go("Home", to: "home", key: .home)
             go("Library", to: "library", key: .library)
             go("Collection", to: CollectionSection.tab, key: .collection)
+            go("Search", to: "search", key: nil)
             Divider()
             // The sidebar's rows, in its order.
             ForEach(Array((model.map(CollectionView.sections) ?? []).enumerated()), id: \.element) { index, section in
@@ -243,7 +244,7 @@ struct MacCommands: Commands {
         Binding(get: { model?.browsePreferences[keyPath: choice] == true }, set: { on in model?.updateBrowse { $0[keyPath: choice] = on } })
     }
 
-    private func go(_ title: String, to place: String, key: MacKey) -> some View {
+    private func go(_ title: String, to place: String, key: MacKey?) -> some View {
         Button(title) { tab?.wrappedValue = place }
             .macKey(key)
             .disabled(tab == nil)
@@ -258,8 +259,7 @@ struct MacCommands: Commands {
     static weak var mainScene: UIWindowScene?
 
     /// The page before, in the main window.
-    /// `key`: ⌘←, which is a text field's own while typing.
-    static func goBack(key: Bool = true) {
+    static func goBack() {
         func pages(_ controller: UIViewController) -> UINavigationController? {
             for child in controller.children.reversed() {
                 if let found = pages(child) { return found }
@@ -268,13 +268,15 @@ struct MacCommands: Commands {
             return own
         }
         guard let window = mainScene?.keyWindow else { return }
-        // While typing, the key is the text's: to the start of the line.
-        if key, let text = editedText(in: window), let caret = text.selectedTextRange?.start {
+        // While typing, ⌘← is the text's: to the start of the line.
+        if MacBridge.shared?.isFromKey == true, let text = editedText(in: window), let caret = text.selectedTextRange?.start {
             let start = text.tokenizer.position(from: caret, toBoundary: .line, inDirection: .storage(.backward)) ?? caret
             text.selectedTextRange = text.textRange(from: start, to: start)
             return
         }
         guard let root = window.rootViewController, root.presentedViewController == nil else { return }
+        // A search over the page goes first.
+        if let search = MacPages.shared.front(MacSearch.self), search.showsAll || !search.words.isEmpty { return search.end() }
         pages(root)?.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
     }
 

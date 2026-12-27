@@ -685,6 +685,7 @@ struct SeriesShelf: View {
     var showsServer = false
     /// Home rows: the server and library under each title.
     var showsPlace = false
+    var showsAuthor = false
     /// When set, posters offer "Remove from Continue Reading" (or
     /// `removesFrom`'s row).
     var onRemove: ((SeriesSummary) -> Void)? = nil
@@ -727,7 +728,7 @@ struct SeriesShelf: View {
                     lead
                     LazyHStack(alignment: .top, spacing: density.spacingPoints) {
                         ForEach(series) { item in
-                            SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
+                            SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace, showsAuthor: showsAuthor,
                                          onRemove: onRemove == nil ? nil : { onRemove?(item) },
                                          removesFrom: removesFrom,
                                          focus: focus, captionOverride: caption?(item))

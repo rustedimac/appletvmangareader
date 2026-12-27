@@ -101,7 +101,8 @@ struct UpdatesSection: View {
     #if targetEnvironment(macCatalyst)
     /// The corner field's words.
     var query = ""
-    @Environment(\.macPageSearch) private var macPageSearch
+    @Environment(\.macSearch) private var macSearch
+    @Environment(\.macFieldWidth) private var macFieldWidth
     @Environment(\.macDetails) private var macDetails
     /// The series whose new chapters show as rows of their own.
     @State private var opened: Set<SeriesRef> = []
@@ -136,7 +137,7 @@ struct UpdatesSection: View {
                     }
                     #if targetEnvironment(macCatalyst)
                     likelyTable(model.upcomingChapters)
-                    MacSearchEverywhere(query: query)
+                    if !query.isEmpty, !updates.contains(where: isFound), !model.upcomingChapters.contains(where: isFound) { MacNoMatch(place: "Updates") }
                     #else
                     upcoming(model.upcomingChapters)
                     #endif
@@ -151,7 +152,7 @@ struct UpdatesSection: View {
                 MacBarItem { moreMenu(updates) }
             }
             // After it: the bar's own would come first.
-            MacSearchItem(search: nil, details: macDetails, own: macPageSearch)
+            MacSearchItem(search: macSearch, width: macFieldWidth, details: macDetails)
         }
         #endif
         .readerCover(item: $reading) { request in
@@ -209,7 +210,7 @@ struct UpdatesSection: View {
 
     private func table(_ updates: [FavoriteUpdate]) -> some View {
         let place = MacTables.shared.place("updates", first: .arrived, sortable: [.series, .new, .server, .arrived])
-        let found = updates.filter { ListSearch.matches(query, in: [$0.series.title, server($0.series) ?? ""] + ($0.series.authors ?? [])) }
+        let found = updates.filter(isFound)
             .sorted(by: place) { a, b in
                 switch place.sorted {
                 case .new: a.chapters.count.compared(to: b.chapters.count)
@@ -272,6 +273,12 @@ struct UpdatesSection: View {
         }
     }
 
+    private func isFound(_ update: FavoriteUpdate) -> Bool {
+        ListSearch.matches(query, in: [update.series.title, server(update.series) ?? ""] + (update.series.authors ?? []))
+    }
+
+    private func isFound(_ chapter: UpcomingChapter) -> Bool { ListSearch.matches(query, in: [chapter.series.title]) }
+
     private func server(_ series: SeriesSummary) -> String? { model.state.server(series.ref.serverID)?.name }
 
     /// The chapter picked, not the one Continue opens.
@@ -289,7 +296,7 @@ struct UpdatesSection: View {
 
     /// The favorites whose next chapter is likely soon.
     @ViewBuilder private func likelyTable(_ chapters: [UpcomingChapter]) -> some View {
-        let found = chapters.filter { ListSearch.matches(query, in: [$0.series.title]) }
+        let found = chapters.filter(isFound)
         if !found.isEmpty {
             Text("Likely Next")
                 .font(AppFont.ui(.headline))

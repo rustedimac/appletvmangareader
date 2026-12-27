@@ -8,7 +8,7 @@ extension EnvironmentValues {
 }
 
 /// The Filter button of a library: a menu, where iPhone and iPad have a sheet
-/// (docs/MAC.md, "Filter"). Only on a server that can filter.
+/// (docs/MAC.md, "The title row and the filter"). Only on a server that can filter.
 struct MacFilterMenu: View {
     @Environment(AppModel.self) private var model
     @Environment(\.macBarWords) private var hasWord
@@ -177,60 +177,55 @@ private struct MacGenrePicker: View {
     }
 }
 
-/// Under the title row while a filter is on: what is on, each with a cross, and
-/// how many there are.
-struct MacFilterLine: View {
-    @Environment(\.macSeriesPage) private var page
+/// What is on of a library's filter, each with a cross.
+struct MacFilterTokens: View {
     let tokens: [FilterToken]
     let remove: (FilterToken) -> Void
 
     var body: some View {
-        HStack(spacing: Space.s) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Space.xs) {
-                    ForEach(tokens, id: \.self) { token in
-                        Button { remove(token) } label: {
-                            HStack(spacing: Space.xs) {
-                                Text(token.title)
-                                Image(panelName: "xmark").imageScale(.small)
-                            }
-                            .font(TextStyle.detail)
-                            .foregroundStyle(AppColor.onTintSoft)
-                            .padding(.horizontal, Space.s)
-                            .frame(minHeight: MacFilterLine.token)
-                            .background(AppColor.tintSoft, in: Capsule())
-                            .hoverFill(Capsule())
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Space.xs) {
+                ForEach(tokens, id: \.self) { token in
+                    Button { remove(token) } label: {
+                        HStack(spacing: Space.xs) {
+                            Text(token.title)
+                            Image(panelName: "xmark").imageScale(.small)
                         }
-                        .buttonStyle(.plain)
-                        .help("Remove \(token.title)")
-                        .accessibilityLabel("Remove \(token.title)")
-                        .accessibilityIdentifier("filter.token.\(token.title)")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(AppColor.onTintSoft)
+                        .padding(.horizontal, Space.s)
+                        .frame(minHeight: Self.token)
+                        .background(AppColor.tintSoft, in: Capsule())
+                        .hoverFill(Capsule())
                     }
+                    .buttonStyle(.plain)
+                    .help("Remove \(token.title)")
+                    .accessibilityLabel("Remove \(token.title)")
+                    .accessibilityIdentifier("filter.token.\(token.title)")
                 }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            if let page { MacFoundCount(page: page) }
         }
-        .frame(height: MacFilterLine.height)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("filter.line")
+        .scrollBounceBehavior(.basedOnSize)
     }
 
-    static let height: CGFloat = 36
+    /// The line under the title row.
+    static let line: CGFloat = 36
     static let token: CGFloat = 24
 }
 
 /// "37 found". A view of its own: it follows every page that loads.
-private struct MacFoundCount: View {
-    let page: MacSeriesPage
+struct MacFoundCount: View {
+    @Environment(\.macSeriesPage) private var page
 
     var body: some View {
-        Text("\(page.total.formatted())\(page.hasMore ? "+" : "") found")
-            .font(TextStyle.detail)
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
-            .fixedSize()
-            .accessibilityIdentifier("filter.found")
+        if let page, page.countText == nil {
+            Text("\(page.total.formatted())\(page.hasMore ? "+" : "") found")
+                .font(TextStyle.detail)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .fixedSize()
+                .accessibilityIdentifier("filter.found")
+        }
     }
 }
 #endif
