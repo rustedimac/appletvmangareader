@@ -1,0 +1,214 @@
+Optional(Attributes: Application, 0x108075a40, pid: 16588, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x108075a40, pid: 16588, label: 'Ato Reader'
+    Window (Main), 0x108076300, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x108074dc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x108077ac0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x108076440, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x108075900, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x108074140, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x108076800, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x108074500, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x108075b80, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x108077d40, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x108076580, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x1080770c0, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x108075680, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x108074b40, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Downloads'
+                              Button, 0x1080766c0, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x108076bc0, {{156.7, 73.7}, {88.3, 20.7}}, label: 'Downloads'
+                            Other, 0x108077700, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x1080761c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x108074c80, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x108075e00, {{0.0, 0.0}, {402.0, 874.0}}
+                                    CollectionView, 0x108077c00, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x108074f00, {{-16.0, -1632.0}, {434.0, 2052.3}}
+                                      Other, 0x108076f80, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x108075040, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x108076d00, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Other, 0x108076a80, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x108074780, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Cell, 0x108076940, {{16.0, 116.0}, {370.0, 35.7}}
+                                        Other, 0x108077980, {{16.0, 116.0}, {370.0, 35.7}}
+                                        Other, 0x108075f40, {{16.0, 116.0}, {370.0, 35.7}}
+                                          Other, 0x108076080, {{16.0, 116.0}, {370.0, 35.7}}
+                                            Other, 0x1080757c0, {{16.0, 116.0}, {370.0, 35.7}}
+                                              StaticText, 0x108075180, {{16.0, 116.0}, {370.0, 35.7}}, label: 'This Device'
+                                      Cell, 0x108075cc0, {{16.0, 151.7}, {370.0, 52.0}}
+                                        Other, 0x1080775c0, {{16.0, 151.7}, {370.0, 52.0}}
+                                          Other, 0x108077480, {{16.0, 151.7}, {370.0, 52.0}}
+                                        Other, 0x108077e80, {{16.0, 151.7}, {370.0, 52.0}}
+                                          Other, 0x108076e40, {{16.0, 151.7}, {370.0, 52.0}}
+                                            Other, 0x108077200, {{16.0, 151.7}, {370.0, 52.0}}
+                                              Switch, 0x108077340, {{16.0, 151.7}, {370.0, 52.0}}, identifier: 'settings.downloads.cellular', label: 'Download over Cellular, Download over Cellular', value: 0
+                                                StaticText, 0x10519e6c0, {{36.0, 167.5}, {175.0, 20.3}}, label: 'Download over Cellular'
+                                                Switch, 0x10519cf00, {{300.7, 163.7}, {63.0, 28.0}}, value: 0
+                                      Cell, 0x10519e800, {{16.0, 203.7}, {370.0, 52.0}}
+                                        Other, 0x10519f840, {{16.0, 203.7}, {370.0, 52.0}}
+                                          Other, 0x10519f700, {{16.0, 203.7}, {370.0, 52.0}}
+                                        Other, 0x10519e940, {{16.0, 203.7}, {370.0, 52.0}}
+                                          Other, 0x10519ebc0, {{16.0, 203.7}, {370.0, 52.0}}
+                                            Other, 0x10519f340, {{16.0, 203.7}, {370.0, 52.0}}
+                                              Button, 0x10519cdc0, {{16.0, 203.7}, {370.0, 52.0}}, identifier: 'settings.downloads.limit', label: 'Storage Limit', value: 2 GB
+                                                Button, 0x10519f0c0, {{36.0, 207.7}, {330.0, 44.0}}
+                                                  StaticText, 0x10519f480, {{36.0, 219.5}, {100.7, 20.3}}, label: 'Storage Limit'
+                                                  StaticText, 0x10519f5c0, {{311.4, 219.5}, {37.0, 20.3}}, label: '2 GB'
+                                                  Image, 0x10519ef80, {{354.0, 223.0}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x10519ed00, {{36.0, 202.7}, {330.0, 1.0}}
+                                      Cell, 0x10519ea80, {{16.0, 255.7}, {370.0, 52.0}}
+                                        Other, 0x10519ee40, {{16.0, 255.7}, {370.0, 52.0}}
+                                          Other, 0x1137cc000, {{16.0, 255.7}, {370.0, 52.0}}
+                                        Other, 0x1137cc140, {{16.0, 255.7}, {370.0, 52.0}}
+                                          Other, 0x1137cc280, {{16.0, 255.7}, {370.0, 52.0}}
+                                            Other, 0x1137cc3c0, {{16.0, 255.7}, {370.0, 52.0}}
+                                              StaticText, 0x1137cc500, {{16.0, 255.7}, {370.0, 52.0}}, identifier: 'settings.downloads.storage', label: 'Storage, 0 KB used · 42 GB free'
+                                              StaticText, 0x1137cc640, {{36.0, 271.5}, {60.0, 20.3}}, label: 'Storage'
+                                      Other, 0x1137cc780, {{36.0, 254.7}, {330.0, 1.0}}
+                                      Cell, 0x1137cc8c0, {{16.0, 307.7}, {370.0, 52.0}}
+                                        Other, 0x1137cca00, {{16.0, 307.7}, {370.0, 52.0}}
+                                          Other, 0x1137ccb40, {{16.0, 307.7}, {370.0, 52.0}}
+                                        Other, 0x1137ccc80, {{16.0, 307.7}, {370.0, 52.0}}
+                                          Other, 0x1137ccdc0, {{16.0, 307.7}, {370.0, 52.0}}
+                                            Other, 0x1137ccf00, {{16.0, 307.7}, {370.0, 52.0}}
+                                              Button, 0x1137cd040, {{16.0, 307.7}, {370.0, 52.0}}, identifier: 'settings.downloads.deleteAll', label: 'Delete All Downloads', Disabled
+                                      Other, 0x1137cd180, {{36.0, 306.7}, {330.0, 1.0}}
+                                      Cell, 0x1137cd2c0, {{16.0, 359.7}, {370.0, 60.7}}
+                                        Other, 0x1137cd400, {{16.0, 359.7}, {370.0, 60.7}}
+                                        Other, 0x1137cd540, {{16.0, 359.7}, {370.0, 60.7}}
+                                          Other, 0x1137cd680, {{16.0, 359.7}, {370.0, 60.7}}
+                                            Other, 0x1137cd7c0, {{16.0, 359.7}, {370.0, 60.7}}
+                                              StaticText, 0x1137cd900, {{16.0, 359.7}, {370.0, 60.7}}, label: 'Downloads wait for Wi-Fi unless Download over Cellular is on. They also wait in Low Data Mode, at the storage limit, or with under 500 MB free.'
+                                      Other, 0x1137cda40, {{-16.0, 420.3}, {434.0, 148.3}}
+                                      Cell, 0x1137cdb80, {{16.0, 420.3}, {370.0, 35.7}}
+                                        Other, 0x1137cdcc0, {{16.0, 420.3}, {370.0, 35.7}}
+                                        Other, 0x1137cde00, {{16.0, 420.3}, {370.0, 35.7}}
+                                          Other, 0x1137cdf40, {{16.0, 420.3}, {370.0, 35.7}}
+                                            Other, 0x1137ce080, {{16.0, 420.3}, {370.0, 35.7}}
+                                              StaticText, 0x1137ce1c0, {{16.0, 420.3}, {370.0, 35.7}}, label: 'Look-Ahead Cache'
+                                      Cell, 0x1137ce300, {{16.0, 456.0}, {370.0, 52.0}}
+                                        Other, 0x1137ce440, {{16.0, 456.0}, {370.0, 52.0}}
+                                          Other, 0x1137ce580, {{16.0, 456.0}, {370.0, 52.0}}
+                                        Other, 0x1137ce6c0, {{16.0, 456.0}, {370.0, 52.0}}
+                                          Other, 0x1137ce800, {{16.0, 456.0}, {370.0, 52.0}}
+                                            Other, 0x1137ce940, {{16.0, 456.0}, {370.0, 52.0}}
+                                              Button, 0x1137cea80, {{16.0, 456.0}, {370.0, 52.0}}, identifier: 'settings.downloads.lookAheadCache', label: 'Look-Ahead Cache', value: Off
+                                                Button, 0x1137cebc0, {{36.0, 460.0}, {330.0, 44.0}}
+                                                  StaticText, 0x1137ced00, {{36.0, 471.8}, {146.0, 20.3}}, label: 'Look-Ahead Cache'
+                                                  StaticText, 0x1137cee40, {{324.4, 471.8}, {24.0, 20.3}}, label: 'Off'
+                                                  Image, 0x1137cef80, {{354.0, 475.3}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Cell, 0x1137cf0c0, {{16.0, 508.0}, {370.0, 60.7}}
+                                        Other, 0x1137cf200, {{16.0, 508.0}, {370.0, 60.7}}
+                                        Other, 0x1137cf340, {{16.0, 508.0}, {370.0, 60.7}}
+                                          Other, 0x1137cf480, {{16.0, 508.0}, {370.0, 60.7}}
+                                            Other, 0x1137cf5c0, {{16.0, 508.0}, {370.0, 60.7}}
+                                              StaticText, 0x1137cf700, {{16.0, 508.0}, {370.0, 60.7}}, label: 'Keeps the next chapters on this device so they open without a signal. Uses cellular unless Low Data Mode is on, and empties 2 hours after you leave the app.'
+                                      Other, 0x1137cf840, {{-16.0, 568.7}, {434.0, 200.3}}
+                                      Cell, 0x1137cf980, {{16.0, 568.7}, {370.0, 35.7}}
+                                        Other, 0x1137cfac0, {{16.0, 568.7}, {370.0, 35.7}}
+                                        Other, 0x1137cfc00, {{16.0, 568.7}, {370.0, 35.7}}
+                                          Other, 0x1137cfd40, {{16.0, 568.7}, {370.0, 35.7}}
+                                            Other, 0x1137cfe80, {{16.0, 568.7}, {370.0, 35.7}}
+                                              StaticText, 0x1137d0000, {{16.0, 568.7}, {370.0, 35.7}}, label: 'For New Downloads'
+                                      Cell, 0x1137d0140, {{16.0, 604.3}, {370.0, 52.0}}
+                                        Other, 0x1137d0280, {{16.0, 604.3}, {370.0, 52.0}}
+                                          Other, 0x1137d03c0, {{16.0, 604.3}, {370.0, 52.0}}
+                                        Other, 0x1137d0500, {{16.0, 604.3}, {370.0, 52.0}}
+                                          Other, 0x1137d0640, {{16.0, 604.3}, {370.0, 52.0}}
+                                            Other, 0x1137d0780, {{16.0, 604.3}, {370.0, 52.0}}
+                                              Button, 0x1137d08c0, {{16.0, 604.3}, {370.0, 52.0}}, identifier: 'settings.downloads.removeAfterReading', label: 'Remove After Reading', value: Off
+                                                Button, 0x1137d0a00, {{36.0, 608.3}, {330.0, 44.0}}
+                                                  StaticText, 0x1137d0b40, {{36.0, 620.2}, {169.3, 20.3}}, label: 'Remove After Reading'
+                                                  StaticText, 0x1137d0c80, {{324.4, 620.2}, {24.0, 20.3}}, label: 'Off'
+                                                  Image, 0x1137d0dc0, {{354.0, 623.7}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Cell, 0x1137d0f00, {{16.0, 656.3}, {370.0, 52.0}}
+                                        Other, 0x1137d1040, {{16.0, 656.3}, {370.0, 52.0}}
+                                          Other, 0x1137d1180, {{16.0, 656.3}, {370.0, 52.0}}
+                                        Other, 0x1137d12c0, {{16.0, 656.3}, {370.0, 52.0}}
+                                          Other, 0x1137d1400, {{16.0, 656.3}, {370.0, 52.0}}
+                                            Other, 0x1137d1540, {{16.0, 656.3}, {370.0, 52.0}}
+                                              Button, 0x1137d1680, {{16.0, 656.3}, {370.0, 52.0}}, identifier: 'settings.downloads.keepNextUnread', label: 'Keep Next Chapters Downloaded', value: Off
+                                                Button, 0x1137d17c0, {{36.0, 660.3}, {330.0, 44.0}}
+                                                  StaticText, 0x1137d1900, {{36.0, 672.2}, {252.7, 20.3}}, label: 'Keep Next Chapters Downloaded'
+                                                  StaticText, 0x1137d1a40, {{324.4, 672.2}, {24.0, 20.3}}, label: 'Off'
+                                                  Image, 0x1137d1b80, {{354.0, 675.7}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x1137d1cc0, {{36.0, 655.3}, {330.0, 1.0}}
+                                      Cell, 0x1137d1e00, {{16.0, 708.3}, {370.0, 60.7}}
+                                        Other, 0x1137d1f40, {{16.0, 708.3}, {370.0, 60.7}}
+                                        Other, 0x1137d2080, {{16.0, 708.3}, {370.0, 60.7}}
+                                          Other, 0x1137d21c0, {{16.0, 708.3}, {370.0, 60.7}}
+                                            Other, 0x1137d2300, {{16.0, 708.3}, {370.0, 60.7}}
+                                              StaticText, 0x1137d2440, {{16.0, 708.3}, {370.0, 60.7}}, label: 'Keeps that many unread chapters of series you've downloaded from. A series can set its own in its Download menu.'
+                                      Other, 0x1137d2580, {{-16.0, 769.0}, {434.0, 1881.0}}
+                                      Cell, 0x1137d26c0, {{16.0, 769.0}, {370.0, 35.7}}
+                                        Other, 0x1137d2800, {{16.0, 769.0}, {370.0, 35.7}}
+                                        Other, 0x1137d2940, {{16.0, 769.0}, {370.0, 35.7}}
+                                          Other, 0x1137d2a80, {{16.0, 769.0}, {370.0, 35.7}}
+                                            Other, 0x1137d2bc0, {{16.0, 769.0}, {370.0, 35.7}}
+                                              StaticText, 0x1137d2d00, {{16.0, 769.0}, {370.0, 35.7}}, label: 'Favorites'
+                                      Cell, 0x1137d2e40, {{16.0, 804.7}, {370.0, 52.0}}
+                                        Other, 0x1137d2f80, {{16.0, 804.7}, {370.0, 52.0}}
+                                          Other, 0x1137d30c0, {{16.0, 804.7}, {370.0, 52.0}}
+                                        Other, 0x1137d3200, {{16.0, 804.7}, {370.0, 52.0}}
+                                          Other, 0x1137d3340, {{16.0, 804.7}, {370.0, 52.0}}
+                                            Other, 0x1137d3480, {{16.0, 804.7}, {370.0, 52.0}}
+                                              Switch, 0x1137d35c0, {{16.0, 804.7}, {370.0, 52.0}}, identifier: 'settings.downloads.autoNew', label: 'Auto-Download New Chapters, Auto-Download New Chapters', value: 0
+                                                StaticText, 0x1137d3700, {{36.0, 820.5}, {232.3, 20.3}}, label: 'Auto-Download New Chapters'
+                                                Switch, 0x1137d3840, {{300.7, 816.7}, {63.0, 28.0}}, value: 0
+                                      Cell, 0x1137d3980, {{16.0, 856.7}, {370.0, 45.3}}
+                                        Other, 0x1137d3ac0, {{16.0, 856.7}, {370.0, 45.3}}
+                                        Other, 0x1137d3c00, {{16.0, 856.7}, {370.0, 45.3}}
+                                          Other, 0x1137d3d40, {{16.0, 856.7}, {370.0, 45.3}}
+                                            Other, 0x1137d3e80, {{16.0, 856.7}, {370.0, 45.3}}
+                                              StaticText, 0x1089cc000, {{16.0, 856.7}, {370.0, 45.3}}, label: 'New chapters of your favorites download as they come out; a favorite can set its own.'
+                                      Other, 0x1089cc140, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                        Other, 0x1089cc280, {{396.0, 119.0}, {3.0, 593.7}}
+                                      Other, 0x1089cc3c0, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                        Other, 0x1089cc500, {{396.0, 119.0}, {3.0, 593.7}}
+                                    Other, 0x1089cc640, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x1089cc780, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x1089cc8c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1089cca00, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1089ccb40, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x1089ccc80, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x1089ccdc0, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x1089ccf00, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x1089cd040, {{21.0, 791.0}, {84.5, 54.0}}
+                          Other, 0x1089cd180, {{21.0, 791.0}, {360.0, 62.0}}
+                            Button, 0x1089cd2c0, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home'
+                              Image, 0x1089cd400, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+                            Button, 0x1089cd540, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library'
+                              Image, 0x1089cd680, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+                            Button, 0x1089cd7c0, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection'
+                              Image, 0x1089cd900, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+                            Button, 0x1089cda40, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings', Selected
+                              Image, 0x1089cdb80, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                            Button, 0x1089cdcc0, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search'
+                              Image, 0x1089cde00, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                          Other, 0x1089cdf40, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x1089ce080, {{228.0, 795.0}, {84.5, 54.0}}
+                            Other, 0x1089ce1c0, {{228.0, 795.0}, {84.3, 54.0}}
+                              Other, 0x1089ce300, {{228.0, 795.0}, {84.3, 54.0}}
+                              Other, 0x1089ce440, {{228.0, 795.0}, {84.3, 54.0}}
+                                Other, 0x1089ce580, {{228.0, 795.0}, {84.3, 54.0}}
+                                  Other, 0x1089ce6c0, {{228.0, 795.0}, {84.3, 54.0}}
+                                    Other, 0x1089ce800, {{228.0, 795.0}, {84.3, 54.0}}
+                                  Other, 0x1089ce940, {{228.0, 795.0}, {84.3, 54.0}}
+                                Other, 0x1089cea80, {{228.0, 795.0}, {84.3, 54.0}}
+                        Other, 0x1089cebc0, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x1089ced00, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x1089cee40, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x1089cef80, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x1089cf0c0, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x1089cf200, {{0.0, 791.0}, {402.0, 83.0}}
+                              Other, 0x1089cf340, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x1089cf480, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x1089cf5c0, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x1089cf700, {{0.0, 62.0}, {402.0, 778.0}}
+Path to element:
+ →Application, 0x108075a40, pid: 16588, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1089cf840, pid: 16588, label: 'Ato Reader'
+  }
+)

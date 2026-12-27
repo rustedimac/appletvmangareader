@@ -1,0 +1,168 @@
+Optional(Attributes: Application, 0x108075900, pid: 38920, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x108075900, pid: 38920, label: 'Ato Reader'
+    Window (Main), 0x108075180, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x108074b40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x108077700, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x108076940, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x108076e40, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x108076580, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x108077340, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x108077480, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x108075b80, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x108074140, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x1080757c0, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x108076d00, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x108074c80, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x108075680, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Acknowledgements'
+                              Button, 0x108074500, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x108076f80, {{122.3, 73.7}, {157.0, 20.7}}, label: 'Acknowledgements'
+                            Other, 0x108077c00, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x108075f40, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x108075a40, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x1080766c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    CollectionView, 0x108077200, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x108074f00, {{-16.0, -173.0}, {434.0, 231.7}}
+                                      Cell, 0x108075cc0, {{16.0, -11.0}, {370.0, 52.0}}
+                                        Other, 0x108076080, {{16.0, -11.0}, {370.0, 52.0}}
+                                          Other, 0x108077ac0, {{16.0, -11.0}, {370.0, 52.0}}
+                                        Other, 0x108074dc0, {{16.0, -11.0}, {370.0, 52.0}}
+                                          Other, 0x1080770c0, {{16.0, -11.0}, {370.0, 52.0}}
+                                            Other, 0x108077980, {{16.0, -11.0}, {370.0, 52.0}}
+                                              Link, 0x1080775c0, {{16.0, -11.0}, {370.0, 52.0}}, identifier: 'acknowledgements.link.kanjium.Kanjium', label: 'Kanjium'
+                                                StaticText, 0x108076440, {{38.3, 4.8}, {98.0, 20.3}}, label: 'Kanjium'
+                                                Image, 0x108074780, {{38.3, 5.3}, {19.3, 19.3}}, label: 'Open External'
+                                      Other, 0x10519ed00, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x10519ef80, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x10519e940, {{0.0, 748.0}, {402.0, 126.0}}
+                                      Other, 0x10519e800, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x10519ea80, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x10519f340, {{0.0, 748.0}, {402.0, 126.0}}
+                                      Other, 0x10519f0c0, {{-16.0, 58.7}, {434.0, 266.0}}
+                                      Cell, 0x10519e6c0, {{16.0, 58.7}, {370.0, 144.3}}
+                                        Other, 0x10519cf00, {{16.0, 58.7}, {370.0, 144.3}}
+                                        Other, 0x10519cdc0, {{16.0, 58.7}, {370.0, 144.3}}
+                                          Other, 0x10519f480, {{16.0, 58.7}, {370.0, 144.3}}
+                                            Other, 0x10519ebc0, {{16.0, 58.7}, {370.0, 144.3}}
+                                              StaticText, 0x10519f5c0, {{16.0, 58.7}, {370.0, 144.3}}, identifier: 'acknowledgements.item.jlpt', label: 'JLPT levels, Jonathan Waller; prepared by stephenmk · CC BY and CC BY-SA 4.0, JLPT levels are unofficial. They come from Jonathan Waller's JLPT Resources (CC BY), as prepared by stephenmk (CC BY-SA 4.0).'
+                                                StaticText, 0x10519f700, {{36.0, 68.7}, {86.0, 20.3}}, label: 'JLPT levels'
+                                                StaticText, 0x117848640, {{36.0, 91.0}, {330.0, 36.0}}, label: 'Jonathan Waller; prepared by stephenmk · CC BY and CC BY-SA 4.0'
+                                                StaticText, 0x117848b40, {{36.0, 131.0}, {314.0, 54.0}}, label: 'JLPT levels are unofficial. They come from Jonathan Waller's JLPT Resources (CC BY), as prepared by stephenmk (CC BY-SA 4.0).'
+                                      Cell, 0x1178488c0, {{16.0, 203.0}, {370.0, 52.0}}
+                                        Other, 0x117848a00, {{16.0, 203.0}, {370.0, 52.0}}
+                                          Other, 0x117848500, {{16.0, 203.0}, {370.0, 52.0}}
+                                        Other, 0x117848000, {{16.0, 203.0}, {370.0, 52.0}}
+                                          Other, 0x117848140, {{16.0, 203.0}, {370.0, 52.0}}
+                                            Other, 0x117848c80, {{16.0, 203.0}, {370.0, 52.0}}
+                                              Link, 0x117848780, {{16.0, 203.0}, {370.0, 52.0}}, identifier: 'acknowledgements.link.jlpt.JLPT Resources', label: 'JLPT Resources'
+                                                StaticText, 0x117849040, {{38.3, 218.8}, {160.3, 20.3}}, label: 'JLPT Resources'
+                                                Image, 0x117849680, {{38.3, 219.3}, {19.3, 19.3}}, label: 'Open External'
+                                      Cell, 0x1178497c0, {{16.0, 255.0}, {370.0, 52.0}}
+                                        Other, 0x1178492c0, {{16.0, 255.0}, {370.0, 52.0}}
+                                          Other, 0x117849540, {{16.0, 255.0}, {370.0, 52.0}}
+                                        Other, 0x1178483c0, {{16.0, 255.0}, {370.0, 52.0}}
+                                          Other, 0x117848280, {{16.0, 255.0}, {370.0, 52.0}}
+                                            Other, 0x117848dc0, {{16.0, 255.0}, {370.0, 52.0}}
+                                              Link, 0x117849400, {{16.0, 255.0}, {370.0, 52.0}}, identifier: 'acknowledgements.link.jlpt.yomitan-jlpt-vocab', label: 'yomitan-jlpt-vocab'
+                                                StaticText, 0x117849180, {{38.3, 270.8}, {182.3, 20.3}}, label: 'yomitan-jlpt-vocab'
+                                                Image, 0x117848f00, {{38.3, 271.3}, {19.3, 19.3}}, label: 'Open External'
+                                      Other, 0x117849900, {{76.0, 254.0}, {290.0, 1.0}}
+                                      Other, 0x1178452c0, {{-16.0, 324.7}, {434.0, 281.0}}
+                                      Cell, 0x117845400, {{16.0, 324.7}, {370.0, 159.7}}
+                                        Other, 0x117845680, {{16.0, 324.7}, {370.0, 159.7}}
+                                        Other, 0x1178457c0, {{16.0, 324.7}, {370.0, 159.7}}
+                                          Other, 0x117845900, {{16.0, 324.7}, {370.0, 159.7}}
+                                            Other, 0x117845a40, {{16.0, 324.7}, {370.0, 159.7}}
+                                              StaticText, 0x117845b80, {{36.0, 334.7}, {44.3, 15.7}}, label: 'Books'
+                                              StaticText, 0x117845cc0, {{36.0, 350.3}, {330.0, 116.0}}, identifier: 'acknowledgements.item.pepper-carrot', label: 'Pepper&Carrot, David Revoy · CC BY 4.0, The Pepper&Carrot series in the Free Library and the pages of the reading tutorial are by David Revoy, shown unchanged. Translations by the Pepper&Carrot community.'
+                                                StaticText, 0x117845e00, {{36.0, 350.3}, {113.0, 20.3}}, label: 'Pepper&Carrot'
+                                                StaticText, 0x117845f40, {{36.0, 372.7}, {162.7, 18.0}}, label: 'David Revoy · CC BY 4.0'
+                                                StaticText, 0x117846080, {{36.0, 394.7}, {330.0, 71.7}}, label: 'The Pepper&Carrot series in the Free Library and the pages of the reading tutorial are by David Revoy, shown unchanged. Translations by the Pepper&Carrot community.'
+                                      Cell, 0x1178461c0, {{16.0, 484.0}, {370.0, 52.0}}
+                                        Other, 0x117846300, {{16.0, 484.0}, {370.0, 52.0}}
+                                          Other, 0x117846800, {{16.0, 484.0}, {370.0, 52.0}}
+                                        Other, 0x117846940, {{16.0, 484.0}, {370.0, 52.0}}
+                                          Other, 0x117846a80, {{16.0, 484.0}, {370.0, 52.0}}
+                                            Other, 0x117846bc0, {{16.0, 484.0}, {370.0, 52.0}}
+                                              Link, 0x117846d00, {{16.0, 484.0}, {370.0, 52.0}}, identifier: 'acknowledgements.link.pepper-carrot.Pepper&Carrot', label: 'Pepper&Carrot'
+                                                StaticText, 0x1178475c0, {{38.3, 499.8}, {150.7, 20.3}}, label: 'Pepper&Carrot'
+                                                Image, 0x117847c00, {{38.3, 500.3}, {19.3, 19.3}}, label: 'Open External'
+                                      Cell, 0x117847d40, {{16.0, 536.0}, {370.0, 52.0}}
+                                        Other, 0x117847e80, {{16.0, 536.0}, {370.0, 52.0}}
+                                          Other, 0x117847700, {{16.0, 536.0}, {370.0, 52.0}}
+                                        Other, 0x117847840, {{16.0, 536.0}, {370.0, 52.0}}
+                                          Other, 0x117847980, {{16.0, 536.0}, {370.0, 52.0}}
+                                            Other, 0x117847ac0, {{16.0, 536.0}, {370.0, 52.0}}
+                                              Link, 0x117847340, {{16.0, 536.0}, {370.0, 52.0}}, identifier: 'acknowledgements.link.pepper-carrot.CC BY 4.0', label: 'CC BY 4.0'
+                                                StaticText, 0x117847480, {{38.3, 551.8}, {115.3, 20.3}}, label: 'CC BY 4.0'
+                                                Image, 0x117846f80, {{38.3, 552.3}, {19.3, 19.3}}, label: 'Open External'
+                                      Other, 0x117847200, {{76.0, 535.0}, {290.0, 1.0}}
+                                      Other, 0x1178470c0, {{-16.0, 605.7}, {434.0, 213.7}}
+                                      Cell, 0x117846e40, {{16.0, 605.7}, {370.0, 144.0}}
+                                        Other, 0x117846440, {{16.0, 605.7}, {370.0, 144.0}}
+                                        Other, 0x1178466c0, {{16.0, 605.7}, {370.0, 144.0}}
+                                          Other, 0x117846580, {{16.0, 605.7}, {370.0, 144.0}}
+                                            Other, 0x117845540, {{16.0, 605.7}, {370.0, 144.0}}
+                                              StaticText, 0x1089cc000, {{16.0, 605.7}, {370.0, 144.0}}, identifier: 'acknowledgements.item.internet-archive', label: 'Internet Archive, Internet Archive · Public domain (US), The Free Library's classic comics are scans from the Internet Archive, published in the US in 1930 or earlier. They may still be under copyright in other countries.'
+                                                StaticText, 0x1089cc140, {{36.0, 615.7}, {120.7, 20.3}}, label: 'Internet Archive'
+                                                StaticText, 0x1089cc280, {{36.0, 638.0}, {245.7, 18.0}}, label: 'Internet Archive · Public domain (US)'
+                                                StaticText, 0x1089cc3c0, {{36.0, 660.0}, {327.7, 71.7}}, label: 'The Free Library's classic comics are scans from the Internet Archive, published in the US in 1930 or earlier. They may still be under copyright in other countries.'
+                                      Cell, 0x1089cc500, {{16.0, 749.7}, {370.0, 52.0}}
+                                        Other, 0x1089cc640, {{16.0, 749.7}, {370.0, 52.0}}
+                                          Other, 0x1089cc780, {{16.0, 749.7}, {370.0, 52.0}}
+                                        Other, 0x1089cc8c0, {{16.0, 749.7}, {370.0, 52.0}}
+                                          Other, 0x1089cca00, {{16.0, 749.7}, {370.0, 52.0}}
+                                            Other, 0x1089ccb40, {{16.0, 749.7}, {370.0, 52.0}}
+                                              Link, 0x1089ccc80, {{16.0, 749.7}, {370.0, 52.0}}, identifier: 'acknowledgements.link.internet-archive.Internet Archive', label: 'Internet Archive'
+                                                StaticText, 0x1089ccdc0, {{38.3, 765.5}, {158.3, 20.3}}, label: 'Internet Archive'
+                                                Image, 0x1089ccf00, {{38.3, 766.0}, {19.3, 19.3}}, label: 'Open External'
+                                      Other, 0x1089cd040, {{-16.0, 819.0}, {434.0, 175.7}}
+                                      Cell, 0x1089cd180, {{16.0, 819.0}, {370.0, 106.0}}
+                                        Other, 0x1089cd2c0, {{16.0, 819.0}, {370.0, 106.0}}
+                                        Other, 0x1089cd400, {{16.0, 819.0}, {370.0, 106.0}}
+                                          Other, 0x1089cd540, {{16.0, 819.0}, {370.0, 106.0}}
+                                            Other, 0x1089cd680, {{16.0, 819.0}, {370.0, 106.0}}
+                                              StaticText, 0x1089cd7c0, {{36.0, 829.0}, {43.3, 15.7}}, label: 'Fonts'
+                                              StaticText, 0x1089cd900, {{36.0, 844.7}, {303.7, 62.3}}, identifier: 'acknowledgements.item.dm-serif-display', label: 'DM Serif Display, Colophon Foundry · SIL Open Font License 1.1, Page and section titles.'
+                                                StaticText, 0x1089cda40, {{36.0, 844.7}, {125.0, 20.3}}, label: 'DM Serif Display'
+                                                StaticText, 0x1089cdb80, {{36.0, 867.0}, {303.7, 18.0}}, label: 'Colophon Foundry · SIL Open Font License 1.1'
+                                                StaticText, 0x1089cdcc0, {{36.0, 889.0}, {156.0, 18.0}}, label: 'Page and section titles.'
+                                      Other, 0x1089cde00, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 7 pages', value: 52%
+                                        Other, 0x1089cdf40, {{396.0, 398.3}, {3.0, 130.3}}
+                                      Other, 0x1089ce080, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 7 pages', value: 52%
+                                        Other, 0x1089ce1c0, {{396.0, 398.3}, {3.0, 130.3}}
+                                    Other, 0x1089ce300, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x1089ce440, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x1089ce580, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1089ce6c0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1089ce800, {{0.0, 798.0}, {402.0, 76.0}}
+                    Other, 0x1089ce940, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x1089cea80, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x1089cebc0, {{28.0, 798.0}, {48.0, 48.0}}
+                          Other, 0x1089ced00, {{28.0, 798.0}, {48.0, 48.0}}
+                            Button, 0x1089cee40, {{28.0, 798.0}, {48.0, 48.0}}, label: 'Settings', value: Collapsed, Selected
+                              Image, 0x1089cef80, {{38.7, 808.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                          Other, 0x1089cf0c0, {{28.0, 798.0}, {48.0, 48.0}}
+                        Other, 0x1089cf200, {{326.0, 798.0}, {48.0, 48.0}}
+                          Other, 0x1089cf340, {{326.0, 798.0}, {48.0, 48.0}}
+                            Other, 0x1089cf480, {{326.0, 798.0}, {48.0, 48.0}}
+                              Button, 0x1089cf5c0, {{326.0, 798.0}, {48.0, 48.0}}, label: 'Search'
+                                Image, 0x1089cf700, {{337.0, 809.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                            Other, 0x1089cf840, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x1089cf980, {{0.0, 798.0}, {402.0, 76.0}}
+                      Other, 0x1089cfac0, {{0.0, 798.0}, {402.0, 76.0}}
+                        Other, 0x1089cfc00, {{0.0, 798.0}, {402.0, 76.0}}
+                          Other, 0x1089cfd40, {{0.0, 798.0}, {402.0, 76.0}}
+                            Other, 0x1089cfe80, {{0.0, 798.0}, {402.0, 76.0}}
+                              Other, 0x121594000, {{0.0, 798.0}, {402.0, 83.0}}
+                          Other, 0x121594140, {{0.0, 798.0}, {402.0, 76.0}}
+                            Other, 0x121594280, {{0.0, 798.0}, {402.0, 83.0}}
+              Other, 0x1215943c0, {{0.0, 62.0}, {402.0, 778.0}}
+Path to element:
+ →Application, 0x108075900, pid: 38920, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x121594500, pid: 38920, label: 'Ato Reader'
+  }
+)
