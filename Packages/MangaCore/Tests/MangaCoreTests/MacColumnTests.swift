@@ -87,4 +87,24 @@ final class MacColumnTests: XCTestCase {
         }
         XCTAssertEqual(MacColumn.sortable(on: .opds), [], "a feed has its own order")
     }
+
+    /// A bookmark's small picture never changes a server's read marks, loads a
+    /// source site, or fetches a whole book.
+    func testWhichServersMayBeAskedForOnePage() {
+        func chapter(_ format: ContentFormat? = nil, onServer: Bool? = nil) -> Chapter {
+            Chapter(id: "1", seriesRef: SeriesRef(serverID: UUID(), seriesID: "1"), title: "Chapter 1", number: 1, pageCount: 20,
+                    format: format, isDownloaded: onServer)
+        }
+        for kind in [ServerKind.opds, .calibre, .folder] {
+            XCTAssertFalse(kind.givesSinglePages(), kind.rawValue)
+            XCTAssertFalse(kind.givesSinglePages(of: chapter(onServer: true)), kind.rawValue)
+        }
+        XCTAssertTrue(ServerKind.suwayomi.givesSinglePages())
+        XCTAssertTrue(ServerKind.suwayomi.givesSinglePages(of: chapter(onServer: true)))
+        XCTAssertFalse(ServerKind.suwayomi.givesSinglePages(of: chapter(onServer: false)))
+        XCTAssertFalse(ServerKind.suwayomi.givesSinglePages(of: chapter()), "not said: not asked")
+        XCTAssertTrue(ServerKind.kavita.givesSinglePages(of: chapter()))
+        XCTAssertFalse(ServerKind.kavita.givesSinglePages(of: chapter(.epub)))
+        XCTAssertFalse(ServerKind.komga.givesSinglePages(of: chapter(.pdf)))
+    }
 }

@@ -117,6 +117,20 @@ public enum TableLine<Row: Identifiable>: Identifiable {
     }
 }
 
+public extension ServerKind {
+    /// Whether one page's picture may be asked for, for a bookmark's row; before
+    /// `chapter` is known, whether it ever may. Not where that fetches the whole
+    /// book, nor over OPDS, where some servers count a page asked for as read.
+    func givesSinglePages(of chapter: Chapter? = nil) -> Bool {
+        switch self {
+        // It would fetch a chapter it hasn't downloaded from its source.
+        case .suwayomi: chapter.map { $0.isDownloaded == true } ?? true
+        case .kavita, .komga, .stump, .freeLibrary: chapter?.format != .epub && chapter?.format != .pdf
+        case .opds, .calibre, .folder: false
+        }
+    }
+}
+
 /// A day as every table says it.
 public enum TableDay {
     /// Days from `date` to `now`.

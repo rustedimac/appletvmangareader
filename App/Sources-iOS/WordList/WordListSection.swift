@@ -385,7 +385,7 @@ struct WordListSection: View {
         .contextMenu {
             if selection.isSelected(entry.id), selection.selected.count > 1, !showsRecent {
                 Button(role: .destructive) { remove(shownEntries.filter { selection.selected.contains($0.id) }) } label: {
-                    Label("Remove \(selection.selected.count) Words", panelImage: "trash")
+                    Label("Remove \(selection.selected.count) Words\(openPlaylist == nil ? "" : " from Playlist")", panelImage: "trash")
                 }
             } else {
                 Button { lookingUp = entry } label: { Label("Look Up", panelImage: "character.book.closed") }
@@ -399,9 +399,14 @@ struct WordListSection: View {
     /// Added, or in Recent looked up last.
     private func day(_ entry: WordListEntry) -> String { TableDay.text(showsRecent ? entry.updatedAt : entry.createdAt) }
 
-    /// Saved once, with one Undo for all.
+    /// Saved once, with one Undo for all. In a playlist only out of it.
     private func remove(_ entries: [WordListEntry]) {
         guard !entries.isEmpty else { return }
+        if let open = openPlaylist {
+            let old = words.list
+            words.change { list in entries.forEach { list.setEntry($0.id, in: open, false) } }
+            return model.offerUndo("Removed \(entries.count == 1 ? "\u{201C}\(entries[0].text)\u{201D}" : "\(entries.count) words") from the playlist") { words.setList(old) }
+        }
         words.change { list in entries.forEach { list.remove($0.id) } }
         model.offerUndo(entries.count == 1 ? "Removed \u{201C}\(entries[0].text)\u{201D}" : "Removed \(entries.count) words") { words.restore(entries) }
     }

@@ -431,7 +431,7 @@ private final class MacPagePictures {
     static let shared = MacPagePictures()
     /// Nil: there's none to show.
     private var found: [String: UIImage?] = [:]
-    private var pages: [String: [PageDescriptor]] = [:]
+    private var pages: [DownloadKey: [PageDescriptor]] = [:]
     private var last: Task<Void, Never>?
 
     func picture(_ target: BookmarkTarget, _ model: AppModel) async -> UIImage? {
@@ -449,25 +449,19 @@ private final class MacPagePictures {
     }
 
     private func look(_ target: BookmarkTarget, _ model: AppModel) async throws -> UIImage? {
-        let ref = target.series.ref, key = "\(ref) \(target.chapterID)"
-        guard let client = model.client(for: ref) else { return nil }
-        if pages[key] == nil {
-            let detail = try await model.seriesDetail(ref)
-            guard let chapter = detail.chapters.first(where: { $0.id == target.chapterID }) else { return nil }
-            let isHere = model.downloads?.rowState(for: chapter).isOnDevice == true
-            let kind = model.state.server(ref.serverID)?.kind
-            let asks = switch kind {
-            // It would fetch a chapter it hasn't downloaded from its source.
-            case .suwayomi: chapter.isDownloaded == true
-            // One page, not the whole book.
-            case .kavita, .komga, .stump, .freeLibrary: chapter.format != .epub && chapter.format != .pdf
-            // The whole book for a page, and some OPDS servers count one asked for as read.
-            default: false
-            }
-            guard isHere || asks else { return nil }
-            pages[key] = try await client.pages(for: chapter)
+        let ref = target.series.ref, key = DownloadKey(serverID: ref.serverID, seriesID: ref.seriesID, chapterID: target.chapterID)
+        guard let client = model.client(for: ref), let kind = model.state.server(ref.serverID)?.kind else { return nil }
+        var chapterPages = model.downloads?.localPages(key) ?? pages[key]
+        if chapterPages == nil {
+            // Asked again next time: that costs nothing, and it may be downloaded by then.
+            guard kind.givesSinglePages() else { throw BookmarkTarget.ChapterGone() }
+            // Not the model's: that one sends waiting progress and starts downloads.
+            let detail = try await client.seriesDetail(ref.seriesID)
+            guard let chapter = detail.chapters.first(where: { $0.id == target.chapterID }), kind.givesSinglePages(of: chapter) else { return nil }
+            chapterPages = try await client.pages(for: chapter)
+            pages[key] = chapterPages
         }
-        guard let url = pages[key]?.first(where: { $0.index == target.page })?.url else { return nil }
+        guard let url = chapterPages?.first(where: { $0.index == target.page })?.url else { return nil }
         let size = CGSize(width: MacTableMetrics.cover.width * 2, height: MacTableMetrics.cover.height * 2)
         return UIImage(cgImage: try await ImagePipeline.shared.load(url, server: client, targetSize: size, scaling: .fill).cgImage)
     }
