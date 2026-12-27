@@ -63,6 +63,7 @@ final class MacSeriesActions: MacPageActions {
         mark = {}
         download = {}
         toggleDetails = {}
+        showTable = { _ in }
         newList = nil
     }
 
@@ -75,6 +76,8 @@ final class MacSeriesActions: MacPageActions {
         var canDownload = false
         /// The details beside the covers are shown; nil: this page has none.
         var details: Bool?
+        /// The covers are a table; nil: this page has only covers.
+        var isTable: Bool?
     }
 
     var shown = Shown()
@@ -82,6 +85,7 @@ final class MacSeriesActions: MacPageActions {
     @ObservationIgnored var mark: () -> Void = {}
     @ObservationIgnored var download: () -> Void = {}
     @ObservationIgnored var toggleDetails: () -> Void = {}
+    @ObservationIgnored var showTable: (Bool) -> Void = { _ in }
     /// A new list with the selected covers; nil on a series page.
     @ObservationIgnored var newList: (() -> Void)?
 
@@ -101,7 +105,7 @@ extension MacKey {
             }
         }
         let key = keys.last ?? " "
-        return KeyboardShortcut(key == "←" ? .leftArrow : KeyEquivalent(Character(key.lowercased())), modifiers: modifiers)
+        return KeyboardShortcut(key == "←" ? .leftArrow : key == "→" ? .rightArrow : KeyEquivalent(Character(key.lowercased())), modifiers: modifiers)
     }
 }
 
@@ -166,6 +170,14 @@ struct MacCommands: Commands {
         }
         SidebarCommands()
         CommandGroup(after: .sidebar) {
+            let isTable = seriesPage?.shown.isTable
+            Toggle("As Covers", isOn: Binding(get: { isTable == false }, set: { _ in seriesPage?.showTable(false) }))
+                .macKey(.asCovers)
+                .disabled(isTable == nil)
+            Toggle("As a Table", isOn: Binding(get: { isTable == true }, set: { _ in seriesPage?.showTable(true) }))
+                .macKey(.asTable)
+                .disabled(isTable == nil)
+            Divider()
             let details = seriesPage?.shown.details
             Button(details == true ? "Hide Details" : "Show Details") { seriesPage?.toggleDetails() }
                 .macKey(.details)

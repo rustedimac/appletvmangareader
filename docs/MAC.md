@@ -253,6 +253,22 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   selection redraws two covers and not the page. Keep what reads the whole
   selection in views of its own.
 
+## Tables
+
+- A library, Favorites and a list can be a table (`MacSeriesTable`): the page
+  gives its sort as a `MacTablePlace`, and `SeriesGrid` draws one or the other.
+  The choice is kept by place in `MacTables`, on this Mac only. The synced size
+  List only says how a place without a choice starts.
+- The rows are `SeriesListRow`s, so selecting, dragging, the menu and loading
+  more are the covers'. The system's `Table` scrolls by itself, so it can't stand
+  in a page, and brings its own selection.
+- `SeriesColumn.layout` has the columns' widths, for the header and the rows. In a
+  narrow window the last columns go first.
+- A header sorts with the page's own sort. One the server can't sort by is plain:
+  never sort what's loaded so far.
+- Another sort, or a table for covers, is a new block: `renameBlock` keeps what's
+  selected.
+
 ## Details beside the covers
 
 - `SeriesPanel` is the series page in a narrow layout: `SeriesDetailContent` with

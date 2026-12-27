@@ -304,6 +304,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSearch) private var macSearch
     @Environment(\.macDetails) private var macDetails
+    @Environment(\.macLayout) private var macLayout
     #endif
     let title: String
     let alwaysTitled: Bool
@@ -325,7 +326,11 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     private var titleBarWidth: CGFloat {
         #if targetEnvironment(macCatalyst)
         if let macSearch {
-            return max(0, barWidth - macSearch.barRoom)
+            // Covers or a table: two more icons in glass of their own.
+            let layout = macLayout == nil ? 0 : 2 * (Size.minTarget + BrowseBarMetrics.groupInset) + Space.s
+            // The bar goes on over the details beside the page.
+            let details = macDetails?.isOn == true ? SeriesPanelMetrics.width : 0
+            return max(0, barWidth + details - macSearch.barRoom - layout)
         }
         #endif
         return barWidth
@@ -380,7 +385,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
                     #if targetEnvironment(macCatalyst)
-                    MacSearchItem(search: macSearch, details: macDetails)
+                    MacSearchItem(search: macSearch, details: macDetails, layout: macLayout)
                     #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }

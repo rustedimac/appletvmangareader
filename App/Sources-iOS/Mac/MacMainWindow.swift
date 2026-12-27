@@ -392,8 +392,16 @@ private struct WindowTitle: ViewModifier {
 struct MacSearchItem: ToolbarContent {
     let search: MacSearch?
     var details: MacDetailsButton?
+    var layout: MacLayoutButton?
 
     var body: some ToolbarContent {
+        if let layout {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                layoutButton("As Covers", "square.grid.2x2", isOn: !layout.isTable) { layout.show(false) }
+                layoutButton("As a Table", "list.bullet", isOn: layout.isTable) { layout.show(true) }
+            }
+        }
         if let details {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
@@ -430,6 +438,15 @@ struct MacSearchItem: ToolbarContent {
                 .accessibilityIdentifier("mac.search")
             }
         }
+    }
+
+    private func layoutButton(_ title: String, _ image: String, isOn: Bool, show: @escaping () -> Void) -> some View {
+        Button(action: show) { Image(panelName: image) }
+            .tint(isOn ? .accentColor : .primary)
+            .help(title)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+            .accessibilityIdentifier("mac.layout.\(title)")
     }
 }
 

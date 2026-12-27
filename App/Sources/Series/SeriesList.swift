@@ -123,6 +123,10 @@ struct SeriesListRow: View {
     #endif
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSeriesPage) private var macPage
+    @Environment(\.macBlock) private var macBlock
+    /// In a table (`MacSeriesTable`): its columns, and the row's place in it.
+    var tableColumns: [(column: SeriesColumn, width: CGFloat)]?
+    var number = 0
     #endif
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
@@ -136,10 +140,81 @@ struct SeriesListRow: View {
         } else {
             tvRow
         }
+        #elseif targetEnvironment(macCatalyst)
+        if let tableColumns { tableRow(tableColumns) } else { touchRow }
         #else
         touchRow
         #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    private func tableRow(_ columns: [(column: SeriesColumn, width: CGFloat)]) -> some View {
+        let shown = badgeSeries, badges = PosterBadges(series: shown, caption: .chapters)
+        let isSelected = macBlock.map { macPage?.selection.isSelected(MacSlot(block: $0, ref: series.ref)) == true } ?? false
+        let style = isSelected ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.secondary)
+        return HStack(spacing: 0) {
+            ForEach(columns, id: \.column) { column, width in
+                // A stack: an empty cell keeps its place.
+                ZStack { cell(column, shown, badges, isSelected ? style : AnyShapeStyle(.primary), style) }
+                    .lineLimit(1) // full-text: the tooltip
+                    .monospacedDigit()
+                    .frame(width: width - MacTableMetrics.gap, alignment: column.isTrailing ? .trailing : .leading)
+                    .padding(.trailing, MacTableMetrics.gap)
+            }
+        }
+        .foregroundStyle(style)
+        .frame(height: MacTableMetrics.coverRow)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(series.title)
+        .accessibilityValue(([showsFavoriteMark ? "Favorite" : "", model.blurNote(series)]
+            + columns.compactMap { spoken($0.column, shown, badges) }).filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+        .seriesMenu(series, title: [series.title])
+        .macSelectable(series, isRow: true, fill: AppColor.tintFill)
+        .help(series.title) // outside the menu
+        .onAppear { requestCountIfNeeded(.chapters) }
+        .onDisappear { model.seriesCounts.cancel(series.ref) }
+    }
+
+    @ViewBuilder
+    private func cell(_ column: SeriesColumn, _ shown: SeriesSummary, _ badges: PosterBadges, _ titleStyle: AnyShapeStyle,
+                      _ style: AnyShapeStyle) -> some View {
+        switch column {
+        case .title:
+            HStack(spacing: Space.s) {
+                PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: model.isBlurred(series))
+                    .frame(width: MacTableMetrics.cover.width, height: MacTableMetrics.cover.height)
+                    .clipShape(RoundedRectangle(cornerRadius: Space.xxs))
+                Text(series.title).foregroundStyle(titleStyle)
+                if showsFavoriteMark { Image(panelName: "heart.fill").textStyle(.caption) }
+            }
+        case .unread: trailing(badges.corner, style: style)
+        default: Text(text(column, shown) ?? "")
+        }
+    }
+
+    private func text(_ column: SeriesColumn, _ shown: SeriesSummary) -> String? {
+        switch column {
+        case .number: number.formatted()
+        case .author: shown.authorLine
+        case .lastRead: model.lastRead(series.ref)?.tableDay
+        case .added: series.serverAddedAt?.tableDay
+        case .type: series.format.map { $0 == .images ? "Comic" : $0.browseTitle }
+        case .server: serverName
+        case .title, .unread: nil
+        }
+    }
+
+    /// "Last Read Yesterday": the row is read as one line.
+    private func spoken(_ column: SeriesColumn, _ shown: SeriesSummary, _ badges: PosterBadges) -> String? {
+        switch column {
+        case .title, .number: nil
+        case .unread: badges.accessibilityValue
+        default: text(column, shown).map { "\(column.title) \($0)" }
+        }
+    }
+    #endif
 
     #if os(tvOS)
     /// A link to the series, or a button where a link can't reach the
@@ -306,18 +381,18 @@ struct SeriesListRow: View {
     #endif
 
     @ViewBuilder
-    private func trailing(_ corner: PosterBadges.Corner) -> some View {
+    private func trailing(_ corner: PosterBadges.Corner, style: AnyShapeStyle = AnyShapeStyle(.secondary)) -> some View {
         switch corner {
         case .unread(let n):
             // Information, not a control: plain secondary digits like a
             // mail count, no tinted capsule (the row itself is the button).
             Text("\(n)")
                 .textStyle(.caption, digits: true)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(style)
                 .accessibilityLabel("\(n) unread")
         case .finished:
             Image(panelName: "checkmark.circle.fill")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(style)
                 .accessibilityLabel("Finished")
         case .none:
             EmptyView()

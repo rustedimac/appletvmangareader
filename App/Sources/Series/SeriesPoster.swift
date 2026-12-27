@@ -964,6 +964,10 @@ struct SeriesGrid: View {
     @State private var available: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.isLargeCanvas) private var isLargeCanvas
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macTable) private var macTable
+    @Environment(\.macSeriesPage) private var macPage
+    #endif
     #if os(tvOS)
     /// Settings > Diagnostics > Grid Focus is recording (`GridFocusRecorder`).
     @AppStorage(GridFocusRecording.defaultsKey) private var recordsFocus = false
@@ -974,6 +978,33 @@ struct SeriesGrid: View {
 
     var body: some View {
         let density = display ?? model.gridDensity
+        #if targetEnvironment(macCatalyst)
+        if let macTable {
+            let isTable = MacTables.shared.isTable(macTable.id, otherwise: density.isList)
+            ScrollViewReader { proxy in
+                Group {
+                    if isTable {
+                        MacSeriesTable(place: macTable, series: series, showsServer: showsServer, total: total, hasMore: hasMore, onShow: onShow)
+                    } else {
+                        grid(density.isList ? .standard : density)
+                    }
+                }
+                // What was at the top is there again.
+                .onChange(of: isTable) {
+                    guard let top = macPage?.top else { return }
+                    // Clear of the header.
+                    Task { proxy.scrollTo(top, anchor: UnitPoint(x: 0, y: isTable ? 0.06 : 0)) }
+                }
+            }
+        } else {
+            coversOrRows(density)
+        }
+        #else
+        coversOrRows(density)
+        #endif
+    }
+
+    @ViewBuilder private func coversOrRows(_ density: GridDensity) -> some View {
         if density.isList {
             SeriesList(series: series, showsServer: showsServer, rightToLeft: rightToLeft, focus: focus,
                        total: total, hasMore: hasMore, onShow: onShow)

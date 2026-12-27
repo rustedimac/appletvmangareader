@@ -472,6 +472,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | Arrows, ⇧ with an arrow | Move the selection by cover and by row, extend it; they work as soon as a page opens |
 | Return | Read the selected series, or the chapter selected beside the covers |
 | ⌘A, Esc | Select all covers loaded so far, none |
+| ⌥⌘← ⌥⌘→ | A library, Favorites or a list as covers, as a table (kept for each on this Mac) |
 | ⌘I | Show or hide the details beside the covers; without room for them, the series page |
 | ⌘Z | Undo, while the notice at the bottom offers it; typed text first |
 | ⌘L, ⇧⌘U, ⇧⌘D | The selected covers, or a series page: Favorite, Mark as Read or Unread, Download Next 5 Unread of each (more than 25 chapters ask first) |

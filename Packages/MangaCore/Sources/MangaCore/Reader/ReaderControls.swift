@@ -168,6 +168,7 @@ public enum ReaderControls {
             Entry("← → ↑ ↓", "Move the selection; with ⇧ extend it"),
             Entry("Return, double-click", "Read"),
             Entry("⌘A / Esc", "Select all covers loaded so far, or none"),
+            Entry("⌥⌘← / ⌥⌘→", "A library, Favorites or a list as covers, as a table"),
             Entry("⌘I", "Show or hide the details beside the covers"),
         ]),
         ("Selected covers, series page", [

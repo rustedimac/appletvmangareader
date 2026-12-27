@@ -31,7 +31,7 @@ struct SeriesPanel: View {
                     .overlay(alignment: .top) { Divider() }
                     .accessibilityIdentifier("beside.openPage")
             } else {
-                Text("Select a cover to see its chapters and details here.")
+                Text("Select a series to see its chapters and details here.")
                     .font(AppFont.ui(.body))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -25,6 +25,10 @@ final class MacSeriesPage {
         var list: UUID?
         /// The server whose library this is.
         var server: String?
+        /// Shown as a table; nil where covers are only covers.
+        var isTable: Bool?
+        /// The page's name for that choice.
+        var place: String?
     }
 
     let selection = MacSelection<MacSlot>()
@@ -37,6 +41,15 @@ final class MacSeriesPage {
     private(set) var total = 0
     private(set) var hasMore = false
     private(set) var server: String?
+    /// Covers or a table, on a page that can be both.
+    private(set) var isTable: Bool?
+    @ObservationIgnored private var place: String?
+    /// The block that shows a place now: another sort or a table is a new one.
+    @ObservationIgnored private var blockOfPlace: [String: String] = [:]
+    /// The first series in view when covers became a table, or back; nil at the start.
+    @ObservationIgnored private(set) var top: SeriesRef?
+    /// A table's header, over the rows.
+    @ObservationIgnored var header = CGRect.null
     /// Only a message is on it (a server that's off, an empty list).
     private(set) var isBlank = false
     /// How many messages show; one can stand under covers too.
@@ -94,6 +107,13 @@ final class MacSeriesPage {
     func set(_ block: Block?, _ id: String) {
         shown[id] = block
         if block == nil { tops[id] = nil }
+        if let block, let place = block.place {
+            if let old = blockOfPlace[place], old != id { selection.renameBlock(old, id) }
+            blockOfPlace[place] = id
+            self.place = place
+            selection.topRoom = block.isTable == true ? MacTableMetrics.header : 0
+            if isTable != block.isTable { isTable = block.isTable }
+        }
         let now = shown.values.filter { !$0.isShelf }.reduce(0) { $0 + $1.total }
         if now != total { total = now }
         let more = shown.values.contains { $0.hasMore }
@@ -105,6 +125,16 @@ final class MacSeriesPage {
             guard !Task.isCancelled, let self, isOnScreen else { return }
             selection.keepShown()
         }
+    }
+
+    func showTable(_ on: Bool) {
+        guard let place, isTable != on else { return }
+        let first = shown.values.first { $0.place == place }?.series.first?.ref
+        // The first one fully in view, below the title row.
+        let inView = selection.frames.filter { $0.value.minY >= MacWindowMetrics.barMiddle * 2 }
+        top = inView.min { ($0.value.minY, $0.value.minX) < ($1.value.minY, $1.value.minX) }?.key.ref
+        if top == first { top = nil }
+        MacTables.shared.set(on, place)
     }
 
     var hasCovers: Bool { shown.values.contains { !$0.series.isEmpty } }
@@ -176,6 +206,7 @@ final class MacSeriesPage {
     /// A right-click beside the selection selects what's under it; on it, the
     /// menu acts on all of it.
     func secondary(_ at: CGPoint, isOnCovers: Bool) {
+        guard !header.contains(at) else { return }
         if isOnCovers {
             if let slot = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(slot, [], isSecondary: true) }
         } else if let chapter = chapters.frames.first(where: { $0.value.contains(at) })?.key {
@@ -301,15 +332,16 @@ struct MacDetailsButton {
 extension View {
     /// This grid's or shelf's covers can be selected. `series` in its order.
     func macBlock(_ series: [SeriesSummary], total: Int? = nil, hasMore: Bool = false, isShelf: Bool = false,
-                  isRightToLeft: Bool = false) -> some View {
+                  isRightToLeft: Bool = false, isTable: Bool = false) -> some View {
         modifier(MacBlock(block: .init(series: series, total: total ?? series.count, hasMore: hasMore, isShelf: isShelf,
-                                       isRightToLeft: isRightToLeft)))
+                                       isRightToLeft: isRightToLeft, isTable: isTable)))
     }
 
     /// A cover: its press, its double-click, and the plate behind it while
     /// selected. A list's row has the plate past its sides only.
-    func macSelectable(_ series: SeriesSummary, isRow: Bool = false) -> some View {
-        modifier(MacCover(series: series, isRow: isRow))
+    func macSelectable(_ series: SeriesSummary, isRow: Bool = false,
+                       fill: Color = Color(uiColor: .secondarySystemFill)) -> some View {
+        modifier(MacCover(series: series, isRow: isRow, fill: fill))
     }
 
     /// The filled name of a selected cover.
@@ -320,6 +352,7 @@ private struct MacBlock: ViewModifier {
     var block: MacSeriesPage.Block
     @Environment(\.currentReadingList) private var list
     @Environment(\.macLibraryServer) private var server
+    @Environment(\.macTable) private var table
     @Environment(\.macSeriesPage) private var page
     @State private var id = UUID().uuidString
 
@@ -336,15 +369,18 @@ private struct MacBlock: ViewModifier {
         var block = block
         block.list = list
         block.server = server
+        block.place = table?.id
+        if table == nil { block.isTable = nil }
         return block
     }
 }
 
 private struct MacCover: ViewModifier {
     /// The plate's edge around the cover and its lines, the same on every side.
-    static let plate: CGFloat = 6
+    static let plate = MacTableMetrics.plate
     let series: SeriesSummary
     let isRow: Bool
+    let fill: Color
     @Environment(\.macSeriesPage) private var page
     @Environment(\.macBlock) private var block
     @Environment(AppModel.self) private var model
@@ -357,7 +393,7 @@ private struct MacCover: ViewModifier {
             let edge = EdgeInsets(top: isRow ? 0 : -Self.plate, leading: -Self.plate, bottom: isRow ? 0 : -Self.plate, trailing: -Self.plate)
             content
                 .contentShape(Rectangle())
-                .background { if isSelected { plate.fill(Color(uiColor: .secondarySystemFill)).padding(edge) } }
+                .background { if isSelected { plate.fill(fill).padding(edge) } }
                 .hoverFill(plate, edge: edge)
                 .gesture(MacPress { page.selection.press(slot, $1) } released: { page.selection.release() })
                 .gesture(MacDoubleClick { page.read(series) })
@@ -420,6 +456,7 @@ struct MacSeriesPageHost: ViewModifier {
         }
         .onGeometryChange(for: Bool.self) { $0.size.width >= MacSeriesPage.roomWidth } action: { page.hasRoom = $0 }
         .environment(\.macDetails, MacDetailsButton(isOn: isBeside, isEnabled: canShowDetails, toggle: toggleDetails))
+        .environment(\.macLayout, page.isTable.map { MacLayoutButton(isTable: $0, show: page.showTable) })
     }
 
     private var isBeside: Bool { page.hasRoom && showsDetails && canShowDetails }
@@ -463,7 +500,7 @@ struct MacSeriesPageHost: ViewModifier {
             .background { MacActionsOfSelected(page: page, actions: actions, details: canShowDetails ? isBeside : nil, toggleDetails: toggleDetails) }
     }
 
-    private func isOnCover(_ point: CGPoint) -> Bool { page.selection.frames.values.contains { $0.contains(point) } }
+    private func isOnCover(_ point: CGPoint) -> Bool { page.header.contains(point) || page.selection.frames.values.contains { $0.contains(point) } }
 
     private func dragBox(from: CGPoint, to: CGPoint, keys: UIKeyModifierFlags, state: UIGestureRecognizer.State) {
         switch state {
@@ -537,13 +574,14 @@ private struct MacActionsOfSelected: View {
                 actions.mark = { page.mark(page.selected, read: !shown.isRead, model) }
                 actions.download = { page.download(SeriesDownloadState.nextChoice, of: page.selected, model) }
                 actions.toggleDetails = toggleDetails
+                actions.showTable = page.showTable
                 actions.newList = { MacLists.shared.make(with: page.selected, model) }
             }
     }
 
     private var shown: MacSeriesActions.Shown {
         let selected = page.selected
-        guard !selected.isEmpty else { return .init(details: details) }
+        guard !selected.isEmpty else { return .init(details: details, isTable: page.isTable) }
         let downloads = model.downloads
         return .init(count: selected.count, isFavorite: selected.allSatisfy { model.isFavorite($0.ref) },
                      isRead: selected.allSatisfy { model.current($0).unreadChapterCount == 0 },
@@ -551,7 +589,7 @@ private struct MacActionsOfSelected: View {
                      canDownload: downloads?.canDownload == true && selected.contains {
                          !BooksLibrary.isBooks($0.ref.serverID) && downloads?.isShowingSavedCopy($0.ref) == false
                      },
-                     details: details)
+                     details: details, isTable: page.isTable)
     }
 }
 

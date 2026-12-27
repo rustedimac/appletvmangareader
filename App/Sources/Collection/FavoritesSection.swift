@@ -52,7 +52,21 @@ private struct FavoritesGrid: View {
             .id(sort)
             // Every poster here is a favorite: the heart would say nothing.
             .environment(\.hidesFavoriteMark, true)
+            #if targetEnvironment(macCatalyst)
+            .environment(\.macTable, table(sort))
+            #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    private func table(_ sort: FavoritesSort) -> MacTablePlace {
+        let keys: [SeriesColumn: FavoritesSortKey] = [.title: .title, .author: .author, .unread: .unread, .lastRead: .lastRead,
+                                                      .added: .serverAdded, .server: .server]
+        let sorted = keys.first { $0.value == sort.key }?.key
+        return MacTablePlace(id: "favorites", sorted: sorted, ascending: sort.ascending, sortable: Set(keys.keys)) { [model] column in
+            if let key = keys[column] { model.setFavoritesSort(column == sorted ? sort.reversed() : sort.selecting(key)) }
+        }
+    }
+    #endif
 }
 
 /// Favorites' sort (`FavoritesSort`): an icon in Collection's bar on
