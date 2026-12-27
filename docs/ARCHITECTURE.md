@@ -820,8 +820,8 @@ UI tests: `LibraryBrowsingUITests` (`-uiTesting -demoServers`; add
 ### Series counts
 
 The Library shows how many series each server and each library/category
-holds: "Kavita · 128 series · 3 libraries" under a server's name in the
-server list, "128 series · 3 libraries" under the server's name on its
+holds: "Kavita · 128 series" under a server's name on its card in the
+Library, "128 series · 3 libraries" under the server's name on its
 tvOS page, and a count after each category button's name. iPhone and iPad
 have no stats line on the server page since the browse bar (c379494): the
 bar holds the name, and the chips carry the counts.
@@ -841,8 +841,8 @@ bar holds the name, and the chips carry the counts.
   at all (`countsServerTotal` false): its sections list folders (letters,
   authors) beside books and a book's entry differs between sections, so
   the union read "46 series" for a 10-book Calibre-Web (checked against
-  the local test servers, 2026-12-03). An OPDS row reads "OPDS · 29
-  sections"; each section keeps its own entry count.
+  the local test servers, 2026-12-03). An OPDS
+  server's card shows no total; each section keeps its own entry count.
 - **Content filters.** `ContentFilteredServer` forwards all four. With
   anything hidden it never uses the server's own total: it lists the
   category's ids and leaves the hidden ones out, so a count can't reveal how
@@ -850,7 +850,7 @@ bar holds the name, and the chips carry the counts.
   fails (fails closed) and no number shows. Wrapper servers must forward
   these like the rest of the protocol.
 - **App.** `LibraryStatsStore` (`AppModel.libraryStats`) shows the last
-  counts the moment the server list or a server page appears, then loads
+  counts the moment the server cards or a server page appear, then loads
   fresh ones in the background and swaps in only numbers that changed. The
   last counts are kept between launches in `Caches/LibraryStats/stats.json`
   (`LibraryStatsCache`: a disposable cache, not `AppState`; up to 60
@@ -863,6 +863,14 @@ bar holds the name, and the chips carry the counts.
   login changed. Saving a different login, or removing the server, forgets
   its counts. A guest's counts stay in memory, and UI tests start empty. A
   failed reload keeps the last counts.
+- **Server cards.** The stats also hold the libraries themselves
+  (`LibraryStats.libraries`), the buttons on a server's card
+  (`ServerCardsView`). Home's reload asks for a server's stats, beside
+  its rows, when none are kept yet (first launch, a new server), so the cards'
+  buttons are there when the Library opens; after that only the Library
+  refreshes them. The covers on a card are Home's rows for that server
+  (`AppModel.home`), with no request of their own; a Library opened before
+  Home calls `reloadHome()` itself.
 
 UI tests: `LibraryStatsUITests` (row value, `library.stats`, category
 button labels "All Series, 90 series"; `-uiTestingSeed filtered` for the

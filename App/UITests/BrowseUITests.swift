@@ -112,10 +112,7 @@ final class BrowseUITests: XCTestCase {
 
     func testLibraryCategoriesAndPaging() {
         selectTab("Library")
-        let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10))
-        XCTAssertTrue(press(.down, until: server, max: 4))
-        remote.press(.select)
+        selectServer("Demo Kavita")
 
         XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["category.short"].exists)

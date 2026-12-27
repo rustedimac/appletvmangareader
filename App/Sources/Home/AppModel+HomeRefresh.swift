@@ -67,6 +67,11 @@ extension AppModel {
         }
         log.record(.preparation, since: preparing, outcome: "\(servers.count) servers to load")
         guard !Task.isCancelled, home.isCurrent(reload) else { return }
+        // The Library's cards show each server's libraries: asked for once,
+        // then kept (`LibraryStatsStore`), so they're there with the covers.
+        for server in servers where servers.count > 1 && libraryStats(for: server) == nil {
+            refreshLibraryStats(for: server)
+        }
         let sources = servers.map(homeSource(for:))
         var sections: [HomeServerSection] = []
         for await (_, section) in HomeLoader.each(sources, timeout: homeServerTimeout, log: log) {

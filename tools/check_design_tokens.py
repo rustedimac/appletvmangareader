@@ -22,7 +22,7 @@ Rules for App/Sources and App/Sources-iOS (see docs/DESIGN_GUIDE.md and docs/CON
    `.padding(.leading, platformValue(tv: 40, touch: 16))`) or a literal
    `safeAreaPadding` / `contentMargins`. Screens get their side margins from
    the one rule in Shared/Design/ScreenLayout.swift (`screenMargins()`,
-   `readableFormColumn()`, `readableScrollColumn()`; `tvPadding` for numbers
+   `readableFormColumn()`; `tvPadding` for numbers
    only the TV layout has). Not checked in App/Sources/Reader (the reader's
    own chrome). Padding inside a small control (a badge) ends the line with
    `// margin-ok: <reason>`.

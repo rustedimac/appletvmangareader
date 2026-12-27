@@ -110,7 +110,7 @@ extension EnvironmentValues {
 /// page's location line, John 2026-12-05).
 struct ServerLibraryRoute: Hashable {
     var serverID: UUID
-    /// The library or category name; nil or unknown opens the first.
+    /// The library or category's id or name; nil or unknown opens the first.
     var category: String?
 }
 
