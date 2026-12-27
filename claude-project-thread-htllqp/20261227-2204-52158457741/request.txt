@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LargestTextUITests/testServersShots ServerCardsUITests/testHardCardsStayOnScreen
+Commit: 9a361818710678e75af5f021ff3e047234c9e279
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52158457741
+Tests passed: yes
