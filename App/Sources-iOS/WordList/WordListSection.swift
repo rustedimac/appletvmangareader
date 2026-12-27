@@ -281,7 +281,7 @@ struct WordListSection: View {
             .onDisappear { macSeriesPage?.countText = nil }
             .gesture(MacPress { at, keys in
                 UIResponder.endTyping()
-                if !selection.frames.values.contains(where: { $0.contains(at) }), keys.isDisjoint(with: [.command, .shift]) { selection.clear() }
+                if macSeriesPage?.isOnHeader(at) != true, !selection.frames.values.contains(where: { $0.contains(at) }), keys.isDisjoint(with: [.command, .shift]) { selection.clear() }
             })
             .background {
                 MacPageKeys(step: { input, extending, view in
@@ -291,7 +291,7 @@ struct WordListSection: View {
                     lookingUp = picked.first { $0.id == selection.rules.lead } ?? picked.first
                 }, clear: selection.clear,
                             selectAll: selection.selectAll, delete: { if !showsRecent { remove(shown.filter { selection.isSelected($0.id) }) } }, secondary: { at, isOnPage in
-                    if isOnPage, let id = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(id, [], isSecondary: true) }
+                    if isOnPage, macSeriesPage?.isOnHeader(at) != true, let id = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(id, [], isSecondary: true) }
                 }, hasCovers: { !shown.isEmpty }, turns: keyTurns)
                     .accessibilityHidden(true)
             }
