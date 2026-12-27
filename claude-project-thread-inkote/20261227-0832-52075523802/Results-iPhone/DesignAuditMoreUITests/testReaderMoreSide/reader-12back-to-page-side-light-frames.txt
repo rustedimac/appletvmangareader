@@ -1,0 +1,55 @@
+Optional(Attributes: Application, 0x11f73c3c0, pid: 34750, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11f73c3c0, pid: 34750, label: 'Ato Reader'
+    Window (Main), 0x11f73d2c0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11f73d400, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11f73c000, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x11f73c140, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x11f73c280, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11f73cf00, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x11f73d040, {{0.0, 0.0}, {874.0, 399.0}}, identifier: 'reader.paged'
+                  Other, 0x11f73d180, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11f73d540, {{0.0, 0.0}, {874.0, 402.0}}
+                    ScrollView, 0x11f73d680, {{303.0, 0.0}, {268.0, 402.0}}
+                  Other, 0x11f73d7c0, {{291.3, 0.0}, {291.3, 402.0}}
+                  Other, 0x11f73d900, {{303.0, 0.0}, {268.0, 402.0}}, identifier: 'reader.slot.current'
+                  Other, 0x11f73da40, {{303.0, 0.0}, {268.0, 402.0}}, identifier: 'reader.page.18', label: 'Page 19', value: loaded
+                  Image, 0x11f73db80, {{303.0, 0.0}, {268.0, 402.0}}
+                Other, 0x11f73dcc0, {{82.0, 4.0}, {710.0, 48.0}}, identifier: 'reader.chrome'
+                  Button, 0x11f73de00, {{84.0, 6.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                  Other, 0x11f73df40, {{156.0, 12.3}, {526.0, 31.3}}, identifier: 'reader.chrome.title'
+                    Button, 0x11f73e080, {{156.0, -0.7}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+                    StaticText, 0x11f73e1c0, {{156.0, 12.3}, {88.0, 18.0}}, label: 'Demo Series'
+                    StaticText, 0x11f73e300, {{156.0, 30.3}, {47.3, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+                  Button, 0x11f73e440, {{714.0, 6.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+                  Button, 0x11f73e580, {{750.0, 6.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate'
+                Other, 0x11f73e6c0, {{436.7, 190.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+                Button, 0x11f73e800, {{82.0, 279.0}, {61.0, 44.0}}, identifier: 'reader.chrome.pageReturn', label: 'Back to page 1'
+                  Image, 0x11f73e940, {{97.0, 294.0}, {15.0, 14.0}}, label: 'Undo'
+                  StaticText, 0x11f73ea80, {{119.3, 292.0}, {9.7, 18.0}}, label: '1'
+                Button, 0x11f73ebc0, {{88.0, 335.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer'
+                Button, 0x11f73ed00, {{124.0, 335.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages'
+                Slider, 0x11f73ee40, {{160.0, 335.0}, {546.0, 44.0}}, identifier: 'reader.chrome.slider', value: Page 19 of 30
+                Button, 0x11f73ef80, {{750.0, 335.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+                StaticText, 0x11f73f0c0, {{710.0, 349.2}, {40.0, 15.7}}, identifier: 'reader.chrome.pageNumber', label: '19 / 30'
+              Other, 0x11f73f200, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f73f340, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f73f480, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f73f5c0, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f73f700, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f73f840, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f73f980, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f73fac0, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f73fc00, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f73fd40, {{437.0, 191.0}, {0.0, 0.0}}
+    Window, 0x11f73fe80, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11f71be80, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11f71bc00, {{0.0, 0.0}, {874.0, 402.0}}
+Path to element:
+ →Application, 0x11f73c3c0, pid: 34750, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11f71bd40, pid: 34750, label: 'Ato Reader'
+  }
+)

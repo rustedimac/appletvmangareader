@@ -1,0 +1,45 @@
+Optional(Attributes: Application, 0x11f574c80, pid: 32334, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11f574c80, pid: 32334, label: 'Ato Reader'
+    Window (Main), 0x11f577d40, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11f577ac0, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11f574f00, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x11f577e80, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x11f577700, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11f575040, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x11f575680, {{0.0, 0.0}, {874.0, 399.0}}, identifier: 'reader.paged'
+                  Other, 0x11f575b80, {{0.0, 0.0}, {874.0, 399.0}}
+                  Other, 0x11f575900, {{291.3, 0.0}, {291.3, 402.0}}
+                Other, 0x11f5757c0, {{62.0, 0.0}, {750.0, 382.0}}, identifier: 'reader.chrome'
+                  Button, 0x11f575cc0, {{84.0, 6.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                  Other, 0x11f575a40, {{156.0, 12.3}, {526.0, 31.3}}, identifier: 'reader.chrome.title'
+                    Button, 0x11f5752c0, {{156.0, -0.7}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+                    StaticText, 0x11f575180, {{156.0, 12.3}, {88.0, 18.0}}, label: 'Demo Series'
+                    StaticText, 0x11f574b40, {{156.0, 30.3}, {49.0, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 2'
+                  Button, 0x11f575e00, {{714.0, 6.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+                  Button, 0x11f5761c0, {{750.0, 6.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+                StaticText, 0x11f576300, {{331.3, 143.3}, {211.7, 24.0}}, identifier: 'reader.error', label: 'Couldn't load Chapter 2'
+                StaticText, 0x11f576e40, {{291.7, 191.3}, {291.0, 20.3}}, identifier: 'reader.error', label: 'Server returned HTTP 503. demo fault'
+                Other, 0x11f576080, {{436.7, 190.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+                Button, 0x11f576bc0, {{401.0, 235.7}, {72.3, 20.3}}, identifier: 'reader.error', label: 'Try Again'
+              Other, 0x11f5766c0, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f575400, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f576d00, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f575f40, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f576440, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f576580, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f576940, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f576a80, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f577980, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f576800, {{437.0, 191.0}, {0.0, 0.0}}
+    Window, 0x11f577340, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11f577840, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11f575540, {{0.0, 0.0}, {874.0, 402.0}}
+Path to element:
+ →Application, 0x11f574c80, pid: 32334, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11f576f80, pid: 32334, label: 'Ato Reader'
+  }
+)

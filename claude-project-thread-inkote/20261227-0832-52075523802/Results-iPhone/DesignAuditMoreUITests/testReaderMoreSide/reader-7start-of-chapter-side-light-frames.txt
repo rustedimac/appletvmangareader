@@ -1,0 +1,45 @@
+Optional(Attributes: Application, 0x11f577ac0, pid: 30740, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11f577ac0, pid: 30740, label: 'Ato Reader'
+    Window (Main), 0x11f577980, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11f574dc0, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11f576f80, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x11f577200, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x11f575540, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11f575400, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x11f5752c0, {{0.0, 0.0}, {874.0, 399.0}}, identifier: 'reader.paged'
+                  Other, 0x11f575040, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11f575680, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'reader.slot.current'
+                  Other, 0x11f575a40, {{227.0, 194.0}, {420.0, 168.0}}, identifier: 'reader.transition'
+                    StaticText, 0x11f575b80, {{367.5, 212.0}, {139.0, 20.3}}, identifier: 'reader.finished.title', label: 'Start of Chapter 1'
+                    StaticText, 0x11f575900, {{395.8, 236.3}, {82.3, 15.7}}, identifier: 'reader.finished.position', label: 'Chapter 1 of 3'
+                    StaticText, 0x11f5757c0, {{370.3, 280.3}, {133.3, 15.7}}, identifier: 'reader.transition.none', label: 'This is the first chapter'
+                    Button, 0x11f575cc0, {{243.0, 304.0}, {388.0, 44.0}}, identifier: 'reader.finished.close', label: 'Close Reader'
+                Other, 0x11f576080, {{62.0, 0.0}, {750.0, 382.0}}, identifier: 'reader.chrome'
+                  Button, 0x11f575180, {{84.0, 6.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                  Other, 0x11f576e40, {{156.0, 12.3}, {620.0, 31.3}}, identifier: 'reader.chrome.title'
+                    Button, 0x11f575e00, {{156.0, -0.7}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+                    StaticText, 0x11f5761c0, {{156.0, 12.3}, {88.0, 18.0}}, label: 'Demo Series'
+                    StaticText, 0x11f576300, {{156.0, 30.3}, {47.3, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+                Other, 0x11f5766c0, {{436.7, 190.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+              Other, 0x11f575f40, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f576440, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f576580, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f576d00, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f576940, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f576bc0, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f576a80, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f576800, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f577340, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f577840, {{437.0, 191.0}, {0.0, 0.0}}
+    Window, 0x11f577e80, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11f574c80, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11f574b40, {{0.0, 0.0}, {874.0, 402.0}}
+Path to element:
+ →Application, 0x11f577ac0, pid: 30740, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11f577700, pid: 30740, label: 'Ato Reader'
+  }
+)

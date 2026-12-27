@@ -1,0 +1,48 @@
+Optional(Attributes: Application, 0x11f6f2940, pid: 26510, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11f6f2940, pid: 26510, label: 'Ato Reader'
+    Window (Main), 0x11f6f0780, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11f6f0640, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11f6f2a80, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x11f6f3340, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x11f6f2bc0, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x11f6f30c0, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x11f6f3200, {{0.0, 0.0}, {874.0, 399.0}}, identifier: 'reader.paged'
+                  Other, 0x11f6f2d00, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x11f6f2e40, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'reader.slot.current'
+                  Other, 0x11f6f2f80, {{227.0, 189.7}, {420.0, 172.3}}, identifier: 'reader.transition'
+                    Other, 0x11f6f08c0, {{401.0, 191.7}, {72.0, 72.0}}
+                    StaticText, 0x11f6f0a00, {{365.5, 257.7}, {143.0, 20.3}}, identifier: 'reader.finished.title', label: 'Chapter 1 finished'
+                    StaticText, 0x11f6f2800, {{395.8, 282.0}, {82.3, 15.7}}, identifier: 'reader.finished.position', label: 'Chapter 1 of 3'
+                    Other, 0x11f6f0b40, {{243.0, 327.0}, {386.0, 18.0}}, identifier: 'reader.transition.target', label: 'Next: Chapter 2'
+                      StaticText, 0x11f6f1cc0, {{243.0, 328.2}, {27.7, 15.7}}, label: 'Next'
+                      StaticText, 0x11f6f1e00, {{278.7, 327.0}, {69.0, 18.0}}, label: 'Chapter 2'
+                      Image, 0x11f6f2080, {{614.7, 330.3}, {14.3, 11.7}}, identifier: 'arrow.right', label: 'Right'
+                Other, 0x11f6f26c0, {{62.0, 0.0}, {750.0, 382.0}}, identifier: 'reader.chrome'
+                  Button, 0x11f6f21c0, {{84.0, 6.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                  Other, 0x11f6f2580, {{156.0, 12.3}, {620.0, 31.3}}, identifier: 'reader.chrome.title'
+                    Button, 0x11f6f2300, {{156.0, -0.7}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+                    StaticText, 0x11f6f2440, {{156.0, 12.3}, {88.0, 18.0}}, label: 'Demo Series'
+                    StaticText, 0x11f6f1f40, {{156.0, 30.3}, {47.3, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+                Other, 0x11f6f1b80, {{436.7, 190.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+              Other, 0x11f6f0dc0, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f6f1900, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f6f1a40, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x11f6f1680, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f6f17c0, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f6f1400, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f6f1540, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f6f1180, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f6f12c0, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x11f6f0f00, {{437.0, 191.0}, {0.0, 0.0}}
+    Window, 0x11f6f1040, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x11f6f0c80, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x11f6f03c0, {{0.0, 0.0}, {874.0, 402.0}}
+Path to element:
+ →Application, 0x11f6f2940, pid: 26510, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11f6f0500, pid: 26510, label: 'Ato Reader'
+  }
+)

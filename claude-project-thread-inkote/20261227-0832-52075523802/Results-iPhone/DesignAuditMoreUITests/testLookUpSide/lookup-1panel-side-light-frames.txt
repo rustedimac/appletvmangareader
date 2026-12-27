@@ -1,0 +1,126 @@
+Optional(Attributes: Application, 0x10b23fc00, pid: 20914, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10b23fc00, pid: 20914, label: 'Ato Reader'
+    Window (Main), 0x10b23fd40, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x10b23fe80, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x10b23f480, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x10b23f340, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x10b23f5c0, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x10b23f700, {{0.0, 0.0}, {432.0, 402.0}}
+                Other, 0x10b23fac0, {{0.0, 0.0}, {432.0, 399.0}}, identifier: 'reader.paged'
+                  Other, 0x10b23f840, {{0.0, 0.0}, {432.0, 402.0}}
+                  Other, 0x10b23f980, {{0.0, 0.0}, {432.0, 402.0}}
+                    ScrollView, 0x10b23f200, {{82.0, 0.0}, {268.0, 402.0}}
+                  Other, 0x10734ebc0, {{82.0, 0.0}, {268.0, 402.0}}, identifier: 'reader.slot.current'
+                  Other, 0x10734ef80, {{82.0, 0.0}, {268.0, 402.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded
+                  Image, 0x10734e6c0, {{82.0, 0.0}, {268.0, 402.0}}
+                  Other, 0x10734dcc0, {{144.0, 0.0}, {144.0, 402.0}}
+                  Other, 0x10734fd40, {{112.7, 258.7}, {190.7, 25.7}}
+                  Other, 0x10734fe80, {{159.0, 262.7}, {22.0, 17.3}}
+                Other, 0x10734e440, {{78.0, 4.0}, {338.0, 48.0}}, identifier: 'reader.chrome'
+                  Button, 0x10734f5c0, {{80.0, 6.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                  Other, 0x10734e080, {{152.0, 12.3}, {154.0, 31.3}}, identifier: 'reader.chrome.title'
+                    Button, 0x10734e1c0, {{152.0, -0.7}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+                    StaticText, 0x10734d180, {{152.0, 12.3}, {88.0, 18.0}}, label: 'Demo Series'
+                    StaticText, 0x10734d7c0, {{152.0, 30.3}, {47.3, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+                  Button, 0x1174d8000, {{338.0, 6.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+                  Button, 0x1174d8140, {{374.0, 6.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate'
+                Other, 0x1174d8280, {{246.7, 190.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+                Button, 0x1174d83c0, {{84.0, 335.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer'
+                Button, 0x1174d8500, {{120.0, 335.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages'
+                Button, 0x1174d8640, {{374.0, 335.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+                Slider, 0x1174d8780, {{156.0, 335.0}, {190.3, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6
+                StaticText, 0x1174d88c0, {{350.3, 349.2}, {23.7, 15.7}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6'
+              StaticText, 0x1174d8a00, {{62.0, 0.0}, {176.7, 13.3}}, identifier: 'lookup.presentation.probe', label: 'shift 0 height 382 top 0 bottom 382'
+              Other, 0x1174d8b40, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x1174d8c80, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x1174d8dc0, {{62.0, 0.0}, {370.0, 382.0}}
+              Other, 0x1174d8f00, {{432.0, 0.0}, {380.0, 402.0}}, identifier: 'lookup.panel'
+                ScrollView, 0x1174d9040, {{432.0, 0.0}, {442.0, 402.0}}
+                  Other, 0x1174d9180, {{432.0, 0.0}, {380.0, 541.7}}
+                    Other, 0x1174d92c0, {{447.5, 16.0}, {181.5, 45.0}}, identifier: 'lookup.sentence', label: '猫が魚を食べている'
+                      StaticText, 0x1174d9400, {{447.5, 16.0}, {22.0, 16.0}}, label: 'ねこ'
+                      StaticText, 0x1174d9540, {{477.3, 16.0}, {3.3, 16.0}}, label: ' '
+                      StaticText, 0x1174d9680, {{482.5, 16.0}, {33.0, 16.0}}, label: 'さかな'
+                      StaticText, 0x1174d97c0, {{517.3, 16.0}, {3.3, 16.0}}, label: ' '
+                      StaticText, 0x1174d9900, {{533.5, 16.0}, {11.0, 16.0}}, label: 'た'
+                      StaticText, 0x1174d9a40, {{557.3, 16.0}, {3.3, 16.0}}, label: ' '
+                      StaticText, 0x1174d9b80, {{577.3, 16.0}, {3.3, 16.0}}, label: ' '
+                      StaticText, 0x1174d9cc0, {{597.3, 16.0}, {3.3, 16.0}}, label: ' '
+                      StaticText, 0x1174d9e00, {{617.3, 16.0}, {3.3, 16.0}}, label: ' '
+                      StaticText, 0x1174d9f40, {{448.5, 32.0}, {20.0, 29.0}}, label: '猫'
+                      StaticText, 0x1174da080, {{469.0, 32.0}, {20.0, 29.0}}, label: 'が'
+                      StaticText, 0x1174da1c0, {{489.0, 32.0}, {20.0, 29.0}}, label: '魚'
+                      StaticText, 0x1174da300, {{509.0, 32.0}, {20.0, 29.0}}, label: 'を'
+                      StaticText, 0x1174da440, {{529.0, 32.0}, {20.0, 29.0}}, label: '食'
+                      StaticText, 0x1174da580, {{549.0, 32.0}, {20.0, 29.0}}, label: 'べ'
+                      StaticText, 0x1174da6c0, {{569.0, 32.0}, {20.0, 29.0}}, label: 'て'
+                      StaticText, 0x1174da800, {{589.0, 32.0}, {20.0, 29.0}}, label: 'い'
+                      StaticText, 0x1174da940, {{609.0, 32.0}, {20.0, 29.0}}, label: 'る'
+                    Button, 0x1174daa80, {{448.0, 73.0}, {95.0, 30.3}}, identifier: 'lookup.speakSentence', label: 'Speak'
+                      StaticText, 0x1174dabc0, {{448.0, 73.0}, {95.0, 30.3}}, label: 'Speak'
+                      Image, 0x1174dad00, {{459.0, 79.7}, {17.7, 17.0}}, label: 'Speaker'
+                    Button, 0x1174dae40, {{555.0, 73.0}, {142.0, 30.3}}, identifier: 'lookup.savePhrase', label: 'Save Phrase'
+                      StaticText, 0x1174daf80, {{555.0, 73.0}, {142.0, 30.3}}, label: 'Save Phrase'
+                      Image, 0x1174db0c0, {{567.7, 79.7}, {14.3, 17.3}}, label: 'Dictionary'
+                    Button, 0x1174db200, {{448.0, 111.3}, {140.7, 31.0}}, identifier: 'lookup.share.panel', label: 'Share Panel'
+                      StaticText, 0x1174db340, {{448.0, 111.3}, {140.7, 31.0}}, label: 'Share Panel'
+                      Image, 0x1174db480, {{460.0, 117.7}, {18.3, 18.3}}, identifier: 'crop', label: 'Crop'
+                    Button, 0x1174db5c0, {{600.7, 112.0}, {102.0, 30.3}}, identifier: 'lookup.language', label: 'Language', value: English
+                      Button, 0x1174db700, {{600.7, 112.0}, {102.0, 30.3}}
+                        StaticText, 0x1174db840, {{600.7, 112.0}, {102.0, 30.3}}, label: 'English'
+                        Image, 0x1174db980, {{611.7, 118.7}, {17.3, 17.3}}, label: 'Globe'
+                    Other, 0x1174dbac0, {{448.0, 158.3}, {360.0, 44.0}}, identifier: 'lookup.words'
+                      Button, 0x1174dbc00, {{448.0, 158.3}, {44.0, 44.0}}, identifier: 'lookup.word.0', label: '猫', value: Noun
+                      Button, 0x1174dbd40, {{500.0, 158.3}, {44.0, 44.0}}, identifier: 'lookup.word.1', label: 'が'
+                      Button, 0x1174dbe80, {{552.0, 158.3}, {44.0, 44.0}}, identifier: 'lookup.word.2', label: '魚', value: Noun, Selected
+                      Button, 0x1174e0000, {{604.0, 158.3}, {44.0, 44.0}}, identifier: 'lookup.word.3', label: 'を'
+                      Button, 0x1174e0140, {{656.0, 158.3}, {108.0, 44.0}}, identifier: 'lookup.word.4', label: '食べている', value: Verb
+                      Button, 0x1174e0280, {{764.0, 158.3}, {44.0, 44.0}}, identifier: 'lookup.words.legend', label: 'Word colors'
+                    Other, 0x1174e03c0, {{448.0, 218.3}, {348.0, 299.3}}, identifier: 'lookup.card'
+                      StaticText, 0x1174e0500, {{448.0, 218.3}, {60.0, 72.7}}, identifier: 'lookup.card.word', label: '魚'
+                      StaticText, 0x1174e0640, {{504.0, 243.3}, {60.0, 29.0}}, identifier: 'lookup.card.reading', label: 'さかな'
+                      Button, 0x1174e0780, {{748.0, 238.3}, {44.0, 44.3}}, identifier: 'lookup.card.speak', label: 'Speak'
+                      Other, 0x1174e08c0, {{464.0, 279.0}, {77.0, 26.0}}, identifier: 'lookup.card.pitch', label: 'Pitch accent 平板'
+                        StaticText, 0x1174e0a00, {{464.0, 281.0}, {15.0, 22.0}}, label: 'さ'
+                        StaticText, 0x1174e0b40, {{479.0, 281.0}, {15.0, 22.0}}, label: 'か'
+                        StaticText, 0x1174e0c80, {{494.0, 281.0}, {15.0, 22.0}}, label: 'な'
+                        StaticText, 0x1174e0dc0, {{517.0, 287.0}, {24.0, 14.3}}, label: '平板'
+                      Button, 0x1174e0f00, {{594.0, 297.0}, {44.0, 44.0}}, identifier: 'lookup.card.jlptInfo', label: 'The JLPT hasn't published official word lists since 2010. These levels come from Jonathan Waller's lists.'
+                      StaticText, 0x1174e1040, {{464.0, 311.8}, {134.0, 14.3}}, identifier: 'lookup.card.tags', label: 'Common word · JLPT N5'
+                      Button, 0x1174e1180, {{464.0, 337.0}, {129.3, 30.3}}, identifier: 'lookup.card.saveWord', label: 'Save Word'
+                        StaticText, 0x1174e12c0, {{464.0, 337.0}, {129.3, 30.3}}, label: 'Save Word'
+                        Image, 0x1174e1400, {{476.7, 343.7}, {14.3, 17.3}}, label: 'Dictionary'
+                      StaticText, 0x1174e1540, {{448.0, 379.3}, {75.0, 52.7}}, identifier: 'lookup.card.senses', label: 'noun, 1. fish'
+                        StaticText, 0x1174e1680, {{464.0, 379.3}, {27.0, 14.3}}, label: 'noun'
+                        StaticText, 0x1174e17c0, {{464.0, 395.7}, {43.0, 20.3}}, label: '1. fish'
+                      Other, 0x1174e1900, {{464.0, 428.0}, {316.0, 73.7}}, identifier: 'lookup.card.kanji'
+                        Button, 0x1174e1a40, {{464.0, 436.3}, {316.0, 65.3}}, identifier: 'lookup.kanji.魚', label: '魚, fish, ギョ・うお・さかな・-ざかな, 11 strokes · taught in grade 2'
+                          StaticText, 0x1174e1b80, {{464.0, 436.3}, {22.0, 32.0}}, label: '魚'
+                          StaticText, 0x1174e1cc0, {{498.0, 447.7}, {24.3, 18.0}}, label: 'fish'
+                          Image, 0x1174e1e00, {{773.0, 452.3}, {6.3, 10.7}}, identifier: 'chevron.forward', label: 'Forward'
+                          StaticText, 0x1174e1f40, {{498.0, 467.7}, {161.3, 17.7}}, label: 'ギョ・うお・さかな・-ざかな'
+                          StaticText, 0x1174e2080, {{498.0, 487.3}, {153.7, 14.3}}, label: '11 strokes · taught in grade 2'
+                  Other, 0x1174e21c0, {{841.0, 62.0}, {30.0, 278.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                    Other, 0x1174e2300, {{868.0, 65.0}, {3.0, 194.7}}
+                  Other, 0x1174e2440, {{841.0, 62.0}, {30.0, 278.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                    Other, 0x1174e2580, {{868.0, 65.0}, {3.0, 194.7}}
+                Button, 0x1174e26c0, {{767.3, 24.3}, {44.0, 44.0}}, identifier: 'lookup.close', label: 'Close Look Up'
+              Other, 0x1174e2800, {{247.0, 191.0}, {0.0, 0.0}}
+              Other, 0x1174e2940, {{247.0, 191.0}, {0.0, 0.0}}
+              Other, 0x1174e2a80, {{247.0, 191.0}, {0.0, 0.0}}
+              Other, 0x1174e2bc0, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x1174e2d00, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x1174e2e40, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x1174e2f80, {{437.0, 191.0}, {0.0, 0.0}}
+    Window, 0x1174e30c0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x1174e3200, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x1174e3340, {{0.0, 0.0}, {874.0, 402.0}}
+Path to element:
+ →Application, 0x10b23fc00, pid: 20914, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1174e3480, pid: 20914, label: 'Ato Reader'
+  }
+)
