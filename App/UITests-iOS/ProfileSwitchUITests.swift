@@ -102,32 +102,6 @@ final class ProfileSwitchUITests: XCTestCase {
     }
 
     /// "Switch to Kid" with a note open: it's Me's, not Kid's.
-    func trace(_ fix: String) {
-        launch(["-pagerFix", fix, "-demoFavorites", "-uiTestingTab", "bookmarks", "-uiTestingShortcut", "profile:Kid",
-                "-uiTestingShortcutOnReturn"])
-        let row = app.buttons["bookmark.1-2.4"]
-        XCTAssertTrue(row.waitForExistence(slow: 15), "No bookmarks:\n\(app.debugDescription)")
-        tap("bookmark.note.1-2.4")
-        let field = element("bookmarkNote.field").firstMatch
-        XCTAssertTrue(field.waitForExistence(slow: 5), "The note editor didn't open")
-        field.tap()
-        field.typeText("Harbor chase")
-        XCUIDevice.shared.press(.home)
-        sleep(2)
-        app.activate()
-        XCTAssertTrue(field.waitForNonExistence(timeout: 15 * ciSlow), "Me's note is still open")
-        let there = row.waitForExistence(slow: 15)
-        let trace = "PAGERTRACE fix \(fix) there \(there): \(element("pager.trace").firstMatch.label)"
-        print(trace)
-        XCTAssertTrue(there, trace)
-    }
-
-    func testTrace0() { trace("0") }
-    func testTrace1() { trace("1") }
-    func testTrace2() { trace("2") }
-    func testTrace3() { trace("3") }
-
-    /// "Switch to Kid" with a note open: it's Me's, not Kid's.
     func testABookmarkNoteStaysWithWhoWroteIt() {
         launch(["-demoFavorites", "-uiTestingTab", "bookmarks", "-uiTestingShortcut", "profile:Kid",
                 "-uiTestingShortcutOnReturn"])
