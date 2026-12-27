@@ -88,10 +88,9 @@ literal number to line them up; both come from this rule.
 
 | Screen | Modifier |
 | --- | --- |
-| Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge. No vertical scroll indicator (UIKit would inset it by the margin, over the posters) |
+| Browse screens, the Library's server cards, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge. No vertical scroll indicator (UIKit would inset it by the margin, over the posters) |
 | `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `iPadReadingFormColumn()`: on iPhone and compact iPad windows `readableFormColumn()`, whose cards always start at the system inset, under the title, at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side; on iPad the shell's centered reading column (below), with the title on the column's edge. Content margins, so the scroll indicator stays at the window edge Settings' root has its title in the bar row like every tab, and every page pushed from it has the small title in the bar beside Back (John 2026-12-08). |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
-| Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
 | The series page (iPhone and iPad) | A plain `ScrollView` on `iPadReadingScrollColumn()`, never a system `List` (in one, iOS 27 adds Ask Siri to every long-press menu and lifts the whole cell, so a chapter grid shrank; John 2026-12-20): chapter rows on the page margin with `cardRow` separators and no card (on iPad the reading column keeps them at most 700 pt), their full swipe to mark read from `rowSwipe` |
 
 The A–Z index is an overlay in the trailing margin, like the system section
@@ -117,7 +116,7 @@ checked.
 
 **Rows.** Settings stay in a `Form` (inset-grouped cards, the system's
 look). Every other list of rows on iPhone and iPad (chapters, history,
-bookmarks, lists, the series list, the word list, the Library's servers)
+bookmarks, lists, the series list, the word list)
 sits straight on the page like Apple Music's track lists (John,
 2026-12-20): no card, the row text on the page margin, a thin separator
 between rows that starts at the row text and runs to the margin.
@@ -132,7 +131,7 @@ between rows that starts at the row text and runs to the margin.
   buttons use `listRowButtonStyle()`: primary label, full width, 44 pt tall.
 - A row with a title over a detail line pads its text above and below so
   it sits centered between the separators: `RowCardMetrics.verticalInset`
-  (8 pt) for servers, the series list and reading lists; chapter rows use
+  (8 pt) for the series list and reading lists; chapter rows use
   12 pt. Never none: chapter rows had no padding and their titles touched
   the line above (John, 2026-11-30).
 - A collapsible section (the series page's Bookmarks on iPhone and iPad)
@@ -188,7 +187,7 @@ MangaCore `IPadShellLayout` (unit-tested in `IPadShellLayoutTests`).
 
 | What | Rule |
 | --- | --- |
-| Reading column | `iPadReadingFormColumn()` (a `Form`) and `iPadReadingScrollColumn()` (any other scroll view) center a column of `IPadShell.columnWidth(available:)`: 700 pt, never less than 40 pt from each side, so 664 pt on an iPad mini in portrait (744 pt) and 700 pt on every larger iPad. Used by Settings and its pages, Customize Home, Back Up and Restore, Collection and the pages Stats opens, Search (its field too, moved by the navigation bar's margins) and the series page. Only on a page as wide as its window: a sheet keeps its own insets. On iPhone and compact iPad windows they are `readableFormColumn()` and `screenMargins()` (or `readableScrollColumn()`, `elsewhere: .readableColumn`) |
+| Reading column | `iPadReadingFormColumn()` (a `Form`) and `iPadReadingScrollColumn()` (any other scroll view) center a column of `IPadShell.columnWidth(available:)`: 700 pt, never less than 40 pt from each side, so 664 pt on an iPad mini in portrait (744 pt) and 700 pt on every larger iPad. Used by Settings and its pages, Customize Home, Back Up and Restore, Collection and the pages Stats opens, Search (its field too, moved by the navigation bar's margins) and the series page. Only on a page as wide as its window: a sheet keeps its own insets. On iPhone and compact iPad windows they are `readableFormColumn()` and `screenMargins()` (or the form's column, `elsewhere: .readableColumn`) |
 | Title on the column | A page on the column sets `onIPadReadingColumn()` outside its `browseBar`, and its bar title moves onto the column's edge (`Layout.contentLine(in:onReadingColumn:)`). A screen with its sections in the bar (Collection) draws no title on iPad: the sections and the menu's highlighted tab name it |
 | Reader bars | The page bar, the top bar and Return to page are centered on the same column (`ReaderBarSideInset`); a large canvas keeps its 820 pt bars |
 | Grids and shelves | The 20 pt content margins (`screenMargins()`) |
@@ -1475,6 +1474,26 @@ Single/Double, a sort order) is a choice.
   runs off the screen.
 - Identifiers: `<screen>.tab.<name>` for each tab (with the `.isSelected`
   trait when open) and `<screen>.tabs` for the track.
+
+### Server cards (Library)
+
+With more than one server the Library shows a card for each
+(`ServerCardsView`; John, 2026-12-27) instead of a list of names: the
+server's row (icon, name, "Kavita · 90 series", or what's wrong with it),
+its libraries as chips with their counts, then the covers of the books last
+read there, newest first. The row opens the server, a chip opens that
+library, a cover opens its series. A server nothing was read on shows its
+newest books. The covers have no title under them (`SeriesPoster.coverOnly`);
+their badges and bars stay. The Mac has its sidebar instead.
+
+- iPhone and iPad: `cardBackground`, contents `Space.l` from its edges; two
+  cards side by side from 900 pt of room. The covers scroll inside the card
+  and end in half a cover (`IPadShellLayout.shelfFit`).
+- Apple TV: the row and the chips share a line, eight covers fill the card
+  below, so nothing is cut at its edge. Down from the tab bar lands on
+  whatever is nearest in the first card's top line.
+- No loading of its own: covers are Home's rows (`AppModel.home`) and the
+  libraries come from `LibraryStatsStore`, both kept between launches.
 
 ### Library page rows (Apple TV)
 

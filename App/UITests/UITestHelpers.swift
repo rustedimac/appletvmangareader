@@ -87,6 +87,23 @@ func select(_ element: XCUIElement, _ direction: XCUIRemote.Button = .down, maxP
     }
 }
 
+/// Opens a server from its card in the Library. Down from the tab bar lands
+/// on the nearest thing in the card's top row, so Left reaches the name.
+func selectServer(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+    let server = XCUIApplication().buttons["library.server.\(name)"]
+    XCTAssertTrue(server.waitForExistence(timeout: 15), "No card for \(name)", file: file, line: line)
+    for _ in 0..<14 {
+        Thread.sleep(forTimeInterval: 0.4)
+        if isFocused(server) { return XCUIRemote.shared.press(.select) }
+        let focused = XCUIApplication().descendants(matching: .any)
+            .matching(NSPredicate(format: "hasFocus == true")).firstMatch
+        guard focused.exists else { continue }
+        let gap = server.frame.midY - focused.frame.midY
+        XCUIRemote.shared.press(abs(gap) < 30 ? .left : gap > 0 ? .down : .up)
+    }
+    XCTFail("Couldn't focus \(name). Focus: \(focusedDescription())", file: file, line: line)
+}
+
 /// Focuses one of the icon buttons on a library's server-name row (Sort &
 /// View, collections, Choose Libraries). They sit above the category
 /// chips at the top right, so Up reaches the row and Right/Left the icon.

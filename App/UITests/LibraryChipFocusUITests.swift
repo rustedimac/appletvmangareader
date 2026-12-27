@@ -19,10 +19,7 @@ final class LibraryChipFocusUITests: XCTestCase {
 
     func testCategoryChipTextReadsInEveryState() {
         selectTab("Library")
-        let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10))
-        XCTAssertTrue(press(.down, until: server, max: 4))
-        remote.press(.select)
+        selectServer("Demo Kavita")
 
         let all = app.buttons["category.all"]
         let short = app.buttons["category.short"]

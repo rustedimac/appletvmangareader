@@ -115,9 +115,9 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 ### As built (margins and rows, 2026-11-28)
 
 - One side margin for every screen (DESIGN_GUIDE §2 "iPhone and iPad layout"): `Layout.contentMargin(width:sizeClass:)` lines content up with the large title and the form cards (16 pt below 414 pt compact width, 20 pt on wider windows and iPad), from the window width and size class, not the idiom. `screenMargins()` replaced `browseMargins()`; Library no longer added it twice for a single server, and the collection, reading list and profile picker screens, which had no margin, now have it.
-- Wide windows: forms (`readableFormColumn()`) and the Library server list (`readableScrollColumn()`) start under the large title and are at most 700 pt wide, the spare width on the trailing side (not centered, so the title and the form line up); the series page's text column stops at `Size.readableText`. Poster grids keep the full width.
+- Wide windows: forms (`readableFormColumn()`) start under the large title and are at most 700 pt wide, the spare width on the trailing side (not centered, so the title and the form line up); the series page's text column stops at `Size.readableText`. Poster grids keep the full width.
 - iPad mini (744 × 1133 pt) is regular width: iPad poster sizes and the regular series layout; its forms are just over the readable column, so they keep the plain 20 pt margins.
-- Rows: Library servers, a reading list, chapters and Bookmarks are inset-grouped cards (`RowCard`, `cardRow`) with separators, primary row text and chevrons instead of accent-tinted rows floating on the page.
+- Rows: a reading list, chapters and Bookmarks are inset-grouped cards (`RowCard`, `cardRow`) with separators, primary row text and chevrons instead of accent-tinted rows floating on the page.
 - A server's library and category strip is capsule chips (`chipStyle`) instead of plain blue text; the A–Z index sits over the trailing margin.
 - "Who's reading?" uses hand-held tile sizes (96 pt avatars) instead of the TV's 220 pt.
 - Edit Profile is an inset-grouped form on iPhone and iPad (name, avatar and color grids of 44 pt tiles, Add / Delete buttons); it used the TV's 88 pt tiles in six fixed columns, which ran past an iPhone's edge.

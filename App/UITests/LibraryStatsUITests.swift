@@ -15,14 +15,21 @@ final class LibraryStatsUITests: XCTestCase {
         return app
     }
 
+    private func attachScreenshot(_ app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testServerRowsAndCategoriesShowCounts() {
         let app = launch()
         let server = app.buttons["library.server.Demo Kavita"]
         XCTAssertTrue(server.waitForExistence(timeout: 10))
         // Every Third is inside All Series, so the server holds 90, not 120.
-        XCTAssertTrue(waitUntil(server, "value == 'Kavita · 90 series · 2 libraries'", timeout: 15),
+        XCTAssertTrue(waitUntil(server, "value == 'Kavita · 90 series'", timeout: 15),
                       "server row value: \(String(describing: server.value))")
-        select(server)
+        selectServer("Demo Kavita")
 
         let stats = app.staticTexts["library.stats"]
         XCTAssertTrue(stats.waitForExistence(timeout: 15))
@@ -32,15 +39,36 @@ final class LibraryStatsUITests: XCTestCase {
         XCTAssertEqual(app.buttons["category.short"].label, "Every Third, 30 series")
     }
 
+    /// A server's card: its libraries, and covers from Home's rows, which the
+    /// Library asks for itself when it opens first. A library's button opens it.
+    func testServerCardOpensALibrary() {
+        let dark = launch(["-demoContinueReading", "-uiTestingAppearance", "dark"])
+        XCTAssertTrue(dark.element("library.card.Demo Kavita").buttons["cover.1"].waitForExistence(timeout: 15))
+        attachScreenshot(dark, name: "Server cards, dark")
+        let app = launch(["-demoContinueReading", "-uiTestingAppearance", "light"])
+        let cover = app.element("library.card.Demo Kavita").buttons["cover.1"]
+        XCTAssertTrue(cover.waitForExistence(timeout: 15), "no last-read cover on the card")
+        let short = app.buttons["library.card.Demo Kavita.short"]
+        XCTAssertTrue(waitUntil(short, "label == 'Every Third, 30 series'"), "label: \(short.label)")
+        attachScreenshot(app, name: "Server cards")
+        focus(cover)
+        attachScreenshot(app, name: "Server cards, a cover focused")
+        focus(app.buttons["library.server.Demo Kavita"], .up)
+        attachScreenshot(app, name: "Server cards, the server focused")
+        select(short, .right)
+        XCTAssertTrue(app.buttons["category.short"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons["category.short"].value as? String, "selected")
+    }
+
     /// A content filter's hidden series never count: 18 of the 90 are
     /// Horror, 6 of them in Every Third.
     func testContentFilterLeavesHiddenSeriesOutOfCounts() {
         let app = launch(["-uiTestingSeed", "filtered"])
         let server = app.buttons["library.server.Demo Kavita"]
         XCTAssertTrue(server.waitForExistence(timeout: 10))
-        XCTAssertTrue(waitUntil(server, "value == 'Kavita · 72 series · 2 libraries'", timeout: 15),
+        XCTAssertTrue(waitUntil(server, "value == 'Kavita · 72 series'", timeout: 15),
                       "server row value: \(String(describing: server.value))")
-        select(server)
+        selectServer("Demo Kavita")
         let all = app.buttons["category.all"]
         XCTAssertTrue(waitUntil(all, "label == 'All Series, 72 series'"), "label: \(all.label)")
         XCTAssertEqual(app.buttons["category.short"].label, "Every Third, 24 series")

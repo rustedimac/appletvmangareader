@@ -75,6 +75,8 @@ public enum LibraryStatsCache {
         var categories: [String: Int]?
         var total: Int?
         var categoryCount: Int?
+        /// Missing in a file from before the Library's server cards.
+        var libraries: [MangaCategory]?
         var loadedAt: Date?
         var server: UUID?
 
@@ -82,6 +84,7 @@ public enum LibraryStatsCache {
             categories = entry.stats.categories
             total = entry.stats.totalSeries
             categoryCount = entry.stats.categoryCount
+            libraries = entry.stats.libraries
             loadedAt = entry.loadedAt
             server = entry.serverID
         }
@@ -90,7 +93,7 @@ public enum LibraryStatsCache {
         var entry: Entry? {
             guard let loadedAt, let server, let categoryCount else { return nil }
             return Entry(stats: LibraryStats(categories: categories ?? [:], totalSeries: total,
-                                             categoryCount: categoryCount),
+                                             categoryCount: categoryCount, libraries: libraries ?? []),
                          loadedAt: loadedAt, serverID: server)
         }
     }

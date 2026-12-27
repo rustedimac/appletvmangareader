@@ -123,10 +123,7 @@ final class ProgressSyncUITests: XCTestCase {
 
         // Library → Demo Suwayomi → a series → Start Reading → turn a page.
         selectTab("Library")
-        let server = app.buttons["library.server.Demo Suwayomi"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10))
-        XCTAssertTrue(press(.down, until: server, max: 4) || press(.right, until: server, max: 4))
-        remote.press(.select)
+        selectServer("Demo Suwayomi")
         XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 10))
         XCTAssertTrue(press(.down, until: focusedPoster, max: 4), "no poster took focus")
         remote.press(.select)

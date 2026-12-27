@@ -147,8 +147,7 @@ final class BackScrollsToTopUITests: XCTestCase {
         remote.press(.up)
         Thread.sleep(forTimeInterval: 0.5)
         XCTAssertTrue(focus(app.tabBars.buttons["Library"], .right))
-        let server = app.buttons["library.server.Demo Kavita"]
-        select(server)
+        selectServer("Demo Kavita")
         let firstChip = app.buttons["category.all"]
         XCTAssertTrue(firstChip.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 10))

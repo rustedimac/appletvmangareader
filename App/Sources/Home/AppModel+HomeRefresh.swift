@@ -83,6 +83,11 @@ extension AppModel {
         }
         home.apply(sections, for: reload)
         saveHomeRows()
+        // The Library's cards show each server's libraries: asked for once,
+        // then kept (`LibraryStatsStore`), so they're there with the covers.
+        for server in servers where libraryStats(for: server)?.libraries.isEmpty != false {
+            refreshLibraryStats(for: server)
+        }
         // The Top Shelf's Continue Reading includes the servers' rows.
         scheduleTopShelf()
         // An Up to Date series that shows up with unread chapters isn't anymore.

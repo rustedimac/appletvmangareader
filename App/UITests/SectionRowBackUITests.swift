@@ -100,8 +100,7 @@ final class SectionRowBackUITests: XCTestCase {
         remote.press(.up)
         Thread.sleep(forTimeInterval: 0.5)
         XCTAssertTrue(focus(app.tabBars.buttons["Library"], .right))
-        let server = app.buttons["library.server.Demo Kavita"]
-        select(server)
+        selectServer("Demo Kavita")
         let all = app.buttons["category.all"]
         let short = app.buttons["category.short"]
         XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 10))

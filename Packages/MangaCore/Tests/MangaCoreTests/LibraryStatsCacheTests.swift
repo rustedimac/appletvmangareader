@@ -15,7 +15,8 @@ final class LibraryStatsCacheTests: XCTestCase {
     }
 
     private func entry(_ total: Int?, at seconds: TimeInterval = 0, server: UUID = UUID()) -> LibraryStatsCache.Entry {
-        LibraryStatsCache.Entry(stats: LibraryStats(categories: ["1": 12, "2": 30], totalSeries: total, categoryCount: 2),
+        LibraryStatsCache.Entry(stats: LibraryStats(categories: ["1": 12, "2": 30], totalSeries: total, categoryCount: 2,
+                                                    libraries: [MangaCategory(id: "2", name: "Manga"), MangaCategory(id: "1", name: "Novels")]),
                                 loadedAt: Date(timeIntervalSince1970: 1_800_000_000 + seconds), serverID: server)
     }
 
@@ -50,6 +51,7 @@ final class LibraryStatsCacheTests: XCTestCase {
         XCTAssertEqual(Array(loaded.keys), ["good"])
         XCTAssertEqual(loaded["good"]?.stats.totalSeries, 3)
         XCTAssertEqual(loaded["good"]?.serverID, server)
+        XCTAssertEqual(loaded["good"]?.stats.libraries, [], "counts saved before libraries were kept don't load")
     }
 
     func testKeepsOnlyNewestEntries() throws {
