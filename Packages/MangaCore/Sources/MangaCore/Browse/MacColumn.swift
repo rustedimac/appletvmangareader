@@ -34,9 +34,9 @@ public enum MacColumn: String, Hashable, Sendable {
         case .word: 140
         case .author, .server, .chapter, .new, .reading, .read: 120
         case .note, .meaning, .from: 140
-        case .status: 210
+        case .status: 160
         case .unread, .page: 72
-        case .size: 84
+        case .size: 76
         case .chapters: 100
         case .lastRead, .added, .arrived, .likely: 112
         case .type: 88
@@ -47,7 +47,7 @@ public enum MacColumn: String, Hashable, Sendable {
     private var share: CGFloat {
         switch self {
         case .title, .series, .meaning, .note: 0.7
-        case .author, .new, .chapter, .word, .from: 0.3
+        case .author, .new, .chapter, .word, .from, .status: 0.3
         default: 0
         }
     }

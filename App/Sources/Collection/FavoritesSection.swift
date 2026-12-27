@@ -62,7 +62,8 @@ private struct FavoritesGrid: View {
         let keys: [MacColumn: FavoritesSortKey] = [.title: .title, .author: .author, .unread: .unread, .lastRead: .lastRead,
                                                       .added: .serverAdded, .server: .server]
         let sorted = keys.first { $0.value == sort.key }?.key
-        return MacTablePlace(id: "favorites", sorted: sorted, ascending: sort.ascending, sortable: Set(keys.keys)) { [model] column in
+        return MacTablePlace(id: "favorites", sorted: sorted, ascending: sort.ascending, sortable: Set(keys.keys),
+                             unread: Dictionary(model.favorites.compactMap { f in f.unreadChapters.map { (f.series.ref, $0) } }, uniquingKeysWith: { a, _ in a })) { [model] column in
             if let key = keys[column] { model.setFavoritesSort(column == sorted ? sort.reversed() : sort.selecting(key)) }
         }
     }

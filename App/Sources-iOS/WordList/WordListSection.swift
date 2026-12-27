@@ -56,6 +56,7 @@ struct WordListSection: View {
     @State private var choosesPicture = false
     @State private var picture: MacPicture?
     @State private var pictureAction = MacPictureAction()
+    @State private var exporting: WordListFile?
 
     private struct MacPicture: Identifiable {
         let id = UUID()
@@ -237,7 +238,7 @@ struct WordListSection: View {
                          message: "While reading, right-click a word and choose Look Up, then Save Word or Save Phrase.", image: "character.book.closed")
                 .modifier(MacPictures(isOn: featureAccess.isUnlocked(.cameraLookUp), chooses: $choosesPicture, action: pictureAction) { picture = MacPicture(data: $0) })
                 .toolbar {
-                    ToolbarItemGroup(placement: .topBarTrailing) { pictureButton.tint(.primary) }
+                    ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: pictureButton, isSingle: true) }
                     MacSearchItem(search: nil, own: macPageSearch)
                 }
         } else {
@@ -298,19 +299,31 @@ struct WordListSection: View {
                 selection.blocks = { [.init(ids: ids, columns: 1)] }
                 selection.keepShown()
             }
+            .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }), item: exporting,
+                          contentTypes: [exporting?.format == .tsv ? .tabSeparatedText : .commaSeparatedText],
+                          defaultFilename: "Word List") { _ in }
             .onAppear {
                 selection.topRoom = MacTableMetrics.header
                 selection.tookKeys = { [$keyTurns] in $keyTurns.wrappedValue += 1 }
                 selection.tookKeys()
             }
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Group {
+                ToolbarItem(placement: .topBarTrailing) {
+                    BarActionGroup(actions: Group {
                         pictureButton
                         if organizes, !showsRecent, openPlaylist == nil { macSortMenu }
-                        exportMenu(picked.isEmpty ? shown : picked)
-                    }
-                    .tint(.primary)
+                        if !shown.isEmpty {
+                            Menu {
+                                ForEach(WordListExport.Format.allCases, id: \.self) { format in
+                                    Button("Export as \(format.title)…") { exporting = WordListFile(entries: picked.isEmpty ? shown : picked, format: format) }
+                                }
+                            } label: {
+                                Label("Export", panelImage: "square.and.arrow.up")
+                            }
+                            .help(picked.isEmpty ? "Export the words shown" : "Export the selected words")
+                            .accessibilityIdentifier("wordList.export")
+                        }
+                    }, isSingle: false)
                 }
                 // After them: the bar's own would come first.
                 MacSearchItem(search: nil, own: macPageSearch)
@@ -397,8 +410,6 @@ struct WordListSection: View {
             }
         } label: {
             searchIcon("Export", "square.and.arrow.up")
-                // The Mac's bar drew it grey, as if it were off.
-                .foregroundStyle(Platform.isMac ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
         }
         .disabled(shown.isEmpty)
         .accessibilityIdentifier("wordList.export")

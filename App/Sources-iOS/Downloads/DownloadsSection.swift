@@ -399,17 +399,27 @@ private struct DownloadQueueRow: View {
         switch part {
         case .row: row
         case .status:
-            HStack(spacing: Space.s) {
+            // The bar only with room for it.
+            ViewThatFits(in: .horizontal) {
                 if entry.state == .downloading, entry.pageCount > 0 {
-                    ProgressView(value: Double(entry.pagesDone), total: Double(entry.pageCount)).frame(width: 60)
+                    HStack(spacing: Space.s) {
+                        ProgressView(value: Double(entry.pagesDone), total: Double(entry.pageCount)).frame(width: 60)
+                        statusAndButton
+                    }
                 }
-                Text(status).help(status)
-                #if targetEnvironment(macCatalyst)
-                // On the selected row's ground.
-                button.padding(.horizontal, Space.xxs).background { if isSelected { Circle().fill(Color(uiColor: .systemBackground)) } }
-                #endif
+                statusAndButton
             }
         case .menu: menu
+        }
+    }
+
+    private var statusAndButton: some View {
+        HStack(spacing: Space.s) {
+            Text(status).help(status)
+            #if targetEnvironment(macCatalyst)
+            // On the selected row's ground.
+            button.padding(.horizontal, Space.xxs).background { if isSelected { Circle().fill(Color(uiColor: .systemBackground)) } }
+            #endif
         }
     }
 

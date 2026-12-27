@@ -44,6 +44,8 @@ struct MacTablePlace {
     let ascending: Bool
     /// The others have a plain header.
     let sortable: Set<MacColumn>
+    /// The unread chapters it sorts by, for rows the server hasn't said more of yet.
+    var unread: [SeriesRef: Int] = [:]
     let sort: (MacColumn) -> Void
 }
 
@@ -149,7 +151,7 @@ struct MacSeriesTable: View {
                     // it goes through all rows before the ones in view, at every frame.
                     HStack(spacing: 0) {
                         SeriesListRow(series: item, showsServer: showsServer, tableColumns: columns,
-                                      number: place.ascending ? index + 1 : series.count - index)
+                                      number: place.ascending ? index + 1 : series.count - index, savedUnread: place.unread[item.ref])
                     }
                         .background { if index.isMultiple(of: 2) { MacTableStripe() } }
                         .id(item.ref)

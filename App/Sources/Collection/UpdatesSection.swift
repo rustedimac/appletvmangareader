@@ -112,6 +112,7 @@ struct UpdatesSection: View {
             if model.favorites.isEmpty {
                 BrowseMessage(title: "No favorites yet",
                               message: "Favorite a series, and its new chapters show up here.", systemImage: "heart")
+                    .modifier(MiddleOfMacWindow(isOn: true))
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     if updates.isEmpty, isChecking || !hasChecked, isStale {
@@ -120,6 +121,7 @@ struct UpdatesSection: View {
                     } else if updates.isEmpty {
                         BrowseMessage(title: "You're up to date", message: checkedLine, systemImage: "checkmark.circle")
                             .frame(maxWidth: .infinity)
+                            .modifier(MiddleOfMacWindow(isOn: model.upcomingChapters.isEmpty))
                     } else {
                         #if targetEnvironment(macCatalyst)
                         header(updates).padding(.vertical, Space.s)
@@ -516,6 +518,19 @@ struct UpdatesSection: View {
                 failure = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }
         }
+    }
+}
+
+/// An empty page's message on the Mac.
+private struct MiddleOfMacWindow: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        if isOn { content.frame(maxWidth: .infinity).containerRelativeFrame(.vertical) } else { content }
+        #else
+        content
+        #endif
     }
 }
 

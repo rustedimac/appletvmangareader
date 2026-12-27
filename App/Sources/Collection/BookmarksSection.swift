@@ -368,6 +368,10 @@ private struct MacBookmarkNote: View {
     @Environment(AppModel.self) private var model
     let bookmark: Bookmark
     @State private var text = ""
+    /// What the field was filled with or wrote last: only a change made here
+    /// is written, not over a note that came from another device meanwhile.
+    @State private var written = ""
+    @State private var profile: UUID?
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -388,7 +392,12 @@ private struct MacBookmarkNote: View {
         }
         .padding(SeriesPanelMetrics.edge)
         .overlay(alignment: .bottom) { Divider() }
-        .onAppear { text = bookmark.note }
+        .onAppear {
+            text = bookmark.note
+            written = text
+            profile = model.activeProfile.id
+        }
+        .onChange(of: bookmark.note) { _, now in if text == written { (text, written) = (now, now) } }
         // As it's typed, after a short pause, and when it's left.
         .task(id: text) {
             try? await Task.sleep(for: .milliseconds(600))
@@ -399,38 +408,38 @@ private struct MacBookmarkNote: View {
     }
 
     private func save() {
-        guard let now = model.bookmark(id: bookmark.id), now.note != text else { return }
+        guard text != written, model.activeProfile.id == profile, model.bookmark(id: bookmark.id) != nil else { return }
         model.setBookmarkNote(text, for: bookmark)
+        written = text
     }
 }
 
 /// Finds the bookmarked pages' pictures, one after another, for rows that stay
 /// on screen: a download, what the reader kept, else the way the reader asks
-/// for that page. Kept while the app runs.
+/// for that page. Kept, small, while the app runs.
 @MainActor
 private final class MacPagePictures {
     static let shared = MacPagePictures()
     /// Nil: there's none to show.
-    private var found: [String: URL?] = [:]
+    private var found: [String: UIImage?] = [:]
     private var pages: [String: [PageDescriptor]] = [:]
     private var last: Task<Void, Never>?
 
-    func url(_ target: BookmarkTarget, _ model: AppModel) async -> URL? {
+    func picture(_ target: BookmarkTarget, _ model: AppModel) async -> UIImage? {
         if let known = found[target.id] { return known }
         let before = last
         let mine = Task {
             await before?.value
             guard !Task.isCancelled, found[target.id] == nil else { return }
-            do { found[target.id] = .some(try await look(target, model)) } catch {
-                if !Task.isCancelled { found[target.id] = .some(nil) }
-            }
+            // After a failure the row asks again when it's next on screen.
+            do { found[target.id] = .some(try await look(target, model)) } catch {}
         }
         last = mine
         await withTaskCancellationHandler { await mine.value } onCancel: { mine.cancel() }
         return found[target.id] ?? nil
     }
 
-    private func look(_ target: BookmarkTarget, _ model: AppModel) async throws -> URL? {
+    private func look(_ target: BookmarkTarget, _ model: AppModel) async throws -> UIImage? {
         let ref = target.series.ref, key = "\(ref) \(target.chapterID)"
         guard let client = model.client(for: ref) else { return nil }
         if pages[key] == nil {
@@ -443,7 +452,9 @@ private final class MacPagePictures {
             guard isHere || (kind == .suwayomi ? chapter.isDownloaded == true : kind != .opds) else { return nil }
             pages[key] = try await client.pages(for: chapter)
         }
-        return pages[key]?.first { $0.index == target.page }?.url
+        guard let url = pages[key]?.first(where: { $0.index == target.page })?.url else { return nil }
+        let size = CGSize(width: MacTableMetrics.cover.width * 2, height: MacTableMetrics.cover.height * 2)
+        return UIImage(cgImage: try await ImagePipeline.shared.load(url, server: client, targetSize: size, scaling: .fill).cgImage)
     }
 }
 
@@ -452,11 +463,11 @@ private final class MacPagePictures {
 struct MacPagePicture: View {
     @Environment(AppModel.self) private var model
     let target: BookmarkTarget
-    @State private var url: URL?
+    @State private var picture: UIImage?
 
     var body: some View {
         ZStack {
-            if let url { RemoteImage(url: url, server: model.client(for: target.series.ref)) { _ in } .scaledToFill() }
+            if let picture { Image(uiImage: picture).resizable().scaledToFill() }
         }
         .frame(width: MacTableMetrics.cover.width, height: MacTableMetrics.cover.height)
         .clipped()
@@ -465,7 +476,7 @@ struct MacPagePicture: View {
             // Not for rows only scrolled past.
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
-            url = await MacPagePictures.shared.url(target, model)
+            picture = await MacPagePictures.shared.picture(target, model)
         }
     }
 }
