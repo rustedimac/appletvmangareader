@@ -37,6 +37,21 @@ final class BookmarkNotesUITests: XCTestCase {
         XCTAssertTrue(app.buttons["bookmark.2-1.0"].waitForExistence(slow: 5), "Clearing the search didn't bring rows back")
     }
 
+    /// A series locked since it was bookmarked: only the server says so, and
+    /// the bookmark asks for the PIN (1111) before the reader opens.
+    func testABookmarkOfASeriesLockedSinceAsksForThePIN() {
+        app.launchArguments += ["-demoLockedSince", "-uiTestingSeed", "blurred"]
+        app.launch()
+        let row = app.buttons["bookmark.3-1.1"]
+        XCTAssertTrue(row.waitForExistence(slow: 15), "No bookmark in series 3:\n\(app.debugDescription)")
+        row.tap()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["pin.title"].firstMatch.waitForExistence(slow: 10), "The bookmark opened without the PIN")
+        XCTAssertFalse(any["reader.paged"].firstMatch.exists)
+        for _ in 0..<4 { app.buttons["pin.key.1"].tap() }
+        XCTAssertTrue(any["reader.paged"].firstMatch.waitForExistence(slow: 15), "The PIN didn't open the reader")
+    }
+
     /// A folding iPhone held open wide: a tap shows the bookmarked page right
     /// of the fold, and Open there opens the reader, which stays open as the
     /// phone turns.

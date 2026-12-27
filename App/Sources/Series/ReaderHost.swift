@@ -122,7 +122,7 @@ extension View {
     func opened(from route: UUID) -> some View { modifier(OpenedBy(route: route)) }
 }
 
-/// A chapter opened from a row (a bookmark, a new chapter, a saved word), not
+/// A chapter opened from a row (a bookmark, a new chapter, a saved word, a reading list, Home), not
 /// from its series' page: the PIN first where the series asks.
 struct ChapterReader: View {
     @Environment(AppModel.self) private var model

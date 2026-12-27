@@ -121,4 +121,18 @@ final class WordListOrganizeTests: XCTestCase {
         XCTAssertNil(decoded.koreanLevel)
         XCTAssertEqual(decoded.jlpt, 3)
     }
+
+    /// Undo in a playlist brings back what was taken out, where it was, and
+    /// leaves a word added or taken out since alone.
+    func testUndoPutsOnlyTheRemovedWordsBackInAPlaylist() throws {
+        var list = WordList()
+        let id = list.addPlaylist("Evening")
+        for word in ["a", "b", "c", "d"] { list.setEntry(word, in: id, true) }
+        let old = try XCTUnwrap(list.playlist(id))
+        for word in ["b", "c"] { list.setEntry(word, in: id, false) }
+        list.setEntry("d", in: id, false)
+        list.setEntry("new", in: id, true)
+        list.putBack(["b", "c"], in: old)
+        XCTAssertEqual(list.playlist(id)?.entryIDs, ["a", "b", "c", "new"])
+    }
 }

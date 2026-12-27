@@ -402,10 +402,11 @@ struct WordListSection: View {
     /// Saved once, with one Undo for all. In a playlist only out of it.
     private func remove(_ entries: [WordListEntry]) {
         guard !entries.isEmpty else { return }
-        if let open = openPlaylist {
-            let old = words.list
-            words.change { list in entries.forEach { list.setEntry($0.id, in: open, false) } }
-            return model.offerUndo("Removed \(entries.count == 1 ? "\u{201C}\(entries[0].text)\u{201D}" : "\(entries.count) words") from the playlist") { words.setList(old) }
+        if let old = openPlaylist.flatMap(words.list.playlist) {
+            words.change { list in entries.forEach { list.setEntry($0.id, in: old.id, false) } }
+            return model.offerUndo("Removed \(entries.count == 1 ? "\u{201C}\(entries[0].text)\u{201D}" : "\(entries.count) words") from the playlist") {
+                words.change { $0.putBack(Set(entries.map(\.id)), in: old) }
+            }
         }
         words.change { list in entries.forEach { list.remove($0.id) } }
         model.offerUndo(entries.count == 1 ? "Removed \u{201C}\(entries[0].text)\u{201D}" : "Removed \(entries.count) words") { words.restore(entries) }
@@ -583,9 +584,8 @@ struct WordListSection: View {
             ForEach(words.list.playlists ?? []) { list in
                 let isIn = list.entryIDs.contains(entry.id)
                 Button {
-                    let old = words.list
                     words.change { $0.setEntry(entry.id, in: list.id, !isIn) }
-                    if isIn { model.offerUndo("Took \u{201C}\(entry.text)\u{201D} out of \(list.name)") { words.setList(old) } }
+                    if isIn { model.offerUndo("Took \u{201C}\(entry.text)\u{201D} out of \(list.name)") { words.change { $0.putBack([entry.id], in: list) } } }
                 } label: {
                     if isIn { Label(list.name, panelImage: "checkmark") } else { Text(list.name) }
                 }
@@ -979,6 +979,7 @@ private struct MacPictures: ViewModifier {
     let isOn: Bool
     @Binding var chooses: Bool
     let action: MacPictureAction
+    /// Without data for a file that can't be read: the picture's page says so.
     let use: (Data) -> Void
 
     func body(content: Content) -> some View {
@@ -989,12 +990,12 @@ private struct MacPictures: ViewModifier {
                 guard let url = try? result.get() else { return }
                 let isScoped = url.startAccessingSecurityScopedResource()
                 defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
-                if let data = try? Data(contentsOf: url) { use(data) }
+                use((try? Data(contentsOf: url)) ?? Data())
             }
             .onDrop(of: isOn ? [.image] : [], isTargeted: nil) { providers in
                 guard let provider = providers.first else { return false }
                 _ = provider.loadDataRepresentation(for: .image) { data, _ in
-                    if let data { Task { @MainActor in use(data) } }
+                    Task { @MainActor in use(data ?? Data()) }
                 }
                 return true
             }

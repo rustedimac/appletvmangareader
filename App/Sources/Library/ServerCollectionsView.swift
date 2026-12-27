@@ -302,7 +302,7 @@ struct ReadingListView: View {
         .defaultFocus($focus, "resume")
         .task(id: model.contentKey(for: server)) { await load() }
         .readerCover(item: $reader, onDismiss: { Task { await load() } }) { route in
-            ReaderHost(route: route)
+            ChapterReader(route: route)
         }
         .alert("Couldn't open the chapter", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
             Button("OK", role: .cancel) {}
@@ -404,6 +404,7 @@ struct ReadingListView: View {
                 var series = entry.seriesSummary
                 series.coverURL = detail.summary.coverURL
                 series.title = detail.summary.title.isEmpty ? series.title : detail.summary.title
+                series.filterLevel = max(series.filterLevel, detail.summary.filterLevel)
                 reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, tags: detail.genres + (detail.tags ?? []))
             } catch {
                 openError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription

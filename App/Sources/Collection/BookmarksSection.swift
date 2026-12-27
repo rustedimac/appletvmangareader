@@ -652,7 +652,7 @@ struct BookmarkPane: View {
         do {
             let route = try await model.readerRoute(for: target)
             self.route = route
-            guard target.bookOffset == nil, !model.isBlurred(target.series) else { return }
+            guard target.bookOffset == nil, !model.isBlurred(route.series) else { return }
             page = try await model.client(for: target.series.ref)?.pages(for: route.start)
                 .first { $0.index == target.page }
         } catch {
