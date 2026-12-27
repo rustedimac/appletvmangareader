@@ -1,0 +1,131 @@
+Optional(Attributes: Application, 0x1071d35c0, pid: 19892, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1071d35c0, pid: 19892, label: 'Ato Reader'
+    Window (Main), 0x1071d2d00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1071d3840, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1071d3700, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1071d3480, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1071d1040, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1071d2940, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1071d0f00, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1071d3980, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1071d2bc0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x1071d3340, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x1071d2800, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x1071d30c0, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x1071d2e40, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x1071d2f80, {{0.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting'
+                              Button, 0x117f2d180, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Home'
+                              Button, 0x117f2d040, {{288.7, 66.0}, {38.7, 36.0}}, identifier: 'series.favorite', label: 'Favorite'
+                              Button, 0x117f2d400, {{343.3, 66.0}, {38.7, 36.0}}, identifier: 'series.more', label: 'More'
+                            Other, 0x117f2c000, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x117f2c8c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x117f2ca00, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x117f2cdc0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Image, 0x117f2c3c0, {{-403.3, -140.0}, {1209.0, 840.0}}
+                                    ScrollView, 0x117f2cf00, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x117f2c640, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x117f2c500, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x117f2c780, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Other, 0x117f2c280, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x117f2c140, {{0.0, 116.0}, {386.0, 494.0}}
+                                        Other, 0x117f2cb40, {{-53.3, 116.0}, {443.3, 493.7}}
+                                          Button, 0x117f2d2c0, {{-53.3, 116.0}, {258.7, 180.0}}, identifier: 'series.cover', label: 'Cover'
+                                            Image, 0x117f2cc80, {{-53.3, 116.0}, {258.7, 180.0}}, identifier: 'remoteImage.loaded'
+                                            StaticText, 0x1197c3e80, {{36.0, 198.8}, {80.0, 14.3}}, label: 'Pepper&Carrot'
+                                          Button, 0x1197c3d40, {{152.0, 116.0}, {147.7, 30.3}}, identifier: 'series.title', label: 'Pepper&Carrot'
+                                          Other, 0x10a0517c0, {{164.0, 145.3}, {1.0, 1.0}}, identifier: 'series.title'
+                                          StaticText, 0x10a050f00, {{152.0, 154.3}, {232.0, 40.7}}, identifier: 'series.meta', label: 'David Revoy · CC BY 4.0 · 2014– · 0 of 2 read'
+                                            Link, 0x10a051a40, {{152.0, 154.3}, {93.8, 20.3}}, identifier: 'atoreader-lookup://search?q=David%20Revoy', label: 'David Revoy'
+                                          Other, 0x10a051e00, {{164.0, 174.7}, {1.0, 1.0}}, identifier: 'series.meta'
+                                          Button, 0x10a0530c0, {{153.0, 203.1}, {92.3, 15.7}}, identifier: 'series.location', label: 'Free Library'
+                                            StaticText, 0x10a050b40, {{153.0, 203.1}, {92.3, 15.7}}, label: 'Free Library'
+                                            Image, 0x10a053c00, {{153.0, 204.0}, {13.3, 13.3}}, label: 'Free Library'
+                                          Other, 0x10a0535c0, {{152.0, 218.7}, {217.0, 44.0}}, identifier: 'series.tags'
+                                            Button, 0x10a053ac0, {{152.0, 218.7}, {66.3, 44.0}}, identifier: 'series.tag.Fantasy', label: 'Fantasy'
+                                            Button, 0x10a052f80, {{226.3, 218.7}, {69.0, 44.0}}, identifier: 'series.tag.Comedy', label: 'Comedy'
+                                            Button, 0x10a052a80, {{303.3, 218.7}, {65.7, 44.0}}, identifier: 'series.tag.All ages', label: 'All ages'
+                                          Other, 0x10a052300, {{19.2, 290.7}, {363.7, 210.3}}
+                                          Button, 0x10a0512c0, {{16.0, 312.0}, {314.0, 44.0}}, identifier: 'series.continue', label: 'Start Reading'
+                                            StaticText, 0x10a053340, {{16.0, 312.0}, {314.0, 44.0}}, label: 'Start Reading'
+                                            Image, 0x10a0521c0, {{110.3, 326.7}, {12.3, 15.0}}, label: 'Play'
+                                          Button, 0x10a053200, {{342.0, 312.0}, {44.0, 44.0}}, identifier: 'series.download', label: 'Download', value: not downloaded
+                                            Button, 0x10a053980, {{342.0, 312.0}, {44.0, 44.0}}
+                                              Image, 0x10a051900, {{342.0, 312.0}, {44.0, 44.0}}, identifier: 'arrow.down', label: 'Down'
+                                          StaticText, 0x10a050780, {{16.0, 372.0}, {370.0, 47.8}}, identifier: 'series.synopsis', label: 'Pepper, a young witch of the Chaosah school, and her cat Carrot get into magical trouble in the world of Hereva. A free and open webcomic, made with free software and funded by its readers.
+
+Pepper&Carrot by David Revoy, www.peppercarrot.com. Licensed under Creative Commons Attribution 4.0 (CC BY 4.0, creativecommons.org/licenses/by/4.0). English translation by the Pepper&Carrot community. Shown unchanged.', value: collapsed
+                                          TextView, 0x10a053700, {{16.0, 372.0}, {370.0, 210.3}}, value: Pepper, a young wi...
+                                            Other, 0x10a051680, {{16.0, 372.0}, {0.0, 0.0}}
+                                            Other, 0x117f24dc0, {{16.0, 372.0}, {370.0, 210.3}}
+                                              Other, 0x117f24500, {{16.0, 372.0}, {370.0, 210.3}}
+                                                Other, 0x117f24000, {{4.0, 370.0}, {418.0, 80.0}}
+                                                Other, 0x117f24280, {{16.0, 372.0}, {370.0, 210.3}}
+                                                Other, 0x117f24140, {{4.0, 465.3}, {410.0, 118.0}}
+                                            Other, 0x117f243c0, {{16.0, 549.3}, {370.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                                              Other, 0x117f24640, {{19.0, 576.3}, {364.0, 3.0}}
+                                            Other, 0x117f24c80, {{16.0, 549.3}, {370.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                                              Other, 0x117f24f00, {{19.0, 576.3}, {364.0, 3.0}}
+                                          Button, 0x117f25040, {{12.0, 415.7}, {378.0, 17.7}}, identifier: 'series.synopsis.more', label: 'Show More'
+                                          Button, 0x117f24b40, {{318.0, 433.3}, {28.0, 44.0}}, identifier: 'series.chapterLayout', label: 'Show Chapters as Grid', value: List
+                                          Button, 0x117f24780, {{358.0, 433.3}, {28.0, 44.0}}, identifier: 'series.sort', label: 'Chapter Order', value: Oldest First
+                                          StaticText, 0x117f24a00, {{16.0, 445.7}, {68.7, 19.3}}, label: 'Chapters'
+                                          Button, 0x117f248c0, {{16.0, 485.3}, {306.0, 62.0}}, identifier: 'chapter.pc:ep01_Potion-of-Flight', label: 'Episode 1: Potion of Flight, 5 pages', value: unread
+                                            StaticText, 0x117f25180, {{56.0, 497.3}, {172.7, 18.0}}, label: 'Episode 1: Potion of Flight'
+                                            StaticText, 0x117f30780, {{56.0, 517.3}, {54.0, 18.0}}, label: '5 pages'
+                                          Button, 0x117f308c0, {{322.0, 485.3}, {64.0, 62.0}}, identifier: 'chapterDownload.pc:ep01_Potion-of-Flight', label: 'Download Episode 1: Potion of Flight', value: not downloaded
+                                            Image, 0x117f30b40, {{322.0, 485.3}, {64.0, 62.0}}, identifier: 'arrow.down', label: 'Down'
+                                          Button, 0x117f30c80, {{16.0, 547.7}, {306.0, 62.0}}, identifier: 'chapter.pc:ep02_Rainbow-potions', label: 'Episode 2: Rainbow potions, 7 pages', value: unread
+                                            StaticText, 0x117f30dc0, {{56.0, 559.7}, {185.0, 18.0}}, label: 'Episode 2: Rainbow potions'
+                                            StaticText, 0x117f30f00, {{56.0, 579.7}, {53.3, 18.0}}, label: '7 pages'
+                                          Button, 0x117f31040, {{322.0, 547.7}, {64.0, 62.0}}, identifier: 'chapterDownload.pc:ep02_Rainbow-potions', label: 'Download Episode 2: Rainbow potions', value: not downloaded
+                                            Image, 0x117f31180, {{322.0, 547.7}, {64.0, 62.0}}, identifier: 'arrow.down', label: 'Down'
+                                    Other, 0x117f312c0, {{16.0, 116.0}, {370.0, 675.0}}
+                                    Other, 0x117f31400, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x117f31540, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x117f31680, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x117f317c0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x117f31e00, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x117f31f40, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x117f32080, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x117f321c0, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x117f32440, {{21.0, 791.0}, {84.5, 54.0}}
+                          Other, 0x117f32a80, {{21.0, 791.0}, {360.0, 62.0}}
+                            Button, 0x117f32bc0, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home', Selected
+                              Image, 0x117f33ac0, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+                            Button, 0x117f33e80, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library'
+                              Image, 0x117f33d40, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+                            Button, 0x117f33c00, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection'
+                              Image, 0x117f33700, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+                            Button, 0x117f33980, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings'
+                              Image, 0x117f33840, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                            Button, 0x117f335c0, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search'
+                              Image, 0x117f33340, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                          Other, 0x117f33480, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x117f33200, {{25.0, 795.0}, {84.5, 54.0}}
+                            Other, 0x117f330c0, {{25.0, 795.0}, {84.3, 54.0}}
+                              Other, 0x117f32d00, {{25.0, 795.0}, {84.3, 54.0}}
+                              Other, 0x117f32f80, {{25.0, 795.0}, {84.3, 54.0}}
+                                Other, 0x117f32e40, {{25.0, 795.0}, {84.3, 54.0}}
+                                  Other, 0x117f32940, {{25.0, 795.0}, {84.3, 54.0}}
+                                    Other, 0x117f32580, {{25.0, 795.0}, {84.3, 54.0}}
+                                  Other, 0x117f32800, {{25.0, 795.0}, {84.3, 54.0}}
+                                Other, 0x117f326c0, {{25.0, 795.0}, {84.3, 54.0}}
+                        Other, 0x117f32300, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x117f31900, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x117f31cc0, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x117f31b80, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x117f31a40, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x117f30a00, {{0.0, 791.0}, {402.0, 83.0}}
+                              Other, 0x117f28000, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x117f28140, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x117f28280, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x117f283c0, {{0.0, 62.0}, {402.0, 778.0}}
+Path to element:
+ →Application, 0x1071d35c0, pid: 19892, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x117f28500, pid: 19892, label: 'Ato Reader'
+  }
+)

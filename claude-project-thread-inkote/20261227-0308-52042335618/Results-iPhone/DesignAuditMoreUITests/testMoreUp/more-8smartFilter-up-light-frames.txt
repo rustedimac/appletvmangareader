@@ -1,0 +1,85 @@
+Optional(Attributes: Application, 0x10a0530c0, pid: 16368, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10a0530c0, pid: 16368, label: 'Ato Reader'
+    Window (Main), 0x10a052300, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a053c00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a0521c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a053ac0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10a052f80, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a053340, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10a0512c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a051680, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10a053700, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x10a053980, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x10a052a80, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x10a050780, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x10a051900, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x10a0535c0, {{0.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting'
+                              Button, 0x10a051040, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Demo Kavita'
+                            Other, 0x10a050b40, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x10a053200, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x10a051a40, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x10a050f00, {{0.0, 0.0}, {402.0, 874.0}}
+                                    ScrollView, 0x10a0517c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x10a051e00, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x1071d1040, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x1071d35c0, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Other, 0x1071d0f00, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x1071d2800, {{0.0, 116.0}, {386.0, 321.0}}
+                                        StaticText, 0x1071d2940, {{16.0, 116.0}, {254.0, 24.0}}, identifier: 'collections.title', label: 'Smart Filters · Demo Kavita'
+                                        Other, 0x1071d3340, {{16.0, 182.0}, {115.0, 201.0}}
+                                          Button, 0x1071d3980, {{16.0, 182.0}, {115.0, 201.0}}, identifier: 'collection.sf-1', label: 'Every Fifth'
+                                            Image, 0x1071d2bc0, {{56.3, 208.0}, {34.0, 28.3}}, label: 'Smart Filter'
+                                            StaticText, 0x1071d3840, {{44.7, 261.1}, {57.7, 14.3}}, label: 'Every Fifth'
+                                            StaticText, 0x1071d2f80, {{16.0, 368.5}, {57.7, 14.3}}, label: 'Every Fifth'
+                                    Other, 0x1071d2e40, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x1071d3700, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x1071d30c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1071d3480, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1071d2d00, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x117f2c000, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x117f2d400, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x117f2d040, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x117f2c8c0, {{21.0, 791.0}, {84.5, 54.0}}
+                          Other, 0x117f2d180, {{21.0, 791.0}, {360.0, 62.0}}
+                            Button, 0x117f2cc80, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home'
+                              Image, 0x117f2cdc0, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+                            Button, 0x117f2cf00, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library', Selected
+                              Image, 0x117f2c280, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+                            Button, 0x117f2c3c0, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection'
+                              Image, 0x117f2c140, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+                            Button, 0x117f2cb40, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings'
+                              Image, 0x117f2ca00, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                            Button, 0x117f2c640, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search'
+                              Image, 0x117f2d2c0, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                          Other, 0x117f2c500, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x117f2c780, {{89.5, 795.0}, {84.5, 54.0}}
+                            Other, 0x1197c3e80, {{89.5, 795.0}, {84.3, 54.0}}
+                              Other, 0x1197c3d40, {{89.5, 795.0}, {84.3, 54.0}}
+                              Other, 0x1197c3c00, {{89.5, 795.0}, {84.3, 54.0}}
+                                Other, 0x117f24000, {{89.5, 795.0}, {84.3, 54.0}}
+                                  Other, 0x117f24140, {{89.5, 795.0}, {84.3, 54.0}}
+                                    Other, 0x117f24280, {{89.5, 795.0}, {84.3, 54.0}}
+                                  Other, 0x117f243c0, {{89.5, 795.0}, {84.3, 54.0}}
+                                Other, 0x117f24500, {{89.5, 795.0}, {84.3, 54.0}}
+                        Other, 0x117f24640, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x117f24780, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x117f248c0, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x117f24a00, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x117f24b40, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x117f24c80, {{0.0, 791.0}, {402.0, 83.0}}
+                              Other, 0x117f24dc0, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x117f24f00, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x117f25040, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x117f25180, {{0.0, 62.0}, {402.0, 778.0}}
+    Window, 0x117f252c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x117f25400, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x117f25540, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x10a0530c0, pid: 16368, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x117f25680, pid: 16368, label: 'Ato Reader'
+  }
+)

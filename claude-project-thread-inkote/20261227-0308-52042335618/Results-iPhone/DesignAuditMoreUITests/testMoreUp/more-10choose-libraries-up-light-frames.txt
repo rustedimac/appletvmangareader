@@ -1,0 +1,140 @@
+Optional(Attributes: Application, 0x10a0535c0, pid: 18318, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10a0535c0, pid: 18318, label: 'Ato Reader'
+    Window (Main), 0x10a053c00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a053200, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a051e00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a0517c0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10a050f00, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a051a40, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10a0530c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a053700, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10a050b40, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x10a051680, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x10a051900, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x10a050780, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x10a052a80, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x10a053980, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Demo Kavita Libraries'
+                              Button, 0x10a0521c0, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Demo Kavita'
+                              StaticText, 0x10a053340, {{114.0, 73.7}, {173.7, 20.7}}, label: 'Demo Kavita Libraries'
+                            Other, 0x10a052f80, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x10a053ac0, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x10a052300, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x10a0512c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    CollectionView, 0x1071d2d00, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x1071d3480, {{-16.0, -1632.0}, {434.0, 1880.3}}
+                                      Other, 0x1071d3700, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x1071d2940, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x1071d1040, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Other, 0x1071d35c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Cell, 0x1071d0f00, {{16.0, 151.0}, {370.0, 52.0}}
+                                        Other, 0x1071d2800, {{16.0, 151.0}, {370.0, 52.0}}
+                                          Other, 0x1071d2bc0, {{16.0, 151.0}, {370.0, 52.0}}
+                                        Other, 0x1071d3840, {{16.0, 151.0}, {370.0, 52.0}}
+                                          Other, 0x1071d2f80, {{16.0, 151.0}, {370.0, 52.0}}
+                                            Other, 0x1071d3980, {{16.0, 151.0}, {370.0, 52.0}}
+                                              Button, 0x1071d3340, {{16.0, 151.0}, {370.0, 52.0}}, identifier: 'categories.contentFilters', label: 'Content Filters, All Visible'
+                                                StaticText, 0x1071d2e40, {{36.0, 166.8}, {112.0, 20.3}}, label: 'Content Filters'
+                                                StaticText, 0x1071d30c0, {{271.3, 166.8}, {72.7, 20.3}}, label: 'All Visible'
+                                                Image, 0x117f2c280, {{356.7, 171.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x117f2cf00, {{16.0, 203.0}, {370.0, 45.3}}
+                                        Other, 0x117f2c140, {{16.0, 203.0}, {370.0, 45.3}}
+                                        Other, 0x117f2c500, {{16.0, 203.0}, {370.0, 45.3}}
+                                          Other, 0x117f2ca00, {{16.0, 203.0}, {370.0, 45.3}}
+                                            Other, 0x117f2cb40, {{16.0, 203.0}, {370.0, 45.3}}
+                                              StaticText, 0x117f2d2c0, {{16.0, 203.0}, {370.0, 45.3}}, label: 'Keep libraries off Home, out of History and Stats, or hidden everywhere.'
+                                      Other, 0x117f2c640, {{-16.0, 248.3}, {434.0, 2000.3}}
+                                      Cell, 0x117f2d180, {{16.0, 248.3}, {370.0, 35.7}}
+                                        Other, 0x117f2c780, {{16.0, 248.3}, {370.0, 35.7}}
+                                        Other, 0x117f2d040, {{16.0, 248.3}, {370.0, 35.7}}
+                                          Other, 0x117f2d400, {{16.0, 248.3}, {370.0, 35.7}}
+                                            Other, 0x117f2c000, {{16.0, 248.3}, {370.0, 35.7}}
+                                              StaticText, 0x117f2cc80, {{16.0, 248.3}, {370.0, 35.7}}, label: 'Libraries to Import for Me'
+                                      Cell, 0x117f2c8c0, {{16.0, 284.0}, {370.0, 52.0}}
+                                        Other, 0x117f2c3c0, {{16.0, 284.0}, {370.0, 52.0}}
+                                          Other, 0x117f2cdc0, {{16.0, 284.0}, {370.0, 52.0}}
+                                        Other, 0x1197c3c00, {{16.0, 284.0}, {370.0, 52.0}}
+                                          Other, 0x1197c3d40, {{16.0, 284.0}, {370.0, 52.0}}
+                                            Other, 0x1197c3e80, {{16.0, 284.0}, {370.0, 52.0}}
+                                              Button, 0x117f28000, {{16.0, 284.0}, {370.0, 52.0}}, identifier: 'categories.item.all', label: 'All Series', value: on, Selected
+                                                StaticText, 0x117f28140, {{36.0, 299.8}, {70.0, 20.3}}, label: 'All Series'
+                                                Image, 0x117f28280, {{347.7, 301.7}, {17.0, 17.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                      Cell, 0x117f283c0, {{16.0, 336.0}, {370.0, 52.0}}
+                                        Other, 0x117f28500, {{16.0, 336.0}, {370.0, 52.0}}
+                                          Other, 0x117f28640, {{16.0, 336.0}, {370.0, 52.0}}
+                                        Other, 0x117f28780, {{16.0, 336.0}, {370.0, 52.0}}
+                                          Other, 0x117f288c0, {{16.0, 336.0}, {370.0, 52.0}}
+                                            Other, 0x117f28a00, {{16.0, 336.0}, {370.0, 52.0}}
+                                              Button, 0x117f28b40, {{16.0, 336.0}, {370.0, 52.0}}, identifier: 'categories.item.short', label: 'Every Third', value: on, Selected
+                                                StaticText, 0x117f28c80, {{36.0, 351.8}, {86.7, 20.3}}, label: 'Every Third'
+                                                Image, 0x117f28dc0, {{347.7, 353.7}, {17.0, 17.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                      Other, 0x117f28f00, {{36.0, 335.0}, {330.0, 1.0}}
+                                      Cell, 0x117f29040, {{16.0, 388.0}, {370.0, 52.0}}
+                                        Other, 0x117f29180, {{16.0, 388.0}, {370.0, 52.0}}
+                                          Other, 0x117f292c0, {{16.0, 388.0}, {370.0, 52.0}}
+                                        Other, 0x117f29400, {{16.0, 388.0}, {370.0, 52.0}}
+                                          Other, 0x117f29540, {{16.0, 388.0}, {370.0, 52.0}}
+                                            Other, 0x117f29680, {{16.0, 388.0}, {370.0, 52.0}}
+                                              Button, 0x117f297c0, {{16.0, 388.0}, {370.0, 52.0}}, identifier: 'categories.toggleAll', label: 'Select None'
+                                      Other, 0x117f29900, {{36.0, 387.0}, {330.0, 1.0}}
+                                      Cell, 0x117f29a40, {{16.0, 440.0}, {370.0, 60.7}}
+                                        Other, 0x117f29b80, {{16.0, 440.0}, {370.0, 60.7}}
+                                        Other, 0x117f29cc0, {{16.0, 440.0}, {370.0, 60.7}}
+                                          Other, 0x117f29e00, {{16.0, 440.0}, {370.0, 60.7}}
+                                            Other, 0x117f29f40, {{16.0, 440.0}, {370.0, 60.7}}
+                                              StaticText, 0x117f2a080, {{16.0, 440.0}, {370.0, 60.7}}, label: 'All 2 libraries. Home, Library, Search and Favorites only show what's ticked. New libraries on the server are added automatically.'
+                                      Other, 0x117f2a1c0, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x117f2a300, {{396.0, 651.7}, {3.0, 136.3}}
+                                      Other, 0x117f2a440, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x117f2a580, {{396.0, 651.7}, {3.0, 136.3}}
+                                    Other, 0x117f2a6c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x117f2a800, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x117f2a940, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x117f2aa80, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x117f2abc0, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x117f2ad00, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x117f2ae40, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x117f2af80, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x117f2b0c0, {{21.0, 791.0}, {84.5, 54.0}}
+                          Other, 0x117f2b200, {{21.0, 791.0}, {360.0, 62.0}}
+                            Button, 0x117f2b340, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home'
+                              Image, 0x117f2b480, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+                            Button, 0x117f2b5c0, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library', Selected
+                              Image, 0x117f2b700, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+                            Button, 0x117f2b840, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection'
+                              Image, 0x117f2b980, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+                            Button, 0x117f2bac0, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings'
+                              Image, 0x117f2bc00, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                            Button, 0x117f2bd40, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search'
+                              Image, 0x117f2be80, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                          Other, 0x117f24000, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x117f24140, {{89.5, 795.0}, {84.5, 54.0}}
+                            Other, 0x117f24280, {{89.5, 795.0}, {84.3, 54.0}}
+                              Other, 0x117f243c0, {{89.5, 795.0}, {84.3, 54.0}}
+                              Other, 0x117f24500, {{89.5, 795.0}, {84.3, 54.0}}
+                                Other, 0x117f24640, {{89.5, 795.0}, {84.3, 54.0}}
+                                  Other, 0x117f24780, {{89.5, 795.0}, {84.3, 54.0}}
+                                    Other, 0x117f248c0, {{89.5, 795.0}, {84.3, 54.0}}
+                                  Other, 0x117f24a00, {{89.5, 795.0}, {84.3, 54.0}}
+                                Other, 0x117f24b40, {{89.5, 795.0}, {84.3, 54.0}}
+                        Other, 0x117f24c80, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x117f24dc0, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x117f24f00, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x117f25040, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x117f25180, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x117f252c0, {{0.0, 791.0}, {402.0, 83.0}}
+                              Other, 0x117f25400, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x117f25540, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x117f25680, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x117f257c0, {{0.0, 62.0}, {402.0, 778.0}}
+    Window, 0x117f25900, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x117f25a40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x117f25b80, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x10a0535c0, pid: 18318, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x117f25cc0, pid: 18318, label: 'Ato Reader'
+  }
+)
