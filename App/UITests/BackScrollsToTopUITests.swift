@@ -61,6 +61,15 @@ final class BackScrollsToTopUITests: XCTestCase {
                                file: StaticString = #filePath, line: UInt = #line) {
         remote.press(.menu)
         settle()
+        // A slow machine can still be scrolling here: wait until the page
+        // stands still, then check where it stopped.
+        var last = marker.frame
+        for _ in 0..<8 {
+            Thread.sleep(forTimeInterval: 0.7)
+            let now = marker.frame
+            if now == last { break }
+            last = now
+        }
         // Centres: a focused chip or button is drawn a little bigger. The
         // page can sit a few points lower than where it started, when focus
         // there had already nudged it up; never higher.
