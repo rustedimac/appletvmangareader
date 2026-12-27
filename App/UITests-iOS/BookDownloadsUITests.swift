@@ -50,7 +50,8 @@ final class BookDownloadsUITests: XCTestCase {
 
     /// Paused, two pages turned by hand, the reader closed, then the Lock
     /// Screen's Play: the book reads on from the page turned to.
-    func testLockScreenPlayAfterClosingReadsFromThePageTurnedTo() {
+    func testLockScreenPlayAfterClosingReadsFromThePageTurnedTo() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "Chapter I has fewer pages on iPad")
         playFromTheLockScreenAfterClosing(turnedTo: "1.") { page in
             for place in ["1.2", "1.3"] {
                 // Slow: a short stall on a busy machine can't swallow all of it.

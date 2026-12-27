@@ -1272,6 +1272,7 @@ final class LookupUITests: XCTestCase {
     private func closePanel() {
         let close = app.buttons["lookup.close"]
         if close.exists {
+            sleep(1) // Still sliding up, the tap lands on the button below it.
             close.tap()
             return
         }

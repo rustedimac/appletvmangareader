@@ -85,7 +85,9 @@ final class LargestTextUITests: XCTestCase {
         let app = assertOptionsStayOnScreen(["-readerBook"], rows: ["book.menu.size.smaller", "book.menu.font"])
         // The book's title used to hold most of the sheet, where it can't scroll.
         let font = app.descendants(matching: .any)["book.menu.font"].firstMatch
-        for _ in 0..<4 where !font.isHittable { app.swipeUp() }
+        // On the options: on iPad they're a popover in a corner.
+        let menu = app.descendants(matching: .any)["book.menu"].firstMatch
+        for _ in 0..<4 where !font.isHittable { menu.swipeUp() }
         XCTAssertTrue(font.isHittable, "The options don't scroll")
     }
 
