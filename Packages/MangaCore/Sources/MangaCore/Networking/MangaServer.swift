@@ -116,6 +116,12 @@ public protocol MangaServer: Sendable {
     /// Page URLs (and sizes, when the server knows them) for a chapter.
     func pages(for chapter: Chapter) async throws -> [PageDescriptor]
 
+    /// One page, to show outside the reader (a bookmark's picture). The
+    /// default takes it from `pages(for:)`. Suwayomi's list can change the
+    /// read page (KOReader sync), so it never asks for that here. Wrapper
+    /// servers must forward it.
+    func page(_ index: Int, of chapter: Chapter) async throws -> PageDescriptor?
+
     /// The picture for the chapter's tile in a series page's chapter grid
     /// (`BrowsePreferences.chapterLayout`), only where it costs no more
     /// than a cover: the server's chapter cover, or a first page whose
@@ -176,6 +182,10 @@ public protocol MangaServer: Sendable {
 
 public extension MangaServer {
     func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? { series.serverReadingStyle }
+
+    func page(_ index: Int, of chapter: Chapter) async throws -> PageDescriptor? {
+        try await pages(for: chapter).first { $0.index == index }
+    }
 
     /// None: finding a first page through `pages(for:)` opens the chapter
     /// (Calibre downloads the book, Suwayomi may have to fetch it from its

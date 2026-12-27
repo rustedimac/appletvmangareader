@@ -481,8 +481,12 @@ private final class MacPagePictures {
                 chapters[ref] = detail.chapters
             }
             guard let chapter = find(), kind.givesSinglePages(of: chapter) else { throw BookmarkTarget.ChapterGone() }
-            chapterPages = try await client.pages(for: chapter)
-            pages[key] = chapterPages
+            if kind == .suwayomi {
+                chapterPages = try await client.page(target.page, of: chapter).map { [$0] }
+            } else {
+                chapterPages = try await client.pages(for: chapter)
+                pages[key] = chapterPages
+            }
         }
         guard let url = chapterPages?.first(where: { $0.index == target.page })?.url else { return nil }
         let size = CGSize(width: MacTableMetrics.cover.width * 2, height: MacTableMetrics.cover.height * 2)
@@ -661,8 +665,7 @@ struct BookmarkPane: View {
             let route = try await model.readerRoute(for: target)
             self.route = route
             guard target.bookOffset == nil, !model.isBlurred(route.series) else { return }
-            page = try await model.client(for: target.series.ref)?.pages(for: route.start)
-                .first { $0.index == target.page }
+            page = try await model.client(for: target.series.ref)?.page(target.page, of: route.start)
         } catch {
             // Without its picture the page still opens.
             if route == nil { errorMessage = target.message(for: error) }

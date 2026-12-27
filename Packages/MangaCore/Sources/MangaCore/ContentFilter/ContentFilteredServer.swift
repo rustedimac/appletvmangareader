@@ -250,6 +250,10 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         try await base.pages(for: chapter)
     }
 
+    public func page(_ index: Int, of chapter: Chapter) async throws -> PageDescriptor? {
+        try await base.page(index, of: chapter)
+    }
+
     public func chapterCoverURL(for chapter: Chapter) async -> URL? {
         await base.chapterCoverURL(for: chapter)
     }
