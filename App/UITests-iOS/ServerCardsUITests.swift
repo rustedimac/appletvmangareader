@@ -27,6 +27,26 @@ final class ServerCardsUITests: XCTestCase {
         XCTAssertEqual(chip.value as? String, "selected", "It opened on another library")
     }
 
+    /// The cards load with Home: once Home shows its rows from slow servers,
+    /// the Library has its covers and libraries, even on the first launch.
+    func testCardsAreReadyWithHome() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoContinueReading", "-demoLatency", "3000"]
+        app.launch()
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(slow: 30), "No posters on Home")
+        app.buttons.matching(NSPredicate(format: "label == 'Library'")).firstMatch.tap()
+        let start = Date()
+        XCTAssertTrue(app.descendants(matching: .any)["library.card.Demo Kavita"].firstMatch.waitForExistence(slow: 10))
+        let card = Date().timeIntervalSince(start)
+        XCTAssertTrue(app.buttons["cover.1"].firstMatch.exists, "The covers weren't there with the card")
+        XCTAssertTrue(app.buttons["library.card.Demo Kavita.short"].waitForExistence(slow: 10), "No library buttons")
+        let timing = XCTAttachment(string: "card and covers after \(card) s, libraries after \(Date().timeIntervalSince(start)) s")
+        timing.name = "timing"
+        timing.lifetime = .keepAlways
+        add(timing)
+    }
+
     /// A long name, a server for one user, servers that need a login, and
     /// the largest text: the cards stay on the screen.
     func testHardCardsStayOnScreen() {

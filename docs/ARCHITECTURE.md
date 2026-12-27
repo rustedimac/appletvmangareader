@@ -865,8 +865,8 @@ bar holds the name, and the chips carry the counts.
   failed reload keeps the last counts.
 - **Server cards.** The stats also hold the libraries themselves
   (`LibraryStats.libraries`), the buttons on a server's card
-  (`ServerCardsView`). Home's reload asks for a server's stats when none
-  are kept yet (first launch, a new server), so the cards'
+  (`ServerCardsView`). Home's reload asks for a server's stats, beside
+  its rows, when none are kept yet (first launch, a new server), so the cards'
   buttons are there when the Library opens; after that only the Library
   refreshes them. The covers on a card are Home's rows for that server
   (`AppModel.home`), with no request of their own; a Library opened before

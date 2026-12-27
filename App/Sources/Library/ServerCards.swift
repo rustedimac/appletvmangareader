@@ -44,6 +44,7 @@ private struct ServerCard: View {
     let server: ServerConfig
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var cardWidth: CGFloat = 0
     #endif
     private static let inset = platformValue(tv: Space.m, touch: Space.l)
@@ -84,9 +85,12 @@ private struct ServerCard: View {
                     .tvLargestText(.accessibility1)
                     .frame(width: 50)
                 #else
-                Image(panelName: server.kind.symbolName)
-                    .foregroundStyle(Color.accentColor)
-                    .iconColumn()
+                // The largest text needs its room, or words break.
+                if !textSize.isAccessibilitySize {
+                    Image(panelName: server.kind.symbolName)
+                        .foregroundStyle(Color.accentColor)
+                        .iconColumn()
+                }
                 #endif
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(server.name).font(AppFont.ui(.body, weight: .semibold)).fullTextOnFocus(1)
