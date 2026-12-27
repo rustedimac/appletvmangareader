@@ -79,19 +79,24 @@ private struct IOSServerRow: View {
                     badges
                     statusLabel
                 }
-                .labelStyle(ServerStatusLabelStyle())
             } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Space.m) {
-                        titleBlock
-                        Spacer(minLength: Space.m)
-                        statusLabel
+                Label {
+                    // Inside the label, so the room is measured past the glyph.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Space.m) {
+                            titleBlock
+                            Spacer(minLength: Space.m)
+                            statusLabel
+                        }
+                        // A long name keeps the width; the status goes under it.
+                        VStack(alignment: .leading, spacing: Space.xs) {
+                            titleBlock
+                            statusLabel
+                        }
                     }
-                    // A long name keeps the width; the status goes under it.
-                    VStack(alignment: .leading, spacing: Space.xs) {
-                        titleBlock
-                        statusLabel.padding(.leading, IOSServerRowMetrics.textIndent)
-                    }
+                } icon: {
+                    Image(panelName: server.kind.symbolName)
+                        .foregroundStyle(.tint)
                 }
             }
         }
@@ -100,17 +105,12 @@ private struct IOSServerRow: View {
     }
 
     private var titleBlock: some View {
-        Label {
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                HStack(spacing: Space.s) {
-                    name
-                    badges
-                }
-                subtitleText
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            HStack(spacing: Space.s) {
+                name
+                badges
             }
-        } icon: {
-            Image(panelName: server.kind.symbolName)
-                .foregroundStyle(.tint)
+            subtitleText
         }
     }
 
@@ -127,10 +127,12 @@ private struct IOSServerRow: View {
             .foregroundStyle(.secondary)
     }
 
-    @ViewBuilder
     private var badges: some View {
-        ServerScopeBadge(server: server, evenWithoutProfiles: true)
-        if status == .turnedOff { ServerTurnedOffBadge() }
+        Group {
+            ServerScopeBadge(server: server, evenWithoutProfiles: true)
+            if status == .turnedOff { ServerTurnedOffBadge() }
+        }
+        .labelStyle(ServerStatusLabelStyle())
     }
 
     /// "Kavita · 212 series"; the address until the count is known.
@@ -166,11 +168,6 @@ private struct IOSServerRow: View {
             EmptyView()
         }
     }
-}
-
-enum IOSServerRowMetrics {
-    /// Where a server row's text starts, past its glyph.
-    static let textIndent: CGFloat = 40
 }
 
 /// "● Connected": a small dot, then the word. The largest text drops the dot,
