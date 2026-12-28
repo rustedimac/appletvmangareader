@@ -681,6 +681,14 @@ final class AppModel {
         isGuest || (state.server(server)?.kind == .suwayomi && !syncsProgress(to: server))
     }
 
+    /// A series for a profile that doesn't sync with its server. What the server
+    /// says is the owner's reading (a guest, or a Suwayomi profile that doesn't
+    /// sync), not this profile's.
+    func withLocalProgress(_ detail: SeriesDetail, profile: UUID) -> SeriesDetail {
+        let base = hidesServerProgress(detail.summary.ref.serverID) ? GuestSession.withoutServerProgress(detail) : detail
+        return state.applyingLocalProgress(to: base, profile: profile)
+    }
+
     func serverSettings(for server: ServerConfig) -> ProfileServerSettings {
         state.serverSettings(profile: activeProfile.id, server: server.id)
     }
@@ -1344,12 +1352,7 @@ final class AppModel {
         if activeProfile.id == profile { noteServerSeriesDetail(detail) }
         #endif
         noteFacets(of: detail, for: ref)
-        guard syncs else {
-            // What the server says is the owner's reading (a guest, or a
-            // Suwayomi profile that doesn't sync), not this profile's.
-            let base = hidesServerProgress(ref.serverID) ? GuestSession.withoutServerProgress(detail) : detail
-            return state.applyingLocalProgress(to: base, profile: profile)
-        }
+        guard syncs else { return withLocalProgress(detail, profile: profile) }
         let pending = state.pending(ref, profile: profile)
         guard !pending.isEmpty else { return detail }
         let resolution = ProgressSync.reconcile(detail, pending: pending)

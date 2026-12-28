@@ -78,7 +78,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .brightnessSlide: return "Slide for Brightness"
         case .orientationLock: return "Orientation"
         case .doubleTapZoom: return DeviceName.isMac ? "Double-Click to Zoom" : "Double Tap to Zoom"
-        case .lookUp: return "Hold Text to Look Up"
+        case .lookUp: return DeviceName.isMac ? "Look Up" : "Hold Text to Look Up"
         case .lookUpPageLanguage: return "Page Language"
         case .pencilDraws: return "Apple Pencil Draws"
         case .pageTimerBorder: return "Timer Border"

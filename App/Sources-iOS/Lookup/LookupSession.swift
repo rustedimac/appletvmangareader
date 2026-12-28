@@ -630,6 +630,8 @@ final class LookupSession {
     func select(page: String, bubble: PageTextBubble, x: Double, y: Double, frame: CGRect?) {
         model.checkForUpdateIfDue()
         if holdsTouch, !isPanelPresented { openedUnderFinger = true }
+        // The Mac's card points there also while it offers the dictionary.
+        if Platform.isMac { selectionFrame = frame }
         if Self.isKorean(bubble.text) {
             selectKorean(page: page, bubble: bubble, x: x, y: y, frame: frame)
             return

@@ -411,9 +411,10 @@ public enum ReaderTouch {
 
     /// Whether a Mac window is a one-page shape (`effectiveLayout`'s
     /// portrait): until two pages fit side by side at its full height, or for
-    /// the vertical reader until its column has room to spare.
-    public static func isOnePageWindow(width: Double, height: Double, strip: Bool) -> Bool {
-        strip ? width < 700 : width < height * 1.36
+    /// the vertical reader until its column has room to spare. `panels`: what the
+    /// panels beside the page take, which doesn't change the layout.
+    public static func isOnePageWindow(width: Double, height: Double, strip: Bool, panels: Double = 0) -> Bool {
+        strip ? width + panels < 700 : width + panels < height * 1.36
     }
 
     /// The layout drawn for the window's shape. Single Page and Two Pages

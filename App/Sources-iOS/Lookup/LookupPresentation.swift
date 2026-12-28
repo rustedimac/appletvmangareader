@@ -104,6 +104,18 @@ private struct ReaderLookupPresentation: ViewModifier {
     private var floating: Bool { lookup?.openedUnderFinger ?? false }
 
     func body(content: Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        following(content.macWordCard(isPresented: Binding(get: { presented }, set: { if !$0 { lookup?.dismiss() } }),
+                                      at: lookup?.selectionFrame, isInWindow: true) {
+            if let lookup { MacFittedCard { LookupPanel(lookup: lookup) } }
+        })
+        #else
+        following(placed(content))
+        #endif
+    }
+
+    /// The panel beside, under or over the page.
+    private func placed(_ content: Content) -> some View {
         HStack(spacing: 0) {
             content
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
@@ -165,8 +177,7 @@ private struct ReaderLookupPresentation: ViewModifier {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: shift)
         .sheet(isPresented: Binding(get: { presented && !side && !bottom }, set: { if !$0 { lookup?.dismiss() } })) {
             if let lookup {
-                // The Mac's sheet can't be dragged down.
-                LookupPanel(lookup: lookup, onClose: Platform.isMac ? { lookup.dismiss() } : nil)
+                LookupPanel(lookup: lookup)
                     .presentationDetents([.fraction(LookupPanelMetrics.sheetFraction), .large], selection: $detent) // sheet-ok: Look Up, see below
                     // The page stays live above the sheet: tap another bubble, or
                     // swipe the page. Any other tap on the page closes the sheet
@@ -195,6 +206,11 @@ private struct ReaderLookupPresentation: ViewModifier {
         .onChange(of: presented) { _, shown in
             if !shown { shift = 0; detent = .fraction(LookupPanelMetrics.sheetFraction) }
         }
+    }
+
+    /// The reader's pages and settings, for the panel anywhere.
+    private func following(_ content: some View) -> some View {
+        content
         .onChange(of: session?.visiblePages) { _, _ in pagesChanged() }
         .onChange(of: session?.settings.lookUpLanguage, initial: true) { _, language in
             guard let language else { return }

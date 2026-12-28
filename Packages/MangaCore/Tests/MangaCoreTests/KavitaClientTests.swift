@@ -80,6 +80,18 @@ final class KavitaClientTests: XCTestCase {
         XCTAssertTrue(mock.lastRequest(containing: "on-deck")?.url?.absoluteString.contains("libraryId=0") ?? false)
     }
 
+    /// The Mac's Quick Look: the series and a chapter's pages, asked for without a write.
+    func testALookWritesNothing() async throws {
+        mock.on("GET", "api/Series/5", body: #"{"id":5,"name":"Lantern Courier","libraryId":1}"#)
+        mock.on("GET", "api/Series/metadata", body: "{}")
+        mock.on("GET", "api/Series/volumes", body: loadFixture("kavita-volumes-mixed"))
+        let detail = try await client.seriesDetail("5")
+        _ = try await client.pages(for: detail.chapters[2])
+        let sent = mock.requests.filter { $0.url?.path.hasSuffix("api/Plugin/authenticate") == false }
+        XCTAssertFalse(sent.isEmpty)
+        for request in sent { XCTAssertEqual(request.httpMethod, "GET", request.url?.path ?? "") }
+    }
+
     func testSeriesDetailOrdersVolumesAndChapters() async throws {
         mock.on("GET", "api/Series/5", body: #"{"id":5,"name":"Lantern Courier","libraryId":1}"#)
         mock.on("GET", "api/Series/metadata", body: #"{"summary":"Letters by night.","genres":[{"title":"Dark Fantasy"}],"tags":[{"id":3,"title":"Mercenaries"},{"id":4,"title":"Action"}],"writers":[{"name":"Fixture Author"}],"publicationStatus":0,"releaseYear":1998}"#)

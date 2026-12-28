@@ -49,6 +49,12 @@ public enum PageScrubber {
         return "Page \(min(max(0, page), pageCount - 1) + 1) of \(pageCount)"
     }
 
+    /// The Mac's counter: "13 of 32", or "13–14 of 32" with two pages up.
+    public static func counter(pages: [Int], count: Int) -> String {
+        guard let first = pages.min(), let last = pages.max() else { return "" }
+        return (first == last ? "\(first + 1)" : "\(first + 1)–\(last + 1)") + " of \(count)"
+    }
+
     /// Thumbnail width for a given height, from the page's aspect ratio
     /// (placeholder aspect until its size is known). Wide pages are capped
     /// at two page widths so a panorama doesn't fill the strip.

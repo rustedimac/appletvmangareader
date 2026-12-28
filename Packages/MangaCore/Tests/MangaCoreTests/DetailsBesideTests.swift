@@ -14,4 +14,8 @@ final class DetailsBesideTests: XCTestCase {
     func testCoverGrowsWithTheWidth() {
         XCTAssertEqual([280, 380, 480, 600].map { DetailsBeside.cover(width: $0) }, [96, 123, 150, 150])
     }
+
+    func testDescriptionLeavesTheChaptersSixRows() {
+        XCTAssertEqual([314, 315, 349, 350].map { DetailsBeside.descriptionLines(height: $0) }, [0, 2, 2, 4])
+    }
 }

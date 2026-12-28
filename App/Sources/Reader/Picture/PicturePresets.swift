@@ -143,6 +143,11 @@ private struct PressReportingStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            #if targetEnvironment(macCatalyst)
+            // A box, on or off, like the buttons under it.
+            .padding(.horizontal, Space.s)
+            .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: Radius.small))
+            #endif
             .pressDim(configuration.isPressed, touch: 0.5)
             .foregroundStyle(isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
             .onChange(of: configuration.isPressed) { _, isPressed in pressed(isPressed) }

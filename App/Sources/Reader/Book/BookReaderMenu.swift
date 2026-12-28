@@ -117,7 +117,8 @@ struct BookReaderMenu: View {
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: ReaderMenu.MenuMetrics.sectionSpacing) {
-            if !textSize.stacksRows { header }
+            // The Mac: the title is in the top bar.
+            if !textSize.stacksRows, !Platform.isMac { header }
             #if os(tvOS)
             SectionTabBar(tabs: Tab.allCases, selection: Binding(get: { tab }, set: { tab = $0 }), title: \.title,
                           identifier: { "book.menu.tab.\($0.rawValue)" },
@@ -133,8 +134,9 @@ struct BookReaderMenu: View {
             settingsPane
             #endif
         }
-        .padding(.horizontal, platformValue(tv: 60, touch: 20))
-        .padding(.top, platformValue(tv: 60, touch: Space.m))
+        // The Mac's are inside the scroll view: its bar stands outside the rows.
+        .padding(.horizontal, platformValue(tv: 60, touch: Platform.isMac ? 0 : 20))
+        .padding(.top, platformValue(tv: 60, touch: Platform.isMac ? 0 : Space.m))
     }
 
     private var header: some View {
@@ -167,9 +169,9 @@ struct BookReaderMenu: View {
     /// `layout`), or flips with a click (Justify).
     private var settingsPane: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.s) {
+            VStack(alignment: .leading, spacing: Platform.isMac ? 0 : Space.s) {
                 // Held above, it would leave the settings a line or two.
-                if textSize.stacksRows { header }
+                if textSize.stacksRows, !Platform.isMac { header }
                 #if os(tvOS)
                 // iPhone and iPad have these on the page's bar.
                 PanelValueRow(title: session.isReadingAloud ? "Pause Read Aloud" : "Read Aloud", value: "") {
@@ -186,6 +188,19 @@ struct BookReaderMenu: View {
                 .accessibilityIdentifier("book.menu.wordByWord")
                 groupDivider
                 #endif
+                #if targetEnvironment(macCatalyst)
+                heading("Text")
+                MacOptionRow(title: "Text Size") {
+                    Text("\(Int((settings.fontSize * Double(BookPageGeometry.textScale)).rounded())) pt")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("book.menu.size.value")
+                    Stepper("Text Size", onIncrement: settings.canGrow ? { set(saved.larger()) } : nil,
+                            onDecrement: settings.canShrink ? { set(saved.smaller()) } : nil)
+                        .labelsHidden()
+                        .accessibilityIdentifier("book.menu.size")
+                }
+                #else
                 row("Text Size") {
                     Button { set(saved.smaller()) } label: {
                         Image(panelName: "textformat.size.smaller").lineHeightLabel()
@@ -213,12 +228,13 @@ struct BookReaderMenu: View {
                     .accessibilityIdentifier("book.menu.size.larger")
                 }
                 .padding(.bottom, Space.xs)
+                #endif
                 pickerRow("language")
                 pickerRow("font")
                 fontFootnote
                 pickerRow("boldText")
                 pickerRow("publisherStyles")
-                groupDivider
+                heading("Colors")
                 pickerRow("theme")
                 // Automatic's themes while the app is light and dark; only
                 // shown under Automatic, below its switch (DESIGN_GUIDE).
@@ -240,7 +256,7 @@ struct BookReaderMenu: View {
                 }
                 .accessibilityIdentifier("book.menu.brightnessSlide")
                 #endif
-                groupDivider
+                heading("Page")
                 pickerRow("direction")
                 #if os(iOS)
                 pickerRow("writing")
@@ -263,15 +279,24 @@ struct BookReaderMenu: View {
                 if !session.script.isCJK {
                     pickerRow("hyphenation")
                 }
-                groupDivider
+                heading("Read Aloud")
                 pickerRow("voice")
-                PanelFootnote(voiceFootnote, leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                footnote(voiceFootnote)
                     .accessibilityIdentifier("book.menu.voice.hint")
                 pickerRow("speechRate")
                 pickerRow("highlight")
+                #if targetEnvironment(macCatalyst)
+                macDefaults
+                #endif
             }
+            #if targetEnvironment(macCatalyst)
+            .environment(\.isReaderOptions, true)
+            .padding(.horizontal, Space.l)
+            .padding(.vertical, Space.m)
+            #else
             .padding(.vertical, 20)
             .padding(.bottom, 40)
+            #endif
             // A long name or value ("Dim Pictures on Dark", "Default:
             // Left to Right") shrinks a little before it would be cut.
             .minimumScaleFactor(platformValue(tv: 1, touch: 0.8))
@@ -282,6 +307,49 @@ struct BookReaderMenu: View {
         Divider().padding(.vertical, Space.xs)
     }
 
+    /// The Mac's groups have names, the others a line between them.
+    private func heading(_ title: String) -> some View {
+        #if targetEnvironment(macCatalyst)
+        MacOptionHeading(title: title).padding(.top, title == "Text" ? 0 : Space.s)
+        #else
+        groupDivider
+        #endif
+    }
+
+    @ViewBuilder
+    private func footnote(_ text: String, helps: Bool = false) -> some View {
+        #if targetEnvironment(macCatalyst)
+        MacOptionHelp(text)
+        #else
+        if helps {
+            PanelFootnote(text, leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
+        } else {
+            PanelFootnote(text, leading: ReaderMenu.MenuMetrics.footnoteLeading)
+        }
+        #endif
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// Six settings, Direction and Writing can be the series' own; the rest are
+    /// every book's. Shown only when one is.
+    @ViewBuilder
+    private var macDefaults: some View {
+        let series = session.series.ref
+        if saved != saved.withoutSeriesStyle(for: series) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("Some settings are for this series.").foregroundStyle(.secondary)
+                Button("Use My Defaults") {
+                    set(saved.withoutSeriesStyle(for: series))
+                }
+                .accessibilityIdentifier("book.menu.resetToDefault")
+            }
+            .font(TextStyle.detail)
+            .buttonStyle(MacLinkStyle())
+            .padding(.top, Space.l)
+        }
+    }
+    #endif
+
     /// Under Font: which language it's for, and a download's progress.
     @ViewBuilder
     private var fontFootnote: some View {
@@ -290,20 +358,17 @@ struct BookReaderMenu: View {
         if let pending = library.pending(for: script, settings: settings) {
             switch library.downloads[pending.id] {
             case .failed?:
-                PanelFootnote("Couldn't download \(pending.title). Pick it again to try again.",
-                              leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
+                footnote("Couldn't download \(pending.title). Pick it again to try again.", helps: true)
                     .accessibilityIdentifier("book.menu.font.hint")
             default:
-                PanelFootnote("Downloading \(pending.title)… The page changes when it's ready.",
-                              leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
+                footnote("Downloading \(pending.title)… The page changes when it's ready.", helps: true)
                     .accessibilityIdentifier("book.menu.font.hint")
             }
         } else {
             // One short line on an iPhone; each language keeps its own pick.
-            PanelFootnote(settings.language(for: session.series.ref) == nil
-                          ? "Found: \(script.title). Fonts are kept per language."
-                          : "Fonts are kept per language.",
-                          leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
+            footnote(settings.language(for: session.series.ref) == nil
+                     ? "Found: \(script.title). Fonts are kept per language."
+                     : "Fonts are kept per language.", helps: true)
                 .accessibilityIdentifier("book.menu.font.hint")
         }
     }

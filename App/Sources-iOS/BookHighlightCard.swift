@@ -15,6 +15,14 @@ struct BookHighlightCard: View {
     @FocusState private var editing: Bool
 
     var body: some View {
+        #if targetEnvironment(macCatalyst)
+        macBody.onAppear(perform: began).onDisappear(perform: ended)
+        #else
+        touchBody
+        #endif
+    }
+
+    private var touchBody: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             HStack(spacing: Space.s) {
                 Text("Highlight").font(AppFont.ui(.headline))
@@ -63,14 +71,61 @@ struct BookHighlightCard: View {
         .accessibilityAction(.escape) { close() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.highlight")
-        .onAppear {
-            note = highlight.note
-            model.openNotes[highlight.id] = { save() }
+        .onAppear(perform: began)
+        .onDisappear(perform: ended)
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// In a card at the words (`macWordCard`).
+    private var macBody: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            HStack(spacing: Space.xs) {
+                ForEach(BookHighlightColor.allCases, id: \.self) { color in
+                    swatch(color)
+                }
+            }
+            .padding(.leading, -4) // margin-ok: the dots start at the field's edge
+            TextField("Add a Note", text: $note, prompt: Text("Add a Note").foregroundStyle(Color.primary.opacity(0.7)), axis: .vertical)
+                .lineLimit(2...6) // full-text: editable field, scrolls
+                .font(SettingsFieldFont.text)
+                .textFieldStyle(.plain)
+                .focused($editing)
+                .characterLimit(.bookmarkNote, text: $note, identifier: "book.highlight.note")
+                .onSubmit { save() }
+                .accessibilityIdentifier("book.highlight.note")
+                .padding(Space.s)
+                .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: Radius.small))
+                .overlay { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(Color(uiColor: .separator)) } // chrome-ok: a text field's edge
+            HStack(spacing: Space.s) {
+                Button("Copy") {
+                    UIPasteboard.general.string = highlight.text
+                    close()
+                }
+                .accessibilityIdentifier("book.highlight.copy")
+                Spacer(minLength: Space.s)
+                Button("Delete", role: .destructive) {
+                    onClose()
+                    model.removeBookHighlight(highlight)
+                }
+                .accessibilityIdentifier("book.highlight.remove")
+            }
+            .font(AppFont.ui(.body))
         }
-        .onDisappear {
-            save()
-            model.openNotes[highlight.id] = nil
-        }
+        .padding(Space.l)
+        .frame(width: MacWordCardMetrics.width)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("book.highlight")
+    }
+    #endif
+
+    private func began() {
+        note = highlight.note
+        model.openNotes[highlight.id] = { save() }
+    }
+
+    private func ended() {
+        save()
+        model.openNotes[highlight.id] = nil
     }
 
     private func swatch(_ color: BookHighlightColor) -> some View {
@@ -84,8 +139,15 @@ struct BookHighlightCard: View {
             Circle()
                 .fill(color.swatch)
                 .frame(width: 28, height: 28)
+                #if targetEnvironment(macCatalyst)
+                .overlay {
+                    if picked { Image(panelName: "checkmark").font(AppFont.ui(.callout, weight: .bold)).foregroundStyle(.black) }
+                }
+                .frame(width: 36, height: 28)
+                #else
                 .overlay(Circle().strokeBorder(.white, lineWidth: picked ? 3 : 0))
                 .frame(width: Size.minTarget, height: Size.minTarget)
+                #endif
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

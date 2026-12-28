@@ -151,6 +151,10 @@ struct BookmarkSearchField: View {
     @Binding var query: String
     let identifier: String
     var prompt = "Search notes and chapters"
+    #if targetEnvironment(macCatalyst)
+    /// As tall as Search in the bar above it.
+    var height: CGFloat = 36
+    #endif
 
     var body: some View {
         HStack(spacing: Space.xs) {
@@ -174,10 +178,7 @@ struct BookmarkSearchField: View {
             #endif
         }
         #if targetEnvironment(macCatalyst)
-        // Round and as tall as Search in the bar above it.
-        .padding(.horizontal, Space.m)
-        .frame(minHeight: 36)
-        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+        .macSearchBox(height: height)
         #elseif os(iOS)
         .padding(.horizontal, Space.s)
         .frame(minHeight: Size.minTarget)
@@ -185,6 +186,17 @@ struct BookmarkSearchField: View {
         #endif
     }
 }
+
+#if targetEnvironment(macCatalyst)
+extension View {
+    /// The round field of every search on the Mac.
+    func macSearchBox(height: CGFloat) -> some View {
+        padding(.horizontal, Space.m)
+            .frame(minHeight: height)
+            .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+    }
+}
+#endif
 
 /// A bookmark's note under its row, two lines at most. On Apple TV, where
 /// notes can't be opened in an editor, the focused row shows the whole note

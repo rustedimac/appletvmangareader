@@ -207,6 +207,10 @@ final class BookReaderSession {
     #endif
     /// The highlight whose card (colour, note) is open.
     var openHighlightID: UUID?
+    #if targetEnvironment(macCatalyst)
+    /// Its words on the page, which the card points at.
+    @ObservationIgnored var openHighlightPlace: CGRect?
+    #endif
 
     /// Word by Word, while it's up over the page (docs/WORD_BY_WORD.md).
     var wordByWord: BookWordByWord?
@@ -822,7 +826,7 @@ final class BookReaderSession {
         BookOpenTiming.mark("text")
         guard viewport.width > 0 else { return true } // Laid out once the size is known.
         if layouts[index] == nil {
-            layouts[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
+            layouts[index] = BookLayoutEngine.layout(section, settings: layoutSettings, script: script, viewport: viewport,
                                                      images: images)
             placeHighlights()
         }
@@ -882,13 +886,25 @@ final class BookReaderSession {
     // MARK: Layout
 
     /// The reader's size in points. Lays out again when it changes.
-    func setViewport(_ size: CGSize) {
+    /// `panels`: what the panels beside the page take. Automatic columns go by
+    /// the window's shape with them, so one opening doesn't change them.
+    func setViewport(_ size: CGSize, panels: CGFloat = 0) {
         guard size.width > 0, size.height > 0, size != viewport else { return }
         viewport = size
+        panelsWidth = panels
         relayout()
         if loadState == .loaded, webScreen(cursor.section).contains(where: { layouts[$0] == nil }) {
             Task { await loadScreen() }
         }
+    }
+
+    @ObservationIgnored private var panelsWidth: CGFloat = 0
+    /// `settings` as the pages are laid out with them.
+    private var layoutSettings: BookSettings {
+        guard panelsWidth > 0 else { return settings }
+        var layout = settings
+        layout.columns = settings.columns(width: viewport.width + panelsWidth, height: viewport.height)
+        return layout
     }
 
     /// The app's look, which an Automatic theme follows.
@@ -932,7 +948,7 @@ final class BookReaderSession {
         if textAnchor == nil { textAnchor = pageTextRange?.lowerBound }
         var fresh: [Int: any BookPages] = [:]
         for (index, section) in sections {
-            fresh[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
+            fresh[index] = BookLayoutEngine.layout(section, settings: layoutSettings, script: script, viewport: viewport,
                                                    images: images)
         }
         layouts = fresh
@@ -1508,9 +1524,9 @@ extension BookReaderSession {
             if layouts[index] == nil {
                 // Laid out for an older size or settings while it loaded.
                 let placement = fixedPlacement(index)
-                if web.viewport != viewport || web.settings != settings || web.script != script || web.fixed != placement {
+                if web.viewport != viewport || web.settings != layoutSettings || web.script != script || web.fixed != placement {
                     web.fixed = placement
-                    await web.layout(settings: settings, script: script, writing: bookWriting, viewport: viewport)
+                    await web.layout(settings: layoutSettings, script: script, writing: bookWriting, viewport: viewport)
                 }
                 layouts[index] = web
             }
@@ -1542,7 +1558,7 @@ extension BookReaderSession {
         let start = pendingStart
         pendingStart = nil
         webRelayout?.cancel()
-        let settings = self.settings
+        let settings = layoutSettings
         let script = self.script
         let writing = bookWriting
         let viewport = self.viewport
@@ -1599,6 +1615,8 @@ extension BookReaderSession {
         web.show(pageNow: page)
         webStage.show(web.webView, beside: partners.map(\.webView))
         clearTextSelection()
+        // The Mac's card points at words of the page before.
+        if Platform.isMac, openHighlightID != nil { openHighlightID = nil }
         webPictures = []
         webLinks = []
         webMedia = []
@@ -1653,7 +1671,7 @@ extension BookReaderSession {
 
     func fixedScreen(_ section: Int) -> [Int] {
         guard let pages = manifest?.fixedPages, !pages.isEmpty else { return [section] }
-        return BookFixedLayout.screen(of: section, pages: pages, landscape: viewport.width > viewport.height,
+        return BookFixedLayout.screen(of: section, pages: pages, landscape: viewport.width + panelsWidth > viewport.height,
                                       rightToLeft: fixedRightToLeft)
     }
 
@@ -1705,7 +1723,7 @@ extension BookReaderSession {
         guard loadState == .loaded, edge == nil, !isMenuPresented, panel == nil, note == nil, openHighlightID == nil,
               let web = currentWebSection, picture(at: point, in: view) == nil, link(at: point, in: view) == nil else { return false }
         let size = web.viewport
-        let columns = BookPageGeometry.make(viewport: size, columns: settings.columns(width: size.width, height: size.height),
+        let columns = BookPageGeometry.make(viewport: size, columns: layoutSettings.columns(width: size.width, height: size.height),
                                             margins: settings.margins)
         let local = view.convert(point, to: web.webView)
         return columns.origins.contains { CGRect(origin: $0, size: columns.columnSize).contains(local) }

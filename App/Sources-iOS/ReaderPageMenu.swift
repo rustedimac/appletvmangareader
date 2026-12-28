@@ -69,7 +69,16 @@ private struct ReaderPageMenu: ViewModifier {
         content
             #if targetEnvironment(macCatalyst)
             .contextMenu { if let window { MacPageMenu(window: window) } }
-            .onAppear { window?.lookUp = lookUpAtPointer }
+            .onAppear {
+                window?.lookUp = { lookUpAtPointer() }
+                window?.lookUpNext = { lookUpAtPointer(orCloses: true) }
+                window?.closeCard = { [session, pdf] isOnPage in
+                    pdf.openHighlight = nil
+                    guard !isOnPage else { return }
+                    pdf.lookUp = nil
+                    session.lookup.dismiss()
+                }
+            }
             .modifier(PageSharing(session: session, asks: Binding(get: { window?.sharesPage == true },
                                                                   set: { window?.sharesPage = $0 })))
             #endif
@@ -148,7 +157,8 @@ private struct ReaderPageMenu: ViewModifier {
                     PDFSelectionOverlay(selection: pdf,
                                         highlightTitle: pdf.picked.flatMap(highlight(around:)) == nil
                                             ? "Highlight" : "Edit Highlight",
-                                        onHighlight: { highlight($0) })
+                                        onHighlight: { highlight($0) },
+                                        lookUpNext: lookUpNext(at:))
                     highlightCard
                 }
             }
@@ -162,6 +172,14 @@ private struct ReaderPageMenu: ViewModifier {
             // The pick sits at fixed screen places: anything that moves the page drops it.
             .onChange(of: session.isZoomed) { pdf.clear() }
             .onGeometryChange(for: CGSize.self, of: { $0.size }) { _ in pdf.clear() }
+    }
+
+    /// The PDF's word at a place of the window: picked and looked up.
+    private func lookUpNext(at place: CGPoint) {
+        guard let spot = lookupSpot(at: place), let found = pdf.word(at: spot, in: session) else { return }
+        pdf.begin(found.word, page: found.page, point: found.point, spot: spot)
+        pdf.finish()
+        pdf.lookUp = pdf.picked?.text
     }
 
     // MARK: PDF highlights (docs/BOOKS-AND-PDF.md, "PDF highlights")
@@ -190,6 +208,7 @@ private struct ReaderPageMenu: ViewModifier {
     /// in the chapter (yellow at first) and opens the card; Edit Highlight
     /// opens the card of the highlight they're in.
     private func highlight(_ picked: PDFTextSelection.Picked) {
+        pdf.openHighlightPlace = picked.bounds
         if let existing = highlight(around: picked) {
             pdf.openHighlight = existing.id
             return
@@ -206,6 +225,14 @@ private struct ReaderPageMenu: ViewModifier {
     @ViewBuilder
     private var highlightCard: some View {
         let open = pdfHighlights.first { $0.id == pdf.openHighlight }
+        #if targetEnvironment(macCatalyst)
+        Color.clear
+            .allowsHitTesting(false)
+            .macWordCard(isPresented: Binding(get: { open != nil }, set: { if !$0 { pdf.openHighlight = nil } }),
+                         at: pdf.openHighlightPlace, isInWindow: true) {
+                if let open { BookHighlightCard(highlight: open) { pdf.openHighlight = nil }.id(open.id) }
+            }
+        #else
         if open != nil {
             Color.clear
                 .contentShape(Rectangle())
@@ -220,6 +247,7 @@ private struct ReaderPageMenu: ViewModifier {
         // and the home indicator (the window's, kept when the pick began).
         .padding(.bottom, pdf.safeArea.bottom + Space.xs + ReaderBarMetrics.height)
         .frame(maxHeight: .infinity, alignment: .bottom)
+        #endif
     }
 
     /// While ink is being drawn, the page's own gestures stay out of the way.
@@ -340,12 +368,14 @@ private struct ReaderPageMenu: ViewModifier {
     }
 
     #if targetEnvironment(macCatalyst)
-    /// Look Up in the menus: what the pointer is on.
-    private func lookUpAtPointer() {
+    /// Look Up in the menus: what the pointer is on. `orCloses`: a click with
+    /// the card open goes to another word, and closes it beside one.
+    private func lookUpAtPointer(orCloses: Bool = false) {
         guard canHold, let window else { return }
         let spot = lookupSpot(at: window.pointer)
         Task {
             guard let spot, let hit = await session.lookup.read(at: spot) else {
+                if orCloses { return session.lookup.dismiss() }
                 return session.show(ReaderNotice(text: "No text found there", systemImage: "text.page.slash"))
             }
             session.lookup.select(hit)

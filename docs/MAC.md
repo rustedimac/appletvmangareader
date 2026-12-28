@@ -200,6 +200,55 @@ from there. Each series remembers its space, and its size and place in it.
 - Window level, saved frames, the window's buttons and full screen go through
   `MacBridge.bundle` (`App/MacBridge`), because Mac Catalyst can't call AppKit.
 
+## The panels
+
+Two panels stand beside the page of a reading window (`MacReaderPanels.swift`):
+**Contents** on the left (⌥⌘P: pages, chapters or a book's images, and bookmarks)
+and **Options** on the right (⌥⌘I). Find (⌘F) takes the place of Contents' tabs.
+
+- They stay open while you read, and as they were left on this Mac. The same
+  button or key closes one; Escape leaves Find first, then closes the one opened
+  last.
+- The page keeps at least 480 pt (MangaCore `ReaderPanel.beside`). A panel without
+  room is a popover from its button; with room for one, the older one closes.
+  One Word, One Sentence and Mini only have the popover.
+- One page or two is decided with the panels' width added back, so a panel makes
+  two pages smaller and never one. A book column still needs its 400 pt: in a
+  1280 pt window either panel leaves two columns, both leave one.
+- An edge can be dragged (`MacDragEdge`): Contents 200 to 360 pt, Options 260 to
+  400, a double-click for 220 and 280, the same in every reading window. The panel
+  follows the pointer over the page; the page takes its new size when it's let go.
+- A panel is built the first time it opens and then kept outside the window
+  (`built`) while it has room there. Building it each time took two frames. So `onAppear` runs once: what
+  should happen at every opening goes by `isOpen`.
+- `isMenuPresented` and a book's `panel` are only the popover. They stop clicks and
+  keys, which a panel beside the page must not.
+- Rows of Options are `MacOptionRow`: `MenuValueRow` and `PanelValueRow` draw
+  themselves as one where `isReaderOptions` is set, so a new option goes in the
+  shared menu and shows here too. On and Off are in one place, `MacOptionToggle`.
+
+## Cards at a word and drawing
+
+- Look Up and a highlight's options are cards that point at the word
+  (`macWordCard`), 320 pt wide and as high as their text, up to 420 pt. The page
+  doesn't move. Escape, a click outside or a page turn closes one; a click on
+  another word moves Look Up there.
+- The page gets the clicks beside a card (`PassesClicks`), so the system doesn't
+  close it: `MacReadingWindowModel.pressed` does.
+- A popover inherits no app data, no menu values and no button style. `macWordCard`
+  hands them on.
+- Apple's tool picker never shows on the Mac. Annotate puts `MacInkRow` in the
+  bottom bar: pen, marker and eraser, six colors that show on white and on dark
+  pages, three widths. `MacInk` keeps the choice on this Mac.
+
+## Quick Look
+
+Space shows the selected cover's series over the covers (`MacQuickLook`): the page
+you stopped at, or the cover. Nothing is changed or sent: `AppModel.peek` and
+`MacPagePictures.page` only read. Where a server gives no page without a trace
+(OPDS, Calibre, folders, books, PDFs, a Suwayomi chapter that isn't on the server),
+the cover stays. A series behind the parental PIN shows no more than its cover does.
+
 ## Keys, trackpad and menus
 
 The keys are in [CONTROLS.md](CONTROLS.md), "Mac: trackpad, mouse and menu
@@ -360,7 +409,7 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - It loads 250 ms after the selection rests. Until then it shows what the cover
   in the grid knows.
 - A page narrower than `MacSeriesPage.roomWidth` has no room for it.
-- Its edge can be dragged (`DetailsEdge`): 280 to 600 pt, 400 to start with, one
+- Its edge can be dragged (`MacDragEdge`): 280 to 600 pt, 400 to start with, one
   width for every page of covers on this Mac. The covers keep 440 pt, so a
   narrow page shows less without changing the width (`DetailsBeside`).
 - Over the chapters stand the first lines of the description and a line of

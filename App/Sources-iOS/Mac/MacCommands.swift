@@ -72,6 +72,7 @@ final class MacSeriesActions: MacPageActions {
         showTable = { _ in }
         stepCovers = { _ in }
         newList = nil
+        look = nil
     }
 
     struct Shown: Equatable {
@@ -98,6 +99,8 @@ final class MacSeriesActions: MacPageActions {
     @ObservationIgnored var stepCovers: (_ bigger: Bool) -> Void = { _ in }
     /// A new list with the selected covers; nil on a series page.
     @ObservationIgnored var newList: (() -> Void)?
+    /// Quick Look; nil on a series page.
+    @ObservationIgnored var look: (() -> Void)?
 
     /// "Mark Series as Read", "Mark 3 Series as Read".
     var series: String { shown.count > 1 ? "\(shown.count.formatted()) Series" : "Series" }
@@ -164,6 +167,10 @@ struct MacCommands: Commands {
             }
                 .macKey(.newList)
                 .disabled(tab == nil || model == nil)
+            // Space is the covers' own key: here it would take every space typed.
+            Button("Quick Look") { series?.look?() }
+                .macKey(.quickLook)
+                .disabled(series?.look == nil)
             let picture = tab == nil ? nil : MacPages.shared.front(MacPictureAction.self)
             Button("Add from Picture…") { picture?.run() }
                 .disabled(picture == nil)
@@ -176,7 +183,7 @@ struct MacCommands: Commands {
         CommandGroup(after: .pasteboard) {
             Divider()
             Button("Find…") {
-                if let reader { reader.find() }
+                if reader != nil { window?.find() }
                 else if let search = MacPages.shared.front(MacSearch.self) { search.focus() }
                 else { tab?.wrappedValue = "search" }
             }
@@ -340,8 +347,10 @@ private struct MacReaderItems: View {
         .macKey(.goToPage)
         .disabled(reader?.hasPrintPages != true)
         Group {
-            Button(reader?.isBook == true ? "Chapters…" : "Pages…") { reader?.showPages() }.macKey(.pages)
-            Button("Bookmarks…") { reader?.showBookmarks() }.macKey(.bookmarks)
+            // One name, open or closed: a change here builds the menu bar again,
+            // which took as long as the panel itself.
+            Button("Contents") { window?.toggle(.contents) }.macKey(.pages)
+            Button("Bookmarks") { window?.toggleContents(.bookmarks) }.macKey(.bookmarks)
         }
         .disabled(reader?.isLoaded != true)
         Divider()
@@ -378,7 +387,7 @@ private struct MacReaderItems: View {
             .macKey(.saveWord)
             .disabled(saveWord == nil)
         Divider()
-        Button("Reader Options…") { reader?.toggleOptions() }
+        Button("Options") { window?.toggle(.options) }
             .macKey(.options)
             .disabled(reader?.isLoaded != true)
         Divider()
@@ -436,22 +445,6 @@ enum MacReader {
 
     func goToPage() {
         if case .book(let session) = self { session.asksPrintPage = true }
-    }
-
-    func showPages() {
-        switch self {
-        case .pages(let session): session.openScrubber(fromMenu: false)
-        case .book(let session): session.openContents()
-        }
-    }
-
-    func showBookmarks() {
-        switch self {
-        case .pages(let session): session.openMenu(tab: "bookmarks")
-        case .book(let session):
-            session.isMenuPresented = false
-            session.panel = .marks
-        }
     }
 
     var playTitle: String {
@@ -564,40 +557,12 @@ enum MacReader {
         }
     }
 
-    func find() {
-        switch self {
-        case .pages(let session):
-            session.openScrubber(fromMenu: false)
-            session.showsTextSearch = true
-        case .book(let session):
-            session.isMenuPresented = false
-            session.panel = .search
-        }
-    }
-
-    /// The key that opens the options closes them.
-    func toggleOptions() {
-        switch self {
-        case .pages(let session) where session.isMenuPresented && session.overlay == .menu: session.isMenuPresented = false
-        case .pages(let session): session.openMenu(tab: nil)
-        case .book(let session) where session.isMenuPresented: session.isMenuPresented = false
-        case .book: showOptions()
-        }
-    }
-
-    func showOptions() {
-        switch self {
-        case .pages(let session): session.isMenuPresented = true
-        case .book(let session):
-            session.panel = nil
-            session.isMenuPresented = true
-        }
-    }
 }
 
 /// Right-click on a page.
 struct MacPageMenu: View {
     let window: MacReadingWindowModel
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         if let reader = window.reader, reader.isReady {
@@ -625,6 +590,9 @@ struct MacPageMenu: View {
         if case .pages(let session) = reader, session.edge == nil {
             Button("Share Page…") { window.sharesPage = true }
         }
+        if model.offersBookShare(reader.chapter.0) {
+            Button("Share Book…") { window.sharesBook = true }
+        }
         Divider()
         if reader.canLookUp {
             Button("Look Up") { window.lookUp?() }
@@ -642,7 +610,7 @@ struct MacPageMenu: View {
             }
         }
         Divider()
-        Button("Reader Options…") { reader.showOptions() }
+        Button("Options") { window.open(.options) }
         Button("Close Window") { window.close?() }
     }
 }
