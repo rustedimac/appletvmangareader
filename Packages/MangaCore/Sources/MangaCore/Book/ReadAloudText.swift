@@ -33,12 +33,14 @@ public enum ReadAloudText {
     /// The section's sentences in reading order, and its compact text.
     /// `blocks` are its text blocks (no pictures); `split` cuts one into
     /// sentences. Sentences with nothing to say (a lone dash) are left out.
-    public static func sentences(in blocks: [String], split: (String) -> [String]) -> (sentences: [ReadAloudSentence], text: String) {
+    /// `headings`: which blocks are one, whatever full stops it has.
+    public static func sentences(in blocks: [String], headings: Set<Int> = [],
+                                 split: (String) -> [String]) -> (sentences: [ReadAloudSentence], text: String) {
         var sentences: [ReadAloudSentence] = []
         var text = ""
         var length = 0
-        for block in blocks {
-            for piece in split(block) {
+        for (i, block) in blocks.enumerated() {
+            for piece in headings.contains(i) ? [block] : SentenceEnd.joined(split(block)) {
                 let spoken = piece.trimmingCharacters(in: .whitespacesAndNewlines)
                 let compact = compact(spoken)
                 guard compact.unicodeScalars.contains(where: { $0.properties.isAlphabetic || $0.properties.numericType != nil })

@@ -70,15 +70,14 @@ struct MacWordView: View {
                     .gesture(DragGesture(minimumDistance: 3).onChanged { _ in window?.drag() })
                     .accessibilityHidden(true)
                 stage(geo.size)
-                    .frame(width: geo.size.width, height: max(0, geo.size.height - Self.row))
-                    .padding(.bottom, Self.row)
+                    .modifier(AboveControls(row: Self.row))
                     .allowsHitTesting(false)
                 if isPointed || voiceOver {
                     controls(width: geo.size.width)
                         .frame(height: Self.row)
                 }
                 Rectangle()
-                    .fill(ink.opacity(0.45))
+                    .fill(settings.theme.isDark ? AppColor.progress : AppColor.progressOnPage)
                     .frame(width: geo.size.width * player.progress, height: 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityHidden(true)
@@ -133,9 +132,8 @@ struct MacWordView: View {
             .font(Font(font))
             .lineSpacing(font.pointSize * Self.lineGap)
             .foregroundStyle(ink)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Self.edge)
-            .padding(.top, Space.m)
             .accessibilityIdentifier("wordByWord.sentence")
     }
 
@@ -207,6 +205,21 @@ struct MacWordView: View {
         .help(label)
         .accessibilityLabel(label)
         .accessibilityIdentifier("wordByWord.\(id)")
+    }
+}
+
+/// In the middle of the window, or as near it as keeps clear of the controls'
+/// row: the text stays where it is when they come.
+private struct AboveControls: ViewModifier {
+    let row: CGFloat
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        GeometryReader { geo in
+            content
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                .position(x: geo.size.width / 2, y: min(geo.size.height / 2, geo.size.height - row - height / 2))
+        }
     }
 }
 

@@ -332,7 +332,8 @@ final class BookWordByWord {
                 tokenizer.string = plain
                 let words = tokenizer.tokens(for: plain.startIndex..<plain.endIndex)
                 let base = text.utf16.count
-                for card in WordByWord.cards(in: plain, words: words) {
+                let isHeading = if case .heading = block { true } else { false }
+                for card in WordByWord.cards(in: plain, words: words, isHeading: isHeading) {
                     items.append(.word(card, offset: base + card.offset))
                 }
                 text += ReadAloudText.compact(plain)

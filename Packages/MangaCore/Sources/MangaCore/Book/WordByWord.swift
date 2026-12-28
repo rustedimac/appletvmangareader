@@ -41,7 +41,8 @@ public enum WordByWord {
     /// up to the next word (", " or "。"), opening quotes and brackets move
     /// on to the next word, and pieces with no space between them in
     /// Japanese or Chinese are joined into chunks (`joins`).
-    public static func cards(in block: String, words: [Range<String.Index>]) -> [WordCard] {
+    /// `isHeading`: one sentence, whatever full stops it has.
+    public static func cards(in block: String, words: [Range<String.Index>], isHeading: Bool = false) -> [WordCard] {
         var pieces: [String] = []
         var starts: [String.Index] = []
         var glues: [Bool] = []
@@ -68,12 +69,20 @@ public enum WordByWord {
         }
         var offset = 0
         var from = block.startIndex
+        var sentence = 0 // The piece it starts with.
         return pieces.enumerated().compactMap { i, text in
             // Counted on from the piece before: long blocks have thousands.
             offset += ReadAloudText.compact(String(block[from..<starts[i]])).utf16.count
             from = starts[i]
             guard text.contains(where: { $0.isLetter || $0.isNumber }) else { return nil }
             var pause = pauseAfter(text)
+            if pause == .sentence, i + 1 < pieces.count {
+                if isHeading || SentenceEnd.goesOn(pieces[sentence...i].map { $0[...] }, next: pieces[i + 1][...], opensBlock: sentence == 0) {
+                    pause = .none
+                } else {
+                    sentence = i + 1
+                }
+            }
             if i == pieces.count - 1 { pause = .paragraph }
             return WordCard(text: text, focus: focusIndex(text), weight: weight(text), pause: pause, offset: offset,
                             joinsPrevious: glues[i])

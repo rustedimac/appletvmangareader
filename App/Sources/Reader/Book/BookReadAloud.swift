@@ -264,11 +264,13 @@ final class BookReadAloud {
         return await NextBookSection.find(from: first, count: book.sectionCount) { n in
             let parsed = try await book.section(n)
             guard mine == run else { throw CancellationError() }
-            let blocks = ReadAloudText.spokenBlocks(parsed.blocks).compactMap { $0 }
+            let spoken = zip(parsed.blocks, ReadAloudText.spokenBlocks(parsed.blocks)).compactMap { block, text in text.map { (block, $0) } }
+            let blocks = spoken.map(\.1)
+            let headings = Set(spoken.indices.filter { if case .heading = spoken[$0].0 { true } else { false } })
             if self.book?.language == nil {
                 self.book?.language = (parsed.language ?? BookScript.detect(in: parsed.sampleText())?.languageTag) ?? "en"
             }
-            let found = ReadAloudText.sentences(in: blocks, split: Self.splitter(self.book?.language))
+            let found = ReadAloudText.sentences(in: blocks, headings: headings, split: Self.splitter(self.book?.language))
             let narrated = parsed.narration.map { ReadAloudText.narration($0, in: parsed) } ?? []
             guard !found.sentences.isEmpty || !narrated.isEmpty else { return false }
             // Before the first word: after a restart the speech service can
