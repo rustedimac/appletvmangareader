@@ -495,6 +495,10 @@ private struct MacReaderHandover: ViewModifier {
     @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
     @Environment(AppModel.self) private var model
 
+    private var pageSettings: ReaderSettings? {
+        if case .pages(let pages)? = reader, !pages.isTutorial { model.readerSettings(for: pages.series) } else { nil }
+    }
+
     func body(content: Content) -> some View {
         content
             .onChange(of: reader?.id, initial: true) {
@@ -502,6 +506,10 @@ private struct MacReaderHandover: ViewModifier {
                 window?.showBars = { bars.wrappedValue = $0 }
                 window?.close = close
             }
+            // What Settings changes beside it. A book's own copy would also be
+            // written back over it.
+            .onChange(of: model.bookSettings) { if case .book(let book)? = reader { book.updateSettings($1) } }
+            .onChange(of: pageSettings) { if case .pages(let pages)? = reader, let new = $1 { pages.follow(new) } }
             .onChange(of: reader?.chapter.0.id, initial: true) {
                 if let reader { MacRecents.opened(reader.chapter.0, of: reader.chapter.0.seriesRef, model) }
             }
