@@ -253,7 +253,7 @@ extension AppModel {
         }
         // Someone else is reading now: the notice would show to them.
         guard !marked.isEmpty, activeProfile.id == profile else { return failed }
-        let what = marked.count == 1 ? "the series" : "\(marked.count) series"
+        let what = marked.count == 1 ? "the series" : "\(marked.count.formatted()) series"
         offerUndo("Marked \(what) \(read ? "read" : "unread")") { [weak self] in
             Task {
                 for one in marked { await self?.restoreReadState(one.before, chapters: one.changed, libraryID: one.libraryID) }

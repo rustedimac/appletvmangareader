@@ -431,7 +431,7 @@ private struct BookChaptersList: View {
         if let place = BookChapterNav.position(in: stops, at: session.cursor), place.number > 0 {
             return "\(place.number) of \(place.count)"
         }
-        return stops.count == 1 ? "1 chapter" : "\(stops.count) chapters"
+        return stops.count == 1 ? "1 chapter" : "\(stops.count.formatted()) chapters"
     }
 
     private func row(_ entry: BookTOCEntry, level: Int = 0, isCurrent: Bool = false, id: String) -> some View {

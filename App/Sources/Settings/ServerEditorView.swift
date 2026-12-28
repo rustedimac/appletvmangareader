@@ -30,6 +30,42 @@ struct ServerSettingsGate: View {
     }
 }
 
+extension View {
+    /// Asks before `server` is removed for good, the same wherever it's removed.
+    func confirmRemoval(of server: ServerConfig?, isPresented: Binding<Bool>, removed: @escaping () -> Void = {}) -> some View {
+        modifier(RemovesServer(server: server, isPresented: isPresented, removed: removed))
+    }
+}
+
+private struct RemovesServer: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let server: ServerConfig?
+    @Binding var isPresented: Bool
+    let removed: () -> Void
+
+    func body(content: Content) -> some View {
+        content.confirmDestructive(question.title, isPresented: $isPresented, action: question.action, actionID: question.id, message: question.message) {
+            if let server { model.removeServer(server) }
+            removed()
+        }
+    }
+
+    private var question: (title: String, action: String, id: String, message: String) {
+        #if os(iOS)
+        if let server, BooksLibrary.isBooks(server) {
+            return ("Remove Books?", "Remove and Delete Books", "books.confirmRemove",
+                    "Its books are deleted from this \(Platform.deviceName). The originals in other apps stay where they are. Favorites, bookmarks, highlights, drawings, tracker links and progress for its books are removed from every profile for good. Saved words stay, without their page and picture.")
+        }
+        #endif
+        if server?.kind == .freeLibrary {
+            return ("Remove the Free Library?", "Remove", "freeLibrary.confirmRemove",
+                    "Favorites, bookmarks, highlights, drawings, tracker links and progress for Free Library titles are removed from every profile for good. Saved words stay, without their page and picture.")
+        }
+        return ("Remove \(server?.name ?? "server")?", "Remove", "serverEditor.confirmRemove",
+                "Every profile's favorites, bookmarks, highlights, drawings, tracker links, local progress, downloads and logins for this server are removed for good. Saved words stay, without their page and picture. Nothing on the server changes.")
+    }
+}
+
 /// Add or edit a server, and the active profile's login, sync setting and
 /// which libraries/categories to import from it. The checklist appears once
 /// a connection test succeeds (and right away when editing).
@@ -352,12 +388,7 @@ struct ServerEditorView: View {
         .onChange(of: draft.password) { _, _ in connectionChanged() }
         .onChange(of: draft.kavitaMethod) { _, _ in connectionChanged() }
         .onChange(of: draft.komgaMethod) { _, _ in connectionChanged() }
-        .confirmDestructive("Remove \(editing?.name ?? "server")?", isPresented: $confirmingRemove,
-                            action: "Remove", actionID: "serverEditor.confirmRemove",
-                            message: "Every profile's favorites, bookmarks, highlights, drawings, tracker links, local progress, downloads and logins for this server are removed for good. Saved words stay, without their page and picture. Nothing on the server changes.") {
-            if let editing { model.removeServer(editing) }
-            dismiss()
-        }
+        .confirmRemoval(of: editing, isPresented: $confirmingRemove) { dismiss() }
     }
 
     @ViewBuilder private var testStatus: some View {

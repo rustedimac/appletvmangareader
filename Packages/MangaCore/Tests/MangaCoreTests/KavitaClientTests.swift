@@ -99,6 +99,14 @@ final class KavitaClientTests: XCTestCase {
         XCTAssertEqual(detail.synopsis, "Letters by night.")
     }
 
+    func testAYearNobodySetIsNone() async throws {
+        mock.on("GET", "api/Series/5", body: #"{"id":5,"name":"Lantern Courier","libraryId":1}"#)
+        mock.on("GET", "api/Series/metadata", body: #"{"releaseYear":0}"#)
+        mock.on("GET", "api/Series/volumes", body: "[]")
+        let detail = try await client.seriesDetail("5")
+        XCTAssertNil(detail.releaseYear)
+    }
+
     func testChapterCountUsesVolumesOnly() async throws {
         mock.on("GET", "api/Series/volumes", body: loadFixture("kavita-volumes-count"))
         let count = try await client.chapterCount(seriesID: "5")

@@ -471,7 +471,7 @@ private struct BarIconButtonStyle: ButtonStyle {
             .foregroundStyle(.primary)
             .frame(minWidth: BrowseBarMetrics.actionWidth, minHeight: BrowseBarMetrics.actionWidth)
             .contentShape(Rectangle())
-            .hoverFill(Circle())
+            .hoverFill(Capsule()) // around a label too, as on Sort
             .pressDim(configuration.isPressed, touch: 0.4)
     }
 }
@@ -522,7 +522,7 @@ enum BrowseBarMetrics {
     /// What the Mac's own buttons leave of a page's bar.
     static func macTitleBar(_ barWidth: CGFloat, field: CGFloat?, layout: MacLayoutButton?, details: MacDetailsButton?) -> CGFloat {
         // The bar goes on over the details beside the page.
-        let beside = details?.isOn == true ? SeriesPanelMetrics.width : 0
+        let beside = details?.isOn == true ? details?.width ?? 0 : 0
         let button = details == nil ? 0 : actionWidth + macGap
         return max(0, barWidth + beside - (field ?? actionWidth) - macGap - button - (layout == nil ? 0 : 2 * actionWidth + macGap))
     }

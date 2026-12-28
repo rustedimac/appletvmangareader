@@ -131,6 +131,8 @@ import AppKit
 
     func setTextPointer(_ isOverText: Bool) { (isOverText ? NSCursor.iBeam : .arrow).set() }
 
+    func setResizePointer() { NSCursor.resizeLeftRight.set() }
+
     func onSecondaryPress(_ action: @escaping (String, CGPoint) -> Void) {
         NSEvent.addLocalMonitorForEvents(matching: [.rightMouseDown, .leftMouseDown]) { event in
             if let window = event.window, window.styleMask.contains(.titled),

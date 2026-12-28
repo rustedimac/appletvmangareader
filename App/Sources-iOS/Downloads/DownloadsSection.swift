@@ -93,7 +93,7 @@ struct DownloadsSection: View {
             }
         }
         .confirmDestructive(deleting.count == 1 ? "Delete this series' downloads?"
-                                                : "Delete the downloads of \(deleting.count) series?",
+                                                : "Delete the downloads of \(deleting.count.formatted()) series?",
                             isPresented: $confirmsDelete, action: "Delete",
                             actionID: "downloads.deleteSelected.confirm",
                             message: "They can be downloaded again.") {
@@ -328,7 +328,7 @@ struct MacDownloads: View {
                     if waiting.isEmpty, done.isEmpty { MacNoMatch(place: "Downloads") }
                 }
             }
-            .confirmDestructive(deleting.count == 1 ? "Delete this series' downloads?" : "Delete the downloads of \(deleting.count) series?",
+            .confirmDestructive(deleting.count == 1 ? "Delete this series' downloads?" : "Delete the downloads of \(deleting.count.formatted()) series?",
                                 isPresented: $confirmsDelete, action: "Delete", actionID: "downloads.deleteSelected.confirm",
                                 message: "They can be downloaded again.") {
                 model.downloads?.delete(keys: deleting.flatMap { model.downloads?.entries(of: $0).map(\.key) ?? [] })
@@ -368,20 +368,27 @@ struct MacDownloads: View {
     private func spoken(_ line: Line) -> [String] {
         switch line {
         case .waiting(let entry, _): [entry.chapterTitle, DownloadRowState(entry).accessibilityValue, entry.state == .failed ? entry.lastError ?? "" : ""]
-        case .done(let item): [item.chapters == 1 ? "1 chapter" : "\(item.chapters) chapters", DownloadSize.label(item.bytes)]
+        case .done(let item): [item.chapters == 1 ? "1 chapter" : "\(item.chapters.formatted()) chapters", DownloadSize.label(item.bytes)]
         }
     }
 
-    @ViewBuilder private func queueButton(_ queue: [DownloadEntry]) -> some View {
+    private func queueButton(_ queue: [DownloadEntry]) -> some View {
+        MacQueueButton(queue: queue).padding(.vertical, Space.xs)
+    }
+}
+
+/// Pause All or Resume All: over the queue, and in the sidebar's menu.
+struct MacQueueButton: View {
+    @Environment(AppModel.self) private var model
+    let queue: [DownloadEntry]
+
+    var body: some View {
         let running = queue.filter { $0.state.isPending }, paused = queue.filter { $0.state == .paused }
-        Group {
-            if !running.isEmpty {
-                Button("Pause All") { model.downloads?.pause(running.map(\.key)) }.accessibilityIdentifier("downloads.pauseAll")
-            } else if !paused.isEmpty {
-                Button("Resume All") { model.downloads?.resume(paused.map(\.key)) }.accessibilityIdentifier("downloads.resumeAll")
-            }
+        if !running.isEmpty {
+            Button("Pause All") { model.downloads?.pause(running.map(\.key)) }.accessibilityIdentifier("downloads.pauseAll")
+        } else if !paused.isEmpty {
+            Button("Resume All") { model.downloads?.resume(paused.map(\.key)) }.accessibilityIdentifier("downloads.resumeAll")
         }
-        .padding(.vertical, Space.xs)
     }
 }
 #endif

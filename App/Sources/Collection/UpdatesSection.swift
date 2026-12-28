@@ -43,7 +43,7 @@ extension AppModel {
         guard activeProfile.id == profile else { return }
         let count = marked.reduce(0) { $0 + $1.chapters.count }
         if count > 0 {
-            offerUndo("Marked \(count == 1 ? "1 chapter" : "\(count) chapters") read") { [weak self, marked] in
+            offerUndo("Marked \(count == 1 ? "1 chapter" : "\(count.formatted()) chapters") read") { [weak self, marked] in
                 Task {
                     for mark in marked {
                         await self?.restoreReadState(mark.snapshot, chapters: mark.chapters, libraryID: mark.libraryID)
@@ -367,7 +367,7 @@ struct UpdatesSection: View {
         let count = updates.chapterCount
         return HStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text("\(count == 1 ? "1 new chapter" : "\(count) new chapters") in \(updates.count) series")
+                Text("\(count == 1 ? "1 new chapter" : "\(count.formatted()) new chapters") in \(updates.count.formatted()) series")
                     .font(AppFont.ui(.headline))
                     .accessibilityIdentifier("updates.count")
                 Text(checkedLine)
@@ -387,20 +387,7 @@ struct UpdatesSection: View {
     /// On the Mac in the title row.
     private func moreMenu(_ updates: [FavoriteUpdate]) -> some View {
         Menu {
-            if model.downloads?.canDownload == true {
-                Button { run { try await model.downloadNewChapters(updates) } } label: {
-                    Label("Download All New", panelImage: "arrow.down.circle")
-                }
-                .accessibilityIdentifier("updates.downloadAll")
-            }
-            Button { run { try await model.markNewChaptersRead(updates) } } label: {
-                Label("Mark All as Read", panelImage: "checkmark.circle")
-            }
-            .accessibilityIdentifier("updates.markAll")
-            Button { Task { await check(maxAge: 0) } } label: {
-                Label("Check Now", panelImage: "arrow.clockwise")
-            }
-            .accessibilityIdentifier("updates.check")
+            UpdatesMenuItems(updates: updates, run: run) { Task { await check(maxAge: 0) } }
         } label: {
             Image(panelName: "ellipsis")
                 .frame(width: BrowseBarMetrics.actionWidth, height: BrowseBarMetrics.actionWidth, alignment: Platform.isMac ? .center : .trailing)
@@ -524,7 +511,7 @@ struct UpdatesSection: View {
             let unfinished = downloads.entries(of: ref).filter { ids.contains($0.key.chapterID) && $0.state != .complete }
                 .map(\.key)
             let count = update.chapters.count
-            ChapterDownloadButton(title: "\(count == 1 ? "1 new chapter" : "\(count) new chapters") of \(update.series.title)",
+            ChapterDownloadButton(title: "\(count == 1 ? "1 new chapter" : "\(count.formatted()) new chapters") of \(update.series.title)",
                                   identifier: "updates.download.\(ref.seriesID)",
                                   state: .combined(downloadStates(update)),
                                   download: { run { try await model.downloadNewChapters([update]) } },
@@ -545,6 +532,34 @@ struct UpdatesSection: View {
         }
     }
 }
+
+#if os(iOS)
+/// What can be done with all of them: the page's "…", and the Mac's sidebar.
+struct UpdatesMenuItems: View {
+    @Environment(AppModel.self) private var model
+    let updates: [FavoriteUpdate]
+    /// Says so when it fails.
+    let run: (@escaping () async throws -> Void) -> Void
+    let check: () -> Void
+
+    var body: some View {
+        if !updates.isEmpty {
+            if model.downloads?.canDownload == true {
+                Button { run { try await model.downloadNewChapters(updates) } } label: {
+                    Label("Download All New", panelImage: "arrow.down.circle")
+                }
+                .accessibilityIdentifier("updates.downloadAll")
+            }
+            Button { run { try await model.markNewChaptersRead(updates) } } label: {
+                Label("Mark All as Read", panelImage: "checkmark.circle")
+            }
+            .accessibilityIdentifier("updates.markAll")
+        }
+        Button(action: check) { Label("Check Now", panelImage: "arrow.clockwise") }
+            .accessibilityIdentifier("updates.check")
+    }
+}
+#endif
 
 /// An empty page's message on the Mac.
 private struct MiddleOfMacWindow: ViewModifier {

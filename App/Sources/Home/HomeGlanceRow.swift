@@ -70,8 +70,8 @@ struct HomeGlanceRow: View {
             ShortcutRouter.shared.send(.open(.updates))
         } label: {
             line {
-                Text(count == 1 ? "1 new chapter" : "\(count) new chapters").fontWeight(.semibold)
-                Text("in \(updates.count) series")
+                Text(count == 1 ? "1 new chapter" : "\(count.formatted()) new chapters").fontWeight(.semibold)
+                Text("in \(updates.count.formatted()) series")
             }
             .monospacedDigit()
             .lineLimit(wraps ? nil : 1) // full-text: never cut: the iPhone line scrolls sideways or wraps

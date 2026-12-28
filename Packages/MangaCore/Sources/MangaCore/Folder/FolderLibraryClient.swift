@@ -78,7 +78,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         let books = root.filter { FolderLayout.kind(of: $0).isBook }.count
         var parts: [String] = []
         if folders > 0 { parts.append("\(folders) folder\(folders == 1 ? "" : "s")") }
-        if books > 0 { parts.append("\(books) book\(books == 1 ? "" : "s")") }
+        if books > 0 { parts.append("\(books.formatted()) book\(books == 1 ? "" : "s")") }
         var guestNote = ""
         if let smb = source as? SMBSource, (try? await smb.signedInAsGuestDespiteLogin()) == true {
             guestNote = " Signed in as Guest: the server didn't accept that login, so you'll see only what guests may."

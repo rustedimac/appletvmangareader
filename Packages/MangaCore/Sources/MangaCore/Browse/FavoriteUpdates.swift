@@ -101,7 +101,7 @@ public struct FavoriteUpdate: Hashable, Identifiable, Sendable {
     /// "2 new · Ch. 74–75"; without chapter numbers "2 new", or the
     /// chapter's title when there is one.
     public var summaryLine: String {
-        let count = "\(chapters.count) new"
+        let count = "\(chapters.count.formatted()) new"
         let numbers = chapters.compactMap(\.number)
         guard numbers.count == chapters.count, let low = numbers.min(), let high = numbers.max() else {
             return chapters.count == 1 ? "\(count) · \(chapters[0].title)" : count

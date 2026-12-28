@@ -68,7 +68,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         let count = libraries.libraryMap.count
         let books = try? await http.get("ajax/search/\(Self.segment(libraries.defaultLibrary ?? ""))",
                                         query: ["num": "0"], as: CalibreSearchDTO.self)
-        let bookText = books.map { ", \($0.totalNum) book\($0.totalNum == 1 ? "" : "s") in the main one" } ?? ""
+        let bookText = books.map { ", \($0.totalNum.formatted()) book\($0.totalNum == 1 ? "" : "s") in the main one" } ?? ""
         return "Connected to Calibre (\(count) librar\(count == 1 ? "y" : "ies")\(bookText))"
     }
 

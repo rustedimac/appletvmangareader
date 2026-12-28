@@ -418,12 +418,12 @@ struct WordListSection: View {
         guard !entries.isEmpty else { return }
         if let old = openPlaylist.flatMap(words.list.playlist) {
             words.change { list in entries.forEach { list.setEntry($0.id, in: old.id, false) } }
-            return model.offerUndo("Removed \(entries.count == 1 ? "\u{201C}\(entries[0].text)\u{201D}" : "\(entries.count) words") from the playlist") {
+            return model.offerUndo("Removed \(entries.count == 1 ? "\u{201C}\(entries[0].text)\u{201D}" : "\(entries.count.formatted()) words") from the playlist") {
                 words.change { $0.putBack(Set(entries.map(\.id)), in: old) }
             }
         }
         words.change { list in entries.forEach { list.remove($0.id) } }
-        model.offerUndo(entries.count == 1 ? "Removed \u{201C}\(entries[0].text)\u{201D}" : "Removed \(entries.count) words") { words.restore(entries) }
+        model.offerUndo(entries.count == 1 ? "Removed \u{201C}\(entries[0].text)\u{201D}" : "Removed \(entries.count.formatted()) words") { words.restore(entries) }
     }
     #endif
 
@@ -722,6 +722,7 @@ struct WordListSection: View {
                 })) {
                     ForEach(WordStatus.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                .pickerStyle(.inline)
             } label: {
                 Label("Status: \((entry.status ?? .new).title)", panelImage: "checklist")
             }
