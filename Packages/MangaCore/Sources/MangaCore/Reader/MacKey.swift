@@ -6,7 +6,7 @@ public enum MacKey: CaseIterable, Sendable {
     case settings, find
     // Main window
     case newList, home, library, collection, row4, row5, row6, row7, row8, row9
-    case back, backBracket, refresh, asCovers, asTable, biggerCovers, smallerCovers, details, favorite, markRead, download
+    case back, backBracket, refresh, asCovers, asTable, biggerCovers, smallerCovers, quickLook, details, favorite, markRead, download
     // Reading window
     case nextChapter, previousChapter, zoomIn, zoomOut, fit
     case goToPage, pages, bookmarks, options, play, annotate, readAloud
@@ -43,6 +43,7 @@ public enum MacKey: CaseIterable, Sendable {
         case .asTable: ("⌥⌘→", .main)
         case .biggerCovers: ("⌘+", .main)
         case .smallerCovers: ("⌘-", .main)
+        case .quickLook: ("⌘Y", .main)
         case .details: ("⌘I", .main)
         case .favorite: ("⌘L", .main)
         case .markRead: ("⇧⌘U", .main)

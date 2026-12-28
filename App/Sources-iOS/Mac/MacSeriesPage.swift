@@ -245,6 +245,22 @@ final class MacSeriesPage {
         return selected
     }
 
+    /// Quick Look is open. Over several selected covers it goes through those.
+    private(set) var isLooking = false
+    private var lookIndex = 0
+    var looked: SeriesSummary? {
+        let several = selected
+        guard several.count > 1 else { return several.first }
+        return several[min(lookIndex, several.count - 1)]
+    }
+
+    func look() {
+        isLooking = !isLooking && !selected.isEmpty
+        lookIndex = 0
+        // The arrows go to the next cover, not on through the chapters beside them.
+        if isLooking, keysAtChapters { selection.tookKeys() }
+    }
+
     func step(_ input: String, _ extending: Bool, _ view: UIView) {
         if keysAtChapters {
             switch input {
@@ -260,6 +276,10 @@ final class MacSeriesPage {
         case UIKeyCommand.inputLeftArrow: isFlipped ? .next : .previous
         default: isFlipped ? .previous : .next
         }
+        if isLooking, selected.count > 1 {
+            let back = step == .up || step == .previous
+            return lookIndex = min(max(lookIndex + (back ? -1 : 1), 0), selected.count - 1)
+        }
         selection.move(step, extending: extending, in: view)
     }
 
@@ -270,7 +290,8 @@ final class MacSeriesPage {
     @ObservationIgnored weak var finder: MacTitleFinder?
 
     func type(_ letters: String, _ view: UIView) {
-        guard let isNew = typed.type(letters, at: CACurrentMediaTime()) else { return }
+        // A space that's in no word.
+        guard let isNew = typed.type(letters, at: CACurrentMediaTime()) else { return look() }
         if keysAtChapters { selection.tookKeys() }
         if let finder { return finder.find(typed.text, isNew, view) }
         selection.type(typed.text, isNew: isNew, titles: ordered.flatMap { id, block in
@@ -293,13 +314,15 @@ final class MacSeriesPage {
     }
 
     func clear() {
+        if isLooking { return look() }
         if keysAtChapters { selection.tookKeys() } else { selection.clear() }
     }
 
     /// A right-click beside the selection selects what's under it; on it, the
     /// menu acts on all of it.
     func secondary(_ at: CGPoint, isOnCovers: Bool) {
-        guard !isCovered, !isOnHeader(at) else { return }
+        // Quick Look lies over covers.
+        guard !isCovered, !isLooking, !isOnHeader(at) else { return }
         if isOnCovers {
             if let slot = selection.frames.first(where: { $0.value.contains(at) })?.key { selection.press(slot, [], isSecondary: true) }
         } else if let chapter = chapters.frames.first(where: { $0.value.contains(at) })?.key {
@@ -322,6 +345,7 @@ final class MacSeriesPage {
 
     /// Return: the one the arrows are at.
     func readLead() {
+        if isLooking, let looked { return read(looked) }
         if keysAtChapters {
             if let lead = chapters.rules.lead, chapters.selected.contains(lead) { openChapter(lead) }
             return
@@ -631,6 +655,7 @@ struct MacSeriesPageHost: ViewModifier {
             })
             .gesture(MacBoxDrag(changed: dragBox))
             .overlay { if let box { MacBox(rect: box) } }
+            .overlay { MacLooked(page: page) }
             .background {
                 MacPageKeys(step: page.step, read: page.readLead, clear: clear,
                             selectAll: page.selectAll, delete: { page.removeSelected(model) }, type: page.type, secondary: page.secondary,
@@ -653,7 +678,7 @@ struct MacSeriesPageHost: ViewModifier {
 
     private func clear() {
         // Not `search`: a page gives its search to what's inside it, under this.
-        if !(page.selection.isEmpty && MacSearch.endInFront()) { page.clear() }
+        if page.isLooking || !(page.selection.isEmpty && MacSearch.endInFront()) { page.clear() }
     }
 
     private func isOnCover(_ point: CGPoint) -> Bool { page.isOnHeader(point) || page.selection.frames.values.contains { $0.contains(point) } }
@@ -745,6 +770,7 @@ private struct MacActionsOfSelected: View {
                 actions.showTable = page.showTable
                 actions.stepCovers = page.stepCovers
                 actions.newList = { MacLists.shared.make(with: page.selected, model) }
+                actions.look = page.look
             }
     }
 
@@ -760,6 +786,26 @@ private struct MacActionsOfSelected: View {
                          !BooksLibrary.isBooks($0.ref.serverID) && downloads?.isShowingSavedCopy($0.ref) == false
                      },
                      details: details, isTable: page.isTable, canGrow: canGrow, canShrink: canShrink)
+    }
+}
+
+/// Its own view: a step of the arrows redraws it, not the page.
+private struct MacLooked: View {
+    let page: MacSeriesPage
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { room in
+            ZStack {
+                if page.isLooking, let series = page.looked {
+                    MacQuickLook(page: page, series: series, room: room.size).id(series.ref).transition(.opacity)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: page.isLooking)
+        // Nothing selected any more.
+        .onChange(of: page.selection.isEmpty) { if $1, page.isLooking { page.look() } }
     }
 }
 

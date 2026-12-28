@@ -206,6 +206,18 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertTrue(mock.requests.isEmpty)
     }
 
+    /// The Mac's Quick Look: the series and one page, asked for without a write.
+    func testALookWritesNothing() async throws {
+        mock.onGraphQL("manga(id", body: loadFixture("suwayomi-manga-detail"))
+        let detail = try await client.seriesDetail("4")
+        for chapter in detail.chapters { _ = try await client.page(3, of: chapter) }
+        XCTAssertFalse(mock.requests.isEmpty)
+        for request in mock.requests {
+            let query = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
+            XCTAssertFalse(query.contains("mutation"), query)
+        }
+    }
+
     func testSaveProgressMutation() async throws {
         mock.onGraphQL("updateChapter", body: #"{"data":{"updateChapter":{"clientMutationId":null}}}"#)
         let ref = SeriesRef(serverID: config.id, seriesID: "4")
