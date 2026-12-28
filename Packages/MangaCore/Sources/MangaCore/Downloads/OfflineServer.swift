@@ -26,6 +26,11 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
         return try await base.pages(for: chapter)
     }
 
+    public func page(_ index: Int, of chapter: Chapter) async throws -> PageDescriptor? {
+        if let local = offlinePages(chapter), !local.isEmpty { return local.first { $0.index == index } }
+        return try await base.page(index, of: chapter)
+    }
+
     /// A downloaded chapter's first page, so its tile shows offline;
     /// otherwise the server's cover.
     public func chapterCoverURL(for chapter: Chapter) async -> URL? {

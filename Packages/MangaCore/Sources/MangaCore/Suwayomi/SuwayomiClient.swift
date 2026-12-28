@@ -399,6 +399,14 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         }
     }
 
+    /// Straight from its address, so the reader's place stays: with KOReader
+    /// sync on, `fetchChapterPages` can change it. Only a chapter on
+    /// Suwayomi's own disk; it would fetch the rest from the source site.
+    public func page(_ index: Int, of chapter: Chapter) async throws -> PageDescriptor? {
+        guard chapter.isDownloaded == true, let order = chapter.sourceOrder else { return nil }
+        return resolve("/api/v1/manga/\(chapter.seriesRef.seriesID)/chapter/\(order)/page/\(index)").map { PageDescriptor(index: index, url: $0) }
+    }
+
     /// The first page of a chapter on Suwayomi's own disk, kept as a small
     /// tile (`ImagePipeline.tileFragment`). Nil for the rest: Suwayomi
     /// would have to fetch those from the source site. The id keeps a saved

@@ -235,6 +235,11 @@ final class OPDSClientTests: XCTestCase {
         // The id carries everything, so it works without the catalog.
         let pages = try await client().pages(for: detail.chapters[0])
         XCTAssertEqual(pages.count, detail.chapters[0].pageCount)
+        // Its tile too, after a relaunch.
+        let later = client()
+        let chapter = try await later.seriesDetail(first.ref.seriesID).chapters[0]
+        let tile = await later.chapterCoverURL(for: chapter)
+        XCTAssertEqual(tile, try XCTUnwrap(first.coverURL))
     }
 
     func testHomeRowsComeFromNamedSections() async throws {
@@ -816,6 +821,60 @@ final class MockOPDSTransportTests: XCTestCase {
         XCTAssertEqual(OPDSClient.chapter(book, seriesRef: ref, number: 1, lastReadFromZero: true).lastPageRead, 6)
         let kavita = ServerConfig(kind: .opds, name: "K", baseURL: URL(string: "http://k.example:5000/api/opds/abc")!)
         XCTAssertTrue(OPDSClient(config: kavita, username: nil, password: nil, transport: MockTransport()).lastReadCountsFromZero)
+    }
+
+    /// A tile is the cover the feed names, never a page.
+    func testAChaptersTileIsTheFeedsCover() async throws {
+        let mock = MockTransport()
+        mock.on("GET", "/series/7", body: """
+        <feed xmlns="http://www.w3.org/2005/Atom" xmlns:pse="http://vaemendis.net/opds-pse/ns"><title>Fixture</title>
+        <entry><id>1</id><title>Volume 1</title>
+        <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/chapter-cover?chapterId=9&amp;apiKey=k"/>
+        <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/k/image?chapterId=9&amp;pageNumber={pageNumber}" pse:count="20" pse:lastRead="6"/></entry>
+        <entry><id>2</id><title>Volume 2</title>
+        <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/k/image?chapterId=10&amp;pageNumber={pageNumber}" pse:count="20"/></entry></feed>
+        """)
+        let client = OPDSClient(config: ServerConfig(kind: .opds, name: "K", baseURL: URL(string: "http://k.example:5000/api/opds/k")!),
+                                username: nil, password: nil, transport: mock)
+        let chapters = try await client.seriesDetail("f:http://k.example:5000/api/opds/k/series/7").chapters
+        let tile = await client.chapterCoverURL(for: chapters[0]), without = await client.chapterCoverURL(for: chapters[1])
+        XCTAssertEqual(tile?.absoluteString, "http://k.example:5000/api/image/chapter-cover?chapterId=9&apiKey=k")
+        XCTAssertNil(without, "no cover: the plain tile, never a page")
+
+        let page = "http://k.example:5000/api/opds/k/image?chapterId=9&pageNumber=3"
+        let pages = try await client.pages(for: chapters[0])
+        XCTAssertEqual(pages[3].url.absoluteString, page, "the address it's kept under")
+        XCTAssertEqual(OfflineServer(base: client) { _ in nil }.imageRequest(pages[3].url).url?.absoluteString, page + "&saveProgress=false")
+    }
+
+    /// The reader, a page loaded ahead and a download ask alike, and what is kept is found.
+    func testNoPageOfKavitasFeedSavesThePlace() async throws {
+        let transport = ImageTransport()
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("opds-pages-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pipeline = ImagePipeline(transport: transport, diskDirectory: directory)
+        let client = OPDSClient(config: ServerConfig(kind: .opds, name: "K", baseURL: URL(string: "http://k/api/opds/key")!),
+                                username: nil, password: nil, transport: transport)
+        let urls = (0..<3).map { URL(string: "http://k/api/opds/key/image?chapterId=9&pageNumber=\($0)")! }
+        for url in urls { transport.serve(url.absoluteString + "&saveProgress=false", data: makePNG(width: 20, height: 30)) }
+        _ = try await pipeline.load(urls[0], server: client, targetSize: nil)
+        try await pipeline.preloadPage(urls[1], server: client, thumbnailSize: nil)
+        _ = try await pipeline.downloadPage(urls[2], server: client)
+        XCTAssertEqual(transport.requests.compactMap(\.url?.absoluteString), urls.map { $0.absoluteString + "&saveProgress=false" })
+        _ = try await pipeline.downloadPage(urls[0], server: client)
+        XCTAssertEqual(transport.requests.count, 3)
+    }
+
+    func testWithoutSavingPlace() {
+        func asked(_ text: String) -> String { OPDSClient.withoutSavingPlace(URL(string: text)!).absoluteString }
+        XCTAssertEqual(asked("http://k/base/api/opds/k/image?a=%2B1&pageNumber=3"), "http://k/base/api/opds/k/image?a=%2B1&pageNumber=3&saveProgress=false")
+        XCTAssertEqual(asked("http://s/api/v1/manga/4/chapter/7/page/3?opds=true&updateProgress=true"),
+                       "http://s/api/v1/manga/4/chapter/7/page/3?opds=true&updateProgress=false")
+        for same in ["http://k/api/opds/key/series/7?pageNumber=2", "http://k/api/image/chapter-cover?chapterId=9&apiKey=k",
+                     "http://komga/opds/v1.2/books/1/pages/3?zero_based=true&convert=jpeg", "http://stump/opds/v1.2/books/1/pages/3?zero_based=true",
+                     "http://codex/opds/bin/c/1/3/page.jpg"] {
+            XCTAssertEqual(asked(same), same)
+        }
     }
 
     func testPageNumbersPastTheirLimits() async throws {
