@@ -120,19 +120,20 @@ extension AppModel {
     /// The series' own reader settings, else its library's style on top of
     /// the profile default.
     func readerSettings(for series: SeriesSummary) -> ReaderSettings {
-        state.readerSettings(for: series, profile: activeProfile.id)
+        state.readerSettings(for: series, profile: activeProfile.id, layout: macLayout)
     }
 
     /// Saves a change made in the reader: only the settings that changed
     /// become the series' own; the rest keep following the default.
     func recordReaderSettingsChange(from old: ReaderSettings, to new: ReaderSettings, for series: SeriesSummary) {
         let profile = activeProfile.id
-        update { $0.recordReaderSettingsChange(from: old, to: new, for: series, profile: profile) }
+        let layout = macLayout
+        update { $0.recordReaderSettingsChange(from: old, to: new, for: series, profile: profile, layout: layout) }
     }
 
     /// What "Reset to Default" in the reader goes back to.
     func libraryDefaultReaderSettings(for series: SeriesSummary) -> ReaderSettings {
-        state.defaultReaderSettings(for: series, profile: activeProfile.id)
+        state.defaultReaderSettings(for: series, profile: activeProfile.id, layout: macLayout)
     }
 
     // MARK: Continue Reading

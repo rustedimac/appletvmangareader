@@ -38,10 +38,14 @@ public extension AppState {
     /// (John, 2026-12-03): the profile default is set for manga, which
     /// mostly reads right to left. A series' own settings still win
     /// (`readerSettings(for:profile:)`).
-    func defaultReaderSettings(for series: SeriesSummary, profile: UUID) -> ReaderSettings {
+    ///
+    /// `layout`: the page layout of a device that keeps its own (the Mac), in
+    /// place of the profile's. Not for PDFs.
+    func defaultReaderSettings(for series: SeriesSummary, profile: UUID, layout: PageLayout? = nil) -> ReaderSettings {
         let data = profileData[profile.uuidString]
         let pdf = series.format == .pdf ? data?.pdfReaderSettings : nil
-        let main = data?.defaultReaderSettings ?? .default
+        var main = data?.defaultReaderSettings ?? .default
+        if let layout, series.format != .pdf { main.layout = layout }
         var base = (pdf.map(main.withPages(of:)) ?? main).normalizedPairing
         guard let style = browse(profile: profile).readingStyle(for: series) else {
             if let serverStyle = ServerReadingStyle.style(for: series) {
@@ -75,18 +79,17 @@ public extension AppState {
         return ReaderDefaults(main: (data?.defaultReaderSettings ?? .default).normalizedPairing, pdf: data?.pdfReaderSettings)
     }
 
-    mutating func setReaderDefaults(_ defaults: ReaderDefaults, profile: UUID) {
-        mutateData(profile) {
-            $0.defaultReaderSettings = defaults.main.normalizedPairing
-            $0.pdfReaderSettings = defaults.pdf
-        }
+    mutating func setReaderDefaults(_ defaults: ReaderDefaults, profile: UUID, keepsLayout: Bool = false) {
+        setDefaultReaderSettings(defaults.main, profile: profile, keepsLayout: keepsLayout)
+        mutateData(profile) { $0.pdfReaderSettings = defaults.pdf }
     }
 
     /// Set as Default in the reader: `settings` for every series of this
     /// one's kind. From a PDF, the page settings go to the PDF default and
     /// the shared ones to every reader; manga's pages stay as they are.
-    mutating func setDefaultReaderSettings(_ settings: ReaderSettings, from series: SeriesSummary, profile: UUID) {
-        guard series.format == .pdf else { return setDefaultReaderSettings(settings, profile: profile) }
+    mutating func setDefaultReaderSettings(_ settings: ReaderSettings, from series: SeriesSummary, profile: UUID,
+                                           keepsLayout: Bool = false) {
+        guard series.format == .pdf else { return setDefaultReaderSettings(settings, profile: profile, keepsLayout: keepsLayout) }
         let main = profileData[profile.uuidString]?.defaultReaderSettings ?? .default
         setPDFReaderSettings(settings, profile: profile)
         setDefaultReaderSettings(settings.withPages(of: main), profile: profile)
@@ -94,8 +97,8 @@ public extension AppState {
 
     /// The series' own settings on top of its library default: settings
     /// the series never changed follow the profile default live.
-    func readerSettings(for series: SeriesSummary, profile: UUID) -> ReaderSettings {
-        let base = defaultReaderSettings(for: series, profile: profile)
+    func readerSettings(for series: SeriesSummary, profile: UUID, layout: PageLayout? = nil) -> ReaderSettings {
+        let base = defaultReaderSettings(for: series, profile: profile, layout: layout)
         guard let override = profileData[profile.uuidString]?.readerOverrides[series.ref.storageKey] else { return base }
         return override.applied(to: base).normalizedPairing
     }
@@ -104,8 +107,8 @@ public extension AppState {
     /// between `old` and `new` become the series' own, measured against
     /// its library default (`recordReaderSettingsChange(from:to:base:for:profile:)`).
     mutating func recordReaderSettingsChange(from old: ReaderSettings, to new: ReaderSettings,
-                                             for series: SeriesSummary, profile: UUID) {
-        recordReaderSettingsChange(from: old, to: new, base: defaultReaderSettings(for: series, profile: profile),
+                                             for series: SeriesSummary, profile: UUID, layout: PageLayout? = nil) {
+        recordReaderSettingsChange(from: old, to: new, base: defaultReaderSettings(for: series, profile: profile, layout: layout),
                                    for: series.ref, profile: profile)
     }
 

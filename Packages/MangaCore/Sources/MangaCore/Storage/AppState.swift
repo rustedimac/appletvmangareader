@@ -869,8 +869,14 @@ public struct AppState: Codable, Hashable, Sendable {
         return changed
     }
 
-    public mutating func setDefaultReaderSettings(_ settings: ReaderSettings, profile: UUID) {
-        mutateData(profile) { $0.defaultReaderSettings = settings.normalizedPairing }
+    /// `keepsLayout`: `settings` shows a device's own page layout (the Mac's),
+    /// which must not be saved, or it would reach the other devices.
+    public mutating func setDefaultReaderSettings(_ settings: ReaderSettings, profile: UUID, keepsLayout: Bool = false) {
+        mutateData(profile) {
+            var settings = settings
+            if keepsLayout { settings.layout = $0.defaultReaderSettings.layout }
+            $0.defaultReaderSettings = settings.normalizedPairing
+        }
     }
 
     /// Changes every saved Two Pages layout (each profile's default and

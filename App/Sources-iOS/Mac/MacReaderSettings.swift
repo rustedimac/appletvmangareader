@@ -55,7 +55,7 @@ struct MacReaderReset: View {
 
     private var reset: Values {
         var new = values
-        new.readers = new.readers.resetting(part)
+        new.readers = new.readers.resetting(part, layout: .automatic)
         if part == .books { new.books = new.books.resettingDefaults() }
         // A guest doesn't see the last one.
         if part == .allReaders { new.switches = [false, true, true, model.isGuest ? keepsSmallOnTop : true] }
@@ -85,7 +85,7 @@ struct MacReaderReset: View {
     private var message: String {
         let own = switch part {
         case .allReaders: "Look Up and preloading stay as they are."
-        case .manga: "Series you changed yourself keep their own settings."
+        case .manga: "Page Layout is this Mac's own. Series you changed yourself keep their own settings."
         case .pdf: "PDFs follow Manga again, left to right, until you change something here. Series you changed yourself keep their own settings."
         case .books: "Books you changed yourself keep their own settings."
         }
