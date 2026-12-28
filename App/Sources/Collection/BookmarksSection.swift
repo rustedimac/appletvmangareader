@@ -438,7 +438,7 @@ private struct MacBookmarkNote: View {
 /// on screen: a download, what the reader kept, else the way the reader asks
 /// for that page. Kept, small, while the app runs.
 @MainActor
-private final class MacPagePictures {
+final class MacPagePictures {
     static let shared = MacPagePictures()
     /// Nil: there's none to show.
     private var found: [String: UIImage?] = [:]
@@ -464,7 +464,13 @@ private final class MacPagePictures {
         return found[target.id] ?? nil
     }
 
-    private func look(_ target: BookmarkTarget, _ model: AppModel) async throws -> UIImage? {
+    /// For Quick Look, not kept. Nil also where asking for it would leave a trace.
+    func page(_ chapter: Chapter, at page: Int, of series: SeriesSummary, size: CGSize, _ model: AppModel) async -> UIImage? {
+        try? await look(BookmarkTarget(series: series, chapter: chapter, page: page), model, chapter: chapter, size: size)
+    }
+
+    private func look(_ target: BookmarkTarget, _ model: AppModel, chapter known: Chapter? = nil,
+                      size: CGSize = CGSize(width: MacTableMetrics.cover.width * 2, height: MacTableMetrics.cover.height * 2)) async throws -> UIImage? {
         let ref = target.series.ref, key = DownloadKey(serverID: ref.serverID, seriesID: ref.seriesID, chapterID: target.chapterID)
         guard let client = model.client(for: ref), let kind = model.state.server(ref.serverID)?.kind else { return nil }
         guard !model.isBlurred(model.downloadedSummary(ref, title: target.series.title)) else { throw BookmarkTarget.ChapterGone() }
@@ -473,9 +479,9 @@ private final class MacPagePictures {
             // Asked again next time: that costs nothing, and it may be downloaded by then.
             guard kind.givesSinglePages() else { throw BookmarkTarget.ChapterGone() }
             // Not the model's: that one sends waiting progress and starts downloads.
-            func find() -> Chapter? { chapters[ref]?.first { $0.id == target.chapterID } }
+            func find() -> Chapter? { known ?? chapters[ref]?.first { $0.id == target.chapterID } }
             // Suwayomi's each time: what it has downloaded changes.
-            if find() == nil || kind == .suwayomi {
+            if find() == nil || kind == .suwayomi && known == nil {
                 let detail = try await client.seriesDetail(ref.seriesID)
                 guard !detail.summary.filterLevel.blursCover else { throw BookmarkTarget.ChapterGone() }
                 chapters[ref] = detail.chapters
@@ -489,8 +495,7 @@ private final class MacPagePictures {
             }
         }
         guard let url = chapterPages?.first(where: { $0.index == target.page })?.url else { return nil }
-        let size = CGSize(width: MacTableMetrics.cover.width * 2, height: MacTableMetrics.cover.height * 2)
-        return UIImage(cgImage: try await ImagePipeline.shared.load(url, server: client, targetSize: size, scaling: .fill).cgImage)
+        return UIImage(cgImage: try await ImagePipeline.shared.load(url, server: client, targetSize: size, scaling: known == nil ? .fill : .fit).cgImage)
     }
 }
 
@@ -544,6 +549,19 @@ struct BookmarkTarget: Identifiable {
         pageLabel = bookmark.bookOffset == nil ? bookmark.pageLabel : nil
         words = bookmark.excerpt
         note = bookmark.note
+    }
+
+    /// Where a chapter was left.
+    init(series: SeriesSummary, chapter: Chapter, page: Int) {
+        id = "\(series.ref.seriesID)|\(chapter.id)|\(page)"
+        self.series = series
+        chapterID = chapter.id
+        chapterTitle = chapter.title
+        self.page = page
+        bookOffset = nil
+        pageLabel = nil
+        words = ""
+        note = ""
     }
 
     init(_ highlight: BookHighlight) {

@@ -19,12 +19,20 @@ extension View {
                                  chromeVisible: Binding<Bool>, onClose: @escaping () -> Void) -> some View {
         background {
             if let session {
-                ReaderKeyCatcher(takesKeys: !yieldsKeys,
+                ReaderKeyCatcher(takesKeys: !yieldsKeys || Platform.isMac,
                                  pickedText: { session.lookup.pdfText?.picked?.text }) { key, shift, covered in
                     guard isActive else { return nil }
+                    // The Mac has no tool picker, so the keys stay here: Escape
+                    // stops annotating, before it would zoom out.
+                    if Platform.isMac, yieldsKeys, !covered {
+                        guard key == .escape else { return nil }
+                        onClose()
+                        return .back
+                    }
                     // Covered by its own options or Look Up: Escape closes
                     // them. By anything else: the keys aren't the reader's.
                     let ownLayer = session.isMenuPresented || session.lookup.isPanelPresented
+                        || session.lookup.pdfText?.openHighlight != nil || Platform.isMac && session.lookup.pdfText?.lookUp != nil
                     if covered, !(key == .escape && ownLayer) { return nil }
                     return ReaderKeyboard.perform(key, shift: shift, session: session,
                                                   chromeVisible: chromeVisible, onClose: onClose)
@@ -46,7 +54,9 @@ extension View {
                         if key == .escape { session.closePicture?() }
                         return nil
                     }
-                    if covered, !(key == .escape && (session.isMenuPresented || session.panel != nil)) { return nil }
+                    let ownLayer = session.isMenuPresented || session.panel != nil
+                        || Platform.isMac && (session.textLookUp != nil || session.openHighlightID != nil)
+                    if covered, !(key == .escape && ownLayer) { return nil }
                     return ReaderKeyboard.perform(key, shift: shift, book: session,
                                                   chromeVisible: chromeVisible, onClose: onClose)
                 }

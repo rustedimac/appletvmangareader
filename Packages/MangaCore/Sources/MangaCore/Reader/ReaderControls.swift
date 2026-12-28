@@ -128,7 +128,7 @@ public enum ReaderControls {
         ]),
         ("Marks and words", [
             Entry("⌘D", "Bookmark this page"),
-            Entry("⇧⌘A", "Annotate, or stop"),
+            Entry("⇧⌘A / Esc", "Annotate, or stop"),
             Entry("⌃⌘H", "Highlight the picked text"),
             Entry("⌘C", "Copy the picked text"),
             Entry("⌃⌘D", "Look Up at the pointer"),
@@ -167,6 +167,7 @@ public enum ReaderControls {
             Entry("Drag from empty space", "Select what the box touches; with ⌘ as well as the rest"),
             Entry("← → ↑ ↓", "Move the selection; with ⇧ extend it"),
             Entry("Return, double-click", "Read"),
+            Entry("Space / ⌘Y", "Quick Look at the selected cover"),
             Entry("⌘A / Esc", "Select all covers loaded so far, or none"),
             Entry("⌥⌘← / ⌥⌘→", "A library, Favorites or a list as covers, as a table"),
             Entry("⌘+ / ⌘-", "Bigger or smaller covers"),

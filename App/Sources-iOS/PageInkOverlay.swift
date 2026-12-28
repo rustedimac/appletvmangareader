@@ -383,7 +383,8 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
             if let previous = firstResponder { tools.hide(for: previous) }
             firstResponder = canvas
             tools.show(for: canvas)
-            canvas.becomeFirstResponder()
+            // For the picker, which the Mac doesn't have: there the reader keeps the keys.
+            if !Platform.isMac { canvas.becomeFirstResponder() }
         } else if let previous = firstResponder {
             tools.hide(for: previous)
             previous.resignFirstResponder()

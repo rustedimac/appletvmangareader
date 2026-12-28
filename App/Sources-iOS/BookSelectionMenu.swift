@@ -35,9 +35,19 @@ struct BookSelectionOverlay: View {
             }
         }
         .animation(.easeOut(duration: 0.15), value: session.isSelectingText)
-        .sheet(isPresented: Binding(get: { session.textLookUp != nil }, set: { if !$0 { session.textLookUp = nil } })) {
+        #if targetEnvironment(macCatalyst)
+        .macWordCard(isPresented: asksLookUp, at: selection.bounds) {
+            if let text = session.textLookUp { MacFittedCard { BookLookupSheet(text: text) } }
+        }
+        #else
+        .sheet(isPresented: asksLookUp) {
             if let text = session.textLookUp { BookLookupSheet(text: text) }
         }
+        #endif
+    }
+
+    private var asksLookUp: Binding<Bool> {
+        Binding(get: { session.textLookUp != nil }, set: { if !$0 { session.textLookUp = nil } })
     }
 
     private var menu: some View {
@@ -102,7 +112,7 @@ struct BookLookupSheet: View {
     var body: some View {
         Group {
             if let lookup {
-                LookupPanel(lookup: lookup, onClose: { dismiss() })
+                LookupPanel(lookup: lookup, onClose: Platform.isMac ? nil : { dismiss() })
             } else {
                 Color.clear
             }

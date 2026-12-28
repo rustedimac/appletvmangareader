@@ -94,6 +94,7 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
             if let page, block != nil {
                 Button { page.read(series) } label: { Label("Read", panelImage: "book") }
                 Button { page.showDetails(series) } label: { Label("Show Details", panelImage: "info.circle") }
+                Button { page.look() } label: { Label("Quick Look", panelImage: "eye") }
                 Divider()
             }
             ownItems

@@ -72,6 +72,7 @@ final class MacSeriesActions: MacPageActions {
         showTable = { _ in }
         stepCovers = { _ in }
         newList = nil
+        look = nil
     }
 
     struct Shown: Equatable {
@@ -98,6 +99,8 @@ final class MacSeriesActions: MacPageActions {
     @ObservationIgnored var stepCovers: (_ bigger: Bool) -> Void = { _ in }
     /// A new list with the selected covers; nil on a series page.
     @ObservationIgnored var newList: (() -> Void)?
+    /// Quick Look; nil on a series page.
+    @ObservationIgnored var look: (() -> Void)?
 
     /// "Mark Series as Read", "Mark 3 Series as Read".
     var series: String { shown.count > 1 ? "\(shown.count.formatted()) Series" : "Series" }
@@ -164,6 +167,10 @@ struct MacCommands: Commands {
             }
                 .macKey(.newList)
                 .disabled(tab == nil || model == nil)
+            // Space is the covers' own key: here it would take every space typed.
+            Button("Quick Look") { series?.look?() }
+                .macKey(.quickLook)
+                .disabled(series?.look == nil)
             let picture = tab == nil ? nil : MacPages.shared.front(MacPictureAction.self)
             Button("Add from Picture…") { picture?.run() }
                 .disabled(picture == nil)

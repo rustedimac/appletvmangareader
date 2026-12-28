@@ -24,6 +24,9 @@ struct LookupPanel: View {
     @State private var panelDraft: SharePanelDraft?
     /// The sentence going to the share sheet (Share Text).
     @State private var sharedText: SharedLookupText?
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.cardMeasured) private var cardMeasured
+    #endif
 
     private var text: LookupText { lookup.text }
 
@@ -38,7 +41,9 @@ struct LookupPanel: View {
                         .padding(.trailing, closeRoom)
                 } else if let selection = lookup.selection {
                     sentence(selection)
-                    words(selection)
+                    if !Platform.isMac || selection.run != nil || selection.tokens.contains(where: { $0.isWord || $0.isUnknownJapanese }) {
+                        words(selection)
+                    }
                     if let card = lookup.card {
                         LookupCardView(card: card, lookup: lookup, candidates: selection.candidates, candidate: selection.candidate,
                                        sameReading: lookup.sameReading,
@@ -52,8 +57,11 @@ struct LookupPanel: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, margin)
-            .padding(.top, onClose == nil ? Space.xl : Space.l)
-            .padding(.bottom, Space.xl)
+            .padding(.top, onClose == nil && !Platform.isMac ? Space.xl : Space.l)
+            .padding(.bottom, Platform.isMac ? Space.l : Space.xl)
+            #if targetEnvironment(macCatalyst)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardMeasured?($0) }
+            #endif
         }
         .overlay(alignment: .topTrailing) {
             if let onClose {
@@ -157,7 +165,7 @@ struct LookupPanel: View {
                         Label(text(.shareText), panelImage: "square.and.arrow.up")
                     }
                     .accessibilityIdentifier("lookup.share.text")
-                    if !featureAccess.isUnlocked(.sharePanel) {
+                    if hasPagePicture, !featureAccess.isUnlocked(.sharePanel) {
                         Text("\(text(.sharePanel)): \(FeatureAccessChoice.lockedLabel)")
                             .accessibilityIdentifier("lookup.share.locked")
                     }
@@ -205,12 +213,15 @@ struct LookupPanel: View {
         }
     }
 
+    /// Text of a book or a PDF has no picture of its page to cut a panel from.
+    private var hasPagePicture: Bool { lookup.selection.map { lookup.picture(of: $0.page) != nil } ?? false }
+
     /// Share Panel (docs/LOOKUP.md, "Share Panel"): the panel around the
     /// bubble on a card. It asks the feature gate; where it's locked the
     /// button isn't shown and the sentence's menu says so in one line.
     @ViewBuilder
     private func sharePanelButton() -> some View {
-        if featureAccess.isUnlocked(.sharePanel) {
+        if hasPagePicture, featureAccess.isUnlocked(.sharePanel) {
             Button {
                 panelDraft = lookup.sharePanelDraft()
             } label: {
@@ -333,11 +344,13 @@ struct FuriganaText: View {
             ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
                 let pad = padding(index, pieces, fonts)
                 VStack(spacing: 0) {
-                    Text(piece.ruby ?? " ")
-                        .font(AppFont.ui(.caption2, family: .zenKakuGothicNew))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1) // full-text: fixedSize, never cut
-                        .fixedSize()
+                    if !Platform.isMac || spans.contains(where: { $0.ruby != nil }) {
+                        Text(piece.ruby ?? " ")
+                            .font(AppFont.ui(.caption2, family: .zenKakuGothicNew))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1) // full-text: fixedSize, never cut
+                            .fixedSize()
+                    }
                     Text(piece.text)
                         .font(AppFont.ui(.title3, family: .zenKakuGothicNew))
                         .lineLimit(1) // full-text: fixedSize, never cut

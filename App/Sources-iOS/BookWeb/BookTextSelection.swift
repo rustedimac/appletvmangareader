@@ -269,6 +269,8 @@ struct BookTextHoldLayer: UIViewRepresentable {
         }
         view.onBegin = {
             session.textSelection = nil
+            // Another pick: the Mac's card is the one before's.
+            if session.textLookUp != nil { session.textLookUp = nil }
             session.isSelectingText = true
         }
         view.onPress = { [weak view] point, extend, unit in

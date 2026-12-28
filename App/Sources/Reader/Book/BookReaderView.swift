@@ -93,7 +93,14 @@ struct BookReaderView: View {
         // The finger lifting off a hold isn't a tap; the next tap drops the pick.
         if session.isSelectingText || Date.now.timeIntervalSince(session.selectionEndedAt) < 0.4 { return }
         if session.textSelection != nil {
+            #if targetEnvironment(macCatalyst)
+            // A click with Look Up's card open: on to another word.
+            let goesOn = session.textLookUp != nil && window.map { $0.isText?($0.pointer) == true } == true
             session.clearTextSelection()
+            if goesOn { window?.lookUp?() }
+            #else
+            session.clearTextSelection()
+            #endif
             return
         }
         let reader = model.defaultReaderSettings
@@ -258,6 +265,10 @@ struct BookReaderView: View {
                     .contextMenu { if let window { MacPageMenu(window: window) } }
                     .onAppear {
                         window?.lookUp = { atPointer { await session.lookUpText(at: $0, in: pictureViewer) } }
+                        window?.closeCard = { [weak session] isOnPage in
+                            session?.openHighlightID = nil
+                            if !isOnPage { session?.textLookUp = nil }
+                        }
                         window?.isText = { [weak session, weak pictureViewer] in
                             guard let session, let pictureViewer else { return false }
                             return session.isText(at: pictureViewer.convert($0, from: nil), in: pictureViewer)
@@ -275,6 +286,19 @@ struct BookReaderView: View {
                     .allowsHitTesting(false)
                     .ignoresSafeArea()
                     .clearsDockedBars()
+                #if targetEnvironment(macCatalyst)
+                Color.clear
+                    .allowsHitTesting(false)
+                    .macWordCard(isPresented: Binding(get: { session.openHighlight != nil },
+                                                      set: { if !$0 { session.openHighlightID = nil } }),
+                                 at: session.openHighlightPlace) {
+                        if let open = session.openHighlight {
+                            BookHighlightCard(highlight: open) { session.openHighlightID = nil }.id(open.id)
+                        }
+                    }
+                    .ignoresSafeArea()
+                    .clearsDockedBars()
+                #endif
                 // Pictures lift out of the page over everything, bars too.
                 BookPictureViewerLayer(viewer: pictureViewer, session: session,
                                        canStart: !showsWords(session) && !session.isMenuPresented && session.panel == nil)
@@ -366,6 +390,7 @@ struct BookReaderView: View {
                     .clearsDockedBars()
                     #endif
             }
+            #if !targetEnvironment(macCatalyst)
             if let session, session.openHighlight != nil {
                 // A tap anywhere else closes the card (the note is kept).
                 Color.clear
@@ -383,6 +408,7 @@ struct BookReaderView: View {
                     .clearsDockedBars()
                     #endif
             }
+            #endif
             // The brightness level while a finger slides on a side edge.
             ReaderBrightnessIndicator()
                 .ignoresSafeArea()
