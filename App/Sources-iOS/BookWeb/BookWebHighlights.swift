@@ -190,6 +190,9 @@ extension BookReaderSession {
                                       section: web.section, start: start, end: end, text: picked.text,
                                       color: nextHighlightColor)
         model.setBookHighlight(highlight)
+        #if targetEnvironment(macCatalyst)
+        openHighlightPlace = picked.bounds
+        #endif
         clearTextSelection()
         openHighlightID = highlight.id
         Task { await settleHighlights(in: web) }
@@ -201,6 +204,10 @@ extension BookReaderSession {
         let local = view.convert(point, to: web.webView)
         guard let hit = webHighlightBoxes.last(where: { $0.rects.contains { $0.insetBy(dx: -4, dy: -4).contains(local) } })
         else { return nil }
+        #if targetEnvironment(macCatalyst)
+        // The line that was clicked.
+        openHighlightPlace = hit.rects.first { $0.insetBy(dx: -4, dy: -4).contains(local) }.map { view.convert($0, from: web.webView) }
+        #endif
         return chapterHighlights.first { $0.id == hit.id }
     }
 }

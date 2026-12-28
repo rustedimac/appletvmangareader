@@ -207,6 +207,10 @@ final class BookReaderSession {
     #endif
     /// The highlight whose card (colour, note) is open.
     var openHighlightID: UUID?
+    #if targetEnvironment(macCatalyst)
+    /// Its words on the page, which the card points at.
+    @ObservationIgnored var openHighlightPlace: CGRect?
+    #endif
 
     /// Word by Word, while it's up over the page (docs/WORD_BY_WORD.md).
     var wordByWord: BookWordByWord?
@@ -1611,6 +1615,8 @@ extension BookReaderSession {
         web.show(pageNow: page)
         webStage.show(web.webView, beside: partners.map(\.webView))
         clearTextSelection()
+        // The Mac's card points at words of the page before.
+        if Platform.isMac, openHighlightID != nil { openHighlightID = nil }
         webPictures = []
         webLinks = []
         webMedia = []
@@ -1665,7 +1671,7 @@ extension BookReaderSession {
 
     func fixedScreen(_ section: Int) -> [Int] {
         guard let pages = manifest?.fixedPages, !pages.isEmpty else { return [section] }
-        return BookFixedLayout.screen(of: section, pages: pages, landscape: viewport.width > viewport.height,
+        return BookFixedLayout.screen(of: section, pages: pages, landscape: viewport.width + panelsWidth > viewport.height,
                                       rightToLeft: fixedRightToLeft)
     }
 

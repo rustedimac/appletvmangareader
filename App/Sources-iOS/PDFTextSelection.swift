@@ -52,6 +52,10 @@ final class PDFTextSelection {
 
     /// The highlight whose card (colour, note) is open.
     var openHighlight: UUID?
+    /// The words it was opened from, in the window: the Mac's card points at them.
+    var openHighlightPlace: CGRect?
+    /// The picked words, once Look Up is open on them.
+    var lookUp: String?
 
     @ObservationIgnored private var document: PDFDocument?
     @ObservationIgnored private var opened: String?
@@ -104,6 +108,8 @@ final class PDFTextSelection {
 
     /// The hold passed on a word: it's picked, and the finger's moves extend it.
     func begin(_ word: PDFSelection, page: PDFPage, point: CGPoint, spot: LookupSession.Spot) {
+        // Another pick: the Mac's card is the one before's.
+        if lookUp != nil { lookUp = nil }
         anchor = (word, page, point, spot)
         isSelecting = true
         show(word, page: page, spot: spot)
@@ -127,6 +133,10 @@ final class PDFTextSelection {
         anchor = nil
         isSelecting = false
         if picked != nil { picked = nil }
+        // The Mac's cards point at words here. A sheet stays when the screen turns.
+        guard Platform.isMac else { return }
+        if lookUp != nil { lookUp = nil }
+        if openHighlight != nil { openHighlight = nil }
     }
 
     /// True the first time a chapter's picture-only page is held.
@@ -231,7 +241,8 @@ struct PDFSelectionOverlay: View {
     /// "Highlight", or "Edit Highlight" when the pick is inside one.
     let highlightTitle: String
     let onHighlight: (PDFTextSelection.Picked) -> Void
-    @State private var lookUp: String?
+    /// The Mac: a click at this place of the window, with Look Up's card open.
+    let lookUpNext: (CGPoint) -> Void
     @State private var menuWidth: CGFloat = 320
 
     var body: some View {
@@ -256,7 +267,12 @@ struct PDFSelectionOverlay: View {
                             .contentShape(Rectangle())
                             #if targetEnvironment(macCatalyst)
                             // The drag that picked it would clear it at once.
-                            .onTapGesture { selection.clear() }
+                            .onTapGesture(coordinateSpace: .global) { place in
+                                let goesOn = selection.lookUp != nil
+                                selection.clear()
+                                // Once the card is gone: an open one wouldn't move.
+                                if goesOn { Task { lookUpNext(place) } }
+                            }
                             #else
                             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in selection.clear() })
                             #endif
@@ -273,10 +289,18 @@ struct PDFSelectionOverlay: View {
         }
         // Touches go to the page unless there's a menu to tap.
         .allowsHitTesting(selection.picked != nil)
-        .sheet(isPresented: Binding(get: { lookUp != nil }, set: { if !$0 { lookUp = nil } })) {
-            if let lookUp { BookLookupSheet(text: lookUp) }
+        #if targetEnvironment(macCatalyst)
+        .macWordCard(isPresented: asksLookUp, at: selection.picked?.bounds, isInWindow: true) {
+            if let lookUp = selection.lookUp { MacFittedCard { BookLookupSheet(text: lookUp) } }
         }
+        #else
+        .sheet(isPresented: asksLookUp) {
+            if let lookUp = selection.lookUp { BookLookupSheet(text: lookUp) }
+        }
+        #endif
     }
+
+    private var asksLookUp: Binding<Bool> { Binding(get: { selection.lookUp != nil }, set: { if !$0 { selection.lookUp = nil } }) }
 
     private func menu(_ picked: PDFTextSelection.Picked) -> some View {
         let text = picked.text
@@ -291,7 +315,7 @@ struct PDFSelectionOverlay: View {
                 onHighlight(picked)
             }
             Divider().frame(height: Size.minTarget / 2)
-            button("Look Up", id: "pdf.selection.lookUp") { lookUp = text }
+            button("Look Up", id: "pdf.selection.lookUp") { selection.lookUp = text }
             Divider().frame(height: Size.minTarget / 2)
             ShareLink(item: text) { label("Share") }
                 .accessibilityIdentifier("pdf.selection.share")

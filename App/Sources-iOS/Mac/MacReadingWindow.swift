@@ -120,6 +120,7 @@ final class MacReadingWindowModel {
         }
     }
     @ObservationIgnored var width: CGFloat = 0 { didSet { placePanels() } }
+    @ObservationIgnored var size = CGSize.zero
 
     /// How wide the panels are to the page: only once a drag ends, as a book sets
     /// its text again for every width.
@@ -136,7 +137,11 @@ final class MacReadingWindowModel {
         // Gone, a panel's field would still have the keys.
         if !Set(panels).isSubset(of: now) { UIResponder.endTyping() }
         if panels.contains(.contents), !now.contains(.contents) { finds = false }
-        if now != panels { panels = now }
+        if now != panels {
+            panels = now
+            // Full screen can bring one back, after it put the bars away.
+            if isFullScreen, !now.isEmpty { showBars?(true) }
+        }
         // Not where it's a popover: two of one panel would both hear what's asked of it.
         let kept = built.union(now).filter(fits)
         if kept != built { built = kept }
@@ -250,6 +255,17 @@ final class MacReadingWindowModel {
     @ObservationIgnored var close: (() -> Void)?
     /// At the pointer: Look Up and Read Aloud from Here.
     @ObservationIgnored var lookUp: (() -> Void)?
+    /// A click with Look Up's card open.
+    @ObservationIgnored var lookUpNext: (() -> Void)?
+    /// Closes a card at a word (`macWordCard`): a highlight's at every click, Look
+    /// Up's at one beside the page. On the page it may go on to another word.
+    @ObservationIgnored var closeCard: ((_ isOnPage: Bool) -> Void)?
+
+    func pressed(_ at: CGPoint, in size: CGSize) {
+        let bar = docksBars ? ReaderBarMetrics.dockedHeight : 0
+        let page = CGRect(x: sides.leading, y: bar, width: size.width - sides.width, height: size.height - bar - (isSmall ? 0 : bar))
+        closeCard?(page.contains(at))
+    }
     @ObservationIgnored var readAloud: (() -> Void)?
     /// In the window's coordinates.
     @ObservationIgnored private(set) var pointer = CGPoint.zero
@@ -439,7 +455,7 @@ final class MacReadingWindowModel {
     func empty() {
         rest?.cancel()
         reader = nil
-        (close, lookUp, readAloud, showBars, isText) = (nil, nil, nil, nil, nil)
+        (close, lookUp, lookUpNext, closeCard, readAloud, showBars, isText) = (nil, nil, nil, nil, nil, nil, nil)
     }
 
     private func applyButtons() {
@@ -524,6 +540,10 @@ struct MacReadingWindow: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: Bool.self) { MacReadingWindowModel.isSmall($0.size) } action: { window.isSmall = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { window.width = $0 }
+        .background {
+            GeometryReader { room in Color.clear.onChange(of: room.size, initial: true) { window.size = $1 } }
+        }
+        .gesture(MacPress { at, _ in window.pressed(at, in: window.size) })
         // The reader's top bar takes the title bar's place.
         .ignoresSafeArea(.container, edges: .top)
         .environment(window)
