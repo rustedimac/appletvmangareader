@@ -256,6 +256,7 @@ struct SeriesDetailContent: View {
         #if targetEnvironment(macCatalyst)
         .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
         .macPage(macActions)
+        .modifier(MacPageNotice()) // a pushed page doesn't have its first page's
         .onChange(of: macShown, initial: true) { _, shown in
             macActions.shown = shown
             macActions.favorite = { model.toggleFavorite(summary) }
@@ -516,16 +517,10 @@ struct SeriesDetailContent: View {
     func markSelected(_ chapters: [Chapter], read: Bool) {
         let changed = read ? chapters.filter { !$0.isRead } : chapters.filter { $0.isRead || $0.lastPageRead > 0 }
         guard !changed.isEmpty else { return }
-        let snapshot = model.progressSnapshot(series.ref)
+        let mark = model.readMark(read ? .read : .unread, changed, of: series.ref, libraryID: summary.libraryID)
         if read { markRead(changed) } else { markUnread(changed) }
-        let libraryID = summary.libraryID
         let what = changed.count == 1 ? "the chapter" : "\(changed.count.formatted()) chapters"
-        model.offerUndo("Marked \(what) \(read ? "read" : "unread")") { [model] in
-            Task {
-                await model.restoreReadState(snapshot, chapters: changed, libraryID: libraryID)
-                await load()
-            }
-        }
+        model.offerUndo("Marked \(what) \(read ? "read" : "unread")", of: [mark], then: load)
     }
     #else
     private var page: some View {
@@ -2032,46 +2027,37 @@ struct SeriesDetailContent: View {
     }
 
     private func perform(_ mark: BulkMark) {
-        let snapshot = model.progressSnapshot(series.ref)
-        let changed: [Chapter]
+        func made(_ kind: ReadMarkUndo.Kind, _ changed: [Chapter], ids: Set<String>? = nil) -> AppModel.ReadMark {
+            model.readMark(kind, changed, ids: ids, of: series.ref, libraryID: summary.libraryID)
+        }
+        let undo: AppModel.ReadMark
         switch mark {
         case .read(let chapters, _):
-            changed = chapters
+            undo = made(.read, chapters)
             markRead(chapters)
         case .seriesUnread(let hadProgress):
-            changed = hadProgress
+            undo = made(.seriesUnread, hadProgress)
             markUnread(nil)
         case .volume(let v, true):
-            changed = v.chapters.filter { !$0.isRead }
+            let changed = v.chapters.filter { !$0.isRead }
+            undo = made(.read, changed)
             markRead(changed)
         case .volume(let v, false):
             // Undo puts back the places these chapters had.
-            changed = v.chapters.filter { $0.isRead || $0.lastPageRead > 0 }
+            undo = made(.unread, v.chapters.filter { $0.isRead || $0.lastPageRead > 0 }, ids: Set(v.chapters.map(\.id)))
             markUnread(v.chapters)
         }
         guard !Platform.isTV else { return }
-        let libraryID = summary.libraryID
-        model.undoCenter.post(mark.notice) { [model] in
-            Task {
-                await model.restoreReadState(snapshot, chapters: changed, libraryID: libraryID)
-                await load()
-            }
-        }
+        model.offerUndo(mark.notice, of: [undo], then: load)
     }
 
     /// One chapter's Mark as Read / Unread: done at once, with Undo on
     /// iPhone and iPad (Mark as Unread clears a half-read chapter's page,
     /// which Undo puts back).
     private func markOne(_ chapter: Chapter, read: Bool) {
-        let snapshot = model.progressSnapshot(series.ref)
+        let mark = model.readMark(read ? .read : .unread, [chapter], of: series.ref, libraryID: summary.libraryID)
         if read { markRead([chapter]) } else { markUnread([chapter]) }
-        let libraryID = summary.libraryID
-        model.offerUndo(read ? "Marked the chapter read" : "Marked the chapter unread") { [model] in
-            Task {
-                await model.restoreReadState(snapshot, chapters: [chapter], libraryID: libraryID)
-                await load()
-            }
-        }
+        model.offerUndo(read ? "Marked the chapter read" : "Marked the chapter unread", of: [mark], then: load)
     }
 
     /// Shows the chapters as read right away, then saves and reloads.

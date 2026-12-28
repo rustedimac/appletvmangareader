@@ -636,7 +636,7 @@ private struct AboveUndoBar: ViewModifier {
 
     func body(content: Content) -> some View {
         let center = model.undoCenter
-        let lift = isOn && center.notice != nil ? UndoBar.gap + center.barHeight : 0
+        let lift = isOn && !Platform.isMac && center.notice != nil ? UndoBar.gap + center.barHeight : 0
         content
             .padding(.bottom, lift)
             .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0), value: lift)

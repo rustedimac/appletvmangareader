@@ -84,7 +84,7 @@ extension AppModel {
         let before = readingList(id)?.sort
         update { $0.shuffleReadingList(id, profile: profile) }
         guard !Platform.isTV else { return }
-        undoCenter.post("List shuffled") { [weak self] in
+        offerUndo("List shuffled", as: "Shuffle", while: { [weak self] in self?.readingList(id)?.sort }) { [weak self] in
             self?.setListSort(before, list: id)
         }
     }
@@ -296,7 +296,8 @@ extension AppModel {
         rules.rules.removeAll { ids.contains($0.id) }
         guard rules != before else { return }
         setSmartListRules(rules, list: id)
-        undoCenter.post(ids.count == 1 ? "Rule deleted" : "\(ids.count) rules deleted") { [weak self] in
+        offerUndo(ids.count == 1 ? "Rule deleted" : "\(ids.count) rules deleted", as: ids.count == 1 ? "Delete Rule" : "Delete Rules",
+                  while: { [weak self] in self?.readingList(id)?.rules }) { [weak self] in
             self?.setSmartListRules(before, list: id)
         }
     }
@@ -345,11 +346,18 @@ extension AppModel {
         update { state in
             for item in going { state.setSeries(item, inReadingList: id, false, profile: profile) }
         }
-        offerUndo("Removed \(going.count == 1 ? "" : "\(going.count) ")from \u{201C}\(old.name)\u{201D}") { [weak self] in
+        offerUndo("Removed \(going.count == 1 ? "" : "\(going.count) ")from \u{201C}\(old.name)\u{201D}", as: "Remove from \u{201C}\(old.name)\u{201D}",
+                  while: { [weak self] in self?.listed(going, in: id, profile: profile) }) { [weak self] in
             self?.update { state in
                 for item in going { state.restoreSeries(item, inReadingList: old, profile: profile) }
             }
         }
+    }
+
+    /// Which of `series` a list has; nil once it's gone.
+    func listed(_ series: [SeriesSummary], in id: UUID, profile: UUID) -> [SeriesRef]? {
+        let refs = Set(series.map(\.ref))
+        return state.readingList(id, profile: profile)?.items.map(\.ref).filter(refs.contains)
     }
 
     /// The cleaned name, numbered when another list (not `id`) has it.

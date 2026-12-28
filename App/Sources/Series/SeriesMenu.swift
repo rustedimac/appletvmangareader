@@ -220,7 +220,7 @@ extension AppModel {
     /// ones that couldn't be marked; they don't stop the rest.
     func markWholeSeries(_ series: [SeriesSummary], read: Bool) async -> [(title: String, error: Error)] {
         let profile = activeProfile.id
-        var marked: [(before: ProgressSnapshot, changed: [Chapter], libraryID: String?)] = []
+        var marked: [ReadMark] = []
         var failed: [(title: String, error: Error)] = []
         for item in series {
             // Someone else is reading now.
@@ -245,7 +245,7 @@ extension AppModel {
             let libraryID = item.libraryID ?? detail.summary.libraryID
             // Marked on this device first: Undo is offered even when only the
             // server call fails.
-            marked.append((progressSnapshot(ref), changed, libraryID))
+            marked.append(readMark(read ? .read : .seriesUnread, changed, of: ref, libraryID: libraryID))
             do {
                 if read { try await markRead(changed, in: ref, libraryID: libraryID) } else { try await markSeriesUnread(ref) }
             } catch {
@@ -255,11 +255,7 @@ extension AppModel {
         // Someone else is reading now: the notice would show to them.
         guard !marked.isEmpty, activeProfile.id == profile else { return failed }
         let what = marked.count == 1 ? "the series" : "\(marked.count.formatted()) series"
-        offerUndo("Marked \(what) \(read ? "read" : "unread")") { [weak self] in
-            Task {
-                for one in marked { await self?.restoreReadState(one.before, chapters: one.changed, libraryID: one.libraryID) }
-            }
-        }
+        offerUndo("Marked \(what) \(read ? "read" : "unread")", of: marked)
         return failed
     }
 }

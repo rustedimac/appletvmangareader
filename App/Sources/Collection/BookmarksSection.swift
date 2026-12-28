@@ -370,7 +370,8 @@ struct MacBookmarks: View {
     private func remove(_ ids: [String]) {
         let bookmarks = model.visibleBookmarks.filter { ids.contains($0.id) }
         let highlights = model.visibleBookHighlights.filter { ids.contains($0.id.uuidString) }
-        model.undoCenter.asOne(ids.count > 1 ? "Removed \(ids.count) bookmarks" : bookmarks.isEmpty ? "Removed the highlight" : "Removed the bookmark") {
+        model.undoCenter.asOne(ids.count > 1 ? "Removed \(ids.count) bookmarks" : bookmarks.isEmpty ? "Removed the highlight" : "Removed the bookmark",
+                               as: ids.count > 1 ? "Remove Bookmarks" : bookmarks.isEmpty ? "Remove Highlight" : "Remove Bookmark") {
             for bookmark in bookmarks { model.removeBookmark(bookmark, undoable: true) }
             for highlight in highlights { model.removeBookHighlight(highlight) }
         }

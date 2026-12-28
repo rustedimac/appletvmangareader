@@ -19,7 +19,10 @@ final class MacLists {
         guard let list = model.createList(named: "New List") else { return }
         if !series.isEmpty { model.addSeries(series, toList: list.id, offersFavorites: false) }
         added = series
-        if offersUndo { model.offerUndo("Made a list") { [weak model] in model?.deleteList(list.id) } }
+        if offersUndo {
+            model.offerUndo("Made a list", as: "New List",
+                            while: { [weak model] in model?.readingList(list.id)?.items.map(\.ref) }) { [weak model] in model?.deleteList(list.id) }
+        }
         naming = list.id
     }
 

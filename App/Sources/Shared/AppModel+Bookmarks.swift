@@ -67,7 +67,11 @@ extension AppModel {
             removal = Task { try? await client.setBookmark(false, bookmark) }
         }
         if undoable {
-            offerUndo("Removed the bookmark") { [weak self] in
+            let isThere: @MainActor () -> Bool? = { [weak self] in
+                self?.state.bookmarks(profile: profile).contains { $0.id == bookmark.id }
+            }
+            // Sent to a server, what's there now can't be told.
+            offerUndo("Removed the bookmark", as: "Remove Bookmark", while: removal == nil ? isThere : nil) { [weak self] in
                 self?.restoreBookmark(bookmark, profile: profile, after: removal)
             }
         }
@@ -190,7 +194,7 @@ extension AppModel {
         let before = favoritesSort
         update { $0.shuffleFavorites(profile: profile) }
         guard !Platform.isTV else { return }
-        undoCenter.post("Favorites shuffled") { [weak self] in
+        offerUndo("Favorites shuffled", as: "Shuffle", while: { [weak self] in self?.favoritesSort }) { [weak self] in
             self?.setFavoritesSort(before)
         }
     }

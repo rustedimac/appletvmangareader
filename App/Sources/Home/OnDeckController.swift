@@ -141,7 +141,7 @@ extension AppModel {
         }
         let chapter = chapters[index]
         let libraryID = entry.libraryID ?? detail.summary.libraryID
-        let snapshot = progressSnapshot(entry.series)
+        let mark = readMark(.read, [chapter], of: entry.series, libraryID: libraryID)
         let profile = activeProfile.id
         let guest = isGuest
         // `markRead` marks it on this device before asking the server, so
@@ -161,14 +161,13 @@ extension AppModel {
         if moves { onDeck.setEntry(next, profile: profile, guest: guest) }
         // Someone else is reading now: the notice would show to them.
         guard activeProfile.id == profile else { return }
-        undoCenter.post("Marked as read") { [weak self] in
+        offerUndo("Marked as read", of: [mark], first: { [weak self] in
             guard let self else { return }
             // The bar comes back unless something else went on deck since.
             if moves, self.activeProfile.id == profile, self.onDeck.entry(profile: profile, guest: guest) == next {
                 self.onDeck.setEntry(entry, profile: profile, guest: guest)
             }
-            Task { await self.restoreReadState(snapshot, chapters: [chapter], libraryID: libraryID) }
-        }
+        })
         if let serverError {
             throw OnDeckError.serverMissed((serverError as? LocalizedError)?.errorDescription
                                            ?? serverError.localizedDescription)
