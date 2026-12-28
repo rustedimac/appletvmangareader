@@ -227,6 +227,28 @@ and **Options** on the right (⌥⌘I). Find (⌘F) takes the place of Contents'
   themselves as one where `isReaderOptions` is set, so a new option goes in the
   shared menu and shows here too. On and Off are in one place, `MacOptionToggle`.
 
+## Cards at a word and drawing
+
+- Look Up and a highlight's options are cards that point at the word
+  (`macWordCard`), 320 pt wide and as high as their text, up to 420 pt. The page
+  doesn't move. Escape, a click outside or a page turn closes one; a click on
+  another word moves Look Up there.
+- The page gets the clicks beside a card (`PassesClicks`), so the system doesn't
+  close it: `MacReadingWindowModel.pressed` does.
+- A popover inherits no app data, no menu values and no button style. `macWordCard`
+  hands them on.
+- Apple's tool picker never shows on the Mac. Annotate puts `MacInkRow` in the
+  bottom bar: pen, marker and eraser, six colors that show on white and on dark
+  pages, three widths. `MacInk` keeps the choice on this Mac.
+
+## Quick Look
+
+Space shows the selected cover's series over the covers (`MacQuickLook`): the page
+you stopped at, or the cover. Nothing is changed or sent: `AppModel.peek` and
+`MacPagePictures.page` only read. Where a server gives no page without a trace
+(OPDS, Calibre, folders, books, PDFs, a Suwayomi chapter that isn't on the server),
+the cover stays. A series behind the parental PIN shows no more than its cover does.
+
 ## Keys, trackpad and menus
 
 The keys are in [CONTROLS.md](CONTROLS.md), "Mac: trackpad, mouse and menu
