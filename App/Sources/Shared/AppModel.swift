@@ -317,6 +317,7 @@ final class AppModel {
     /// Starts or ends a guest session. Only `AppModel+Guest.swift` calls it.
     func setGuestSession(_ session: GuestSession?) {
         guestSession = session
+        macLayout = Self.savedMacLayout
         // The profile that started it needs its PIN to get back in.
         if let session { locks.lock(session.hostProfileID) }
         // A guest's preloaded chapters go to a temporary folder that is
@@ -1418,9 +1419,14 @@ final class AppModel {
     /// Manga's page layout on this Mac: kept here, never in the profile. One
     /// page suits a phone held upright and says nothing about a wide window.
     /// nil on the other devices, whose layout is the profile's.
-    private(set) var macLayout: PageLayout? = Platform.isMac
-        ? UserDefaults.standard.string(forKey: "mac.pageLayout").flatMap(PageLayout.init) ?? .automatic : nil {
-        didSet { UserDefaults.standard.set(macLayout?.rawValue, forKey: "mac.pageLayout") }
+    private(set) var macLayout = savedMacLayout {
+        // A guest's choice goes with the guest (`setGuestSession`).
+        didSet { if guestSession == nil, let macLayout { UserDefaults.standard.set(macLayout.rawValue, forKey: "mac.pageLayout") } }
+    }
+
+    private static var savedMacLayout: PageLayout? {
+        guard Platform.isMac else { return nil }
+        return UserDefaults.standard.string(forKey: "mac.pageLayout").flatMap(PageLayout.init) ?? .automatic
     }
 
     func readerSettings(for ref: SeriesRef) -> ReaderSettings {

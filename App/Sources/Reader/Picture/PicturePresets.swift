@@ -125,6 +125,8 @@ struct CompareButton: View {
         #if targetEnvironment(macCatalyst)
         PanelValueRow(title: "Show Original", isOn: session.comparesOriginal) { session.comparesOriginal.toggle() }
             .accessibilityIdentifier("reader.menu.picture.compare")
+            // A new choice shows at once.
+            .onChange(of: session.settings.picture) { session.comparesOriginal = false }
             .onDisappear { session.comparesOriginal = false }
         #else
         // The press does the work (`PressReportingStyle`); letting go ends it.

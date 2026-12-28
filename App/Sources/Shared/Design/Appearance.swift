@@ -78,7 +78,8 @@ enum PosterPlaceholder {
 extension UIColor {
     /// `.secondary` for UIKit and for places that need a plain colour.
     static let supportingLabel = Platform.isMac
-        ? UIColor { $0.userInterfaceStyle == .dark ? .secondaryLabel : UIColor(white: 0, alpha: 0.58) } : .secondaryLabel
+        ? UIColor { $0.userInterfaceStyle == .dark ? .secondaryLabel : UIColor(white: 0, alpha: $0.accessibilityContrast == .high ? 0.72 : 0.58) }
+        : .secondaryLabel
 }
 
 #if targetEnvironment(macCatalyst)
@@ -96,7 +97,8 @@ enum TextLevel {
             // Named in full: `AnyShapeStyle(.secondary)` would be this again, for ever.
             switch level {
             case .primary: AnyShapeStyle(HierarchicalShapeStyle.primary)
-            case .secondary where environment.colorScheme == .light: AnyShapeStyle(HierarchicalShapeStyle.primary.opacity(0.68))
+            case .secondary where environment.colorScheme == .light:
+                AnyShapeStyle(HierarchicalShapeStyle.primary.opacity(environment.colorSchemeContrast == .increased ? 0.85 : 0.68))
             case .secondary: AnyShapeStyle(HierarchicalShapeStyle.secondary)
             case .tertiary: AnyShapeStyle(HierarchicalShapeStyle.tertiary)
             }

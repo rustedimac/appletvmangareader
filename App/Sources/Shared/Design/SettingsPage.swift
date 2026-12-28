@@ -592,10 +592,6 @@ enum SettingsFieldFont {
 }
 
 #if os(iOS)
-/// A settings page's title. A tab's root (Settings) has its name in the bar
-/// row like every other tab (`browseBar`, John 2026-12-20: every main tab
-/// has its header title or none does). A pushed page has the small title
-/// in the bar beside Back (John 2026-12-08).
 #if targetEnvironment(macCatalyst)
 /// The PIN pad where a page of the Settings window will be: its ground and Back.
 struct MacSettingsPINPage: ViewModifier {
@@ -612,6 +608,10 @@ struct MacSettingsPINPage: ViewModifier {
 }
 #endif
 
+/// A settings page's title. A tab's root (Settings) has its name in the bar
+/// row like every other tab (`browseBar`, John 2026-12-20: every main tab
+/// has its header title or none does). A pushed page has the small title
+/// in the bar beside Back (John 2026-12-08).
 private struct SettingsTitleMode: ViewModifier {
     let title: String
     let isTabRoot: Bool
