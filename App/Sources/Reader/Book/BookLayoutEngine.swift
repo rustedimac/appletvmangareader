@@ -20,13 +20,27 @@ struct BookPageGeometry: Equatable {
 
     /// TV-safe margins: text never sits in the overscan band, and the
     /// bottom leaves room for the position line.
-    static func make(viewport: CGSize, columns: Int, margins: BookMargins = .normal) -> BookPageGeometry {
+    ///
+    /// `line`: the widest a line reads well (`readableLine`); the rest of a wide
+    /// window goes to the margins.
+    static func make(viewport: CGSize, columns: Int, margins: BookMargins = .normal, line: CGFloat = .infinity) -> BookPageGeometry {
         #if os(tvOS)
         return tv(viewport: viewport, columns: columns, margins: margins)
         #else
-        return touch(viewport: viewport, columns: columns, margins: margins)
+        return touch(viewport: viewport, columns: columns, margins: margins, line: line)
         #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    /// `BookLineLength.letters` in the book's own font and size.
+    @MainActor static func readableLine(_ settings: BookSettings, script: BookScript) -> CGFloat {
+        let size = CGFloat(settings.fontSize) * textScale
+        guard !script.isCJK else { return size * BookLineLength.fullWidthLetters }
+        let sample = BookLineLength.sample as NSString
+        let font = BookFontLibrary.shared.font(for: script, settings: settings, size: size)
+        return sample.size(withAttributes: [.font: font]).width / CGFloat(sample.length) * BookLineLength.letters
+    }
+    #endif
 
     /// iPhone and iPad: the side margin, growing with the screen. A phone
     /// held sideways keeps the text clear of the Dynamic Island.
@@ -42,7 +56,7 @@ struct BookPageGeometry: Equatable {
 
     /// iPhone and iPad: two columns only when each is a comfortable line
     /// long, otherwise one column of at most 600 pt (Narrow 720, Wide 480).
-    private static func touch(viewport: CGSize, columns: Int, margins: BookMargins) -> BookPageGeometry {
+    private static func touch(viewport: CGSize, columns: Int, margins: BookMargins, line: CGFloat) -> BookPageGeometry {
         let horizontal = sideMargin(viewport: viewport, margins: margins)
         #if targetEnvironment(macCatalyst)
         // The bars have rows of their own, so these are only the page's margins.
@@ -69,12 +83,13 @@ struct BookPageGeometry: Equatable {
         let width2 = (viewport.width - gap * 2) / 2
         // Never on a phone: a column would start under the Dynamic Island.
         if columns >= 2, width2 >= minColumn, viewport.height >= 600 {
-            return BookPageGeometry(columnSize: CGSize(width: width2, height: height),
+            let width = min(width2, line * BookLineLength.share(margins)), gap = viewport.width / 2 - width
+            return BookPageGeometry(columnSize: CGSize(width: width, height: height),
                                     origins: [CGPoint(x: gap / 2, y: top),
-                                              CGPoint(x: gap / 2 + width2 + gap, y: top)])
+                                              CGPoint(x: gap / 2 + width + gap, y: top)])
         }
         // Normal is about 75 characters a line at the default size.
-        let width = min(usable, margins == .narrow ? 720 : margins == .wide ? 480 : 600)
+        let width = min(usable, margins == .narrow ? 720 : margins == .wide ? 480 : 600, line * BookLineLength.share(margins))
         return BookPageGeometry(columnSize: CGSize(width: width, height: height),
                                 origins: [CGPoint(x: floor((viewport.width - width) / 2), y: top)])
     }

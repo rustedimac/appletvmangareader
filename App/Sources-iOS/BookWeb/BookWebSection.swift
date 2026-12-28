@@ -267,9 +267,16 @@ final class BookWebSection: NSObject, BookPages {
 
     static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize, vertical: Bool = false,
                     rightToLeft: Bool = false) -> String {
+        #if targetEnvironment(macCatalyst)
+        let line = vertical ? .infinity : BookPageGeometry.readableLine(settings, script: script)
+        #else
+        let line = CGFloat.infinity
+        #endif
         let geometry = BookPageGeometry.make(viewport: viewport,
                                              columns: vertical || rightToLeft ? 1 : settings.columns(width: viewport.width, height: viewport.height),
-                                             margins: settings.margins)
+                                             margins: settings.margins, line: line)
+        // A few words stretched over a narrow line leave holes between them.
+        let isRagged = line < .infinity && !BookLineLength.isJustified(column: geometry.columnSize.width, line: line)
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let left = geometry.origins.first?.x ?? 0
         let top = geometry.origins.first?.y ?? 0
@@ -359,7 +366,7 @@ final class BookWebSection: NSObject, BookPages {
         body { font-size: \(size)px !important; line-height: \(settings.lineSpacing.multiple) !important;
                font-family: \(family);
                color: \(text) !important; background: transparent !important;
-               text-align: \(settings.justified ? "justify" : "start");
+               text-align: \(settings.justified && !isRagged ? "justify" : "start"); \(isRagged ? "/* ato-ragged */" : "")
                -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
         h1, h2, h3, h4, h5, h6 { -webkit-hyphens: manual; hyphens: manual; }
         body * { color: inherit !important; background-color: transparent !important; max-width: 100% !important; }
@@ -479,9 +486,10 @@ final class BookWebSection: NSObject, BookPages {
     }
     style.textContent = vertical ? verticalCSS : window.atoRightToLeft ? rightToLeftCSS : css;
     // A heading isn't justified: its few words stood far apart. One the book
-    // centres stays centred.
+    // centres stays centred. Nor is any text in narrow columns (`css`).
     if (!fixed) {
-        const heads = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')]
+        const ragged = style.textContent.includes('ato-ragged') ? ', p, li, blockquote, dd, div' : '';
+        const heads = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6' + ragged)]
             .filter(h => getComputedStyle(h).textAlign === 'justify');
         window.atoHeads = heads.map(h => [h, h.style.textAlign]);
         for (const h of heads) h.style.textAlign = 'start';
