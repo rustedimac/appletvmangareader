@@ -272,7 +272,7 @@ struct MacSettingsField: View {
     var body: some View {
         HStack(spacing: Space.xs) {
             Image(panelName: "magnifyingglass").imageScale(.small).foregroundStyle(.secondary)
-            TextField("Search", text: $text, prompt: Text("Search").foregroundStyle(Color.primary.opacity(0.6)))
+            TextField("Search", text: $text, prompt: Text("Search").foregroundStyle(Color.secondary))
                 .textFieldStyle(.plain)
                 .font(SettingsFieldFont.text)
                 .autocorrectionDisabled()

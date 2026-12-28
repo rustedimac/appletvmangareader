@@ -318,6 +318,9 @@ final class AppModel {
     func setGuestSession(_ session: GuestSession?) {
         guestSession = session
         macLayout = Self.savedMacLayout
+        #if targetEnvironment(macCatalyst)
+        if session == nil { MacGuestSwitches.putBack() } else { MacGuestSwitches.keep() }
+        #endif
         // The profile that started it needs its PIN to get back in.
         if let session { locks.lock(session.hostProfileID) }
         // A guest's preloaded chapters go to a temporary folder that is

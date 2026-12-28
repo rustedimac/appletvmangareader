@@ -351,13 +351,13 @@ final class WebtoonPageFailureView: UIView {
         backgroundColor = UIColor(white: 0.12, alpha: 0.92)
         layer.cornerRadius = Radius.card
         layer.cornerCurve = .continuous
-        icon.tintColor = .secondaryLabel
+        icon.tintColor = .supportingLabel
         icon.contentMode = .scaleAspectFit
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .title2)
         titleLabel.font = AppFont.uiFont(.headline)
         titleLabel.textColor = .label
         messageLabel.font = AppFont.uiFont(.callout)
-        messageLabel.textColor = .secondaryLabel
+        messageLabel.textColor = .supportingLabel
         messageLabel.numberOfLines = 2
         for label in [titleLabel, messageLabel] { label.textAlignment = .center }
         let retry = makeRetryControl()
@@ -467,7 +467,7 @@ final class WebtoonBreakView: UIView {
         nextSeriesButton.translatesAutoresizingMaskIntoConstraints = false
         addSubview(nextSeriesButton)
         finishedLabel.font = AppFont.uiFont(.callout)
-        finishedLabel.textColor = .secondaryLabel
+        finishedLabel.textColor = .supportingLabel
         nextLabel.font = AppFont.uiFont(.title3)
         nextLabel.textColor = .label
         releaseLabel.font = AppFont.uiFont(.callout)
@@ -526,7 +526,7 @@ final class WebtoonEndView: UIView {
         super.init(frame: frame)
         label.text = "No more chapters"
         label.font = AppFont.uiFont(.title3)
-        label.textColor = .secondaryLabel
+        label.textColor = .supportingLabel
         label.textAlignment = .center
         nextButton.titleLabel?.font = AppFont.uiFont(.headline)
         nextButton.titleLabel?.numberOfLines = 2

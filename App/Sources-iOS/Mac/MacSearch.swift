@@ -310,7 +310,7 @@ struct MacSearchField: View {
                 Image(panelName: "magnifyingglass").imageScale(.medium).foregroundStyle(.secondary)
                 // `.secondary` is a part of the example text's own light grey here.
                 TextField(search.prompt, text: $search.text,
-                          prompt: Text(search.prompt).foregroundStyle(Color.primary.opacity(0.6)))
+                          prompt: Text(search.prompt).foregroundStyle(Color.secondary))
                     .textFieldStyle(.plain)
                     .font(SettingsFieldFont.text)
                     .characterLimit(.search, text: $search.text)
