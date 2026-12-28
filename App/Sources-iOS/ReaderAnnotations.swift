@@ -376,6 +376,11 @@ final class ReaderAnnotations {
 
     // MARK: Tools
 
+    #if targetEnvironment(macCatalyst)
+    /// Another tool in the bar (`MacInkRow`).
+    func takeUpTool() { for canvas in inputCanvases.allObjects { canvas.tool = tools.selectedTool } }
+    #endif
+
     /// A canvas that takes strokes appeared (or went away).
     func registerInputCanvas(_ canvas: PKCanvasView) {
         inputCanvases.add(canvas)

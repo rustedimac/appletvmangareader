@@ -27,6 +27,9 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
         // PencilKit's canvas hands the question on to its overlay.
         if first is UITextField || first is UITextView || first is InkCanvasView || first is InkOverlayView {
             first?.undoManager?.undo()
+        } else if first is ReaderKeyCatcher.CatcherView, let ink = ShortcutRouter.shared.annotations, ink.isAnnotating {
+            // The reader keeps the keys while drawing.
+            ink.undo()
         } else {
             ShortcutRouter.shared.model?.undoCenter.undo()
         }

@@ -48,6 +48,18 @@ final class AnnotationToolPicker {
                                                                  : "annotations.toolPicker"
     }
 
+    #if targetEnvironment(macCatalyst)
+    // The palette never shows here: the bar's own tools draw (`MacInkRow`).
+    var selectedTool: PKTool { MacInk.shared.tool }
+
+    func observe(_ canvas: PKCanvasView) {
+        canvas.tool = selectedTool
+    }
+
+    func stopObserving(_ canvas: PKCanvasView) {}
+    func show(for canvas: PKCanvasView) {}
+    func hide(for canvas: PKCanvasView) {}
+    #else
     var selectedTool: PKTool { picker.selectedTool }
 
     func observe(_ canvas: PKCanvasView) {
@@ -66,4 +78,5 @@ final class AnnotationToolPicker {
     func hide(for canvas: PKCanvasView) {
         picker.setVisible(false, forFirstResponder: canvas)
     }
+    #endif
 }

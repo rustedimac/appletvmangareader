@@ -253,19 +253,19 @@ struct ReaderView: View {
                                       // while annotating (Options goes back
                                       // to the top bar then, and while the
                                       // page bar is clear).
-                                      if !annotations.isAnnotating {
+                                      if !annotations.isAnnotating || Platform.isMac {
                                           ReaderKomaPill(session: session)
                                           ReaderPageReturnRow(session: session)
                                           // Not built at all while hidden: Liquid Glass
                                           // ignores opacity, so a faded bar still drew.
                                           if ReaderPageBar.shows(session) {
-                                              ReaderPageBar(session: session, options: options)
+                                              ReaderPageBar(session: session, options: options, ink: inkTools)
                                           }
                                       }
                                   },
                                   // While a paged chapter loads, Options already sits where the
                                   // page bar will put it, so the top bar doesn't change on load.
-                                  optionsAtBottom: !annotations.isAnnotating
+                                  optionsAtBottom: (!annotations.isAnnotating || Platform.isMac)
                                       && (ReaderPageBar.shows(session) || annotateLoading(session)),
                                   showsOptions: !onCard || session.isMenuPresented,
                                   // Pages: a panel up to about the middle of the
@@ -542,6 +542,14 @@ struct ReaderView: View {
         })
     }
 
+    /// The Mac's own drawing tools stand in the page bar while annotating.
+    private var inkTools: AnyView? {
+        #if targetEnvironment(macCatalyst)
+        if annotations.isAnnotating { return AnyView(MacInkRow(annotations: annotations)) }
+        #endif
+        return nil
+    }
+
     private var remoteIsOurs: Bool { !offeringTutorial && tutorialMode == nil }
 
     #if os(iOS)
@@ -624,6 +632,9 @@ struct ReaderView: View {
         // (SlideUpSheet.swift). Text is looked up with a hold, never a tap
         // (ReaderPageMenu, docs/LOOKUP.md).
         if session.lookup.isPanelPresented {
+            #if targetEnvironment(macCatalyst)
+            if let next = window?.lookUpNext { return next() }
+            #endif
             session.lookup.dismiss()
             return
         }
@@ -672,6 +683,7 @@ struct ReaderView: View {
     /// Escape with nothing over the page: a panel beside it, then the reader.
     private func closeTop() {
         #if targetEnvironment(macCatalyst)
+        if annotations.isAnnotating { annotations.isAnnotating = false; return }
         if window?.closeLastPanel() == true { return }
         #endif
         closeReader()

@@ -812,6 +812,7 @@ struct DockedTurnButton: View {
     let label: String
     let action: () -> Void
     @Environment(\.readerBarsDocked) private var isDocked
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         if isDocked {
@@ -821,6 +822,7 @@ struct DockedTurnButton: View {
                     .frame(width: 28, height: ReaderBarMetrics.dockedHeight)
                     .contentShape(Rectangle())
                     .hoverFill(Circle())
+                    .opacity(isEnabled ? 1 : 0.3)
             }
             .help(label)
             .accessibilityLabel(label)
@@ -884,6 +886,8 @@ struct ReaderPageBar: View {
     let session: ReaderSession
     /// Reader Options, at the bar's right end (from `ReaderTouchChrome`).
     var options: AnyView? = nil
+    /// The drawing tools, first in the bar.
+    var ink: AnyView? = nil
     @Environment(\.readerBarIsSmall) private var isSmall
     @Environment(\.readerBarsDocked) private var isDocked
     @Environment(\.readerIsInWindow) private var isInWindow
@@ -900,7 +904,9 @@ struct ReaderPageBar: View {
         let end = options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset
         MirroredRow(isMirrored: mirrored) {
             // Play and Pages touch, grouped narrow (`groupedWidth`).
-            if isSmall {
+            if let ink {
+                ink.padding(.leading, Space.xs)
+            } else if isSmall {
                 ReaderSpaceButton()
             } else {
                 MirroredRow(isMirrored: mirrored) {
@@ -1006,6 +1012,7 @@ struct ReaderPageBar: View {
                                 label: isNext ? "Next Page" : "Previous Page") {
             if isStrip { session.scrollStep(forward: !back) } else { session.turn(back ? .left : .right) }
         }
+        .disabled(session.pageTurnsLocked)
     }
 
     /// The bar is clear while the chapter loads and on its end cards; the
