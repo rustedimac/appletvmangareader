@@ -66,11 +66,6 @@ struct FreeLibrarySettingsView: View {
         }
         .settingsPage(FreeLibrary.name, systemImage: ServerKind.freeLibrary.symbolName)
         .task { summary = try? await model.client(for: server).validate() }
-        .confirmDestructive("Remove the Free Library?", isPresented: $confirmingRemove,
-                            action: "Remove", actionID: "freeLibrary.confirmRemove",
-                            message: "Favorites, bookmarks, highlights, drawings, tracker links and progress for Free Library titles are removed from every profile for good. Saved words stay, without their page and picture.") {
-            model.removeServer(server)
-            dismiss()
-        }
+        .confirmRemoval(of: server, isPresented: $confirmingRemove) { dismiss() }
     }
 }

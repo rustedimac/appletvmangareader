@@ -44,6 +44,13 @@ enum MacSettingsPage: String, CaseIterable, Identifiable {
     }
 }
 
+/// A server whose settings the Settings window is asked to show, on its Servers page.
+@MainActor @Observable
+final class MacServerSettings {
+    static let shared = MacServerSettings()
+    var asked: ServerConfig?
+}
+
 /// Settings in a window of its own (⌘,), so it stays open beside the page
 /// it changes.
 struct MacSettingsWindow: View {
@@ -59,6 +66,7 @@ struct MacSettingsWindow: View {
     private var page: MacSettingsPage { saved.flatMap { pages.contains($0) ? $0 : nil } ?? .reader }
 
     var body: some View {
+        @Bindable var server = MacServerSettings.shared
         NavigationSplitView {
             List(pages, selection: Binding(get: { page }, set: { if let new = $0 { saved = new } })) { page in
                 MacSidebarRow(title: page.title, image: page.symbolName, isSelected: page == self.page)
@@ -83,10 +91,12 @@ struct MacSettingsWindow: View {
                     .onAppear { isOnFirstPage = true }
                     .onDisappear { isOnFirstPage = false }
                     .navigationDestination(for: SettingsRootPage.self) { $0.view() }
+                    .navigationDestination(item: page == .servers ? $server.asked : .constant(nil)) { ServerSettingsGate(server: $0).id($0.id) }
             }
             // A lock also closes what the parental PIN had opened.
             .id("\(page.rawValue)|\(pinLocks)")
             .onChange(of: model.lockGeneration) { if model.hasParentalPIN { pinLocks += 1 } }
+            .onChange(of: page) { if $1 != .servers { MacServerSettings.shared.asked = nil } }
             // A form keeps its own margins here, never the reading column's.
             .environment(\.pageWidth, .infinity)
         }
