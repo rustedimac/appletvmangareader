@@ -54,6 +54,24 @@ final class CredentialSaveTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
 
+    /// Readable by this user only, also a file an earlier build saved.
+    func testFilesWithLoginsArePrivate() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let logins = folder.appendingPathComponent("credentials.json"), tokens = folder.appendingPathComponent("tracker-tokens.json")
+        func rights(_ url: URL) throws -> Int? {
+            try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+        }
+        FileSecretStore(url: logins).setCredential(ServerCredential(apiKey: "made-up"), profile: UUID(), server: UUID())
+        FileTrackerTokenStore(url: tokens).setToken(TrackerToken(accessToken: "made-up"), profile: UUID(), service: .aniList)
+        XCTAssertEqual(try rights(logins), 0o600)
+        XCTAssertEqual(try rights(tokens), 0o600)
+        for url in [logins, tokens] { try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path) }
+        _ = (FileSecretStore(url: logins), FileTrackerTokenStore(url: tokens))
+        XCTAssertEqual(try rights(logins), 0o600)
+        XCTAssertEqual(try rights(tokens), 0o600)
+    }
+
     #if canImport(Security)
     func testOnlyMissingKeychainAccessFallsBackToTheFile() {
         XCTAssertTrue(KeychainSecretStore.usesFallback(errSecMissingEntitlement))

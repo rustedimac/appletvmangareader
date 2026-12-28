@@ -54,7 +54,10 @@ public final class FileTrackerTokenStore: TrackerTokenStore, @unchecked Sendable
     let url: URL
     private let lock = NSLock()
 
-    public init(url: URL) { self.url = url }
+    public init(url: URL) {
+        self.url = url
+        LoginsFile.keepPrivate(url)
+    }
 
     public static func appDefault() -> FileTrackerTokenStore? {
         guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
@@ -83,16 +86,7 @@ public final class FileTrackerTokenStore: TrackerTokenStore, @unchecked Sendable
                 return
             }
             guard let data = try? JSONEncoder().encode(all) else { return }
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            do {
-                try data.write(to: url, options: [.atomic, .completeFileProtection])
-            } catch {
-                try? data.write(to: url, options: [.atomic])
-            }
-            var target = url
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            try? target.setResourceValues(values)
+            LoginsFile.write(data, to: url)
         }
     }
 }
