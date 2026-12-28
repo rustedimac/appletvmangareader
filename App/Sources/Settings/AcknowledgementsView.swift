@@ -23,6 +23,8 @@ import SwiftUI
 struct AcknowledgementsView: View {
     private let groups = Acknowledgements.bundled.groups(for: Acknowledgements.Item.currentPlatform)
 
+    private func name(_ group: Acknowledgements.Group) -> String { group.name == "Japanese Look Up" ? Platform.lookUpGroup : group.name }
+
     var body: some View {
         Form {
             Section {
@@ -32,7 +34,7 @@ struct AcknowledgementsView: View {
             }
             ForEach(groups, id: \.name) { group in
                 #if os(tvOS)
-                Section(settingsHeader: group.name) {
+                Section(settingsHeader: name(group)) {
                     ForEach(group.items) { item in
                         AcknowledgementWords(item: item)
                         AcknowledgementActions(item: item)
@@ -44,7 +46,7 @@ struct AcknowledgementsView: View {
                         AcknowledgementActions(item: item)
                     } header: {
                         // The group's name sits above its first credit.
-                        SettingsInfoHeader(i == 0 ? group.name : nil) {
+                        SettingsInfoHeader(i == 0 ? name(group) : nil) {
                             AcknowledgementWords(item: item)
                         }
                     }
@@ -95,7 +97,7 @@ private extension Text {
         #if os(tvOS)
         font(TextStyle.detail).foregroundStyle(.secondary)
         #else
-        font(TextStyle.detail).foregroundStyle(Color(uiColor: .secondaryLabel))
+        font(TextStyle.detail).foregroundStyle(Color(uiColor: .supportingLabel))
         #endif
     }
 }

@@ -275,11 +275,12 @@ struct MacTableName: View {
 
     var body: some View {
         HStack(spacing: Space.s) {
-            PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: model.isBlurred(series))
+            PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: model.isBlurred(series),
+                        radius: Space.xxs)
                 .overlay { if let page { MacPagePicture(target: page) } }
                 .frame(width: MacTableMetrics.cover.width, height: MacTableMetrics.cover.height)
                 .clipShape(RoundedRectangle(cornerRadius: Space.xxs))
-            Text(series.title).foregroundStyle(isSelected ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.primary))
+            Text(series.title).foregroundStyle(isSelected ? AppColor.onTintFill : Color.primary)
             if showsFavorite { Image(panelName: "heart.fill").textStyle(.caption) }
         }
     }

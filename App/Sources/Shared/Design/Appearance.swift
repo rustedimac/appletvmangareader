@@ -75,6 +75,52 @@ enum PosterPlaceholder {
     static let text = Color(light: UIColor(white: 0.0, alpha: 0.7), dark: UIColor(white: 1.0, alpha: 0.7))
 }
 
+extension UIColor {
+    /// `.secondary` for UIKit and for places that need a plain colour.
+    static let supportingLabel = Platform.isMac
+        ? UIColor { $0.userInterfaceStyle == .dark ? .secondaryLabel : UIColor(white: 0, alpha: 0.58) } : .secondaryLabel
+}
+
+#if targetEnvironment(macCatalyst)
+/// `.foregroundStyle(.secondary)` on the Mac. Its own small grey text is 4:1 on
+/// white in Light and less on grey; this is 5.3:1 and 5.0:1. Swift takes
+/// these over SwiftUI's generic ones, so no row says so itself. A share of the
+/// text's own colour, as the system's is: white rows stay white.
+enum TextLevel {
+    case primary, secondary, tertiary
+
+    fileprivate struct Style: ShapeStyle {
+        let level: TextLevel
+
+        func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+            // Named in full: `AnyShapeStyle(.secondary)` would be this again, for ever.
+            switch level {
+            case .primary: AnyShapeStyle(HierarchicalShapeStyle.primary)
+            case .secondary where environment.colorScheme == .light: AnyShapeStyle(HierarchicalShapeStyle.primary.opacity(0.68))
+            case .secondary: AnyShapeStyle(HierarchicalShapeStyle.secondary)
+            case .tertiary: AnyShapeStyle(HierarchicalShapeStyle.tertiary)
+            }
+        }
+    }
+}
+
+extension View {
+    func foregroundStyle(_ level: TextLevel) -> some View { foregroundStyle(TextLevel.Style(level: level)) }
+}
+
+extension Color {
+    static let secondary = Color(uiColor: .supportingLabel)
+}
+
+extension AnyShapeStyle {
+    init(_ level: TextLevel) { self.init(TextLevel.Style(level: level)) }
+}
+
+extension Text {
+    func foregroundStyle(_ level: TextLevel) -> Text { foregroundStyle(TextLevel.Style(level: level)) }
+}
+#endif
+
 extension View {
     /// Makes the window this view is in, and everything presented from it
     /// (sheets, popovers, alerts, the keyboard), follow Settings >
