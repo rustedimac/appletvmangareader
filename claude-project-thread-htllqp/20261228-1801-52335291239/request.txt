@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: BookPageBarUITests/testHoldPicksTextToCopy BookPageBarUITests/testPDFHoldPicksText
+Commit: 4814204c0742e761a53b44f8cf718a9a81f37439
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52335291239
+Tests passed: yes
