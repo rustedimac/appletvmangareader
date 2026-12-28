@@ -543,6 +543,26 @@ final class BookPageBarUITests: XCTestCase {
         wait(element("reader.chrome.pageNumber"), "label == '3 / 6' OR label == '5 / 6'")
     }
 
+    func testHoldMenuShots() {
+        for look in ["light", "dark"] {
+            launch(["-uiTestingAppearance", look])
+            wait(page, "value BEGINSWITH '1.1'")
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.55)).press(forDuration: 0.9)
+            XCTAssertTrue(element("book.selection.menu").waitForExistence(slow: 5))
+            sleep(1)
+            shot("book-menu-\(look)")
+            app.terminate()
+            launchPDF(["-uiTestingAppearance", look])
+            let pdfPage = element("reader.page.0")
+            XCTAssertTrue(pdfPage.waitForExistence(slow: 10))
+            pdfPage.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.09)).press(forDuration: 0.9)
+            XCTAssertTrue(element("pdf.selection.menu").waitForExistence(slow: 5))
+            sleep(1)
+            shot("pdf-menu-\(look)")
+            app.terminate()
+        }
+    }
+
     /// PDF-09: a hold on a PDF page's words picks them from the PDF's own
     /// text (the demo PDF's "Page 1. The ship sails on." near the top),
     /// dragging stretches the pick, and the menu shows on lift; Copy drops
