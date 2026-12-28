@@ -322,6 +322,7 @@ struct PDFSelectionOverlay: View {
             button("Look Up", id: "pdf.selection.lookUp") { selection.lookUp = text }
             Divider().frame(height: Size.minTarget / 2)
             ShareLink(item: text) { label("Share") }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("pdf.selection.share")
         }
         .font(AppFont.ui(.subheadline, weight: .semibold))
