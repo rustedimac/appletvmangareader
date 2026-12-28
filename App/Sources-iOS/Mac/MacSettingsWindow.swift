@@ -51,6 +51,12 @@ enum MacSettingsPage: String, CaseIterable, Identifiable {
     }
 }
 
+extension EnvironmentValues {
+    /// In the Settings window. Dialogs of the main window share its page style
+    /// (`settingsPage`), not its title or its search.
+    @Entry var isMacSettings = false
+}
+
 /// What the Settings window's Servers page is asked to show: a server's
 /// settings, or none, which closes the ones it asked for. The window takes it.
 @MainActor @Observable
@@ -58,6 +64,8 @@ final class MacServerSettings {
     static let shared = MacServerSettings()
     struct Request: Equatable { let server: ServerConfig.ID? }
     var request: Request?
+    /// Help > Diagnostics…: shown now, never where the window opens next time.
+    var asksDiagnostics = false
 }
 
 /// What's typed in the Settings window's search.
@@ -84,14 +92,22 @@ struct MacSettingsWindow: View {
     @State private var finder = MacSettingsFinder()
     /// The result that was opened, until the text changes.
     @State private var openedResult: MacSettingsEntry.ID?
+    @State private var showsDiagnostics = false
     @AppStorage(MacReaderPartPicker.key) private var readerPart = ReaderPart.allReaders
 
     private var pages: [MacSettingsPage] { MacSettingsPage.available(isGuest: model.isGuest) }
-    private var page: MacSettingsPage { saved.flatMap { pages.contains($0) || $0 == .diagnostics ? $0 : nil } ?? .reader }
+    private var page: MacSettingsPage {
+        showsDiagnostics ? .diagnostics : saved.flatMap { pages.contains($0) ? $0 : nil } ?? .reader
+    }
+
+    private func show(_ page: MacSettingsPage) {
+        showsDiagnostics = false
+        saved = page
+    }
 
     var body: some View {
         NavigationSplitView {
-            List(selection: Binding(get: { page }, set: { if let new = $0 { saved = new } })) {
+            List(selection: Binding(get: { page }, set: { if let new = $0 { show(new) } })) {
                 if finder.text.isEmpty {
                     ForEach(pages) { page in
                         MacSidebarRow(title: page.title, image: page.symbolName, isSelected: page == self.page)
@@ -141,14 +157,24 @@ struct MacSettingsWindow: View {
         }
         .id("\(model.activeProfile.id)|\(model.isGuest)")
         .navigationSplitViewStyle(.balanced)
+        // Here, not on the detail: pages opened in it get the split view's values.
+        .environment(\.isMacSettings, true)
         .sharesTitleBar()
         .windowMinimum(CGSize(width: MacWindowMetrics.settings.width, height: 480), fixesWidth: true)
         .windowTitle((page ?? .reader).title)
         .focusedSceneValue(\.macSettings, finder)
         .onChange(of: finder.text) { openedResult = nil }
+        .onChange(of: saved) { showsDiagnostics = false } // a menu's item asked for a part
+        .onChange(of: scenePhase != .background && MacServerSettings.shared.asksDiagnostics, initial: true) {
+            guard $1 else { return }
+            showsDiagnostics = true
+            MacServerSettings.shared.asksDiagnostics = false
+        }
         .background(SceneSessionReader(session: $session))
-        .onChange(of: MacServerSettings.shared.request, initial: true) {
+        // Not a closed window's: it still listens, and took what was for this one.
+        .onChange(of: scenePhase == .background ? nil : MacServerSettings.shared.request, initial: true) {
             guard let request = $1 else { return }
+            showsDiagnostics = false
             server = request.server
             MacServerSettings.shared.request = nil
         }
@@ -207,7 +233,7 @@ struct MacSettingsWindow: View {
     private func open(_ entry: MacSettingsEntry) {
         if let part = entry.reader { readerPart = part }
         if entry.part == .servers { server = nil }
-        saved = entry.part
+        show(entry.part)
         openedResult = entry.id
         MacSettingsReveal.shared.show(entry)
     }

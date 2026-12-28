@@ -599,6 +599,9 @@ enum SettingsFieldFont {
 private struct SettingsTitleMode: ViewModifier {
     let title: String
     let isTabRoot: Bool
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.isMacSettings) private var isMacSettings
+    #endif
 
     func body(content: Content) -> some View {
         if isTabRoot {
@@ -612,7 +615,11 @@ private struct SettingsTitleMode: ViewModifier {
             // never a large title under it (John 2026-12-08). A long title
             // is cut short by the bar and VoiceOver reads it whole.
             #if targetEnvironment(macCatalyst)
-            content.macSettingsTitle(title)
+            if isMacSettings {
+                content.macSettingsTitle(title)
+            } else {
+                content.navigationBarTitleDisplayMode(.inline)
+            }
             #else
             content
                 .navigationBarTitleDisplayMode(.inline)

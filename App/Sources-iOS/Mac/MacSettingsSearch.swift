@@ -17,6 +17,8 @@ struct MacSettingsEntry: Identifiable {
     var under: String?
     /// Not for a guest.
     var isOwners = false
+    /// Only for a guest.
+    var isGuests = false
 
     var id: String { "\(part.rawValue).\(reader?.rawValue ?? "").\(row)" }
     /// "Reader, Manga"
@@ -24,7 +26,7 @@ struct MacSettingsEntry: Identifiable {
 
     @MainActor static func found(_ typed: String, isGuest: Bool) -> [MacSettingsEntry] {
         let parts = MacSettingsPage.available(isGuest: isGuest)
-        return all.filter { parts.contains($0.part) && !(isGuest && $0.isOwners) }.enumerated()
+        return all.filter { parts.contains($0.part) && !(isGuest ? $0.isOwners : $0.isGuests) }.enumerated()
             .compactMap { at, entry in SettingsSearch.rank(typed, name: entry.title, words: entry.words).map { ($0, at, entry) } }
             .sorted { ($0.0, $0.1) < ($1.0, $1.1) }.map(\.2)
     }
@@ -44,7 +46,10 @@ struct MacSettingsEntry: Identifiable {
         MacSettingsEntry(row: row, title: title, words: words, reader: part, under: under, isOwners: isOwners)
     }
 
-    private static let allReaders = [
+    private static let allReaders = everyMacs + (LookupModelPick.isEligibleDevice
+        ? [reader(.allReaders, "readerDefaults.lookUpModelPick", "Apple Intelligence", "look up ai")] : [])
+
+    private static let everyMacs = [
         reader(.allReaders, "readerDefaults.clickTurnsPages", "Click to Turn Manga Pages", "mouse tap"),
         reader(.allReaders, "tapZones.invert", "Click Zones", "tap zones layout edge kindle invert mouse", under: "readerDefaults.clickTurnsPages"),
         reader(.allReaders, "readerDefaults.scrollTurnsPages", "Two-Finger Swipe Turns Pages", "trackpad scroll gesture"),
@@ -59,7 +64,6 @@ struct MacSettingsEntry: Identifiable {
         reader(.allReaders, "readerDefaults.lookUpLanguage", "Translate Into", "look up translation language"),
         reader(.allReaders, "readerDefaults.lookUpHold", "Click-and-Hold Time", "look up long press"),
         reader(.allReaders, "readerDefaults.lookUpChipColors", "Word Chip Colors", "look up"),
-        reader(.allReaders, "readerDefaults.lookUpModelPick", "Apple Intelligence", "look up ai"),
         reader(.allReaders, "readerDefaults.lookUpRecents", "Keep Recently Looked Up", "history words"),
         reader(.allReaders, "readerDefaults.lookUpVoice", "Voice", "look up speak speech read aloud speaking rate japanese korean"),
         reader(.allReaders, "readerDefaults.lookUpDictionary", "Dictionary", "look up download meanings"),
@@ -164,7 +168,7 @@ struct MacSettingsEntry: Identifiable {
         owner(.profile, "settings.switchProfile", "Switch Profile", "user", under: "settings.sharedDevice"),
         owner(.profile, "settings.manageProfiles", "Manage Profiles", "user add", under: "settings.sharedDevice"),
         owner(.profile, "settings.startGuest", "Read as Guest", "visitor", under: "settings.sharedDevice"),
-        MacSettingsEntry(row: "settings.endGuest", title: "End Guest Session", words: "stop", part: .profile),
+        MacSettingsEntry(row: "settings.endGuest", title: "End Guest Session", words: "stop", part: .profile, isGuests: true),
     ]
 
     private static let rest = [
@@ -236,10 +240,14 @@ final class MacSettingsReveal {
 
 /// On a form: scrolls to what a search asked for.
 struct MacSettingsScroll: ViewModifier {
+    @Environment(\.isMacSettings) private var isMacSettings
+
     func body(content: Content) -> some View {
-        ScrollViewReader { page in
-            content.task(id: MacSettingsReveal.shared.asks) { await MacSettingsReveal.shared.scroll(page) }
-        }
+        if isMacSettings {
+            ScrollViewReader { page in
+                content.task(id: MacSettingsReveal.shared.asks) { await MacSettingsReveal.shared.scroll(page) }
+            }
+        } else { content }
     }
 }
 
