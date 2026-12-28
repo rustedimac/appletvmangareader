@@ -531,8 +531,12 @@ struct ReaderView: View {
             ShortcutRouter.shared.annotations = annotations
             #endif
         }
-        GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
-            s?.handleController(button)
+        var takes: (GamepadButton) -> Bool = { _ in false }
+        #if targetEnvironment(macCatalyst)
+        takes = { [weak window] in window?.takes($0) == true }
+        #endif
+        GameControllerHub.shared.push(owner: s, onButton: { [weak s, takes] button in
+            if !takes(button) { s?.handleController(button) }
         }, onStick: { [weak s] x, y in
             s?.handleControllerStick(x: x, y: y)
         })
@@ -602,6 +606,9 @@ struct ReaderView: View {
         // A finger that dragged the page (a swipe that sprang back, a
         // short pull down) and lifted isn't a tap: it turned the page or
         // toggled the bars as well (CI, 2026-12-05).
+        #if targetEnvironment(macCatalyst)
+        UIResponder.endTyping() // the panels' fields
+        #endif
         if session.dragSuppressesTap(location) { return }
         // A Pencil tap or stroke on the page draws; it doesn't turn.
         guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }

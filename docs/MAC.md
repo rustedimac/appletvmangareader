@@ -219,7 +219,7 @@ and **Options** on the right (⌥⌘I). Find (⌘F) takes the place of Contents'
   400, a double-click for 220 and 280, the same in every reading window. The panel
   follows the pointer over the page; the page takes its new size when it's let go.
 - A panel is built the first time it opens and then kept outside the window
-  (`built`). Building it each time took two frames. So `onAppear` runs once: what
+  (`built`) while it has room there. Building it each time took two frames. So `onAppear` runs once: what
   should happen at every opening goes by `isOpen`.
 - `isMenuPresented` and a book's `panel` are only the popover. They stop clicks and
   keys, which a panel beside the page must not.

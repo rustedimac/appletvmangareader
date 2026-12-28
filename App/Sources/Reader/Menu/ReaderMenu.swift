@@ -137,6 +137,9 @@ struct ReaderMenu: View {
     private func openRequestedLayers() {
         guard let annotations, annotations.layersPageRequested else { return }
         annotations.layersPageRequested = false
+        #if targetEnvironment(macCatalyst)
+        window?.open(.options) // the closed panel is still built, and may hear it first
+        #endif
         if pages.last != .layers { pages = [.layers] }
     }
     #endif
@@ -152,15 +155,6 @@ struct ReaderMenu: View {
                 } else {
                     setFocus(initialFocus)
                 }
-            }
-            // The Mac's Bookmarks key, with the options already open.
-            .onChange(of: session.menuTab) { _, asked in
-                guard let asked = asked.flatMap(Tab.init) else { return }
-                tab = asked
-                session.menuTab = nil
-                #if os(iOS)
-                pages = []
-                #endif
             }
             // Menu closes an open list of choices first, then the drawer
             // (`ReaderSession.back()`). `ReaderRemoteCatcher` takes Menu while
@@ -329,14 +323,22 @@ struct ReaderMenu: View {
             // Opened while annotating: straight to the Annotations group
             // (John, 2026-12-03), opened and at the top of what shows. The
             // group isn't saved as open for next time.
-            .onAppear {
-                guard annotations?.isAnnotating == true else { return }
-                openGroups.insert(ReaderMenuGroup.annotations.rawValue)
-                DispatchQueue.main.async { proxy.scrollTo(Self.annotationsID, anchor: .top) }
-            }
+            #if targetEnvironment(macCatalyst)
+            .onChange(of: window?.isOpen(.options), initial: true) { if $1 == true { showAnnotations(proxy) } }
+            #else
+            .onAppear { showAnnotations(proxy) }
+            #endif
             #endif
         }
     }
+
+    #if os(iOS)
+    private func showAnnotations(_ proxy: ScrollViewProxy) {
+        guard annotations?.isAnnotating == true else { return }
+        openGroups.insert(ReaderMenuGroup.annotations.rawValue)
+        DispatchQueue.main.async { proxy.scrollTo(Self.annotationsID, anchor: .top) }
+    }
+    #endif
 
     private static let topID = "reader.menu.top"
     private static let annotationsID = "reader.menu.annotations.group"

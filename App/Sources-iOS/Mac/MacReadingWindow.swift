@@ -87,7 +87,7 @@ final class MacReadingWindowModel {
     private(set) var space: ReadingSpace { didSet { placePanels() } }
     private(set) var isOnTop: Bool
     /// The Two Pages space asks for them, until a Page Layout is picked in it.
-    var asksTwoPages = false
+    var asksTwoPages = false { didSet { UserDefaults.standard.set(asksTwoPages, forKey: "mac.asksTwoPages.\(series)") } }
     /// Too narrow or too short for two bars.
     var isSmall = false { didSet { applyButtons() } }
     /// The space Back to the Page goes to from One Word and One Sentence.
@@ -106,6 +106,8 @@ final class MacReadingWindowModel {
     private(set) var panels: [ReaderPanel] = []
     /// Contents shows Find instead of its tabs.
     var finds = false
+    /// ⌘F with Find open already goes to its field.
+    private(set) var findsAsked = 0
     var contentsTab = UserDefaults.standard.string(forKey: "mac.contentsTab").flatMap(ContentsTab.init) ?? .pages {
         didSet { UserDefaults.standard.set(contentsTab.rawValue, forKey: "mac.contentsTab") }
     }
@@ -123,7 +125,7 @@ final class MacReadingWindowModel {
     /// its text again for every width.
     /// A closed panel keeps its last one.
     private(set) var widths: [ReaderPanel: Double] = [:]
-    /// Opened before. Kept from then on, outside the window while closed:
+    /// Opened before. Kept while there's room, outside the window while closed:
     /// building one again took two frames.
     private(set) var built: Set<ReaderPanel> = []
     /// The one being dragged, over the page meanwhile.
@@ -131,10 +133,21 @@ final class MacReadingWindowModel {
 
     func placePanels() {
         let now = holdsPanels ? ReaderPanel.beside(openPanels, width: width) : []
+        // Gone, a panel's field would still have the keys.
+        if !Set(panels).isSubset(of: now) { UIResponder.endTyping() }
+        if panels.contains(.contents), !now.contains(.contents) { finds = false }
         if now != panels { panels = now }
-        if !built.isSuperset(of: now) { built.formUnion(now) }
+        // Not where it's a popover: two of one panel would both hear what's asked of it.
+        let kept = built.union(now).filter(fits)
+        if kept != built { built = kept }
         let wide = widths.merging(ReaderPanel.widths(now, window: width) { ReaderPanelWidths.shared.wanted[$0] ?? $0.width }) { $1 }
         if wide != widths { widths = wide }
+        // A popover that has room beside the page now: it would hold the page's
+        // clicks and keys with nothing showing.
+        if let panel = reader?.popover, fits(panel) {
+            reader?.setPopover(nil)
+            open(panel)
+        }
     }
 
     func shownWidth(_ panel: ReaderPanel) -> Double { dragged[panel] ?? widths[panel] ?? panel.width }
@@ -168,12 +181,22 @@ final class MacReadingWindowModel {
     func isOpen(_ panel: ReaderPanel) -> Bool { panels.contains(panel) || !fits(panel) && reader?.popover == panel }
 
     func toggle(_ panel: ReaderPanel) {
-        if isOpen(panel) { close(panel) } else { open(panel) }
+        if isOpen(panel) { return close(panel) }
+        if panel == .contents { finds = false } // a place picked in the popover left it on
+        open(panel)
+    }
+
+    /// A controller's Menu button, which opens and closes Options. True: done.
+    func takes(_ button: GamepadButton) -> Bool {
+        guard button == .menu, reader?.isLoaded == true, !space.isWords else { return false }
+        toggle(.options)
+        return true
     }
 
     func open(_ panel: ReaderPanel) {
         guard fits(panel) else { return reader?.setPopover(panel) ?? () }
-        if !panels.contains(panel) { openPanels = openPanels.filter { $0 != panel } + [panel] }
+        // Without room for both the older one closes, and doesn't come back.
+        if !panels.contains(panel) { openPanels = ReaderPanel.beside(openPanels.filter { $0 != panel } + [panel], width: width) }
         if isFullScreen { showBars?(true) }
     }
 
@@ -203,6 +226,7 @@ final class MacReadingWindowModel {
 
     func find() {
         finds = true
+        findsAsked += 1
         open(.contents)
     }
 
@@ -266,7 +290,7 @@ final class MacReadingWindowModel {
         self.space = space
         pageSpace = UserDefaults.standard.string(forKey: "mac.pageSpace.\(series)").flatMap(ReadingSpace.init) ?? .onePage
         isOnTop = Self.startsOnTop(space)
-        asksTwoPages = space == .twoPages
+        asksTwoPages = space == .twoPages && UserDefaults.standard.object(forKey: "mac.asksTwoPages.\(series)") as? Bool != false
         placePanels()
     }
 
@@ -356,7 +380,7 @@ final class MacReadingWindowModel {
         guard let mine = self.window, mine === window as? NSObject else { return }
         isFullScreen = isFull
         fullScreenBars = FullScreenBars(pointer: pointer)
-        showBars?(!isFull)
+        show(!isFull)
     }
 
     /// They stay while a panel is open.

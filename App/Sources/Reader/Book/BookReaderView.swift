@@ -85,6 +85,9 @@ struct BookReaderView: View {
     /// picture first waits for a second tap, which opens the picture,
     /// where Double Tap to Zoom listens (by default not where a tap turns).
     private func tapped(_ location: TapLocation, session: BookReaderSession) {
+        #if targetEnvironment(macCatalyst)
+        UIResponder.endTyping() // the panels' fields
+        #endif
         guard !session.isMenuPresented, session.panel == nil, session.note == nil, session.openHighlightID == nil,
               !session.isPictureZoomed else { return }
         // The finger lifting off a hold isn't a tap; the next tap drops the pick.
@@ -200,8 +203,12 @@ struct BookReaderView: View {
         // Siri's reader commands are for pages: not a window behind this one.
         ShortcutRouter.shared.reader = nil
         #endif
-        GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
-            s?.handleController(button)
+        var takes: (GamepadButton) -> Bool = { _ in false }
+        #if targetEnvironment(macCatalyst)
+        takes = { [weak window] in window?.takes($0) == true }
+        #endif
+        GameControllerHub.shared.push(owner: s, onButton: { [weak s, takes] button in
+            if !takes(button) { s?.handleController(button) }
         }, onStick: { _, _ in })
     }
 

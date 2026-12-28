@@ -24,6 +24,13 @@ extension MacReader {
         }
     }
 
+    var model: AppModel {
+        switch self {
+        case .pages(let session): session.model
+        case .book(let session): session.model
+        }
+    }
+
     /// The panel that's open as a popover. The page waits under it.
     var popover: ReaderPanel? {
         switch self {
@@ -77,6 +84,8 @@ struct MacSidePanels<Options: View>: View {
     @ViewBuilder let options: () -> Options
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.readerBarsDocked) private var isDocked
+    /// Then there's only the bar on top.
+    @Environment(\.readerBarIsSmall) private var isSmall
     @Environment(AppModel.self) private var model
     @State private var bookShare: BookShareRequest?
 
@@ -91,7 +100,8 @@ struct MacSidePanels<Options: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea()
-        .padding(.vertical, isDocked ? ReaderBarMetrics.dockedHeight : 0)
+        .padding(.top, isDocked ? ReaderBarMetrics.dockedHeight : 0)
+        .padding(.bottom, isDocked && !isSmall ? ReaderBarMetrics.dockedHeight : 0)
         // Only the panels: the page takes its new size at once.
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: window.panels)
         .onChange(of: ReaderPanelWidths.shared.wanted) { window.placePanels() }
@@ -168,6 +178,8 @@ struct MacContentsPopover: ViewModifier {
                 MacContents(window: window, reader: reader)
                     .frame(width: ContentsMetrics.popover, height: 520)
                     .focusedSceneValue(\.readingWindow, window)
+                    .environment(reader.model) // the bar has none to hand on
+                    .environment(window)
                     .preferredColorScheme(readerScheme)
                     .presentationCompactAdaptation(.popover)
             }
@@ -192,7 +204,7 @@ struct MacContents: View {
                 Group {
                     switch reader {
                     case .pages(let session): ReaderTextSearchPane(session: session)
-                    case .book(let session): BookSearchPane(session: session) {}
+                    case .book(let session): BookSearchPane(session: session) { session.panel = nil } // the popover's
                     }
                 }
                 .padding([.horizontal, .top], Space.l)
@@ -221,7 +233,7 @@ struct MacContents: View {
         case (.pages(let session), .chapters): MacChapterList(session: session)
         case (.pages(let session), _): MacPageGrid(session: session, width: width, isOpen: window.isOpen(.contents))
         case (.book(let session), .bookmarks): BookMarksList(session: session, isPanel: true)
-        case (.book(let session), .images): MacImageGrid(session: session, width: width)
+        case (.book(let session), .images): MacImageGrid(session: session, width: width, isOpen: window.isOpen(.contents))
         case (.book(let session), _): MacBookChapterList(session: session)
         }
     }
@@ -346,6 +358,8 @@ private struct MacPageCell: View {
 private struct MacImageGrid: View {
     let session: BookReaderSession
     let width: CGFloat
+    /// Closed, it asks for nothing: every part of the book is fetched for them.
+    let isOpen: Bool
 
     var body: some View {
         let images = session.galleryImages, grid = ContentsMetrics.grid(width: width)
@@ -364,8 +378,10 @@ private struct MacImageGrid: View {
             .padding(.horizontal, ContentsMetrics.edge)
             .padding(.bottom, ContentsMetrics.edge)
         }
-        .onAppear { session.loadGallery() }
-        .onChange(of: session.chapter.id) { session.loadGallery() }
+        // It may show before the book is there, and stay for the next one.
+        .onChange(of: isOpen && session.loadState == .loaded && session.galleryState == .idle, initial: true) {
+            if $1 { session.loadGallery() }
+        }
         .accessibilityIdentifier("book.images")
     }
 }
@@ -390,6 +406,7 @@ private struct MacChapterList: View {
             }
             ForEach(session.chapters) { chapter in
                 ContentsRow(title: chapter.title, isCurrent: chapter.id == session.chapter.id, isRead: chapter.isRead) {
+                    session.isMenuPresented = false // the popover's
                     guard chapter.id != session.chapter.id else { return }
                     Task { await session.load(chapter: chapter) }
                 }
@@ -407,15 +424,18 @@ private struct MacBookChapterList: View {
         let current = session.currentChapterStop?.index ?? stops.first?.index
         ContentsList(current: current.map { "\($0)" }) {
             ForEach(session.manifest?.landmarkEntries ?? []) { entry in
-                ContentsRow(title: entry.title) { Task { await session.jump(to: entry) } }
+                ContentsRow(title: entry.title) { open(entry) }
             }
             ForEach(stops, id: \.index) { stop in
-                ContentsRow(title: stop.entry.title, level: stop.level, isCurrent: stop.index == current) {
-                    Task { await session.jump(to: stop.entry) }
-                }
-                .id("\(stop.index)")
+                ContentsRow(title: stop.entry.title, level: stop.level, isCurrent: stop.index == current) { open(stop.entry) }
+                    .id("\(stop.index)")
             }
         }
+    }
+
+    private func open(_ entry: BookTOCEntry) {
+        session.panel = nil // the popover's
+        Task { await session.jump(to: entry) }
     }
 }
 

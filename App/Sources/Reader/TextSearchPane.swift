@@ -32,6 +32,9 @@ struct TextSearchPane: View {
     /// The Search key searched this text already.
     @State private var submitted = false
     @FocusState private var fieldFocused: Bool
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
@@ -60,6 +63,9 @@ struct TextSearchPane: View {
             if hits.isEmpty { fieldFocused = true }
             #endif
         }
+        #if targetEnvironment(macCatalyst)
+        .onChange(of: window?.findsAsked) { fieldFocused = true }
+        #endif
     }
 
     private var field: some View {
@@ -100,6 +106,9 @@ struct TextSearchPane: View {
         LazyVStack(alignment: .leading, spacing: platformValue(tv: 16, touch: Space.s)) {
             ForEach(hits) { hit in
                 Button {
+                    #if targetEnvironment(macCatalyst)
+                    UIResponder.endTyping() // the arrows are the page's now
+                    #endif
                     Task {
                         await open(hit)
                         onOpen()
