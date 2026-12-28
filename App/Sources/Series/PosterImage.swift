@@ -16,6 +16,9 @@ struct PosterImage: View {
     /// `.fill` for posters; `.fit` shows the whole cover (CoverViewer).
     var contentMode: ContentMode = .fill
     var blurred = false
+    /// The corners its place gives it, for the line round a pale cover.
+    var radius = Radius.cover
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ZStack {
@@ -33,8 +36,16 @@ struct PosterImage: View {
             }
             if url != nil {
                 RemoteImage(url: url, server: server, contentMode: contentMode,
-                            fades: contentMode == .fill && !Platform.isTV)
+                            fades: contentMode == .fill && !Platform.isTV,
+                            showsFailure: !Platform.isMac || blurred || title.isEmpty)
                     .blur(radius: blurred ? BlurredPoster.radius : 0, opaque: true)
+            }
+        }
+        .overlay {
+            // A white cover on a white page has no edge of its own.
+            if Platform.isMac, colorScheme == .light, contentMode == .fill {
+                RoundedRectangle(cornerRadius: radius).strokeBorder(.black.opacity(0.11), lineWidth: 0.5) // chrome-ok: a cover's edge
+                    .allowsHitTesting(false)
             }
         }
     }
