@@ -46,7 +46,7 @@ extension View {
                         if key == .escape { session.closePicture?() }
                         return nil
                     }
-                    if covered, !(key == .escape && session.isMenuPresented) { return nil }
+                    if covered, !(key == .escape && (session.isMenuPresented || session.panel != nil)) { return nil }
                     return ReaderKeyboard.perform(key, shift: shift, book: session,
                                                   chromeVisible: chromeVisible, onClose: onClose)
                 }

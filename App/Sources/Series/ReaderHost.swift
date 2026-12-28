@@ -51,6 +51,13 @@ extension View {
     }
 }
 
+/// The Mac: what the panels beside the page take on each side.
+struct ReaderSides: Equatable {
+    var leading: CGFloat = 0
+    var trailing: CGFloat = 0
+    var width: CGFloat { leading + trailing }
+}
+
 extension EnvironmentValues {
     /// The Mac: the reader has a window of its own, whose buttons close it.
     @Entry var readerIsInWindow = false

@@ -184,7 +184,7 @@ final class BookPictureViewer: UIView {
         sourceBounds = bounds.size
         imageView.image = web.snapshot(of: picture)
         imageView.accessibilityLabel = picture.description.isEmpty ? "Picture" : picture.description
-        imageView.accessibilityHint = "Double-tap to put it back in the page"
+        imageView.accessibilityHint = Platform.isMac ? "Puts it back in the page" : "Double-tap to put it back in the page"
         imageView.transform = .identity
         imageView.frame = source
         addSubview(imageView)

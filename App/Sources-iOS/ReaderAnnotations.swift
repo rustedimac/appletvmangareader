@@ -23,7 +23,8 @@ final class ReaderAnnotations {
         didSet {
             if !isAnnotating { flush() }
             // The first Annotate for this profile shows the gestures first.
-            if isAnnotating, !oldValue, let profile = session?.profile, AnnotationDemoRecord.shouldShow(profile: profile) {
+            // Not on the Mac: they're for fingers.
+            if isAnnotating, !oldValue, !Platform.isMac, let profile = session?.profile, AnnotationDemoRecord.shouldShow(profile: profile) {
                 AnnotationDemoRecord.markShown(profile: profile)
                 showsDemo = true
             }

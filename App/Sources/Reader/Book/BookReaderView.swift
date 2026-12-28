@@ -35,6 +35,7 @@ struct BookReaderView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appIsDark) private var appIsDark
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.readerIsInWindow) private var isInWindow
     #if targetEnvironment(macCatalyst)
     @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
     @Environment(\.readerBarsDocked) private var barsDocked
@@ -84,6 +85,9 @@ struct BookReaderView: View {
     /// picture first waits for a second tap, which opens the picture,
     /// where Double Tap to Zoom listens (by default not where a tap turns).
     private func tapped(_ location: TapLocation, session: BookReaderSession) {
+        #if targetEnvironment(macCatalyst)
+        UIResponder.endTyping() // the panels' fields
+        #endif
         guard !session.isMenuPresented, session.panel == nil, session.note == nil, session.openHighlightID == nil,
               !session.isPictureZoomed else { return }
         // The finger lifting off a hold isn't a tap; the next tap drops the pick.
@@ -199,8 +203,12 @@ struct BookReaderView: View {
         // Siri's reader commands are for pages: not a window behind this one.
         ShortcutRouter.shared.reader = nil
         #endif
-        GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
-            s?.handleController(button)
+        var takes: (GamepadButton) -> Bool = { _ in false }
+        #if targetEnvironment(macCatalyst)
+        takes = { [weak window] in window?.takes($0) == true }
+        #endif
+        GameControllerHub.shared.push(owner: s, onButton: { [weak s, takes] button in
+            if !takes(button) { s?.handleController(button) }
         }, onStick: { _, _ in })
     }
 
@@ -285,6 +293,11 @@ struct BookReaderView: View {
             } else {
                 ProgressView()
             }
+            #if targetEnvironment(macCatalyst)
+            if let session, let window {
+                MacSidePanels(window: window, reader: .book(session)) { BookReaderMenu(session: session).environment(model) }
+            }
+            #endif
             #if os(iOS)
             if let session, barsVisible(session) {
                 // The series first, the section under it, as the page reader.
@@ -317,7 +330,7 @@ struct BookReaderView: View {
                                   optionsAtBottom: BookPageBar.shows(session),
                                   // Chapters and Images: a panel above the
                                   // bar, as Pages is in the image readers.
-                                  panel: session.panel.map { AnyView(BookBarPanel(session: session, panel: $0)) },
+                                  panel: isInWindow ? nil : session.panel.map { AnyView(BookBarPanel(session: session, panel: $0)) },
                                   onPanelDismiss: { session.panel = nil },
                                   // Light and Sepia pages wash out glass.
                                   opaqueOptions: !session.settings.theme.isDark)
@@ -413,7 +426,12 @@ struct BookReaderView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: session?.isPictureZoomed)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
-                                     onClose: { closeBook() })
+                                     onClose: {
+                                         #if targetEnvironment(macCatalyst)
+                                         if window?.closeLastPanel() == true { return }
+                                         #endif
+                                         closeBook()
+                                     })
         // The brightness set by sliding belongs to the reader.
         .onDisappear { ReaderScreenBrightness.shared.readerClosed() }
         .onChange(of: scenePhase) { _, phase in
@@ -724,6 +742,12 @@ extension BookReaderContent {
 /// The page, the position line, and loading and edge states.
 private struct BookReaderSurface: View {
     let session: BookReaderSession
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    private var panels: CGFloat { window?.sides.width ?? 0 }
+    #else
+    private var panels: CGFloat { 0 }
+    #endif
 
     var body: some View {
         GeometryReader { geo in
@@ -780,8 +804,8 @@ private struct BookReaderSurface: View {
                 BookLoadStateView(session: session)
             }
             .frame(width: geo.size.width, height: geo.size.height)
-            .onAppear { session.setViewport(geo.size) }
-            .onChange(of: geo.size) { _, size in session.setViewport(size) }
+            .onAppear { session.setViewport(geo.size, panels: panels) }
+            .onChange(of: geo.size) { _, size in session.setViewport(size, panels: panels) }
         }
         .ignoresSafeArea()
         .contentShape(Rectangle())

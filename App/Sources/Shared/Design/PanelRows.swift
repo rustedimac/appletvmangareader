@@ -46,8 +46,23 @@ struct PanelValueRow: View {
     let value: String
     var kind: Kind = .opensChoices
     let action: () -> Void
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.isReaderOptions) private var isReaderOptions
 
     var body: some View {
+        if !isReaderOptions {
+            row
+        } else if kind == .toggle {
+            MacOptionToggle(title: title, isOn: value == "On", toggle: action)
+        } else {
+            MacOptionLink(title: title, value: value, action: action)
+        }
+    }
+    #else
+    var body: some View { row }
+    #endif
+
+    private var row: some View {
         Button(action: action) {
             SettingsValueRow(title: title, value: value, showsChevron: kind == .opensChoices)
                 .padding(.vertical, RowMetrics.textInset)
@@ -289,6 +304,14 @@ struct SettingsGroupRows<Content: View>: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        #if targetEnvironment(macCatalyst)
+        VStack(alignment: .leading, spacing: 0) { content }
+        #else
+        rail
+        #endif
+    }
+
+    private var rail: some View {
         VStack(alignment: .leading, spacing: Space.s) { content }
             .padding(.leading, SettingsGroupMetrics.textLeading)
             .background(alignment: .leading) {

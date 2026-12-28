@@ -438,19 +438,19 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | Two-finger scroll up or down | One page a scroll, down is forward; pans a page bigger than the window | Scrolls, and coasts |
 | Mouse wheel | One page a notch | Scrolls, no coasting |
 | Pinch, double-click | Zoom (pages) | Zoom |
-| Right-click | On picked text: Look Up, Highlight, Copy, Read Aloud from Here. Else Bookmark, Share Page, Look Up, zoom or Read Word by Word and Read Aloud from Here, Reader Options, Close Window | Same, without zoom |
+| Right-click | On picked text: Look Up, Highlight, Copy, Read Aloud from Here. Else Bookmark, Share Page, Look Up, zoom or Read Word by Word and Read Aloud from Here, Share Book, Options, Close Window | Same, without zoom |
 
 | Keys | Do |
 | --- | --- |
 | Home, End | The chapter's first, last page; a book's |
 | ⌘] ⌘[ | Next, previous chapter |
 | ⌥⌘G | Go to Page, in books with printed page numbers |
-| ⌥⌘P | Pages; in a book, Chapters |
-| ⌥⌘B | Bookmarks |
+| ⌥⌘P | Open or close Contents: pages, chapters or a book's images, bookmarks |
+| ⌥⌘B | Bookmarks in Contents |
 | ⌘+ ⌘- ⌘0 | Zoom in, out, fit; in a book, bigger or smaller text |
 | ⇧⌘P | Start or stop the page timer or auto-scroll |
 | ⌥⌘R | Read Aloud or pause, in books and PDFs |
-| ⌥⌘I | Open or close Reader Options |
+| ⌥⌘I | Open or close Options |
 | ⌘D | Bookmark this page |
 | ⇧⌘A | Annotate, or stop |
 | ⌃⌘H | Highlight the picked text |
@@ -480,6 +480,11 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌘Z | Undo, while the notice at the bottom offers it; typed text first |
 | ⌘L, ⇧⌘U, ⇧⌘D | The selected covers, or a series page: Favorite, Mark as Read or Unread, Download Next 5 Unread of each (more than 25 chapters ask first) |
 | ⌘, ⌃⌘S | Settings; the sidebar |
+
+**The Mac's reading window.** Contents and Options stand beside the page and stay
+open while you read; a click on the page doesn't close them. Escape closes the one
+opened last. Drag a panel's edge for another width, double-click it for the usual
+one. In a window without room for one it opens from its button.
 
 **Covers on the Mac.** A click selects one, ⌘-click adds or removes one, ⇧-click
 takes the run from the last clicked one, and a box dragged from empty space

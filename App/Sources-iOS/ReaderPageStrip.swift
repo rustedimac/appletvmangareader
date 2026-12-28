@@ -17,15 +17,12 @@ import MangaCore
 struct ReaderPageStrip: View {
     let session: ReaderSession
 
-    @Environment(\.imagePipeline) private var pipeline
-    @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// The chapter's ink (nil outside the page reader).
     @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
     /// The caption's line grows with the text size, so numbers stay whole.
     @ScaledMetric(relativeTo: .caption) private var captionHeight = ReaderPageStripMetrics.captionHeight
-    @Environment(\.dynamicTypeSize) private var textSize
     @State private var bookmarkedOnly = false
     /// The reader has dragged the strip since it was centered: from then on
     /// a change in its width leaves the scroll where they put it.
@@ -237,15 +234,34 @@ struct ReaderPageStrip: View {
     }
 
     private func cell(_ page: Int, bookmarked: Bool, annotated: Bool) -> some View {
-        let isCurrent = session.visiblePages.contains(page)
         let width = CGFloat(PageScrubber.thumbnailWidth(height: Double(thumbnailHeight), size: session.size(ofPage: page)))
-        let decode = CGSize(width: width * displayScale, height: thumbnailHeight * displayScale)
+        return ReaderPageCell(session: session, page: page, size: CGSize(width: width, height: thumbnailHeight),
+                              isCurrent: session.visiblePages.contains(page), bookmarked: bookmarked, annotated: annotated)
+    }
+}
+
+/// One page of the strip, and of the Mac's Contents.
+struct ReaderPageCell: View, Equatable {
+    let session: ReaderSession
+    let page: Int
+    let size: CGSize
+    let isCurrent: Bool
+    let bookmarked: Bool
+    let annotated: Bool
+    @Environment(\.imagePipeline) private var pipeline
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.dynamicTypeSize) private var textSize
+    /// The caption's line grows with the text size, so numbers stay whole.
+    @ScaledMetric(relativeTo: .caption) private var captionHeight = ReaderPageStripMetrics.captionHeight
+
+    var body: some View {
+        let decode = CGSize(width: size.width * displayScale, height: size.height * displayScale)
         return Button {
             session.jump(toPage: page)
         } label: {
             VStack(spacing: Space.xs) {
                 ScrubberThumbnail(session: session, page: page, pipeline: pipeline, targetSize: decode)
-                    .frame(width: width, height: thumbnailHeight)
+                    .frame(width: size.width, height: size.height)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                     .overlay {
                         if isCurrent {
@@ -284,7 +300,7 @@ struct ReaderPageStrip: View {
                     .frame(height: captionHeight)
                     // "12 · Now" is wider than a narrow page: let it run
                     // past the thumbnail's edges without widening the cell.
-                    .frame(width: width)
+                    .frame(width: size.width)
             }
             .contentShape(Rectangle())
         }
@@ -293,6 +309,11 @@ struct ReaderPageStrip: View {
         .accessibilityValue(annotated ? "Annotated" : "")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("reader.scrubber.page.\(page)")
+    }
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.session === b.session && a.page == b.page && a.size == b.size && a.isCurrent == b.isCurrent
+            && a.bookmarked == b.bookmarked && a.annotated == b.annotated
     }
 }
 

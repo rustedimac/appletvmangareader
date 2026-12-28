@@ -27,6 +27,7 @@ struct BookPageBar: View {
     var options: AnyView? = nil
     @Environment(\.readerBarIsSmall) private var isSmall
     @Environment(\.readerBarsDocked) private var isDocked
+    @Environment(\.readerIsInWindow) private var isInWindow
     #if targetEnvironment(macCatalyst)
     @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
     #endif
@@ -53,7 +54,7 @@ struct BookPageBar: View {
                 ReaderSpaceButton()
             } else {
                 MirroredRow(isMirrored: mirrored) {
-                    panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
+                    if !isInWindow { panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters") }
                     readAloudButton
                     wordByWordButton
                 }
@@ -513,12 +514,10 @@ private struct BookImageStrip: View {
     let session: BookReaderSession
     var onHeaderDrag: (CGFloat) -> Void
     var onHeaderDragEnd: (CGFloat, CGFloat) -> Void
-    @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// The caption's line grows with the text size, so numbers stay whole.
     @ScaledMetric(relativeTo: .caption) private var captionHeight = ReaderPageStripMetrics.captionHeight
-    @Environment(\.dynamicTypeSize) private var textSize
 
     private var thumbnailHeight: CGFloat {
         ReaderPageStripMetrics.thumbnailHeight(compactWidth: sizeClass == .compact,
@@ -537,7 +536,7 @@ private struct BookImageStrip: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: Space.s) {
                     ForEach(Array(images.enumerated()), id: \.element.id) { number, image in
-                        cell(image, number: number + 1)
+                        BookImageCell(session: session, image: image, number: number + 1, height: thumbnailHeight)
                     }
                 }
                 .padding(.horizontal, Space.l)
@@ -561,8 +560,21 @@ private struct BookImageStrip: View {
         if count == 0 { return session.galleryState == .loaded ? "None" : "Looking through the book…" }
         return count == 1 ? "1 picture" : "\(count) pictures"
     }
+}
 
-    private func cell(_ image: BookImageRef, number: Int) -> some View {
+/// One picture of the strip, and of the Mac's Contents, where all have one `size`.
+struct BookImageCell: View {
+    let session: BookReaderSession
+    let image: BookImageRef
+    let number: Int
+    var size: CGSize?
+    var height: CGFloat = 0
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.dynamicTypeSize) private var textSize
+    /// The caption's line grows with the text size, so numbers stay whole.
+    @ScaledMetric(relativeTo: .caption) private var captionHeight = ReaderPageStripMetrics.captionHeight
+
+    var body: some View {
         let isCurrent = session.isOnCurrentPage(image)
         return Button {
             Task {
@@ -571,8 +583,8 @@ private struct BookImageStrip: View {
             }
         } label: {
             VStack(spacing: Space.xs) {
-                BookImageThumbnail(session: session, image: image, height: thumbnailHeight,
-                                   scale: displayScale)
+                BookImageThumbnail(session: session, image: image, height: size?.height ?? height,
+                                   scale: displayScale, fixedWidth: size?.width)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                     .overlay {
                         if isCurrent {
@@ -606,9 +618,11 @@ private struct BookImageThumbnail: View {
     let image: BookImageRef
     let height: CGFloat
     let scale: CGFloat
+    var fixedWidth: CGFloat?
     @State private var loaded: UIImage?
 
     private var width: CGFloat {
+        if let fixedWidth { return fixedWidth }
         guard let size = loaded?.size, size.height > 0 else { return (height * 0.7).rounded() }
         return min(height * 2, max(height * 0.5, (height * size.width / size.height).rounded()))
     }

@@ -330,6 +330,10 @@ final class BookTypographyTests: XCTestCase {
         // Back to the defaults, nothing is left behind.
         s = s.withSeriesStyle(\.theme, nil, for: a).withSeriesStyle(\.margins, nil, for: a)
         XCTAssertTrue(s.seriesStyles.isEmpty)
+        // All of them at once, and only that series'.
+        let own = s.withSeriesStyle(\.boldText, true, for: a).withDirection(.rightToLeft, for: a).withWriting(.vertical, for: a)
+            .withSeriesStyle(\.margins, .wide, for: b)
+        XCTAssertEqual(own.withoutSeriesStyle(for: a), s.withSeriesStyle(\.margins, .wide, for: b))
     }
 
     func testPicturesDimOnlyOnDark() throws {

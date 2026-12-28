@@ -49,6 +49,9 @@ struct MenuValueRow<ID: Hashable>: View {
     var formRow = false
     @Environment(\.menuValueStyle) private var valueStyle
     @Environment(\.dynamicTypeSize) private var textSize
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.isReaderOptions) private var isReaderOptions
+    #endif
 
     private var value: String {
         let match: MenuChoice<ID>? = choices.first { $0.id == selected }
@@ -56,6 +59,17 @@ struct MenuValueRow<ID: Hashable>: View {
     }
 
     var body: some View {
+        #if targetEnvironment(macCatalyst)
+        if isReaderOptions {
+            MacOptionMenu(title: title, choices: choices, selected: selected, pick: pick)
+                .modifier(OptionalIdentifier(identifier: identifier))
+        } else { plain }
+        #else
+        plain
+        #endif
+    }
+
+    @ViewBuilder private var plain: some View {
         if formRow {
             // The whole row opens the menu, like a pop-up row in iOS
             // Settings (only the value used to). The row takes its own
