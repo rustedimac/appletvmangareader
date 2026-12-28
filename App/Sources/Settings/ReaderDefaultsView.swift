@@ -261,7 +261,7 @@ private struct AllReadersDefaultsPage: View {
                     .settingsRow("readerDefaults.lookUpPageLanguage")
                 SettingsPicker("Translate Into", selection: settings.lookUpLanguage,
                                options: [LookupLanguage.device] + LookupLanguage.targets(), systemImage: "globe") {
-                    $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
+                    $0.isEmpty ? "\(Platform.isMac ? "System" : "Device") Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
                 }
                 .settingsRow("readerDefaults.lookUpLanguage")
                 SettingsPicker(Platform.isMac ? "Click-and-Hold Time" : "Hold Time", selection: Binding(get: { LookupHold.nearest(lookupHold) }, set: { lookupHold = $0 }), options: LookupHold.options,
@@ -296,7 +296,7 @@ private struct AllReadersDefaultsPage: View {
                 }
                 .settingsRow("readerDefaults.lookUpDictionary")
             } header: {
-                SettingsHeader("Japanese Look Up")
+                SettingsHeader(Platform.lookUpGroup)
             } footer: {
                 SettingsFooter((Platform.isMac ? "Right-click Japanese or Korean text, or point at it and press ⌃⌘D, to see" : "Hold a finger on Japanese or Korean text to see") + DeviceName.words(" its words, readings and meanings. Page Language: Automatic tells Japanese from Korean. Each needs a dictionary, downloaded once.") + (LookupModelPick.isEligibleDevice ? " Apple Intelligence puts the likeliest meaning first, on this \(Platform.isMac ? "Mac" : "device")." : ""))
             }

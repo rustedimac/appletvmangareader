@@ -116,11 +116,17 @@ private struct PresetNamePrompt: ViewModifier {
 #if os(iOS)
 /// iPhone and iPad, the reader's Picture group: while held, pages show
 /// without picture changes, to compare (John 2026-12-20; Apple TV previews
-/// each choice instead). A hold on the page itself is Look Up's.
+/// each choice instead). A hold on the page itself is Look Up's. The Mac has a
+/// switch: holding a button down is a finger's gesture.
 struct CompareButton: View {
     let session: ReaderSession
 
     var body: some View {
+        #if targetEnvironment(macCatalyst)
+        PanelValueRow(title: "Show Original", isOn: session.comparesOriginal) { session.comparesOriginal.toggle() }
+            .accessibilityIdentifier("reader.menu.picture.compare")
+            .onDisappear { session.comparesOriginal = false }
+        #else
         // The press does the work (`PressReportingStyle`); letting go ends it.
         Button { session.comparesOriginal = false } label: {
             Text("Hold to Compare").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
@@ -133,9 +139,11 @@ struct CompareButton: View {
         // Released off screen (the options close, the group folds, a
         // rotation) never reports the let-go, so end it here too.
         .onDisappear { session.comparesOriginal = false }
+        #endif
     }
 }
 
+#if !targetEnvironment(macCatalyst)
 /// A plain button that reports when it's pressed and let go.
 private struct PressReportingStyle: ButtonStyle {
     let pressed: (Bool) -> Void
@@ -143,14 +151,10 @@ private struct PressReportingStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            #if targetEnvironment(macCatalyst)
-            // A box, on or off, like the buttons under it.
-            .padding(.horizontal, Space.s)
-            .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: Radius.small))
-            #endif
             .pressDim(configuration.isPressed, touch: 0.5)
             .foregroundStyle(isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
             .onChange(of: configuration.isPressed) { _, isPressed in pressed(isPressed) }
     }
 }
+#endif
 #endif

@@ -15,10 +15,13 @@ final class FrameMeter {
     /// Off in App Store installs (their receipt is "receipt"); Xcode,
     /// device-script and TestFlight ("sandboxReceipt") builds keep it.
     /// Simulators always keep it: their receipt path also ends in "receipt",
-    /// which hid the meter from UI tests.
+    /// which hid the meter from UI tests. The Mac names a receipt that isn't
+    /// there too; only a store's copy has the file.
     nonisolated static let isAvailable: Bool = {
         #if targetEnvironment(simulator)
         return true
+        #elseif targetEnvironment(macCatalyst)
+        return !FileManager.default.fileExists(atPath: Bundle.main.appStoreReceiptURL?.path ?? "")
         #else
         return Bundle.main.appStoreReceiptURL?.lastPathComponent != "receipt"
         #endif

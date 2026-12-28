@@ -93,6 +93,9 @@ enum Platform {
     static let isMac = false
     #endif
 
+    /// The Mac names the group for what it does: it reads Korean as well.
+    static let lookUpGroup = isMac ? "Look Up" : "Japanese Look Up"
+
     /// iPad-size layout: covers, menus and columns. The Mac shares it.
     static var isPadOrMac: Bool { isPad || isMac }
 
