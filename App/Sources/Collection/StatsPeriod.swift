@@ -87,7 +87,7 @@ struct StatsPeriodBar: View {
         VStack(spacing: Space.m) {
             HStack {
                 arrow("chevron.left", id: "back", enabled: canGoBack) { step(-1) }
-                Spacer(minLength: Space.s)
+                if !Platform.isMac { Spacer(minLength: Space.s) } // the Mac's stand beside the name
                 VStack(spacing: Space.xxs) {
                     titleButton
                     if isCurrent {
@@ -100,9 +100,10 @@ struct StatsPeriodBar: View {
                             .accessibilityIdentifier("stats.period.current")
                     }
                 }
-                Spacer(minLength: Space.s)
+                if !Platform.isMac { Spacer(minLength: Space.s) }
                 arrow("chevron.right", id: "next", enabled: !isCurrent) { step(1) } // row-ok: the next-period arrow, not a row
             }
+            .frame(maxWidth: .infinity)
             if showsMonths, range == .month {
                 StatsMonthGrid(anchor: $anchor, firstDay: firstDay, monthsRead: monthsRead) { showsMonths = false }
             }
@@ -143,6 +144,9 @@ struct StatsPeriodBar: View {
 
     private func arrow(_ glyph: String, id: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         StatsPeriodArrow(glyph: glyph, enabled: enabled, action: action)
+            // One that can't be used is gone; its room stays, so the name doesn't move.
+            .opacity(Platform.isMac && !enabled ? 0 : 1)
+            .accessibilityHidden(Platform.isMac && !enabled)
             .accessibilityLabel(id == "back" ? "Previous \(range.title)" : "Next \(range.title)")
             .accessibilityIdentifier("stats.period.\(id)")
     }

@@ -9,6 +9,8 @@ import MangaCore
 struct StatsCalendar: View {
     let days: [LoggedDay]
     let open: (LoggedDay) -> Void
+    /// The Mac: the day under the pointer.
+    @State private var pointed: LoggedDay?
 
     /// Rows of equal cells. Each week is its own focus area on Apple TV,
     /// so Down from a day reaches the next week even when that week has no
@@ -18,11 +20,21 @@ struct StatsCalendar: View {
         let letters = ReadingCalendar.weekdaySymbols()
         let weeks = ReadingCalendar.weeks(days)
         VStack(alignment: .leading, spacing: StatsMetrics.calendarTitleGap) {
-            Text("Time Read by Day")
-                .font(AppFont.ui(.callout, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .rowLines()
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: Space.s) {
+                Text("Time Read by Day")
+                    .font(AppFont.ui(.callout, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .rowLines()
+                    .accessibilityAddTraits(.isHeader)
+                if Platform.isMac, let pointed {
+                    Spacer(minLength: 0)
+                    Text("\(pointed.day.formatted(.dateTime.month(.abbreviated).day())): \(StatsSection.duration(pointed.reading.seconds))")
+                        .font(AppFont.ui(.callout))
+                        .monospacedDigit()
+                        .lineLimit(1) // full-text: fixed label
+                        .accessibilityHidden(true)
+                }
+            }
             VStack(spacing: StatsMetrics.cellGap) {
                 HStack(spacing: StatsMetrics.cellGap) {
                     ForEach(letters.indices, id: \.self) { index in
@@ -39,6 +51,11 @@ struct StatsCalendar: View {
                         ForEach(weeks[week].indices, id: \.self) { index in
                             if let day = weeks[week][index] {
                                 cell(day, full: full)
+                                    #if targetEnvironment(macCatalyst)
+                                    .onHover { inside in
+                                        if inside { pointed = day.day > Date() ? nil : day } else if pointed?.key == day.key { pointed = nil }
+                                    }
+                                    #endif
                             } else {
                                 // Keeps the place of a day outside the range.
                                 Color.clear.aspectRatio(1, contentMode: .fit).frame(maxWidth: .infinity)

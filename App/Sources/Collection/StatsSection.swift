@@ -198,12 +198,16 @@ struct StatsSection: View {
     @ViewBuilder
     private func mainContent(_ summary: ReadingRangeSummary) -> some View {
         let stats = model.readingStats
+        #if targetEnvironment(macCatalyst)
+        nowCards(stats)
+        #else
         tileGrid(Array(tiles(stats).prefix(2)), prefix: "stats")
         if featureAccess.isUnlocked(.statsGoals) {
             StatsGoals(daily: model.state.dailyGoalProgress(profile: model.activeProfile.id),
                        yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id),
                        japanese: model.japaneseGoal)
         }
+        #endif
         #if os(iOS)
         rangeRow { moreMenu(summary) }
         #else
@@ -218,7 +222,7 @@ struct StatsSection: View {
             emptyPage
         } else {
             activity(summary)
-            if StatsPart.mostRead.isOpen {
+            if StatsPart.mostRead.isOpen, !(Platform.isMac && showsCalendar) {
                 mostRead(model.mostRead(summary))
             }
         }
@@ -236,14 +240,22 @@ struct StatsSection: View {
     /// its calendar alone, which says the same as its bars.
     @ViewBuilder
     private func activity(_ summary: ReadingRangeSummary) -> some View {
-        if (range == .week || range == .month), StatsPart.calendar.isOpen {
+        if showsCalendar {
             let calendar = StatsCalendar(days: summary.wholePeriod()) { path.append(StatsDayRoute(day: $0.day)) }
             if isWide {
                 // The calendar leads, so on Apple TV Down from above lands
                 // on its days; the bars are as tall as it is.
                 HStack(alignment: .top, spacing: StatsMetrics.blockGap) {
                     calendar
+                    #if targetEnvironment(macCatalyst)
+                    // The calendar says each day's minutes under the pointer:
+                    // no second chart of the same days.
+                    if StatsPart.mostRead.isOpen {
+                        mostRead(model.mostRead(summary)).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    #else
                     chart(summary, fills: true)
+                    #endif
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .tvFocusSection()
@@ -255,6 +267,23 @@ struct StatsSection: View {
             chart(summary)
         }
     }
+
+    private var showsCalendar: Bool { (range == .week || range == .month) && StatsPart.calendar.isOpen }
+
+    #if targetEnvironment(macCatalyst)
+    /// Today, the streak and the goals in one row; today's minutes are in its
+    /// goal's card when it has one.
+    private func nowCards(_ stats: ReadingStats) -> some View {
+        let profile = model.activeProfile.id, hasGoals = featureAccess.isUnlocked(.statsGoals)
+        let daily = hasGoals ? model.state.dailyGoalProgress(profile: profile) : nil
+        return StatsGoals(daily: daily, yearly: hasGoals ? model.state.yearlyGoalPace(profile: profile) : nil,
+                          japanese: hasGoals ? model.japaneseGoal : nil) {
+            ForEach(tiles(stats).prefix(2).filter { daily == nil || $0.id != "today" }, id: \.id) { tile in
+                StatTile(value: tile.value, label: tile.label, week: tile.week).accessibilityIdentifier("stats.\(tile.id)")
+            }
+        }
+    }
+    #endif
 
     private var isWide: Bool {
         #if os(iOS)
