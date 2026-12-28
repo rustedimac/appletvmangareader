@@ -191,6 +191,8 @@ from there. Each series remembers its space, and its size and place in it.
   One Page's size, so the saved place moves as in the page. The sentence it was
   left at is kept too, for the same page (`BookWordByWord.placeKey`). A
   sentence shrinks until all of it shows.
+- **A book's lines** are about 70 letters at most (`BookLineLength`); the rest
+  of a wide window goes to the margins. Under about 45 they aren't justified.
 - **Page Layout** for manga is the Mac's own (`AppModel.macLayout`): it starts
   on Automatic, two pages in a wide window, and never goes into the profile,
   which would take it to the iPhone. A series' own layout is shared as before.
