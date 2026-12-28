@@ -19,30 +19,47 @@ public struct BookFileRequest: Sendable {
 }
 
 /// A server that hands out a book chapter (EPUB or text) as one file, so it
-/// can be downloaded for offline reading: OPDS catalogs, Calibre, Komga.
+/// can be downloaded for offline reading: OPDS catalogs, Calibre, Komga,
+/// Stump.
 /// Kavita serves EPUBs section by section, so its books don't download yet.
 public protocol BookFileSource: MangaServer {
     func bookFile(for chapter: Chapter) async throws -> BookFileRequest
 }
 
+extension BookFileSource {
+    /// At the address in use: a background download doesn't go through the
+    /// client's own requests, which find it by themselves.
+    func atAddressInUse(_ download: DownloadedBook) -> BookFileRequest {
+        var request = download.request
+        request.url = request.url.map { ServerAddressRouter.shared.rewrite($0, for: config) }
+        return BookFileRequest(request: authorize(request), kind: download.kind)
+    }
+}
+
 extension OPDSClient: BookFileSource {
     public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
-        guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
-        return BookFileRequest(request: download.request, kind: download.kind)
+        guard let book = await book(chapter), let download = download(book) else { throw MangaError.notFound }
+        return atAddressInUse(download)
     }
 }
 
 extension CalibreClient: BookFileSource {
     public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
-        let download = try await download(chapter)
-        return BookFileRequest(request: download.request, kind: download.kind)
+        atAddressInUse(try await download(chapter))
+    }
+}
+
+extension StumpClient: BookFileSource {
+    public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
+        // A password login may have run out while other books downloaded.
+        try await checkLogin()
+        return atAddressInUse(try await download(chapter))
     }
 }
 
 extension KomgaClient: BookFileSource {
     public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
-        let download = try await download(chapter)
-        return BookFileRequest(request: download.request, kind: download.kind)
+        atAddressInUse(try download(chapter))
     }
 }
 
@@ -128,9 +145,10 @@ public final class OfflineBookServer: OfflineServer, BookProviding, @unchecked S
         return try await online?.bookDocument(index, of: chapter)
     }
 
-    /// Downloaded books aren't Kavita's pages, so its path may not fit them.
+    /// The path counts from the book file's own `body`, so it fits a
+    /// downloaded copy too.
     public func bookScrollMark(for chapter: Chapter) async -> BookScrollMark? {
-        book(chapter) == nil ? await online?.bookScrollMark(for: chapter) : nil
+        await online?.bookScrollMark(for: chapter)
     }
 }
 

@@ -11,28 +11,31 @@ import Foundation
 ///   Vertical, Webtoon).
 /// - Kavita: the library's type. Comic libraries read left to right;
 ///   Manga and the rest say nothing.
+/// - Stump: the library's default reading direction and mode. Left to
+///   Right is what every Stump library starts with, so it says nothing.
 /// - Free Library: Western comics, left to right.
 /// - Suwayomi, OPDS and folders say nothing: right to left, as manga do.
 ///
 /// It only changes what the person hasn't: the direction while Default
 /// Reader Settings still has the app's own direction, and Vertical only
-/// while the default mode is still the app's own.
+/// while the default mode is still the app's own. PDFs start left to right
+/// (`factoryDirection`), so there it's the PDF default that counts.
 public enum ServerReadingStyle {
     public static func style(for series: SeriesSummary) -> LibraryReadingStyle? {
         if series.ref.serverID == FreeLibrary.serverID { return .leftToRight }
         return series.serverReadingStyle
     }
 
-    public static func apply(_ style: LibraryReadingStyle, to base: ReaderSettings) -> ReaderSettings {
+    public static func apply(_ style: LibraryReadingStyle, to base: ReaderSettings,
+                             factoryDirection: ReadingDirection = ReaderSettings.default.direction) -> ReaderSettings {
         var s = base
-        let factory = ReaderSettings.default
         switch style {
         case .rightToLeft:
-            if s.direction == factory.direction { s.direction = .rightToLeft }
+            if s.direction == factoryDirection { s.direction = .rightToLeft }
         case .leftToRight:
-            if s.direction == factory.direction { s.direction = .leftToRight }
+            if s.direction == factoryDirection { s.direction = .leftToRight }
         case .vertical:
-            if s.mode == factory.mode { s.mode = .webtoon }
+            if s.mode == ReaderSettings.default.mode { s.mode = .webtoon }
         }
         return s
     }
@@ -46,6 +49,13 @@ public enum ServerReadingStyle {
         case "VERTICAL", "WEBTOON": return .vertical
         default: return nil
         }
+    }
+
+    /// A Stump library's `defaultReadingDir` (LTR, RTL) and
+    /// `defaultReadingMode` (PAGED, CONTINUOUS_VERTICAL, CONTINUOUS_HORIZONTAL).
+    public static func stump(direction: String?, mode: String?) -> LibraryReadingStyle? {
+        if mode == "CONTINUOUS_VERTICAL" { return .vertical }
+        return direction == "RTL" ? .rightToLeft : nil
     }
 
     /// A Kavita library type: Manga 0, Comic 1, Book 2, Image 3,

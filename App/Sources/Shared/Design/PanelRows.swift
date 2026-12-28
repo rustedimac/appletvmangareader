@@ -46,8 +46,23 @@ struct PanelValueRow: View {
     let value: String
     var kind: Kind = .opensChoices
     let action: () -> Void
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.isReaderOptions) private var isReaderOptions
 
     var body: some View {
+        if !isReaderOptions {
+            row
+        } else if kind == .toggle {
+            MacOptionToggle(title: title, isOn: value == "On", toggle: action)
+        } else {
+            MacOptionLink(title: title, value: value, action: action)
+        }
+    }
+    #else
+    var body: some View { row }
+    #endif
+
+    private var row: some View {
         Button(action: action) {
             SettingsValueRow(title: title, value: value, showsChevron: kind == .opensChoices)
                 .padding(.vertical, RowMetrics.textInset)
@@ -99,6 +114,7 @@ struct PanelChoiceList: View {
     var footnote: String? = nil
     /// A symbol above the title (settings pages pass the row's symbol).
     var systemImage: String? = nil
+    var titleFont = AppFont.ui(.headline)
     let pick: (String) -> Void
 
     var body: some View {
@@ -110,7 +126,7 @@ struct PanelChoiceList: View {
                     .accessibilityHidden(true)
             }
             Text(title)
-                .font(AppFont.ui(.headline))
+                .font(titleFont)
                 .lineLimit(1) // full-text: fixed label
                 .padding(.bottom, Space.xs)
                 .accessibilityAddTraits(.isHeader)
@@ -185,6 +201,7 @@ struct ChoicePanelSurface<Content: View>: View {
                 .padding(.trailing, Layout.safeSide)
                 .padding(.vertical, Layout.safeTop)
         }
+        .readableButtons()
         .frame(width: ChoicePanelMetrics.width)
         .frame(maxHeight: .infinity, alignment: .top)
         .glassChromePanel()
@@ -263,14 +280,15 @@ struct PanelFootnote: View {
     }
 }
 
+#if os(iOS)
 /// iPhone and iPad: an open group of rows outside a form (the reader
 /// options' Page Display, Taps and Zoom, Annotations, Picture). The group's
 /// header has a Panel icon on the edge and its title on the text line; the
 /// rows and their help text start on that text line too, beside a thin rail
 /// under the header's icon, so it's clear where the group ends (John,
 /// 2026-12-15). Values still end on the rows' trailing line. Forms don't
-/// need it: their cards already hold each group. Apple TV keeps its rows as
-/// they are. See docs/DESIGN_GUIDE.md, "Two leading lines".
+/// need it: their cards already hold each group. Apple TV draws a card
+/// instead (`SettingsCard`). See docs/DESIGN_GUIDE.md, "Two leading lines".
 enum SettingsGroupMetrics {
     /// The header icon's frame, on the edge.
     static let iconWidth: CGFloat = 22
@@ -280,14 +298,21 @@ enum SettingsGroupMetrics {
 }
 
 /// The rows of an open group: on the group's text line with the rail
-/// beside them on iPhone and iPad, unchanged on Apple TV.
+/// beside them.
 struct SettingsGroupRows<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        #if targetEnvironment(macCatalyst)
+        VStack(alignment: .leading, spacing: 0) { content }
+        #else
+        rail
+        #endif
+    }
+
+    private var rail: some View {
         VStack(alignment: .leading, spacing: Space.s) { content }
-        #if os(iOS)
             .padding(.leading, SettingsGroupMetrics.textLeading)
             .background(alignment: .leading) {
                 Rectangle()
@@ -296,9 +321,9 @@ struct SettingsGroupRows<Content: View>: View {
                     .padding(.leading, (SettingsGroupMetrics.iconWidth - SettingsGroupMetrics.railWidth) / 2)
                     .accessibilityHidden(true)
             }
-        #endif
     }
 }
+#endif
 
 extension View {
     /// iPhone and iPad: help text hugs the row it explains, 4 pt under it

@@ -6,13 +6,14 @@ import MangaCore
 /// it shows or hides the controls, each area labeled. It draws MangaCore's
 /// `TapZoneGrid`, the same grid the reader hit-tests taps with, so it
 /// already follows the reading direction and Invert Tap Zones. A tap
-/// on the page while it shows only puts it away (the reader's catcher
-/// under the bars; John, 2026-11-30): no page turn, no bars.
+/// on the page while it shows only puts it away (`ReaderView.handleTap`;
+/// John, 2026-11-30): no page turn, no bars. Swipes work as ever.
 struct TapZoneOverlay: View {
     let grid: TapZoneGrid
 
     var body: some View {
         GeometryReader { geo in
+            let barTop = geo.size.height - ReaderBarMetrics.homeIndicatorClearance - Space.s - ReaderBarMetrics.height
             ForEach(Array(grid.areas.enumerated()), id: \.offset) { index, area in
                 let frame = CGRect(x: area.x * geo.size.width, y: area.y * geo.size.height,
                                    width: area.width * geo.size.width, height: area.height * geo.size.height)
@@ -33,6 +34,9 @@ struct TapZoneOverlay: View {
                         .lineLimit(1) // full-text: fixed label
                         .minimumScaleFactor(0.6)
                         .padding(Space.xs)
+                        // A sideways iPhone's bottom row is mostly under the
+                        // page bar: its label sits in the part above it.
+                        .offset(y: frame.midY > barTop - Size.minTarget / 2 ? (barTop - frame.maxY) / 2 : 0)
                 }
                 .frame(width: frame.width, height: frame.height)
                 .position(x: frame.midX, y: frame.midY)
@@ -77,11 +81,10 @@ struct TapZoneOverlayModifier: ViewModifier {
         content
             .overlay {
                 if visible, let session {
-                    // Drawn under the bars and takes no touches: the
-                    // reader's catcher under the bars (`tapZonesShowing`)
-                    // takes a tap on the page and puts the zones away, so a
-                    // bar button still works. Left alone, they go after
-                    // `duration`.
+                    // Drawn under the bars and takes no touches: the page's
+                    // own tap puts it away (`tapZonesShowing`), so a swipe
+                    // or a bar button still works. Left alone, it goes
+                    // after `duration`.
                     TapZoneOverlay(grid: Self.grid(session.settings))
                         .transition(.opacity)
                 }
@@ -93,6 +96,8 @@ struct TapZoneOverlayModifier: ViewModifier {
             }
             .onChange(of: session.map { Self.key($0.settings) }, initial: true) { old, new in
                 guard let new else { return }
+                // The Mac, where no click turns: nothing to show.
+                if Platform.isMac, session?.settings.activeTapZones == .disabled { return }
                 if old == nil || old == new {
                     // The reader just loaded (or was already loaded when
                     // this appeared: the initial call).
@@ -126,7 +131,7 @@ struct TapZoneOverlayModifier: ViewModifier {
     }
 
     static func grid(_ s: ReaderSettings) -> TapZoneGrid {
-        TapZoneGrid(zones: s.tapZones, mode: s.mode, direction: s.direction, invert: s.tapZoneInvert)
+        TapZoneGrid(zones: s.activeTapZones, mode: s.mode, direction: s.direction, invert: s.tapZoneInvert)
     }
 
     /// What the zones depend on.

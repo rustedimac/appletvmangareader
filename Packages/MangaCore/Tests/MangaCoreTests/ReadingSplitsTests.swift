@@ -63,6 +63,47 @@ final class ReadingSplitsTests: XCTestCase {
         XCTAssertNil(state.seriesLanguages, "a removed server's languages go with it")
     }
 
+    /// Status and decade from the series page, kept only for series read;
+    /// a status or year that isn't one is left out.
+    func testSplitsByStatusAndDecade() {
+        let old = series("1"), newer = series("2"), odd = series("3")
+        XCTAssertFalse(state.noteRelease(status: "Ongoing", year: 1998, for: old.ref), "kept for a series nobody read")
+        read(old, minutes: 30)
+        read(newer, minutes: 20)
+        read(odd, minutes: 5)
+        XCTAssertTrue(state.noteRelease(status: "Ended", year: 1998, for: old.ref))
+        XCTAssertFalse(state.noteRelease(status: "Completed", year: 1998, for: old.ref), "no change, no save")
+        state.noteRelease(status: "Ongoing", year: 2010, for: newer.ref)
+        XCTAssertFalse(state.noteRelease(status: "Public Domain", year: 0, for: odd.ref))
+        let splits = state.readingSplits(profile: me, gates: [:])
+        XCTAssertEqual(splits.statuses.map(\.name), ["Completed", "Ongoing"])
+        XCTAssertEqual(splits.decades.map(\.name), ["1990s", "2010s"])
+        XCTAssertEqual(splits.decades.map(\.seconds), [1800, 1200])
+        let saved = try! JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(state))
+        XCTAssertEqual(saved.seriesReleases, state.seriesReleases)
+        state.removeServer(shelf.id)
+        XCTAssertNil(state.seriesReleases, "a removed server's releases go with it")
+    }
+
+    /// Stats > Words: pages per day in series in Japanese only, from the
+    /// first such day when the range has no start.
+    func testJapanesePagesPerDay() {
+        let ja = series("1"), ko = series("2"), unknown = series("3")
+        read(ko, minutes: 5, daysAgo: 4)
+        read(ja, minutes: 5, daysAgo: 2)
+        read(ja, minutes: 5)
+        read(ja, minutes: 5)
+        read(ko, minutes: 5)
+        read(unknown, minutes: 5)
+        state.noteLanguage("ja-JP", for: ja.ref)
+        state.noteLanguage("ko", for: ko.ref)
+        let all = state.japanesePages(profile: me, gates: [:], from: nil, through: now)
+        XCTAssertEqual(all.days.map(\.count), [10, 0, 20])
+        XCTAssertEqual(all.words, 30)
+        XCTAssertEqual(state.japanesePages(profile: me, gates: [:], from: now, through: now).words, 20)
+        XCTAssertTrue(AppState.initial().japanesePages(profile: me, gates: [:], from: nil, through: now).isEmpty)
+    }
+
     /// Kavita libraries and Suwayomi categories by name; a library whose
     /// name isn't loaded counts in no bar, and with more than one server
     /// each bar names its server.
@@ -140,6 +181,66 @@ final class ReadingSplitsTests: XCTestCase {
         let lists = state.seriesByState(profile: me, gates: [:], now: now)
         XCTAssertEqual(lists[.reading]?.map(\.series.ref.seriesID), ["reading2", "reading"], "last read first")
         XCTAssertEqual(lists[.finished]?.map(\.series.ref.seriesID), ["done"])
+    }
+
+    /// Finished series out of each library's count, the largest part first;
+    /// nothing for a library without a name, a count or a finished series.
+    func testFinishedByLibrary() {
+        func done(_ id: String, in categories: [String], on server: ServerConfig? = nil) {
+            var s = series(id, on: server, unread: 0, chapters: 10)
+            s.categoryIDs = categories
+            read(s, minutes: 5)
+        }
+        done("1", in: ["manga"])
+        done("2", in: ["manga", "short", "unnamed", "uncounted"])
+        var open = series("3", unread: 4, chapters: 10)
+        open.categoryIDs = ["reading"]
+        read(open, minutes: 5)
+        let names = ["manga": "Manga", "short": "Short", "uncounted": "Uncounted", "reading": "Reading"]
+        let counts = ["manga": 40, "short": 4, "unnamed": 5, "reading": 6]
+        func bars() -> [PatternBar] {
+            state.finishedByLibrary(profile: me, gates: [:], now: now, libraryName: { names[$1] }, seriesCount: { counts[$1] })
+        }
+        XCTAssertEqual(bars().map(\.name), ["Short", "Manga"])
+        XCTAssertEqual(bars().map(\.seconds), [1, 2])
+        XCTAssertEqual(bars().map(\.total), [4, 40])
+        // Two servers' libraries stay apart; an old count never reads "5 of 4".
+        for n in 4...8 { done("\(n)", in: ["short"], on: attic) }
+        XCTAssertEqual(bars().map(\.name), ["Short · Attic", "Short · Shelf", "Manga · Shelf"])
+        XCTAssertEqual(bars().first?.total, 5)
+    }
+
+    /// Chapters left over the Reading list, and the paces.
+    func testBacklogPace() {
+        let calendar = Calendar.current
+        func log(weeksAgo: Int, chapters: Int) {
+            let at = calendar.date(byAdding: .day, value: -weeksAgo * 7, to: now)!
+            state.recordReading(ReadingDay(seconds: 60, pages: 1, chapters: chapters), profile: me, at: at)
+        }
+        func entry(_ s: SeriesSummary, read: Int) -> HistoryEntry { HistoryEntry(series: s, readAt: now, chaptersRead: read) }
+        let entries = [entry(series("1", unread: 80, chapters: 100), read: 20), entry(series("2", chapters: 10), read: 6)]
+        func line(_ entries: [HistoryEntry]) -> String? { state.backlogLine(entries, profile: me, now: now) }
+
+        log(weeksAgo: 3, chapters: 7)
+        XCTAssertNil(line(entries), "three weeks are too few")
+        log(weeksAgo: 4, chapters: 21)
+        XCTAssertEqual(line(entries), "84 chapters left. At your usual pace that's about 3 months.")
+        for week in 9...12 { log(weeksAgo: week, chapters: 28) }
+        // 140 chapters over 12 weeks: 28 a week at best, and four weeks
+        // with none, which have no end to name.
+        XCTAssertEqual(line(entries), "84 chapters left. At your usual pace that's about 8 weeks, "
+            + "3 weeks at your fastest.")
+        XCTAssertEqual(BacklogPace(usual: 14, fastest: 28, slowest: 7).text(left: 84, isAtLeast: false),
+                       "84 chapters left. At your usual pace that's about 6 weeks: 3 weeks at your fastest, "
+                       + "3 months at your slowest.")
+        XCTAssertEqual(line(entries + [entry(series("3"), read: 1)])?.hasPrefix("At least 84 chapters left."), true)
+        XCTAssertNil(line([entry(series("4", chapters: 5), read: 5)]), "nothing left")
+        XCTAssertEqual(entry(series("5", unread: 9, chapters: 10), read: 4).chaptersLeft, 6, "the saved count is behind")
+    }
+
+    func testBacklogDurations() {
+        XCTAssertEqual([0.2, 5.1, 9, 60, 110, 400].map(BacklogPace.duration),
+                       ["1 week", "6 weeks", "2 months", "14 months", "2 years", "8 years"])
     }
 
     /// The poster's share, or the profile's own chapters when the saved

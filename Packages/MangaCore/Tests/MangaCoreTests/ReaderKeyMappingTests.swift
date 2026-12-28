@@ -79,6 +79,11 @@ final class ReaderKeyMappingTests: XCTestCase {
         }
     }
 
+    func testHomeAndEndOpenTheFirstAndLastPage() {
+        XCTAssertEqual(ReaderKeyMapping.action(for: .home, mode: .paged, direction: .rightToLeft), .jumpToEnd(forward: false))
+        XCTAssertEqual(ReaderKeyMapping.action(for: .end, mode: .webtoon, direction: .leftToRight), .jumpToEnd(forward: true))
+    }
+
     func testHeldKeysRepeatExceptEscape() {
         XCTAssertNil(ReaderKeyMapping.repeatInterval(for: .back))
         let repeating: [ReaderKeyAction] = [.turn(.left), .scroll(forward: true), .jumpPage(forward: false)]

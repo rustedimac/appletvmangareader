@@ -48,7 +48,8 @@ parental PIN, guest sessions and content filters.
 - A top-level folder the login may not open is left out; the others show.
   It's tried again each time the libraries load, so it appears once the
   login may open it. If none can be opened, the server shows its login
-  error. With more than 20 top-level folders nothing is opened up front, so
+  error. One that stops opening later stays in the list with its error;
+  Home, Search and the genre list go on without it. With more than 20 top-level folders nothing is opened up front, so
   such a folder shows as a series that doesn't open.
 - A folder in a library is a **series**. Its chapters, in this order, each
   group in natural name order ("Vol 2" before "Vol 10", extensions ignored):
@@ -139,7 +140,9 @@ re-list the share on every screen.
 - Files on a share are addressed as `mangafolder://<server id>/file?p=<path>&v=<size-mtime>`.
   `URLSessionTransport` hands these to `FolderRoutes`, where each Folder
   client registers itself, so the image pipeline and the archive cache
-  read them like any other URL. The version part changes when the file
+  read them like any other URL. A failed read is tried again when the
+  connection was lost, as for any server, and the page says why. The
+  version part changes when the file
   does, so caches never serve an old copy.
 - CBR/RAR (RAR 4 and RAR 5) and CB7 open through libarchive 3.8.1, vendored
   as the `CArchive` target (BSD licence, readers for RAR, ZIP and 7z only;
@@ -161,8 +164,8 @@ re-list the share on every screen.
   RAR's ComicInfo, at most 64 MB): a 7z's header at the end of the
   file and its first page, a RAR's start. The cover stops at the first
   page. ComicInfo.xml usually comes after every page: a RAR's are skipped
-  (about 500 pages fit in the limit), a 7z's or a solid RAR's have to be
-  read, up to the limit.
+  (about 500 pages fit in the limit), and so are a 7z's that isn't solid; a
+  solid 7z's or RAR's have to be read, up to the limit.
 
 ## Covers
 
@@ -208,7 +211,7 @@ the age limit. A series without ComicInfo is **unrated**, so the profile's
 age limit and Hide Unrated on sees only tagged, allowed series.
 
 When reading a series' ComicInfo fails, the ComicInfo or its archive is
-damaged, or a big RAR or 7z reaches the 64 MB limit first (a ComicInfo.xml
+damaged (a damaged page doesn't matter, unless the archive is solid), or a big RAR or 7z reaches the 64 MB limit first (a ComicInfo.xml
 in the series folder avoids that), the series isn't unrated: while a profile
 has genre, tag or age limits, it gets the strictest level the profile uses.
 It shows as usual for everyone else, and the other series aren't affected.

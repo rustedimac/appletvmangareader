@@ -54,7 +54,8 @@ private struct ScrollDistance: ViewModifier {
 
     func body(content: Content) -> some View {
         content.onScrollGeometryChange(for: CGFloat.self,
-                                       of: { ($0.contentOffset.y + $0.contentInsets.top).rounded() },
+                                       // Two panes at a fold scroll by themselves: the art stays.
+                                       of: { FoldLine.current?.isVertical == true ? 0 : ($0.contentOffset.y + $0.contentInsets.top).rounded() },
                                        action: { _, new in distance = new })
     }
 }
@@ -192,6 +193,8 @@ private struct SeriesBackdropArt: View {
 
     private func loadArt(size: CGSize) async {
         guard let url, let server, size.width > 0, size.height > 0 else { return }
+        // As in `RemoteImage`: the art shown is stretched while a window is resized.
+        if art != nil, (try? await Task.sleep(for: RemoteImage.settling)) == nil { return }
         let target = CGSize(width: size.width * displayScale, height: size.height * displayScale)
         guard let cover = try? await pipeline.load(url, server: server, targetSize: target, scaling: .fill),
               let blurred = await Self.blurred(cover.cgImage, filling: size), !Task.isCancelled else { return }

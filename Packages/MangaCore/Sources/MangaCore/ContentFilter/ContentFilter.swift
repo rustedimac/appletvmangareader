@@ -370,6 +370,13 @@ public struct ContentFilter: Codable, Hashable, Sendable {
         return ids.compactMap { mildCategoryLevels[$0] }.max() ?? .visible
     }
 
+    /// Whether `series` may be from a Hidden or a Blurred and Locked
+    /// library or section: this server has one, and the series doesn't say
+    /// where it's from.
+    public func mayHide(_ series: SeriesSummary) -> Bool {
+        !(hiddenCategoryIDs.isEmpty && blurredCategoryIDs.isEmpty) && series.memberCategoryIDs == nil
+    }
+
     /// The same filter with one server's library and category levels.
     public func withCategories(_ levels: [String: ContentLevel]) -> ContentFilter {
         var f = self
@@ -713,6 +720,11 @@ public enum ContentVisibility {
     /// The same with each server's own filter (`AppState.contentFilter(profile:server:)`).
     public static func visible(_ series: [SeriesSummary], filter: (UUID) -> ContentFilter,
                                gates: [UUID: SeriesGate], upTo maxLevel: ContentLevel) -> [SeriesSummary] {
-        series.filter { level(of: $0, filter: filter($0.ref.serverID), gates: gates) <= maxLevel }
+        var filters: [UUID: ContentFilter] = [:]
+        return series.filter { s in
+            let own = filters[s.ref.serverID] ?? filter(s.ref.serverID)
+            filters[s.ref.serverID] = own
+            return level(of: s, filter: own, gates: gates) <= maxLevel
+        }
     }
 }

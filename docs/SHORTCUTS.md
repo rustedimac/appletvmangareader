@@ -8,7 +8,7 @@ There is no always-listening microphone: Siri listens, the app only answers.
 
 | Say (every phrase names the app) | Intent | Opens the app? | Does |
 | --- | --- | --- | --- |
-| "Continue reading in Ato Reader" | `ContinueReadingIntent` | yes | The reader on the newest History series, at its saved page. A finished chapter opens the series' next chapter instead. |
+| "Continue reading in Ato Reader" | `ContinueReadingIntent` | yes | The reader on the newest History series, at its saved page. A finished chapter opens the series' next chapter instead. A Blurred series opens without being named. |
 | "Open Stats / Library / Favorites / Bookmarks / History / Search / Settings / Home in Ato Reader" | `OpenScreenIntent` | yes | That tab, or that Collection section, at its top screen. |
 | "How much did I read today in Ato Reader" | `ReadingTodayIntent` | no | Says today's reading time, pages and chapters, and the streak (Collection > Stats numbers). Returns the minutes for shortcuts. |
 | "Check for new chapters in Ato Reader" | `CheckNewChaptersIntent` | no | Refreshes every favorite from its server and names the ones whose newest chapter or unread count went up. |
@@ -26,7 +26,8 @@ the app went to the background, behind Who's reading?), every command that
 reads the profile's data answers "Pick who's reading in Ato Reader first."
 and Siri is offered none of its series (`ShortcutRouter.readyModel`,
 `AppModel.shortcutsLocked`). "Show unread" and "Check for new chapters" never
-name a Blurred favorite (`speakableFavorites`).
+name a Blurred favorite (`speakableFavorites`), and "Continue reading" and the
+chapter commands open a Blurred series without saying its title or chapter.
 
 Planned next: the Word List review once the Word List lands (it takes the
 last App Shortcut slot).
@@ -85,9 +86,11 @@ router.
 ## Testing
 
 `-uiTestingShortcut open:<screen>`, `continue`, `unread` or
-`profile[:<name>]` runs a command at launch the way its intent does, or with
+`profile[:<name>]` runs a command at launch the way its intent does
+(`readAloud`, iPhone and iPad: the Lock Screen's play button), or with
 `-uiTestingShortcutWhenReading [<seconds>]` that long (5 s) after the image
-reader shows its chapter or Read Aloud starts to speak
+reader shows its chapter or Read Aloud starts to speak, or with
+`-uiTestingShortcutOnReturn` when the app comes back from the Home Screen
 (`UITestingSeed+Shortcuts.swift`). UI tests:
 `ShortcutsUITests` (tvOS), `ShortcutsIOSUITests` (iPhone/iPad). Testing
 guide rows SIRI-01 and SIRI-02.

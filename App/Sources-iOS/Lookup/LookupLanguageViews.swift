@@ -11,9 +11,29 @@ struct LookupLanguageMenu: View {
     let systemTargets: [String]
 
     var body: some View {
+        #if targetEnvironment(macCatalyst)
+        // The system's menu button there has no icon and another size: drawn as the
+        // small bordered buttons beside it.
+        menu {
+            label
+                .font(AppFont.ui(.subheadline))
+                .foregroundStyle(.tint)
+                .padding(.horizontal, 10) // margin-ok: inside the button
+                .frame(height: 20)
+                .background(.tint.opacity(0.055), in: RoundedRectangle(cornerRadius: Radius.small))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        #else
+        menu { label }
+        #endif
+    }
+
+    private var label: some View { Label(LookupLanguage.shortLabel(lookup.target), panelImage: "globe") }
+
+    private func menu(@ViewBuilder label: () -> some View) -> some View {
         let text = lookup.text
-        let current = lookup.target
-        Menu {
+        return Menu {
             Picker(text(.language), selection: Binding(get: { lookup.languageSetting },
                                                        set: { lookup.chooseLanguage($0) })) {
                 Text(text(.deviceLanguage) + " · " + LookupLanguage.autonym(LookupLanguage.resolve(LookupLanguage.device)))
@@ -24,10 +44,10 @@ struct LookupLanguageMenu: View {
             }
             .pickerStyle(.inline)
         } label: {
-            Label(LookupLanguage.shortLabel(current), panelImage: "globe")
+            label()
         }
         .accessibilityLabel(text(.language))
-        .accessibilityValue(LookupLanguage.autonym(current))
+        .accessibilityValue(LookupLanguage.autonym(lookup.target))
         .accessibilityIdentifier("lookup.language")
     }
 
@@ -104,7 +124,7 @@ struct LookupTranslationResult: View {
 /// for (John, 2026-12-04: "shouldn't changing language also bring up that
 /// language's dictionary?"). Before the English meanings: why, and that
 /// language's own meanings (downloading, started by the pick) or, for a
-/// language no dictionary has meanings in (Chinese, Italian, Portuguese…), the
+/// language no dictionary has meanings in (Italian, Portuguese, Hindi…), the
 /// meanings translated on this device as soon as its translation model is
 /// there, marked as machine translation. The English then folds away.
 struct LookupMeaningNote<English: View>: View {

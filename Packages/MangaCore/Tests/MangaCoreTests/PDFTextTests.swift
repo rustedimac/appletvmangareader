@@ -40,10 +40,10 @@ final class PDFTextTests: XCTestCase {
     end
     """
 
-    private func cjkFont(_ pdf: inout PDFBuilder, vertical: Bool = false) -> Int {
+    private func cjkFont(_ pdf: inout PDFBuilder, vertical: Bool = false, widths: String = "") -> Int {
         let map = pdf.stream(cjkMap)
         let cid = pdf.add("""
-        << /Type /Font /Subtype /CIDFontType2 /BaseFont /Test /DW 1000
+        << /Type /Font /Subtype /CIDFontType2 /BaseFont /Test /DW 1000 /W [\(widths)]
            /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>
         """)
         return pdf.add("""
@@ -131,6 +131,35 @@ final class PDFTextTests: XCTestCase {
         """)
         pdf.page("BT /F2 20 Tf 72 700 Td <00010002> Tj ET", resources: "/Font << /F2 \(font) 0 R >>")
         XCTAssertEqual(text(pdf), ["日本"])
+    }
+
+    func testAFirstCodePastItsLimitStillReads() {
+        var pdf = PDFBuilder()
+        let font = pdf.add("""
+        << /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /FirstChar -9223372036854775807 /Widths [500]
+           /Encoding /WinAnsiEncoding >>
+        """)
+        pdf.page("BT /F1 12 Tf 72 700 Td (caf\\351) Tj ET", resources: "/Font << /F1 \(font) 0 R >>")
+        XCTAssertEqual(text(pdf), ["café"])
+    }
+
+    func testDifferencesPastTheLastCodeAreLeftOut() {
+        var pdf = PDFBuilder()
+        let font = pdf.add("""
+        << /Type /Font /Subtype /Type1 /BaseFont /Times-Roman
+           /Encoding << /Type /Encoding /Differences [65 /uni00E9 9223372036854775807 /A /B 66 /fi] >> >>
+        """)
+        pdf.page("BT /F1 12 Tf 72 700 Td (AB) Tj ET", resources: "/Font << /F1 \(font) 0 R >>")
+        XCTAssertEqual(text(pdf), ["éfi"])
+    }
+
+    func testWidthsPastTheLastCIDAreLeftOut() {
+        for widths in ["9223372036854775807 [500 500]", "4294967296 4294967297 500"] {
+            var pdf = PDFBuilder()
+            let font = cjkFont(&pdf, widths: widths)
+            pdf.page("BT /F2 20 Tf 72 700 Td <00010002> Tj ET", resources: "/Font << /F2 \(font) 0 R >>")
+            XCTAssertEqual(text(pdf), ["日本"], widths)
+        }
     }
 
     /// Vertical writing: columns right to left, read down.

@@ -24,12 +24,22 @@ final class BookWebStage: UIView {
     /// fixed-layout spread).
     func show(_ page: UIView, beside others: [UIView] = []) {
         let shown = [page] + others
+        for view in subviews { view.transform = .identity }
         for view in shown {
             if view.superview !== self { addSubview(view) }
             bringSubviewToFront(view)
             view.alpha = 1
         }
         for other in subviews where !shown.contains(other) { other.alpha = 0 }
+    }
+
+    /// Moves `page` sideways by `dx`, with `next` (another section's page)
+    /// against its left or right edge; nil: nothing beside it.
+    func slide(_ page: UIView, by dx: CGFloat, next: UIView? = nil, onRight: Bool = true) {
+        for other in subviews where other !== page && other !== next { other.alpha = 0 }
+        page.transform = CGAffineTransform(translationX: dx, y: 0)
+        next?.transform = CGAffineTransform(translationX: dx + (onRight ? bounds.width : -bounds.width), y: 0)
+        next?.alpha = 1
     }
 
     func removeAll() {

@@ -6,12 +6,15 @@ extension AppModel {
     var history: [HistoryEntry] { state.history(profile: activeProfile.id, gates: contentGates) }
 
     /// Removes a series from History until it's read again.
-    func hideFromHistory(_ ref: SeriesRef) {
+    func hideFromHistory(_ ref: SeriesRef) { hideFromHistory([ref]) }
+
+    /// Several, with one Undo for all.
+    func hideFromHistory(_ refs: [SeriesRef]) {
         let profile = activeProfile.id
-        let old = state.hiddenFromHistory(ref, profile: profile)
-        update { $0.hideFromHistory(ref, profile: profile) }
-        offerUndo("Removed from History") { [weak self] in
-            self?.update { $0.setHiddenFromHistory(ref, at: old, profile: profile) }
+        let old = refs.map { ($0, state.hiddenFromHistory($0, profile: profile)) }
+        update { state in for ref in refs { state.hideFromHistory(ref, profile: profile) } }
+        offerUndo("Removed \(refs.count == 1 ? "" : "\(refs.count) ")from History") { [weak self] in
+            self?.update { state in for (ref, date) in old { state.setHiddenFromHistory(ref, at: date, profile: profile) } }
         }
     }
 
@@ -23,13 +26,15 @@ extension AppModel {
             // Time counted but not yet logged goes with the log.
             readingClock = ReadingClock()
             pendingReading = .zero
+            pendingText = .zero
         }
         update { $0.clearHistoryAndStats(profile: profile, choices: choices) }
     }
 }
 
 /// Collection > History: every series the profile has read, newest first,
-/// under Today, Yesterday, Last 7 Days and Earlier. Picking one opens its
+/// under Today, Yesterday, Last 7 Days and Earlier, with a search box over
+/// them (title, author, server). Picking one opens its
 /// series page; holding select (long press on iPhone and iPad) offers
 /// Remove from History, which leaves progress alone.
 struct HistorySection: View {
@@ -38,6 +43,7 @@ struct HistorySection: View {
     /// Apple TV asks before Remove from History (John 2026-12-13); iPhone
     /// and iPad remove at once and offer Undo.
     @State private var confirmsRemove: HistoryEntry?
+    @State private var query = ""
 
     var body: some View {
         list
@@ -52,13 +58,22 @@ struct HistorySection: View {
 
     @ViewBuilder
     private var list: some View {
-        let groups = HistoryGroup.make(model.history)
-        if groups.isEmpty {
+        let all = model.history
+        let groups = DayGroup.make(all.filter {
+            $0.matches(query, serverName: model.state.server($0.series.ref.serverID)?.name)
+        }, date: \.readAt)
+        if all.isEmpty {
             BrowseMessage(title: "Nothing read yet",
                           message: "Series you read show up here, the most recent first.",
                           systemImage: "clock")
         } else {
             LazyVStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
+                BookmarkSearchField(query: $query, identifier: "history.search", prompt: "Search History")
+                if groups.isEmpty {
+                    Text("Nothing in History matches \u{201C}\(query)\u{201D}.")
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("history.noMatch")
+                }
                 ForEach(groups) { group in
                     VStack(alignment: .leading, spacing: 12) {
                         RowCardHeader(group.title)
@@ -82,26 +97,25 @@ struct HistorySection: View {
         } label: {
             HStack(spacing: Space.m) {
                 PosterImage(url: entry.series.coverURL, server: model.client(for: entry.series.ref),
-                            title: entry.series.title, blurred: model.isBlurred(entry.series))
+                            blurred: model.isBlurred(entry.series))
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                     .accessibilityHidden(true)
                 // Title and detail wrap on narrow phones rather than lose
                 // the series name or server to the date column.
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(entry.series.title).fullTextOnFocus(HistoryMetrics.textLines)
-                    Text(detail(entry))
+                ValueRowStack {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text(entry.series.title).fullTextOnFocus(HistoryMetrics.textLines)
+                        RowDetail(text: detail(entry))
+                    }
+                    .layoutPriority(1)
+                    Spacer(minLength: Space.s)
+                    Text(DayGroup<HistoryEntry>.when(entry.readAt))
                         .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
-                        .fullTextOnFocus(HistoryMetrics.textLines)
+                        .lineLimit(1) // full-text: fixed label
+                        .fixedSize()
                 }
-                .layoutPriority(1)
-                Spacer(minLength: Space.s)
-                Text(when(entry.readAt))
-                    .font(AppFont.ui(.callout))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1) // full-text: fixed label
-                    .fixedSize()
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, platformValue(tv: 0, touch: Space.xs))
@@ -121,7 +135,7 @@ struct HistorySection: View {
     private func detail(_ entry: HistoryEntry) -> String {
         var parts: [String] = []
         if entry.chaptersRead > 0 {
-            parts.append(entry.chaptersRead == 1 ? "1 chapter read" : "\(entry.chaptersRead) chapters read")
+            parts.append(entry.chaptersRead == 1 ? "1 chapter read" : "\(entry.chaptersRead.formatted()) chapters read")
         } else {
             parts.append("Started")
         }
@@ -130,18 +144,22 @@ struct HistorySection: View {
         }
         return parts.joined(separator: " · ")
     }
+}
 
-    /// The time for today and yesterday, the weekday within the week, the
-    /// date before that.
-    private func when(_ date: Date) -> String {
-        let calendar = Calendar.current
-        if calendar.isDateInToday(date) || calendar.isDateInYesterday(date) {
-            return date.formatted(date: .omitted, time: .shortened)
+/// A History row's second line, "2 chapters read · Demo Kavita".
+/// On iPhone and iPad, where it doesn't fit on one line, each part gets its
+/// own and the dot goes: it was left alone at the end of the first.
+struct RowDetail: View {
+    let text: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(text)
+            Text(Platform.isTV ? text : text.replacingOccurrences(of: " · ", with: "\n"))
         }
-        if let week = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: Date())), date >= week {
-            return date.formatted(.dateTime.weekday(HistoryMetrics.weekday))
-        }
-        return date.formatted(date: .abbreviated, time: .omitted)
+        .font(AppFont.ui(.callout))
+        .foregroundStyle(.secondary)
+        .fullTextOnFocus(HistoryMetrics.textLines)
     }
 }
 
@@ -159,26 +177,31 @@ enum HistoryMetrics {
     #endif
 }
 
-/// History entries under a heading by how long ago they were read.
-struct HistoryGroup: Identifiable {
+/// Rows under a heading by how long ago they happened (History, Updates).
+struct DayGroup<Entry>: Identifiable {
     let id: String
     let title: String
-    let entries: [HistoryEntry]
+    let entries: [Entry]
 
-    /// Keeps the newest-first order; empty groups are left out.
-    static func make(_ entries: [HistoryEntry], now: Date = Date(), calendar: Calendar = .current) -> [HistoryGroup] {
-        let today = calendar.startOfDay(for: now)
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
-        let week = calendar.date(byAdding: .day, value: -6, to: today) ?? today
-        let buckets: [(id: String, title: String, test: (Date) -> Bool)] = [
-            ("today", "Today", { $0 >= today }),
-            ("yesterday", "Yesterday", { $0 >= yesterday && $0 < today }),
-            ("week", "Last 7 Days", { $0 >= week && $0 < yesterday }),
-            ("earlier", "Earlier", { $0 < week }),
-        ]
-        return buckets.compactMap { bucket in
-            let items = entries.filter { bucket.test($0.readAt) }
-            return items.isEmpty ? nil : HistoryGroup(id: bucket.id, title: bucket.title, entries: items)
+    /// Keeps the order; empty groups are left out.
+    static func make(_ entries: [Entry], date: (Entry) -> Date, now: Date = Date(),
+                     calendar: Calendar = .current) -> [DayGroup] {
+        let groups = Dictionary(grouping: entries) { TableDay.heading(date($0), now: now, calendar: calendar) }
+        return [("today", "Today"), ("yesterday", "Yesterday"), ("week", "Last 7 Days"), ("earlier", "Earlier")].compactMap { id, title in
+            groups[title].map { DayGroup(id: id, title: title, entries: $0) }
         }
+    }
+
+    /// The time for today and yesterday, the weekday within the week, the
+    /// date before that.
+    static func when(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) || calendar.isDateInYesterday(date) {
+            return date.formatted(date: .omitted, time: .shortened)
+        }
+        if let week = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: Date())), date >= week {
+            return date.formatted(.dateTime.weekday(HistoryMetrics.weekday))
+        }
+        return date.formatted(date: .abbreviated, time: .omitted)
     }
 }

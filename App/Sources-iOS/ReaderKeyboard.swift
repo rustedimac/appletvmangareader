@@ -19,11 +19,20 @@ extension View {
                                  chromeVisible: Binding<Bool>, onClose: @escaping () -> Void) -> some View {
         background {
             if let session {
-                ReaderKeyCatcher(takesKeys: !yieldsKeys) { key, shift, covered in
+                ReaderKeyCatcher(takesKeys: !yieldsKeys || Platform.isMac,
+                                 pickedText: { session.lookup.pdfText?.picked?.text }) { key, shift, covered in
                     guard isActive else { return nil }
+                    // The Mac has no tool picker, so the keys stay here: Escape
+                    // stops annotating, before it would zoom out.
+                    if Platform.isMac, yieldsKeys, !covered {
+                        guard key == .escape else { return nil }
+                        onClose()
+                        return .back
+                    }
                     // Covered by its own options or Look Up: Escape closes
                     // them. By anything else: the keys aren't the reader's.
                     let ownLayer = session.isMenuPresented || session.lookup.isPanelPresented
+                        || session.lookup.pdfText?.openHighlight != nil || Platform.isMac && session.lookup.pdfText?.lookUp != nil
                     if covered, !(key == .escape && ownLayer) { return nil }
                     return ReaderKeyboard.perform(key, shift: shift, session: session,
                                                   chromeVisible: chromeVisible, onClose: onClose)
@@ -38,14 +47,16 @@ extension View {
                                      onClose: @escaping () -> Void) -> some View {
         background {
             if let session {
-                ReaderKeyCatcher { key, shift, covered in
+                ReaderKeyCatcher(pickedText: { session.textSelection?.text }) { key, shift, covered in
                     // A picture out of the page: Escape puts it back, and
                     // nothing else turns or closes under it.
                     if session.isPictureZoomed {
                         if key == .escape { session.closePicture?() }
                         return nil
                     }
-                    if covered, !(key == .escape && session.isMenuPresented) { return nil }
+                    let ownLayer = session.isMenuPresented || session.panel != nil
+                        || Platform.isMac && (session.textLookUp != nil || session.openHighlightID != nil)
+                    if covered, !(key == .escape && ownLayer) { return nil }
                     return ReaderKeyboard.perform(key, shift: shift, book: session,
                                                   chromeVisible: chromeVisible, onClose: onClose)
                 }
@@ -75,11 +86,17 @@ enum ReaderKeyboard {
             session.scrollStep(forward: forward)
         case .jumpPage(let forward):
             session.jumpWebtoonPage(forward: forward)
+        case .jumpToEnd(let forward):
+            session.jumpToEnd(forward: forward)
         case .back:
-            // One layer at a time, like Menu on Apple TV: Look Up, the
-            // options or Pages, the zoom, auto-scroll or the page timer,
-            // then the reader.
-            if session.lookup.isPanelPresented {
+            // One layer at a time, like Menu on Apple TV: a highlight's card,
+            // picked text, Look Up, the options or Pages, the zoom, auto-scroll
+            // or the page timer, then the reader.
+            if let pdf = session.lookup.pdfText, pdf.openHighlight != nil {
+                pdf.openHighlight = nil
+            } else if let pdf = session.lookup.pdfText, pdf.picked != nil {
+                pdf.clear()
+            } else if session.lookup.isPanelPresented {
                 session.lookup.dismiss()
             } else if session.isMenuPresented {
                 session.isMenuPresented = false
@@ -95,12 +112,18 @@ enum ReaderKeyboard {
     /// Carries out a key in the book reader.
     static func perform(_ key: ReaderKey, shift: Bool, book session: BookReaderSession,
                         chromeVisible: Binding<Bool>, onClose: () -> Void) -> ReaderKeyAction? {
+        if let player = session.wordByWord {
+            perform(key, shift: shift, words: player)
+            return nil
+        }
         guard let action = ReaderKeyMapping.action(for: key, shift: shift, mode: .paged,
                                                    direction: session.readingDirection,
                                                    menuOpen: session.isMenuPresented || session.panel != nil) else { return nil }
         switch action {
         case .turn(let side):
             Task { await session.turn(toward: side) }
+        case .jumpToEnd(let forward):
+            Task { await session.jump(toPosition: forward ? 1 : 0) }
         case .back:
             // One layer at a time: the Chapters or Images panel, then the
             // options, then the book.
@@ -109,6 +132,27 @@ enum ReaderKeyboard {
             return nil
         }
         return action
+    }
+
+    /// Word by Word, over the page: Space plays, the arrows are Apple TV's.
+    /// In One Sentence (the Mac) every key that turns a page goes on or back.
+    private static func perform(_ key: ReaderKey, shift: Bool, words player: BookWordByWord) {
+        if key == .home || key == .end { return }
+        #if targetEnvironment(macCatalyst)
+        if player.bySentence, key != .escape {
+            let back = key == .left || key == .up || key == .pageUp || (key == .space && shift)
+            return back ? player.back() : player.goOn()
+        }
+        #endif
+        switch key {
+        case .space, .enter: player.togglePlay()
+        case .left, .pageUp: player.back()
+        case .right, .pageDown: player.forward()
+        case .up: player.step(1)
+        case .down: player.step(-1)
+        case .escape: player.close()
+        case .home, .end: break
+        }
     }
 
     /// The reader key for a keyboard key, if it is one. Keys held with
@@ -127,6 +171,10 @@ enum ReaderKeyboard {
         case .keyboardPageDown: readerKey = .pageDown
         case .keyboardReturnOrEnter, .keypadEnter: readerKey = .enter
         case .keyboardEscape: readerKey = .escape
+        #if targetEnvironment(macCatalyst)
+        case .keyboardHome: readerKey = .home
+        case .keyboardEnd: readerKey = .end
+        #endif
         default: return nil
         }
         return (readerKey, modifiers.contains(.shift))
@@ -141,6 +189,8 @@ enum ReaderKeyboard {
 struct ReaderKeyCatcher: UIViewRepresentable {
     /// False while another view in the reader should stay first responder.
     var takesKeys = true
+    /// The text ⌘C and Edit > Copy take.
+    var pickedText: () -> String? = { nil }
     /// Carries a key out. Returns the action if holding the key may repeat it.
     var handle: (ReaderKey, _ shift: Bool, _ covered: Bool) -> ReaderKeyAction?
 
@@ -154,7 +204,11 @@ struct ReaderKeyCatcher: UIViewRepresentable {
     func updateUIView(_ view: CatcherView, context: Context) {
         context.coordinator.handle = handle
         view.takesKeys = takesKeys
+        view.pickedText = pickedText
         view.takeKeys()
+        #if targetEnvironment(macCatalyst)
+        context.coordinator.cameToFront(context.environment[MacReadingWindowModel.self]?.timesInFront ?? 0)
+        #endif
     }
 
     static func dismantleUIView(_ view: CatcherView, coordinator: Coordinator) {
@@ -177,6 +231,23 @@ struct ReaderKeyCatcher: UIViewRepresentable {
 
         override var canBecomeFirstResponder: Bool { true }
 
+        var pickedText: () -> String? = { nil }
+
+        override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+            action == #selector(copy(_:)) ? pickedText() != nil : super.canPerformAction(action, withSender: sender)
+        }
+
+        override func copy(_ sender: Any?) {
+            if let text = pickedText() { UIPasteboard.general.string = text }
+        }
+
+        /// An empty view in place of the software keyboard: there is nothing
+        /// to type here, and iOS 27 raised one over a pop-up menu opened
+        /// while this view held the keys (reader options on an iPhone with
+        /// no hardware keyboard).
+        private let noKeyboard = UIView()
+        override var inputView: UIView? { noKeyboard }
+
         /// A key's release goes to the first responder: once another view
         /// takes the keys (the ink canvas when Annotate turns on, a field),
         /// a key held here would never report its release and would repeat
@@ -194,13 +265,19 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         }
 
         /// Keys go to the first responder: be it whenever the reader is in
-        /// front. Something presented over the reader keeps its own.
+        /// front. Something presented over the reader keeps its own, and so
+        /// does a field being typed in (search over the page bar): the
+        /// keyboard coming up lays the reader out again, which asks here.
         func takeKeys() {
             DispatchQueue.main.async { [weak self] in
-                guard let self, takesKeys, window != nil, !isFirstResponder,
-                      coordinator?.isCovered == false else { return }
+                guard let self, takesKeys, let window, !isFirstResponder,
+                      coordinator?.isCovered == false, !Self.isTyping(in: window) else { return }
                 becomeFirstResponder()
             }
+        }
+
+        private static func isTyping(in view: UIView) -> Bool {
+            view.isFirstResponder && (view is UITextField || view is UITextView) || view.subviews.contains(where: isTyping)
         }
 
         // The reader's keys stop here; any other key goes on up the chain.
@@ -248,10 +325,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         func attach() {
             guard !isAttached else { return }
             isAttached = true
-            // A game controller's d-pad and B arrive as keys too.
-            GameControllerHub.shared.pushKeys(owner: self) { [weak self] key, pressed in
-                if pressed { self?.keyDown(key, shift: false) } else { self?.keyUp(key) }
-            }
+            takeController()
             // A key still down when the app goes to the background never
             // reports its release.
             resignObserver = NotificationCenter.default.addObserver(
@@ -259,7 +333,32 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.stopRepeating() }
             }
+            // A field keeps the keyboard while it is typed in (`takeKeys`);
+            // the keys come back when it is done, also when its panel goes.
+            for name in [UITextField.textDidEndEditingNotification, UITextView.textDidEndEditingNotification] {
+                NotificationCenter.default.addObserver(self, selector: #selector(typingEnded), name: name, object: nil)
+            }
         }
+
+        @objc private func typingEnded() { (view as? CatcherView)?.takeKeys() }
+
+        /// A game controller's d-pad and B arrive as keys too.
+        private func takeController() {
+            GameControllerHub.shared.pushKeys(owner: self) { [weak self] key, pressed in
+                if pressed { self?.keyDown(key, shift: false) } else { self?.keyUp(key) }
+            }
+        }
+
+        #if targetEnvironment(macCatalyst)
+        private var timesInFront = 0
+
+        /// With two books open, the controller follows the window in front.
+        func cameToFront(_ times: Int) {
+            guard times != timesInFront else { return }
+            timesInFront = times
+            if isAttached { takeController() }
+        }
+        #endif
 
         func detach() {
             stopRepeating()
@@ -267,6 +366,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             GameControllerHub.shared.removeKeys(owner: self)
             if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
             resignObserver = nil
+            NotificationCenter.default.removeObserver(self)
         }
 
         /// Something is presented over the reader (its options, a sheet, an

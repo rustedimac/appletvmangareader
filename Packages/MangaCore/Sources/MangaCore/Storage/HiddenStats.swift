@@ -15,6 +15,17 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
     case couchTime
     /// Metres scrolled in the vertical (webtoon) reader.
     case webtoonDistance
+    /// The longest break between two reading days, in days.
+    case comeback
+    /// Languages read for at least `polyglotSeconds` each.
+    case polyglot
+    /// Different kanji in the Word List's words (iPhone and iPad).
+    case kanjiHunter
+    /// The age of the oldest series a chapter was finished of, in years.
+    case timeTraveler
+
+    /// An hour in a language counts it, so opening one chapter doesn't.
+    static let polyglotSeconds = 3600.0
 
     public var id: String { rawValue }
 
@@ -26,11 +37,16 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
         case .bingeDay: return "Binge Day"
         case .couchTime: return "Couch Time"
         case .webtoonDistance: return "Webtoon Distance"
+        case .comeback: return "Comeback"
+        case .polyglot: return "Polyglot"
+        case .kanjiHunter: return "Kanji Hunter"
+        case .timeTraveler: return "Time Traveler"
         }
     }
 
     /// What unlocks it: seconds, chapters for `bingeDay`, metres for
-    /// `webtoonDistance`.
+    /// `webtoonDistance`, days for `comeback`, languages for `polyglot`, kanji for
+    /// `kanjiHunter`, years for `timeTraveler`.
     public var milestone: Double {
         switch self {
         case .nightOwl: return 5 * 3600
@@ -39,6 +55,10 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
         case .bingeDay: return 20
         case .couchTime: return 10 * 3600
         case .webtoonDistance: return 1000
+        case .comeback: return 60
+        case .polyglot: return 3
+        case .kanjiHunter: return 100
+        case .timeTraveler: return 50
         }
     }
 }
@@ -46,7 +66,7 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
 /// How far the reading log is toward one hidden stat.
 public struct HiddenStatProgress: Hashable, Identifiable, Sendable {
     public var stat: HiddenStat
-    /// Seconds, chapters for `bingeDay`, metres for `webtoonDistance`.
+    /// In the unit of `HiddenStat.milestone`.
     public var value: Double
 
     public var id: String { stat.rawValue }
@@ -55,11 +75,21 @@ public struct HiddenStatProgress: Hashable, Identifiable, Sendable {
 
 public extension ReadingActivity {
     /// Every hidden stat over the whole log, in `HiddenStat.allCases`
-    /// order, from the sittings whose series `counts` allows. `onTV`: this
+    /// order, from the sittings whose series `counts` allows (Comeback goes
+    /// by every day read). `onTV`: this
     /// log's device is an Apple TV, so its own sittings are couch time
-    /// (elsewhere Couch Time stays at zero).
-    func hiddenStats(onTV: Bool = false, counts: (String) -> Bool) -> [HiddenStatProgress] {
-        var night = 0.0, early = 0.0, longest = 0.0, mostChapters = 0, couch = 0.0, metres = 0.0
+    /// (elsewhere Couch Time stays at zero). `language` names a series'
+    /// language and `released` the year it came out, nil when it isn't
+    /// known. `kanji`: `WordList.kanjiSaved`, as the Word List isn't in the log.
+    func hiddenStats(onTV: Bool = false, kanji: Int = 0, calendar: Calendar = .current,
+                     language: (String) -> String? = { _ in nil },
+                     released: (String) -> Int? = { _ in nil },
+                     counts: (String) -> Bool) -> [HiddenStatProgress] {
+        var night = 0.0, early = 0.0, longest = 0.0, mostChapters = 0, couch = 0.0, metres = 0.0, age = 0
+        var languages: [String: Double] = [:]
+        // The day keys' years are the device calendar's, release years aren't.
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
         for day in sessions.keys {
             var chapters = 0
             if onTV {
@@ -70,6 +100,10 @@ public extension ReadingActivity {
             }
             for sitting in sessions(on: day) {
                 guard let key = seriesKey(of: sitting), counts(key) else { continue }
+                if let name = language(key) { languages[name, default: 0] += sitting.seconds }
+                if sitting.chapters > 0, let out = released(key), let date = Self.date(fromDayKey: day, calendar: calendar) {
+                    age = max(age, gregorian.component(.year, from: date) - out)
+                }
                 chapters += sitting.chapters
                 metres += sitting.metres
                 longest = max(longest, sitting.seconds)
@@ -81,9 +115,18 @@ public extension ReadingActivity {
             }
             mostChapters = max(mostChapters, chapters)
         }
+        // Every day with reading time, also in series that can't be named:
+        // those days weren't a break.
+        let dates = days.filter { $0.value.values.contains { $0.seconds > 0 } }
+            .compactMap { Self.date(fromDayKey: $0.key, calendar: calendar) }.sorted()
+        let longestBreak = zip(dates, dates.dropFirst())
+            .compactMap { calendar.dateComponents([.day], from: $0, to: $1).day }.max() ?? 0
+        let spoken = languages.values.filter { $0 >= HiddenStat.polyglotSeconds }.count
         let values: [HiddenStat: Double] = [.nightOwl: night, .earlyBird: early, .marathon: longest,
                                             .bingeDay: Double(mostChapters), .couchTime: couch,
-                                            .webtoonDistance: metres]
+                                            .webtoonDistance: metres, .comeback: Double(longestBreak),
+                                            .polyglot: Double(spoken), .kanjiHunter: Double(kanji),
+                                            .timeTraveler: Double(age)]
         return HiddenStat.allCases.map { HiddenStatProgress(stat: $0, value: values[$0] ?? 0) }
     }
 }
@@ -92,9 +135,10 @@ public extension AppState {
     /// The profile's hidden stats. Only series it can be shown by name
     /// count (`nameableSeries`), so a stat never unlocks from reading the
     /// profile can't see.
-    func hiddenStats(profile: UUID, gates: [UUID: SeriesGate], onTV: Bool = false) -> [HiddenStatProgress] {
+    func hiddenStats(profile: UUID, gates: [UUID: SeriesGate], onTV: Bool = false, kanji: Int = 0) -> [HiddenStatProgress] {
         let names = nameableSeries(profile: profile, gates: gates)
-        return (profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: ""))
-            .hiddenStats(onTV: onTV) { names[$0] != nil }
+        return (statsActivity(profile: profile) ?? ReadingActivity(deviceID: ""))
+            .hiddenStats(onTV: onTV, kanji: kanji, language: { seriesLanguages?[$0].flatMap(SeriesFacts.languageName) },
+                         released: { seriesReleases?[$0]?.year }, counts: { names[$0] != nil })
     }
 }

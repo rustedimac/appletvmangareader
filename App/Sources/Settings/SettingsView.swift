@@ -182,11 +182,11 @@ struct SettingsView: View {
                     ICloudSyncView()
                 }
             } label: {
-                Label("iCloud Sync and Backup", panelImage: "icloud")
+                ICloudSyncLabel()
             }
             .accessibilityIdentifier("settings.icloud")
-            // AniList and MyAnimeList, per profile; only in builds with
-            // their client ids (docs/TRACKERS.md).
+            // AniList, MyAnimeList, MangaUpdates, Kitsu and Hardcover, per profile
+            // (docs/TRACKERS.md).
             if model.showsTrackers {
                 NavigationLink {
                     TrackersSettingsView()
@@ -286,13 +286,7 @@ struct ServersSection: View {
             // Every server this profile can use, turned off or not.
             ForEach(model.settingsServers) { server in
                 NavigationLink {
-                    PINGate(reason: "Enter the parental PIN to change servers.") {
-                        if server.kind == .freeLibrary {
-                            FreeLibrarySettingsView(server: server)
-                        } else {
-                            ServerEditorView(editing: server)
-                        }
-                    }
+                    ServerSettingsGate(server: server)
                 } label: {
                     ServerRow(server: server, issue: model.serverIssue(for: server), syncs: model.syncsProgress(to: server.id),
                               credential: model.credential(for: server),
@@ -428,9 +422,9 @@ private struct ServerRow: View {
     private func status(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 4) {
             if let issue {
-                ServerIssueLabel(issue: issue, font: TextStyle.value)
+                ServerIssueLabel(issue: issue, font: TextStyle.value).labelStyle(.titleAndIcon)
             } else if server.kind.requiresLogin && credential == nil {
-                Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.value).foregroundStyle(AppColor.errorText)
+                Text("Sign-in needed").font(TextStyle.value).foregroundStyle(AppColor.errorText)
             } else if let user = credential?.username {
                 // Signed in: green, like other good statuses (John, 2026-12-06).
                 Text(user).font(TextStyle.value).foregroundStyle(AppColor.successText)
@@ -447,7 +441,7 @@ private struct ServerRow: View {
 /// Settings > History and Stats: opens Clear History & Stats
 /// (`ClearHistoryView`) and Reading Goals (`ReadingGoalsView`, behind the
 /// `statsGoals` gate), on iPhone and iPad Export Reading Log
-/// (`ReadingLogExportRow`), then Show Stats and Pause Stats
+/// and Export Finished Books (`CSVExportRow`), then Show Stats and Pause Stats
 /// (`StatsPreferences`) for this profile. Not offered to a guest (whose
 /// reading is never kept anyway).
 struct HistorySettingsSection: View {
@@ -455,7 +449,7 @@ struct HistorySettingsSection: View {
     @Environment(\.featureAccess) private var featureAccess
 
     #if os(iOS)
-    private static let exportNote = " Export Reading Log saves a CSV file."
+    private static let exportNote = " StoryGraph can import Finished Books."
     #else
     private static let exportNote = ""
     #endif
@@ -477,8 +471,13 @@ struct HistorySettingsSection: View {
                 .accessibilityIdentifier("settings.readingGoals")
             }
             #if os(iOS)
-            // A CSV file through the export sheet; Apple TV has none.
-            ReadingLogExportRow()
+            // CSV files through the export sheet; Apple TV has none.
+            CSVExportRow(name: "Reading Log", id: "settings.exportReadingLog") {
+                model.state.readingLogCSV(profile: model.activeProfile.id, gates: model.contentGates)
+            }
+            CSVExportRow(name: "Finished Books", id: "settings.exportFinishedBooks") {
+                model.state.finishedBooksCSV(profile: model.activeProfile.id, gates: model.contentGates)
+            }
             #endif
             Toggle("Show Stats", isOn: Binding(get: { !model.statsPreferences.hidesSection },
                                                set: { model.statsPreferences.hidesSection = !$0 }))
@@ -489,7 +488,7 @@ struct HistorySettingsSection: View {
         } header: {
             SettingsHeader("History and Stats")
         } footer: {
-            SettingsFooter("Show Stats only hides the section. Pause Stats stops counting time, pages and chapters, but keeps your place.\(Self.exportNote)")
+            SettingsFooter("Pause Stats still keeps your place.\(Self.exportNote)")
         }
     }
 }
@@ -510,6 +509,14 @@ struct SearchSettingsSection: View {
             Toggle("Keep Recent Searches", isOn: Binding(get: { model.searchPreferences.keepsRecents },
                                                          set: { model.setKeepsRecentSearches($0) }))
                 .accessibilityIdentifier("settings.keepRecentSearches")
+            #if os(iOS)
+            NavigationLink {
+                SearchFiltersPage()
+            } label: {
+                Text("Search Filters")
+            }
+            .accessibilityIdentifier("settings.searchFilters")
+            #endif
         } header: {
             SettingsHeader("Search")
         } footer: {
@@ -549,8 +556,8 @@ struct ListsSettingsSection: View {
             Toggle("Start Reading Skips Finished Series",
                    isOn: Binding(get: { model.listDefaultSkipsFinished }, set: { model.setListDefaultSkipsFinished($0) }))
                 .accessibilityIdentifier("settings.lists.skipsFinished")
-            SettingsPicker("Move to Next Series", selection: Binding(get: { model.listDefaultMoveOnAfter },
-                                                                     set: { model.setListDefaultMoveOnAfter($0) }),
+            SettingsPicker("Next Series After", selection: Binding(get: { model.listDefaultMoveOnAfter },
+                                                                   set: { model.setListDefaultMoveOnAfter($0) }),
                            options: [ListMoveOn.afterLastChapter] + ListMoveOn.choices, systemImage: "forward.end") {
                 ListMoveOn.label($0)
             }
@@ -579,6 +586,9 @@ struct ListsSettingsSection: View {
 struct DisplaySection: View {
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.standard
     @AppStorage(SeriesBackdropMotion.storageKey) private var backdropMoves = SeriesBackdropMotion.standard
+    #if os(iOS)
+    @AppStorage(ReaderScreenSleep.storageKey) private var keepScreenOn = ReaderScreenSleep.standard
+    #endif
 
     var body: some View {
         Section {
@@ -590,11 +600,17 @@ struct DisplaySection: View {
             // labels start on the same line.
             Toggle("Moving Backdrop", isOn: $backdropMoves)
             .accessibilityIdentifier("settings.backdropMotion")
+            #if os(iOS)
+            SettingsPicker("Keep Screen On", selection: $keepScreenOn, options: ReaderScreenSleep.allCases,
+                           systemImage: "sun.max") { $0.title }
+                .accessibilityIdentifier("settings.keepScreenOn")
+            #endif
         } header: {
-            SettingsHeader("Display")
+            // The Mac's Settings window shows this page under the same title.
+            if !Platform.isMac { SettingsHeader("Display") }
         } footer: {
             #if os(iOS)
-            SettingsFooter(Self.note + " " + Self.backdropNote)
+            SettingsFooter(Self.note + " " + Self.backdropNote + " " + Self.screenNote)
             #else
             SettingsFooter(Self.backdropNote)
             #endif
@@ -602,6 +618,7 @@ struct DisplaySection: View {
     }
 
     #if os(iOS)
+    private static let screenNote = "Keep Screen On: how long a reader keeps the screen from dimming after your last \(Platform.isMac ? "click, key" : "touch") or page turn. Auto-scroll and Read Aloud keep it on while they play."
     private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion and Low Power Mode stop it."
     #else
     private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion stops it."
@@ -637,9 +654,8 @@ struct AnnotationGesturesRow: View {
             }
         }
         .accessibilityIdentifier("settings.annotationGestures")
-        .fullScreenCover(isPresented: $showing) {
+        .clearCover(isPresented: $showing) {
             AnnotationGestureDemo { showing = false }
-                .presentationBackground(.clear)
         }
     }
 }

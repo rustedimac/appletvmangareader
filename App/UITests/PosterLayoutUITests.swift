@@ -129,9 +129,7 @@ final class PosterLayoutUITests: XCTestCase {
     /// above the poster under it.
     func testFocusedTitleStaysAboveTheNextGridRow() {
         launch(tab: "library")
-        let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10))
-        select(server)
+        selectServer("Demo Kavita")
         XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 10))
         let first = app.buttons["poster.1"]
         focus(first, .down)

@@ -17,9 +17,7 @@ final class FavoriteMarkUITests: XCTestCase {
 
     func testHeartOnFavoritesInTheLibrary() {
         let app = launch(tab: "library")
-        let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(timeout: 15), "No server list")
-        select(server)
+        selectServer("Demo Kavita")
         XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 15), "No posters:\n\(app.debugDescription)")
         sleep(1)
         // Only posters on screen (the lazy grid builds no others): series 1

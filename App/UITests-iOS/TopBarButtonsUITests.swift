@@ -26,11 +26,15 @@ final class TopBarButtonsUITests: XCTestCase {
         button.tap()
     }
 
-    /// Every button in the top bar names what it does.
+    /// Every button in the top bar names what it does. A menu with a drawn
+    /// label (Collection's section button) is a named button with the
+    /// system's own unnamed one inside it, which VoiceOver never reaches: the
+    /// audit in `testOtherTabsHaveNoEmptyBarButton` checks that.
     private func assertBarButtonsLabelled(_ tab: String, in app: XCUIApplication) {
-        for button in app.navigationBars.buttons.allElementsBoundByIndex where button.exists {
-            XCTAssertFalse(button.label.isEmpty && button.identifier.isEmpty,
-                           "\(tab): unlabelled bar button at \(button.frame):\n\(app.debugDescription)")
+        let buttons = app.navigationBars.buttons.allElementsBoundByIndex.filter { $0.exists }
+        let named = buttons.filter { !$0.label.isEmpty || !$0.identifier.isEmpty }
+        for button in buttons where !named.contains(where: { $0.frame.insetBy(dx: -1, dy: -1).contains(button.frame) }) {
+            XCTFail("\(tab): unlabelled bar button at \(button.frame):\n\(app.debugDescription)")
         }
     }
 
@@ -57,11 +61,18 @@ final class TopBarButtonsUITests: XCTestCase {
         assertBarButtonsLabelled("Search", in: app)
     }
 
-    func testOtherTabsHaveNoEmptyBarButton() {
+    func testOtherTabsHaveNoEmptyBarButton() throws {
         let app = launch()
         for tab in ["Home", "Collection", "Settings"] {
             open(tab, in: app)
             assertBarButtonsLabelled(tab, in: app)
+            // Apple's audit sees what VoiceOver does. Only the bar counts here.
+            guard app.navigationBars.firstMatch.exists else { continue }
+            let bar = app.navigationBars.firstMatch.frame
+            try app.performAccessibilityAudit(for: .sufficientElementDescription) { issue in
+                guard let element = issue.element else { return true }
+                return !bar.intersects(element.frame)
+            }
         }
     }
 }

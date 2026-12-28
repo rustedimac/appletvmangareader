@@ -80,7 +80,7 @@ final class ScreenMarginsUITests: XCTestCase {
         XCTAssertTrue(server.waitForExistence(slow: 10), "No server list")
         checkLeadingEdge(title: "Library", content: { snap in
             Self.first(in: snap) { $0.identifier == "library.server.Demo Kavita" }
-        }, readableColumn: true)
+        }, inset: 16)
 
         open("Collection")
         XCTAssertTrue(poster.waitForExistence(slow: 10), "No favorites")
@@ -106,11 +106,6 @@ final class ScreenMarginsUITests: XCTestCase {
             checkLeadingEdge(title: "Collection", content: { snap in
                 Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
             })
-            // The section tabs' track starts on the same line as the posters.
-            // On a narrow iPhone the five tabs scroll sideways past the edge.
-            checkLeadingEdge(title: "Collection", content: { snap in
-                Self.first(in: snap) { $0.identifier == "collection.sections" }
-            }, scrolls: true)
         }
     }
 
@@ -124,7 +119,7 @@ final class ScreenMarginsUITests: XCTestCase {
         let firstLetter = app.buttons["library.jump.#"]
         XCTAssertTrue(firstLetter.waitForExistence(slow: 10), "No A–Z index:\n\(app.debugDescription)")
         // The category chips are the only thing in the strip on iPhone and
-        // iPad (Sort & View is in the bar).
+        // iPad (Filter & Display is in the bar).
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(slow: 5), "No category chip")
         sleep(1)
@@ -277,7 +272,7 @@ final class ScreenMarginsUITests: XCTestCase {
     /// Content edge (minus `inset`, the gap a row card has to its text) =
     /// title edge, within 1 pt.
     private func checkLeadingEdge(title: String, content: (XCUIElementSnapshot) -> XCUIElementSnapshot?,
-                                  inset: CGFloat = 0, readableColumn: Bool = false, scrolls: Bool = false,
+                                  inset: CGFloat = 0,
                                   file: StaticString = #filePath, line: UInt = #line) {
         sleep(1)  // let the large title settle
         let snap = snapshot()
@@ -298,18 +293,8 @@ final class ScreenMarginsUITests: XCTestCase {
                            "\(title): title and content start at \(titleX), system forms at \(formLine)",
                            file: file, line: line)
         }
-        if readableColumn && Self.isWide(window, leading: titleX, margin: expectedMargin(window)) {
-            // Wide window: the column starts under the title and is at most
-            // `readableColumn` wide; the spare width is on the trailing side.
-            let width: CGFloat = element.frame.width + 2 * inset
-            XCTAssertLessThanOrEqual(width, Self.readableColumn + Self.tolerance,
-                                     "\(title): column is \(width) wide", file: file, line: line)
-        }
-        // A sideways strip may run off the trailing edge; it scrolls.
-        if !scrolls {
-            XCTAssertLessThanOrEqual(element.frame.maxX, snap.frame.maxX + Self.tolerance,
-                                     "\(title): content ends past the window", file: file, line: line)
-        }
+        XCTAssertLessThanOrEqual(element.frame.maxX, snap.frame.maxX + Self.tolerance,
+                                 "\(title): content ends past the window", file: file, line: line)
     }
 
     /// A Settings form, which has no large title to line up with (the tab
@@ -352,17 +337,6 @@ final class ScreenMarginsUITests: XCTestCase {
     private func expectedMargin(_ window: CGRect) -> CGFloat {
         if let phoneLandscapeLine { return phoneLandscapeLine }
         return window.width >= 414 ? 20 : 16
-    }
-
-    /// The content area is wide enough that the readable column is capped
-    /// (`Layout.readableTrailingInset`: the spare width past the column is
-    /// at least 24 pt more than the margin). The area starts `margin`
-    /// before the content's `leading` edge: the window's edge, or the iPad
-    /// sidebar's.
-    private static func isWide(_ window: CGRect, leading: CGFloat, margin: CGFloat) -> Bool {
-        let available: CGFloat = window.maxX - (leading - margin)
-        let spare: CGFloat = available - margin - readableColumn
-        return spare >= margin + 24
     }
 
     private static func first(in snap: XCUIElementSnapshot,

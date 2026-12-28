@@ -7,8 +7,10 @@ import MangaCore
 /// note. A row opens its place and the panel slides away.
 struct BookMarksList: View {
     let session: BookReaderSession
-    var onHeaderDrag: (CGFloat) -> Void
-    var onHeaderDragEnd: (CGFloat, CGFloat) -> Void
+    var onHeaderDrag: (CGFloat) -> Void = { _ in }
+    var onHeaderDragEnd: (CGFloat, CGFloat) -> Void = { _, _ in }
+    /// The Mac's Contents: no header, as tall as it's given.
+    var isPanel = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.featureAccess) private var featureAccess
 
@@ -44,7 +46,7 @@ struct BookMarksList: View {
     var body: some View {
         let marks = self.marks
         VStack(spacing: 0) {
-            BookPanelHeader(title: "Bookmarks and Highlights", detail: detail(marks),
+            if !isPanel { BookPanelHeader(title: "Bookmarks and Highlights", detail: detail(marks),
                             detailIdentifier: "book.marks.label", onDrag: onHeaderDrag, onDragEnd: onHeaderDragEnd) {
                 if !marks.isEmpty && featureAccess.isUnlocked(.bookNotesExport) {
                     ShareLink(item: markdown(marks)) {
@@ -64,9 +66,9 @@ struct BookMarksList: View {
                 }
                 .accessibilityLabel("Chapters")
                 .accessibilityIdentifier("book.marks.chapters")
-            }
+            } }
             if marks.isEmpty {
-                Text("Bookmark a page from the top bar, or hold on text and choose Highlight.")
+                Text("Bookmark a page from the top bar, or \(Platform.isMac ? "select" : "hold on") text and choose Highlight.")
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,9 +84,17 @@ struct BookMarksList: View {
                     }
                     .padding(.horizontal, Space.l)
                 }
-                .frame(maxHeight: maxHeight)
-                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxHeight: isPanel ? .infinity : maxHeight)
+                .fixedSize(horizontal: false, vertical: !isPanel)
                 .padding(.bottom, Space.s)
+                if isPanel, featureAccess.isUnlocked(.bookNotesExport) {
+                    ShareLink("Share Highlights and Notes", item: markdown(marks))
+                        .foregroundStyle(.tint)
+                        .padding(.vertical, Space.s)
+                        .frame(maxWidth: .infinity)
+                        .overlay(alignment: .top) { Divider() }
+                        .accessibilityIdentifier("book.marks.share")
+                }
             }
         }
         .accessibilityElement(children: .contain)

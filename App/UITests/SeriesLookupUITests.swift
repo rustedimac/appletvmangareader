@@ -94,8 +94,15 @@ final class SeriesLookupUITests: XCTestCase {
                       file: file, line: line)
     }
 
+    /// Up from the synopsis lands on the nearest chip, not always on Demo.
+    private func selectDemoTag() {
+        focus(app.buttons["series.synopsis"], .up)
+        remote.press(.up)
+        select(app.buttons["series.tag.Demo"], .left)
+    }
+
     func testTagChipShowsEverySeriesWithTheTag() {
-        select(app.buttons["series.tag.Demo"], .up)
+        selectDemoTag()
         XCTAssertTrue(results.waitForExistence(timeout: 10), "Tag didn't open results")
         XCTAssertTrue(app.element("seriesQuery.title").label.hasPrefix("Demo · "))
         XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "No series for the tag")
@@ -151,7 +158,7 @@ final class SeriesLookupUITests: XCTestCase {
     /// (John, 2026-12-03).
     func testTagResultsFocusTheFirstSeriesAndOpenedSeriesStays() {
         let tag = app.buttons["series.tag.Demo"]
-        select(tag, .up)
+        selectDemoTag()
         XCTAssertTrue(results.waitForExistence(timeout: 10), "Tag didn't open results")
         let focusedPoster = results.buttons
             .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch

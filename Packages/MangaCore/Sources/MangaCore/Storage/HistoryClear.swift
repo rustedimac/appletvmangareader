@@ -160,6 +160,8 @@ extension ReadingActivity {
                         before.pages = Int(Double(session.pages) * share)
                         before.chapters = Int(Double(session.chapters) * share)
                         before.metres = session.metres * share
+                        before.text = BookText(words: Int(Double(session.text.words) * share),
+                                               characters: Int(Double(session.text.characters) * share))
                         gone.seconds += session.seconds - before.seconds
                         gone.pages += session.pages - before.pages
                         gone.chapters += session.chapters - before.chapters
@@ -168,14 +170,9 @@ extension ReadingActivity {
                 }
                 guard kept != list else { continue }
                 sessions[key]?[device] = kept.isEmpty ? nil : kept
-                var left = days[key]?[device] ?? .zero
-                left.seconds = max(left.seconds - gone.seconds, 0)
-                left.pages = max(left.pages - gone.pages, 0)
-                left.chapters = max(left.chapters - gone.chapters, 0)
-                days[key]?[device] = left.isEmpty ? nil : left
+                takeOff(gone, day: key, device: device)
             }
-            if sessions[key]?.isEmpty == true { sessions[key] = nil }
-            if days[key]?.isEmpty == true { days[key] = nil }
+            dropDayIfEmpty(key)
         }
     }
 }

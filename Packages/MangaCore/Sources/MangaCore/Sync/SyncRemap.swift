@@ -121,10 +121,15 @@ public struct SyncRemap: Sendable, Equatable {
         for i in state.profiles.indices { state.profiles[i].id = profile(state.profiles[i].id) }
         state.activeProfileID = state.activeProfileID.map(profile)
 
+        /// Book settings have a "/" where other keys have a "|".
         func key(_ storageKey: String) -> String {
-            guard let bar = storageKey.firstIndex(of: "|"),
+            guard let bar = storageKey.firstIndex(where: { $0 == "|" || $0 == "/" }),
                   let s = UUID(uuidString: String(storageKey[..<bar])) else { return storageKey }
             return server(s).uuidString + String(storageKey[bar...])
+        }
+
+        func moved<V>(_ bySeries: [String: V]) -> [String: V] {
+            Dictionary(bySeries.map { (key($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
         }
 
         var newData: [String: ProfileData] = [:]
@@ -142,6 +147,11 @@ public struct SyncRemap: Sendable, Equatable {
             for i in d.bookHighlights.indices {
                 d.bookHighlights[i].series.ref.serverID = server(d.bookHighlights[i].series.ref.serverID)
             }
+            for i in d.ratings.indices {
+                d.ratings[i].series.ref.serverID = server(d.ratings[i].series.ref.serverID)
+            }
+            // Two servers that became one may both have held the series.
+            d.ratings = SeriesRating.newest(d.ratings)
             d.progress = Dictionary(d.progress.map { (k, v) in
                 var v = v
                 if let old = v.series?.ref.serverID { v.series?.ref.serverID = server(old) }
@@ -150,9 +160,20 @@ public struct SyncRemap: Sendable, Equatable {
             for i in (d.search?.recents ?? []).indices {
                 if let old = d.search?.recents[i].series?.ref.serverID { d.search?.recents[i].series?.ref.serverID = server(old) }
             }
-            d.readerOverrides = Dictionary(d.readerOverrides.map { (key($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
+            d.readerOverrides = moved(d.readerOverrides)
+            if var book = d.bookSettings {
+                book.seriesLanguages = moved(book.seriesLanguages)
+                book.seriesDirections = moved(book.seriesDirections)
+                book.seriesWritings = moved(book.seriesWritings)
+                book.seriesWordsPerMinute = moved(book.seriesWordsPerMinute)
+                book.seriesStyles = moved(book.seriesStyles)
+                d.bookSettings = book
+            }
             if var b = d.browse {
-                b.libraries = Dictionary(b.libraries.map { (key($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
+                b.libraries = moved(b.libraries)
+                b.seriesBookmarksSection = moved(b.seriesBookmarksSection)
+                b.seriesGroupsByVolume = moved(b.seriesGroupsByVolume)
+                b.seriesChapterLayout = moved(b.seriesChapterLayout)
                 b.dismissedContinueReading = Dictionary(b.dismissedContinueReading.map { (key($0.key), $0.value) },
                                                         uniquingKeysWith: { max($0, $1) })
                 for i in b.caughtUp.indices {
@@ -166,6 +187,7 @@ public struct SyncRemap: Sendable, Equatable {
                 a.remapSeriesKeys(key)
                 d.activity = a
             }
+            if let excluded = d.stats?.activityHiddenSeries { d.stats?.activityHiddenSeries = Set(excluded.map(key)) }
 
             if var lists = d.readingLists {
                 for i in lists.lists.indices {
@@ -198,6 +220,7 @@ public struct SyncRemap: Sendable, Equatable {
                 for h in d.bookHighlights where !existing.bookHighlights.contains(where: { $0.id == h.id }) {
                     existing.bookHighlights.append(h)
                 }
+                existing.ratings = SeriesRating.newest(existing.ratings + d.ratings)
                 for p in d.picturePresets where !existing.picturePresets.contains(where: { $0.id == p.id }) {
                     existing.picturePresets.append(p)
                 }

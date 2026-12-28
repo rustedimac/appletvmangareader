@@ -74,6 +74,18 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(vars?["id"] as? Int, 1)
     }
 
+    func testTypedWordsDontFetchTheCategoryAgain() async throws {
+        mock.onGraphQL("category(id", body: loadFixture("suwayomi-category-mangas"))
+        let cat = MangaCategory(id: "1", name: "Manga")
+        var filter = LibraryFilter()
+        for (words, found) in [("lan", ["Lantern Courier"]), ("moon", ["Paper Moon Post"])] {
+            filter.title = words
+            let page = try await client.series(in: cat, page: 1, pageSize: 10, sort: .default, filter: filter)
+            XCTAssertEqual(page.items.map(\.title), found)
+        }
+        XCTAssertEqual(mock.requests.count, 1)
+    }
+
     func testChapterFeedsDedupeAndFilterUnread() async throws {
         mock.onGraphQL("LAST_READ_AT", body: loadFixture("suwayomi-chapters-last-read"))
         mock.onGraphQL("FETCHED_AT", body: loadFixture("suwayomi-chapters-fetched"))
@@ -88,6 +100,20 @@ final class SuwayomiClientTests: XCTestCase {
         mock.onGraphQL("LAST_READ_AT", body: loadFixture("suwayomi-chapters-last-read-counts"))
         let reading = try await client.feed(.continueReading, limit: 2)
         XCTAssertEqual(reading.map(\.title), ["Reading", "No Counts"])
+    }
+
+    /// Marking a series unread stamps every chapter as just read; those
+    /// aren't being read.
+    func testContinueReadingAsksForStartedChaptersOnly() async throws {
+        mock.onGraphQL("LAST_READ_AT", body: #"{"data":{"chapters":{"nodes":[]}}}"#)
+        mock.onGraphQL("FETCHED_AT", body: #"{"data":{"chapters":{"nodes":[]}}}"#)
+        let started = "not: {isRead: {equalTo: false}, lastPageRead: {equalTo: 0}}"
+        func query(_ order: String) -> String { jsonBody(mock.lastRequest(containing: order))["query"] as? String ?? "" }
+        _ = try await client.feed(.continueReading, limit: 20)
+        XCTAssertTrue(query("LAST_READ_AT").contains(started), query("LAST_READ_AT"))
+        _ = try await client.feed(.recentlyUpdated, limit: 20)
+        XCTAssertTrue(query("FETCHED_AT").contains("inLibrary"))
+        XCTAssertFalse(query("FETCHED_AT").contains("not:"), "new chapters are unread")
     }
 
     func testNewlyAddedQuery() async throws {
@@ -163,6 +189,35 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(covers, ["http://suwayomi.local:4567/api/v1/manga/4/chapter/7/page/0#tile-31", nil, nil])
     }
 
+    /// A bookmark's picture: the page list can change the read page (KOReader
+    /// sync), so it isn't asked for, through the app's wrappers too.
+    func testOnePageMakesNoPageListRequest() async throws {
+        let ref = SeriesRef(serverID: config.id, seriesID: "4")
+        var chapter = Chapter(id: "31", seriesRef: ref, title: "1", number: 1, pageCount: 10)
+        chapter.sourceOrder = 7
+        chapter.isDownloaded = true
+        let filtered = ContentFilteredServer(base: client, filter: ContentFilter())
+        let app = OfflineServer(base: filtered) { _ in nil }
+        let page = try await app.page(3, of: chapter)
+        XCTAssertEqual(page?.url.absoluteString, "http://suwayomi.local:4567/api/v1/manga/4/chapter/7/page/3")
+        chapter.isDownloaded = false
+        let notThere = try await app.page(3, of: chapter)
+        XCTAssertNil(notThere, "Suwayomi would fetch it from the source site")
+        XCTAssertTrue(mock.requests.isEmpty)
+    }
+
+    /// The Mac's Quick Look: the series and one page, asked for without a write.
+    func testALookWritesNothing() async throws {
+        mock.onGraphQL("manga(id", body: loadFixture("suwayomi-manga-detail"))
+        let detail = try await client.seriesDetail("4")
+        for chapter in detail.chapters { _ = try await client.page(3, of: chapter) }
+        XCTAssertFalse(mock.requests.isEmpty)
+        for request in mock.requests {
+            let query = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
+            XCTAssertFalse(query.contains("mutation"), query)
+        }
+    }
+
     func testSaveProgressMutation() async throws {
         mock.onGraphQL("updateChapter", body: #"{"data":{"updateChapter":{"clientMutationId":null}}}"#)
         let ref = SeriesRef(serverID: config.id, seriesID: "4")
@@ -231,6 +286,64 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(mock.lastRequest(containing: "categories")?.value(forHTTPHeaderField: "Authorization"), "Bearer A2")
     }
 
+    /// Pages and covers renew a login that ran out, like lists do, and sign
+    /// in when nothing has yet. Another host's 401 never does.
+    func testPagesAndCoversRenewTheLogin() async throws {
+        let script = ExpiringTokenTransport(inner: mock)
+        script.needsLogin = true
+        mock.onGraphQL("login(", body: #"{"data":{"login":{"accessToken":"A1","refreshToken":"R1"}}}"#)
+        mock.onGraphQL("refreshToken(", body: #"{"data":{"refreshToken":{"accessToken":"A2"}}}"#)
+        mock.on("GET", "/page/", body: "page")
+        // As the app has it: under a content filter.
+        let server = ContentFilteredServer(base: tokenClient(script), filter: ContentFilter(hiddenGenres: ["Horror"]))
+        let pipeline = ImagePipeline(transport: script, diskDirectory: nil, watchesMemoryPressure: false)
+        let page: @Sendable (Int) async throws -> Data = { n in
+            let url = URL(string: "http://suwayomi.local:4567/api/v1/manga/4/chapter/1/page/\(n)")!
+            return try await pipeline.encodedData(for: url, server: server, high: true)
+        }
+        let first = try await page(0)
+        XCTAssertEqual(first, Data("page".utf8), "signed in for it")
+        script.expired = "Bearer A1"
+        // Several refused at once.
+        async let second = page(1)
+        async let third = page(2)
+        let both = try await [second, third]
+        XCTAssertEqual(both, [Data("page".utf8), Data("page".utf8)])
+        XCTAssertEqual(mock.lastRequest(containing: "/page/1")?.value(forHTTPHeaderField: "Authorization"), "Bearer A2")
+
+        let before = mock.requests.count
+        do {
+            _ = try await pipeline.encodedData(for: XCTUnwrap(URL(string: "https://cdn.example/t.jpg")), server: server, high: true)
+            XCTFail("expected a refusal")
+        } catch { XCTAssertEqual(error as? MangaError, .unauthorized) }
+        XCTAssertEqual(mock.requests.count, before, "no login for another host")  // `script` answers its 401 itself
+    }
+
+    /// A wrong password still reads as a refused login.
+    func testAPageRefusedForAWrongPassword() async throws {
+        let script = ExpiringTokenTransport(inner: mock)
+        script.needsLogin = true
+        mock.onGraphQL("login(", body: #"{"data":null,"errors":[{"message":"Incorrect username or password."}]}"#)
+        let pipeline = ImagePipeline(transport: script, diskDirectory: nil, watchesMemoryPressure: false)
+        do {
+            _ = try await pipeline.encodedData(for: XCTUnwrap(URL(string: "http://suwayomi.local:4567/api/v1/manga/4/thumbnail")),
+                                               server: tokenClient(script), high: true)
+            XCTFail("expected a refusal")
+        } catch { XCTAssertEqual(error as? MangaError, .unauthorized) }
+    }
+
+    /// A renewal that doesn't get through leaves the login it had: another
+    /// request may have just renewed it.
+    func testAFailedRenewalKeepsTheLogin() async throws {
+        let script = ExpiringTokenTransport(inner: mock)
+        mock.onGraphQL("login(", body: #"{"data":{"login":{"accessToken":"A1","refreshToken":"R1"}}}"#)
+        let c = tokenClient(script)
+        try await c.signIn()
+        script.isOffline = true
+        do { try await c.renewToken(); XCTFail("expected an error") } catch { XCTAssertTrue(error is URLError) }
+        XCTAssertEqual(c.authHeaders, ["Authorization": "Bearer A1"])
+    }
+
     func testDetectLoginMode() async {
         mock.onGraphQL("login(", body: #"{"data":{"login":{"accessToken":"A","refreshToken":"R"}}}"#)
         let token = await SuwayomiClient.detectLoginMode(config: config, username: "john", password: "pw", transport: mock)
@@ -281,10 +394,17 @@ final class ExpiringTokenTransport: HTTPTransport, @unchecked Sendable {
     let inner: MockTransport
     var expired: String?
     var asGraphQLError = false
+    /// Refuses pictures asked for without a login.
+    var needsLogin = false
+    var isOffline = false
 
     init(inner: MockTransport) { self.inner = inner }
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        if isOffline { throw URLError(.notConnectedToInternet) }
+        if needsLogin, request.httpMethod == "GET", request.value(forHTTPHeaderField: "Authorization") == nil {
+            return (Data(), HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!)
+        }
         if let expired, request.value(forHTTPHeaderField: "Authorization") == expired {
             if asGraphQLError {
                 let body = #"{"data":null,"errors":[{"message":"suwayomi.tachidesk.server.user.UnauthorizedException: Unauthorized"}]}"#

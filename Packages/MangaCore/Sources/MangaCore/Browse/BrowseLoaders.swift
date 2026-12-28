@@ -344,7 +344,8 @@ public struct ServerSearchResults: Identifiable, Sendable {
     /// server that can't filter by genre), so its results ignore them.
     public var skippedFilters = 0
     /// An Also Has or Without genre had more series than the app lists
-    /// (`GenreSearch.narrowLimit`), so the page was narrowed by its first ones.
+    /// (`GenreSearch.narrowLimit`), so the page was narrowed by its first ones; or a
+    /// number operator met more series than it counts (`OperatorSearch.countLimit`).
     public var narrowedPartly = false
     public var id: UUID { server.id }
 

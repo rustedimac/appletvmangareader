@@ -34,7 +34,7 @@ struct WiFiBackupView: View {
                     Text(address)
                         .font(.headline.monospaced()) // font-ok: a code to type, in monospaced SF
                         .accessibilityIdentifier("backup.address")
-                    Text("Download a backup there, or upload one to restore. Nothing is deleted, and settings come from the backup. Logins and API keys aren't included.")
+                    Text("Download a backup there, or upload one to restore. Nothing is deleted, and settings come from the backup. Logins, API keys and servers with a login or key in their address aren't included.")
                         .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                 } else if let problem {

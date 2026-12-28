@@ -140,13 +140,16 @@ struct StatsHourGrid: View {
     }
 }
 
-/// One titled card of bars, each against the longest. Draws nothing
-/// when no bar has time. Shared by Reading Patterns and What You Read.
+/// One titled card of bars, each against the longest, or against its own
+/// `total` when it has one. Draws nothing
+/// when no bar has time. Shared by Reading Patterns, What You Read and Words.
 struct StatsBarList: View {
     let title: String
     let bars: [PatternBar]
     let identifier: String
     var rowPrefix = "stats.pattern"
+    /// The bars are numbers of things, not times.
+    var isCount = false
 
     var body: some View {
         let longest = bars.map(\.seconds).max() ?? 0
@@ -160,7 +163,8 @@ struct StatsBarList: View {
                 TVFocusLift {
                     VStack(alignment: .leading, spacing: StatsMetrics.facetRowGap) {
                         ForEach(bars) { bar in
-                            StatsBarRow(name: bar.name, seconds: bar.seconds, share: bar.seconds / longest,
+                            StatsBarRow(name: bar.name, seconds: bar.seconds, isCount: isCount, total: bar.total,
+                                        share: bar.seconds / (bar.total.map(Double.init) ?? longest),
                                         identifier: "\(rowPrefix).\(bar.id)")
                         }
                     }
@@ -178,8 +182,8 @@ struct StatsBarList: View {
 
 /// What You Read on Collection > Stats: the range's time by format (with
 /// more than one), paged or vertical (manga and comics, when both were
-/// read), by server, library and language (each with more than one) and by
-/// author, the
+/// read), by server, library, language, publication status and decade of
+/// release (each with more than one) and by author, the
 /// `StatsMetrics.mostReadCount` read longest. Only series the profile can
 /// be shown by name count (`AppState.readingSplits`).
 struct StatsSplits: View {
@@ -208,6 +212,13 @@ struct StatsSplits: View {
             }
             if splits.languages.count > 1 {
                 StatsBarList(title: "Languages", bars: splits.languages, identifier: "stats.languages",
+                             rowPrefix: "stats.split")
+            }
+            if splits.statuses.count > 1 {
+                StatsBarList(title: "Status", bars: splits.statuses, identifier: "stats.statuses", rowPrefix: "stats.split")
+            }
+            if splits.decades.count > 1 {
+                StatsBarList(title: "Release Years", bars: splits.decades, identifier: "stats.decades",
                              rowPrefix: "stats.split")
             }
             StatsBarList(title: "Authors", bars: Array(splits.authors.prefix(StatsMetrics.mostReadCount)),

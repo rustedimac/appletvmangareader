@@ -6,6 +6,10 @@ import MangaCore
 /// lists, collections or smart filters get a button for each in the
 /// category bar (`ServerCollectionsView`).
 struct LibraryView: View {
+    /// Only this server's library, for the Mac sidebar.
+    var serverID: ServerConfig.ID? = nil
+    /// The library the sidebar picked.
+    var category: MangaCategory.ID? = nil
     @Environment(AppModel.self) private var model
     @State private var path = NavigationPath()
 
@@ -18,21 +22,25 @@ struct LibraryView: View {
                                   systemImage: "server.rack", offersAddServer: true)
                         .screenMargins()
                         .modifier(LibraryRootBar())
-                } else if model.servers.count == 1, let server = model.servers.first {
+                } else if let server = model.servers.first(where: { $0.id == serverID }) ?? (model.servers.count == 1 ? model.servers.first : nil) {
                     // Has its own margins and its own bar, titled with the
                     // server's name (it's also pushed on its own).
-                    ServerLibraryView(server: server)
+                    ServerLibraryView(server: server, category: category, largeTitle: Platform.isMac)
                 } else {
-                    // Margins from its readable column.
-                    ServerListView(servers: model.servers)
+                    // Has its own margins.
+                    ServerCardsView(servers: model.servers)
                         .modifier(LibraryRootBar())
                 }
             }
             // The pushed value is a snapshot; show the server as it is now,
             // so an edit in Settings (address, login) applies right away.
-            .navigationDestination(for: ServerConfig.self) { ServerLibraryView(server: model.state.server($0.id) ?? $0) }
-            .seriesNavigation(path: $path)
+            .navigationDestination(for: ServerConfig.self) { ServerLibraryRoutePage(route: ServerLibraryRoute(serverID: $0.id)) }
+            .seriesNavigation(path: $path, keepsDetails: !model.servers.isEmpty)
         }
+        .onChange(of: category) { path = NavigationPath() }
+        #if targetEnvironment(macCatalyst)
+        .onChange(of: path.isEmpty, initial: true) { _, isEmpty in MacSeriesRequest.shared.isOverLibrary = !isEmpty }
+        #endif
         .resetsNavigationWhenLeft(path: $path)
     }
 }
@@ -61,94 +69,35 @@ private struct LibraryRootBar: ViewModifier {
     }
 }
 
-private struct ServerListView: View {
-    @Environment(AppModel.self) private var model
-    let servers: [ServerConfig]
-
-    var body: some View {
-        ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.s)) {
-                RowCardHeader("Servers")
-                RowCard(tvSpacing: 20, separatorLeading: Size.icon + Space.m) {
-                    ForEach(servers) { server in
-                        NavigationLink(value: server) {
-                            row(server)
-                        }
-                        .listRowButtonStyle()
-                        .accessibilityIdentifier("library.server.\(server.name)")
-                        .fullTextMenu(server.name)
-                        .accessibilityValue([model.serverIssue(for: server)?.title, model.serverCaption(server)]
-                            .compactMap { $0 }.joined(separator: ", "))
-                        // Counts load behind the list (`LibraryStatsStore`).
-                        .task(id: model.libraryStatsTaskID(for: server)) { model.refreshLibraryStats(for: server) }
-                    }
-                }
-            }
-            .tvPadding(.all, 40)
-            #if os(iOS)
-            .padding(.vertical, Space.l)
-            #endif
-            .frame(maxWidth: .infinity)
-            .backScrollsToTop()
-        }
-        .readableScrollColumn()
-    }
-
-    private func row(_ server: ServerConfig) -> some View {
-        #if os(tvOS)
-        HStack(spacing: 24) {
-            Image(panelName: server.kind.symbolName)
-                .frame(width: 50)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: Space.s) {
-                    Text(server.name).fullTextOnFocus(1)
-                    ServerScopeBadge(server: server)
-                }
-                Text(model.serverCaption(server))
-                    .font(TextStyle.detail)
-                    .foregroundStyle(.secondary)
-                if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
-            }
-            Spacer()
-            Image(panelName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout
-        }
-        .frame(maxWidth: 1000)
-        #else
-        // Like a Settings row: tinted icon, primary title, secondary
-        // subtitle, chevron.
-        HStack(spacing: Space.m) {
-            Image(panelName: server.kind.symbolName)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: Size.icon)
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                HStack(spacing: Space.s) {
-                    Text(server.name).font(AppFont.ui(.body)).lineLimit(1) // full-text: long-press menu
-                    ServerScopeBadge(server: server)
-                }
-                Text(model.serverCaption(server))
-                    .font(TextStyle.detail)
-                    .foregroundStyle(.secondary)
-                if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
-            }
-            .padding(.vertical, RowCardMetrics.verticalInset)
-        }
-        .rowChevron()
-        #endif
-    }
-}
-
 /// One server: a row of category buttons above the selected category's
 /// grid or list, with an A–Z jump bar beside title-sorted ones.
 struct ServerLibraryView: View {
     @Environment(AppModel.self) private var model
+    #if targetEnvironment(macCatalyst)
+    @State private var macRefresh = MacAction()
+    #endif
     let server: ServerConfig
     /// The library or category to open on, by name (the series page's
     /// location line); nil or unknown opens the first.
     var initialCategory: String? = nil
+    /// The one the Mac's sidebar picked: the page has no chips there.
+    var category: MangaCategory.ID? = nil
+    var largeTitle = false
+    /// The Mac's sidebar has the server's libraries as rows.
+    private var hasSidebar: Bool { Platform.isMac && largeTitle }
+    #if targetEnvironment(macCatalyst)
+    @State private var search = MacSearch(here: "This Library", isLibrary: true)
+    @Environment(\.macDetails) private var macDetails
+    @Environment(\.macLayout) private var macLayout
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
+    #endif
 
     @State private var categories: [MangaCategory] = []
     @State private var selected: MangaCategory?
     @State private var errorMessage: String?
+    /// The server wants a login: trying again can't help.
+    @State private var signInIssue: ServerIssue?
     @State private var loaded = false
     /// `model.contentKey(for:)` the categories were loaded for.
     @State private var loadedKey: String?
@@ -158,6 +107,12 @@ struct ServerLibraryView: View {
     /// middle of the page.
     @State private var touchedLetter: String?
     #endif
+    /// The grid on screen. After a new sort, filter or shuffle it stays there
+    /// until the one for `gridLoad` is ready (`grids(for:)`).
+    @State private var shownGrid: GridLoad?
+    /// The next grid has loaded unseen for a second: its spinner shows, over
+    /// the old one dimmed.
+    @State private var nextIsSlow = false
     /// The index's letters for the selected category: only those its
     /// titles start with where that's known; nil until its grid knows.
     @State private var indexLetters: [String]?
@@ -180,7 +135,7 @@ struct ServerLibraryView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     @Environment(\.ipadTabMenuClearance) private var menuClearance
-    /// The Sort & View sheet (Filter, Sort, Display).
+    /// The Filter & Display sheet.
     @State private var showsOptions = false
     /// A page opened from the bar's "…" menu.
     @State private var menuRoute: LibraryMenuRoute?
@@ -189,7 +144,12 @@ struct ServerLibraryView: View {
     /// The series picked after Select in a poster's menu (docs/IOS.md,
     /// "Selecting several").
     @State private var selection = SelectionSession<SeriesSummary>()
+    /// The list row a short swipe left open (`rowSwipe`); a scroll closes it.
+    @State private var openSwipeRow: String?
     #endif
+    /// Goes up with each Refresh (iPhone and iPad), which loads the open
+    /// library's grid again.
+    @State private var refreshes = 0
 
     /// Room under the grid's last row. Under the On Deck bar or the iPad
     /// menu, their own room (with its air) already clears the page's end,
@@ -229,7 +189,16 @@ struct ServerLibraryView: View {
             // scroll indicator (it ran through the category tabs, John
             // 2026-11-28, and over the posters).
             scrollContent(proxy)
-                .environment(\.seriesSelection, selection)
+                #if targetEnvironment(macCatalyst)
+                .safeAreaBar(edge: .top, spacing: 0) { filterLine }
+                .macPage(macRefresh)
+                // Again after an edit: Settings is a window beside this one.
+                .onChange(of: server, initial: true) { macRefresh.run = { Task { await refresh() } } }
+                #endif
+                // The Mac's covers are selected without a mode (`macSeriesPage`).
+                .environment(\.seriesSelection, Platform.isMac ? nil : selection)
+                .environment(\.openSeriesSwipe, Platform.isMac ? nil : $openSwipeRow)
+                .onScrollPhaseChange { _, phase in if phase == .interacting { openSwipeRow = nil } }
                 // While selecting, a sideways slide that starts on a series
                 // picks the series it passes; list rows may also start on
                 // their checkbox and go up or down. (A pan on the window,
@@ -246,8 +215,13 @@ struct ServerLibraryView: View {
                         // window's bottom and stops above the menu.
                         GeometryReader { space in
                             let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom + menuClearance : 0
+                            // Beside an iPhone Duo's side bar: in the middle
+                            // of the strip on the other side.
+                            let strip = Layout.mirroredInset(leading: space.safeAreaInsets.leading,
+                                                             trailing: space.safeAreaInsets.trailing, sizeClass: sizeClass)
                             AlphabetJumpBar(letters: indexLetters ?? AlphabetIndex.letters,
                                             available: space.size.height - bottom,
+                                            isInStrip: strip > 0,
                                             onTouch: { touchedLetter = $0 }) { jump = LetterJump(letter: $0) }
                                 // The default size at most, like the system
                                 // section index: larger letters fill the
@@ -255,7 +229,8 @@ struct ServerLibraryView: View {
                                 // reads each letter instead.
                                 .dynamicTypeSize(...DynamicTypeSize.large)
                                 .padding(.bottom, bottom)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                                .frame(width: strip > 0 ? strip + Layout.contentMargin(width: space.size.width, sizeClass: sizeClass) : nil)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: strip > 0 ? .leading : .trailing)
                         }
                         .ignoresSafeArea(.container, edges: menuClearance > 0 ? .bottom : [])
                         .padding(.top, max(0, stripBottom))
@@ -269,6 +244,10 @@ struct ServerLibraryView: View {
                     }
                 }
                 .animation(.easeOut(duration: 0.15), value: touchedLetter == nil)
+                #if targetEnvironment(macCatalyst)
+                .modifier(SearchedLibrary(server: server, category: errorMessage == nil ? selected : nil, search: search, refreshes: refreshes,
+                                          table: selected.map { table($0, model.resolvedLibraryOptions(server, $0).sort ?? .default) }))
+                #endif
             #endif
         }
         #if os(tvOS)
@@ -297,22 +276,35 @@ struct ServerLibraryView: View {
         #if os(iOS)
         // While selecting: Select All, how many are picked and Done in place
         // of the title and the library's icons, and the actions at the bottom.
-        .browseBar(server.name, titled: true, actionCount: barActionCount,
-                   showsTitle: !selection.isActive, showsActions: !selection.isActive) {
+        .browseBar(title, titled: true, actionCount: barActionCount,
+                   showsTitle: !selection.isActive, showsActions: !selection.isActive,
+                   largeTitle: largeTitle) {
+            #if targetEnvironment(macCatalyst)
+            macBarActions.environment(\.macBarWords, barHasWords)
+            #else
             barActions
+            #endif
         }
+        #if targetEnvironment(macCatalyst)
+        .environment(\.macSearch, search)
+        .onChange(of: category) { search.end() }
+        #endif
         .selectionTopBar(selection)
         .modifier(LibrarySelectionBar(session: selection))
+        // Asked for before the page had its list, or after.
+        .onChange(of: [category] + categories.map { $0.id }) {
+            if let picked = categories.first(where: { $0.id == category }) { selected = picked }
+        }
         // Another library's series aren't the ones picked.
         .onChange(of: selected?.id) { selection.end() }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }
         .sheet(isPresented: $showsOptions) {
             if let selected {
                 LibraryOptionsSheet(server: server, category: selected, isRegularWidth: sizeClass == .regular)
                     .outsideTabMenu()
             }
         }
-        // Leaving the page (Back, a tab switch) takes Sort & View with it
+        // Leaving the page (Back, a tab switch) takes Filter & Display with it
         // at once, with no slide-down: it lingered over the server list
         // after Back (John, 2026-11-30). The outside tap that closes the
         // sheet (`slideUpSheet()`) normally gets there first.
@@ -330,6 +322,8 @@ struct ServerLibraryView: View {
                 PINGate(reason: "Enter the parental PIN to change libraries and filters.") {
                     CategorySelectionView(server: server)
                 }
+            case .settings:
+                ServerSettingsGate(server: server)
             }
         }
         #else
@@ -339,51 +333,93 @@ struct ServerLibraryView: View {
 
     #if os(iOS)
     /// Every library option as an icon in the bar, beside the title (John
-    /// 2026-11-29): Random and Sort & View always; the server's lists and
+    /// 2026-11-29): Sort and Filter & Display always; the server's lists and
     /// Choose Libraries too where they fit beside the whole name
-    /// (`showsListButtons`), otherwise in a "…" menu. A name too long even
-    /// beside three icons truncates instead of pushing icons out of the bar.
+    /// (`showsListButtons`), otherwise in the "…" menu, after Select. A name
+    /// too long even beside three icons truncates (a tap shows it whole)
+    /// instead of pushing icons out of the bar.
     @ViewBuilder
     private var barActions: some View {
         if loaded, errorMessage == nil, let selected {
             let options = model.resolvedLibraryOptions(server, selected)
             let filters = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport).activeCount
-            Button {
-                model.reshuffle(server, selected)
-            } label: {
-                Label(options.sort == .random ? "Shuffle Again" : "Random Order", panelImage: "shuffle")
-            }
-            .help(options.sort == .random ? "Shuffle Again" : "Random Order")
-            .accessibilityIdentifier("library.random")
-            .accessibilityValue(options.sort == .random ? "on" : "")
+            sortControl(selected)
             Button {
                 showsOptions = true
             } label: {
-                Label(filters == 0 ? "Sort & View" : "Sort & View, \(filters == 1 ? "1 filter" : "\(filters) filters")",
+                Label(filters == 0 ? "Filter & Display" : "Filter & Display, \(filters == 1 ? "1 filter" : "\(filters) filters")",
                       panelImage: filters == 0 ? "line.3.horizontal.decrease"
                                                 : "line.3.horizontal.decrease.circle.fill")
             }
-            .help("Sort & View")
+            .help("Filter & Display")
             .accessibilityIdentifier("library.options")
             .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
         }
-        if showsListButtons {
-            listButtons
-        } else {
-            Menu {
-                listButtons
-            } label: {
-                Label("More", panelImage: "ellipsis")
+        if showsListButtons { listButtons }
+        Menu {
+            Button { selection.begin() } label: { Label("Select", panelImage: "checkmark.square") }
+                .disabled(selection.items.isEmpty)
+                .accessibilityIdentifier("library.select")
+            Button { Task { await refresh() } } label: { Label("Refresh", panelImage: "arrow.clockwise") }
+                .accessibilityIdentifier("library.refresh")
+            Divider()
+            if !showsListButtons { listButtons }
+            if !model.isGuest {
+                Button { menuRoute = .settings } label: {
+                    Label(server.kind == .folder ? "Folder Settings" : "Server Settings", panelImage: "gearshape")
+                }
+                .accessibilityIdentifier("library.serverSettings")
             }
-            .accessibilityIdentifier("library.more")
+        } label: {
+            Label("More", panelImage: "ellipsis")
         }
+        .accessibilityIdentifier("library.more")
+    }
+
+    /// `category`: nil while the Mac's title row waits for the libraries.
+    private func sortControl(_ category: MangaCategory?) -> some View {
+        let sort = category.map { model.resolvedLibraryOptions(server, $0).sort ?? .default } ?? .default
+        func set(_ sort: LibrarySort?) { if let category { model.updateLibraryOptions(server, category) { $0.sort = sort } } }
+        return SortControl(identifier: "library.sort", fields: LibrarySort.fields, title: \.title, selected: sort.field,
+                           order: sort.directionLabel, ascending: sort.ascending, random: .random,
+                           own: category.flatMap { model.libraryOptions(server, $0).sort } == nil ? nil : (page: "library", useDefault: { set(nil) }),
+                           pick: { field in
+                               if field != .random { set(sort.selecting(field)) } else if let category { model.reshuffle(server, category) }
+                           },
+                           flip: { set(sort.reversed) })
+    }
+
+    private var title: String {
+        hasSidebar && categories.count > 1 ? selected?.name ?? server.name : server.name
     }
 
     /// The open library shows rows, not covers.
     private var showsList: Bool {
         guard let selected else { return false }
-        return model.libraryDisplay(server, selected).isList
+        let isList = model.libraryDisplay(server, selected).isList
+        #if targetEnvironment(macCatalyst)
+        return MacTables.shared.isTable(tablePlace(selected), otherwise: isList)
+        #else
+        return isList
+        #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    private func tablePlace(_ category: MangaCategory) -> String { "\(server.id.uuidString)|\(category.id)" }
+
+    /// No server sorts by author or unread; Author is in the Sort menu, which
+    /// loads the whole library for it.
+    private func table(_ category: MangaCategory, _ sort: LibrarySort) -> MacTablePlace {
+        let fields: [MacColumn: LibrarySort] = [.title: .titleAscending, .author: .authorAscending, .lastRead: .recentlyRead, .added: .recentlyAdded]
+        let sortable = MacColumn.sortable(on: server.kind)
+        let sorted = fields.first { $0.value == sort.field && ($0.key == .author || sortable.contains($0.key)) }?.key
+        return MacTablePlace(id: tablePlace(category), sorted: sorted, ascending: sort.ascending,
+                             sortable: sortable) { [model, server] column in
+            guard let field = fields[column] else { return }
+            model.updateLibraryOptions(server, category) { $0.sort = column == sorted ? sort.reversed : field }
+        }
+    }
+    #endif
 
     /// How many list buttons (`listButtons`) there are.
     private var listButtonCount: Int { model.client(for: server).collectionSupport.kinds.count + 1 }
@@ -396,15 +432,91 @@ struct ServerLibraryView: View {
     private var showsListButtons: Bool {
         guard sizeClass == .regular, !tabBarNamesScreen else { return false }
         let room = BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
-                                              actionCount: 2 + listButtonCount)
-        return room >= BrowseBarMetrics.textWidth(server.name)
+                                              actionCount: 3 + listButtonCount)
+        return room >= BrowseBarMetrics.textWidth(title, large: largeTitle)
     }
 
     /// The icons `barActions` puts in the bar.
     private var barActionCount: Int {
+        #if targetEnvironment(macCatalyst)
+        return 2 + (canFilter ? 1 : 0) + (barHasWords ? 2 : 0)
+        #else
         let shared = loaded && errorMessage == nil && selected != nil ? 2 : 0
-        return shared + (showsListButtons ? listButtonCount : 1)
+        return shared + 1 + (showsListButtons ? listButtonCount : 0)
+        #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    // MARK: The Mac's title row
+
+    /// Calibre, folders and OPDS can't: there's no button then.
+    private var canFilter: Bool { !model.client(for: server).libraryFilterSupport.isEmpty }
+
+    /// Sort and Filter with their words, where the whole title still fits.
+    private var barHasWords: Bool {
+        let room = BrowseBarMetrics.titleRoom(barWidth: BrowseBarMetrics.macTitleBar(barWidth, field: MacSearchField.leastWidth, layout: macLayout, details: macDetails),
+                                              sizeClass: sizeClass, actionCount: canFilter ? 3 : 2, hasBack: !largeTitle)
+        return room - MacBarLabel.wordWidth("Sort") - (canFilter ? MacBarLabel.wordWidth("Filter") : 0) >= BrowseBarMetrics.textWidth(title, large: largeTitle)
+    }
+
+    /// There at once, greyed until the libraries are: icons don't come one
+    /// after another.
+    @ViewBuilder private var macBarActions: some View {
+        let category = errorMessage == nil ? selected : nil
+        sortControl(category)
+            .disabled(category == nil)
+        if canFilter { MacFilterMenu(server: server, category: category, refreshes: refreshes) }
+        Menu {
+            Button("Refresh") { Task { await refresh() } }
+                .accessibilityIdentifier("library.refresh")
+            if let category {
+                Divider()
+                let own = model.libraryOptions(server, category)
+                Menu("Shelf Direction") {
+                    direction(own.gridOrder ?? model.libraryDefaults.gridOrder, GridOrder.allCases, \.title, isOwn: own.gridOrder != nil, category) { $0.gridOrder = $1 }
+                }
+                Menu("Reading Direction") {
+                    direction(own.readingStyle, LibraryReadingStyle.allCases, \.title, isOwn: own.readingStyle != nil, category) { $0.readingStyle = $1 }
+                }
+            }
+            Divider()
+            Button("Choose \(server.kind.categoryNoun)…") { menuRoute = .chooseCategories }
+                .accessibilityIdentifier("library.chooseCategories")
+            if !model.isGuest {
+                Button(server.kind == .folder ? "Folder Settings…" : "Server Settings…") { menuRoute = .settings }
+                    .accessibilityIdentifier("library.serverSettings")
+            }
+            Button("Library Defaults…") {
+                settingsPage = .display
+                openWindow(id: MacWindow.settings, value: MacWindow.settings)
+            }
+        } label: {
+            Label("More", panelImage: "ellipsis")
+        }
+        .help("More")
+        .accessibilityIdentifier("library.more")
+    }
+
+    /// The choices for this library, and back to the defaults when it has its own.
+    @ViewBuilder
+    private func direction<Value: Hashable>(_ picked: Value?, _ all: [Value], _ title: @escaping (Value) -> String, isOwn: Bool, _ category: MangaCategory,
+                                            _ set: @escaping (inout LibraryOptions, Value?) -> Void) -> some View {
+        ForEach(all, id: \.self) { value in
+            let isOn = picked == value
+            Toggle(title(value), isOn: Binding(get: { isOn }, set: { _ in model.updateLibraryOptions(server, category) { set(&$0, value) } }))
+        }
+        if isOwn {
+            Divider()
+            Button("Use Library Defaults") { model.updateLibraryOptions(server, category) { set(&$0, nil) } }
+        }
+    }
+
+    @ViewBuilder private var filterLine: some View {
+        if let selected, errorMessage == nil {
+            LibraryLine(server: server, category: selected, search: search)
+        }
+    }
+    #endif
 
     /// The server's reading lists, collections and smart filters, and the
     /// library picker: icons in the bar, or the "…" menu's items.
@@ -453,11 +565,15 @@ struct ServerLibraryView: View {
                         await load()
                     }
                 }
-                if let errorMessage {
+                if let signInIssue, errorMessage != nil {
+                    BrowseMessage(title: signInIssue.title, message: signInIssue.message,
+                                  systemImage: signInIssue.systemImage,
+                                  link: model.isGuest ? nil : AnyView(NavigationLink("Server Settings") { ServerSettingsGate(server: server) }))
+                } else if let errorMessage {
                     BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
                                   systemImage: "wifi.exclamationmark") { Task { await load() } }
                 } else if !loaded {
-                    ProgressView().frame(maxWidth: .infinity).padding(80)
+                    ProgressView().showsLateOnMac().frame(maxWidth: .infinity).padding(80)
                 } else if categories.isEmpty {
                     BrowseMessage(title: "Nothing to browse",
                                   message: model.selectedCategories(for: server) == nil
@@ -465,33 +581,52 @@ struct ServerLibraryView: View {
                                       : "None of the \(server.kind.categoryNoun.lowercased()) you picked are on this server anymore.")
                     chooseLink.centeredFocusRow()
                 } else {
-                    categoryBar
+                    if !hasSidebar { categoryBar }
                     if let selected {
                         let options = model.resolvedLibraryOptions(server, selected)
-                        let filter = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
-                        let sort = options.sort ?? .default
-                        let seed = sort == .random ? model.shuffleSeed(server, selected) : 0
-                        CategoryGridView(server: server, category: selected, options: options, filter: filter,
-                                         display: model.libraryDisplay(server, selected), seed: seed,
-                                         jump: jump, indexLetters: $indexLetters, proxy: proxy)
-                            #if os(iOS)
-                            // List rows reach the margin, where the A–Z
-                            // letters sit: the trailing counts keep clear.
-                            .padding(.trailing, showsList && showsJumpBar ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
-                            #endif
-                            // A new login, selection, sort, filter or shuffle
-                            // reloads the grid from page 1.
-                            // Apple TV: Back from anywhere in the grid goes to
-                            // the open library's chip first (John, 2026-12-07).
-                            .backFocusesSectionRow(focusSelectedCategory)
-                            .id("\(selected.id)|\(sort.rawValue)|\(seed)|\(filter.key)|\(loadedKey ?? "")")
+                        let loads = grids(for: gridLoad(selected, options))
+                        ZStack(alignment: .topLeading) {
+                            ForEach(loads) { load in
+                                let waits = load.id != loads[0].id
+                                CategoryGridView(server: server, category: selected, options: load.applied(to: options),
+                                                 filter: load.filter, display: model.libraryDisplay(server, selected),
+                                                 seed: load.seed, jump: waits ? nil : jump, indexLetters: $indexLetters,
+                                                 proxy: proxy, waits: waits) { show(load, proxy) }
+                                    .opacity(waits ? (nextIsSlow ? 1 : 0) : (nextIsSlow && loads.count > 1 ? 0.2 : 1))
+                                    .task(id: waits) {
+                                        guard waits else { return }
+                                        try? await Task.sleep(for: .seconds(1))
+                                        guard !Task.isCancelled else { return }
+                                        withAnimation(.easeOut(duration: 0.2)) { nextIsSlow = true }
+                                    }
+                            }
+                        }
+                        .onChange(of: loads.count) { nextIsSlow = false }
+                        #if targetEnvironment(macCatalyst)
+                        .environment(\.macLibraryServer, server.name)
+                        .environment(\.macTable, table(selected, options.sort ?? .default))
+                        #endif
+                        // While two are here neither is the library to tap
+                        // or read out.
+                        .allowsHitTesting(loads.count == 1)
+                        .accessibilityHidden(loads.count > 1)
+                        #if os(iOS)
+                        // List rows reach the margin, where the A–Z
+                        // letters sit: the trailing counts keep clear.
+                        .padding(.trailing, showsList && (showsJumpBar || Platform.isMac) && FoldLine.current?.isVertical != true ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
+                        #endif
+                        // Apple TV: Back from anywhere in the grid goes to
+                        // the open library's chip first (John, 2026-12-07).
+                        .backFocusesSectionRow(focusSelectedCategory)
                     }
                 }
             }
             .padding(.bottom, endRoom)
+            .id(LibraryLayout.page)
             // Apple TV: Back scrolls up before it goes to the tab bar or
             // back to the server list, onto the open library's chip.
             .backScrollsToTop(focusTop: focusSelectedCategory)
+            .readableButtons()
             // Apple TV's own quick-scroll index (dots and a marker) would
             // draw over the A–Z bar; the bar is the index here (John
             // 2026-12-09: "it's all jumbled").
@@ -499,9 +634,39 @@ struct ServerLibraryView: View {
         }
     }
 
+    /// What the open library's grid is loaded for. A new login, library,
+    /// sort, filter or shuffle loads a new grid from page 1.
+    private func gridLoad(_ category: MangaCategory, _ options: LibraryOptions) -> GridLoad {
+        let sort = options.sort ?? .default
+        return GridLoad(place: "\(category.id)|\(loadedKey ?? "")", sort: sort,
+                        filter: options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport),
+                        seed: sort == .random ? model.shuffleSeed(server, category) : 0,
+                        refreshes: refreshes)
+    }
+
+    /// The grid to show, then the one loading unseen behind it. iPhone and
+    /// iPad: after a new sort or filter the old grid stays until the new one
+    /// has its first page, so the library doesn't blink to a spinner at each
+    /// pick (John, 2026-12-24). Another library starts empty.
+    private func grids(for load: GridLoad) -> [GridLoad] {
+        guard let shownGrid, shownGrid.place == load.place, shownGrid.id != load.id else { return [load] }
+        return [shownGrid, load]
+    }
+
+    /// `load` has its first page: it fades in over the grid before it, from
+    /// the top. Without the fade from further down, where the old grid's top
+    /// would flash by.
+    private func show(_ load: GridLoad, _ proxy: ScrollViewProxy) {
+        guard !Platform.isTV, shownGrid?.id != load.id else { return }
+        guard shownGrid?.place == load.place else { shownGrid = load; return }
+        jump = nil
+        proxy.scrollTo(LibraryLayout.page, anchor: .top)
+        withAnimation(stripBottom > 0 ? .easeOut(duration: 0.2) : nil) { shownGrid = load }
+    }
+
     /// The A–Z bar only makes sense when the grid is sorted by title.
     private var showsJumpBar: Bool {
-        guard loaded, errorMessage == nil, let selected, indexLetters?.isEmpty == false else { return false }
+        guard !Platform.isMac, loaded, errorMessage == nil, let selected, indexLetters?.isEmpty == false else { return false }
         return (model.resolvedLibraryOptions(server, selected).sort ?? .default).isTitleOrder
     }
 
@@ -637,6 +802,9 @@ struct ServerLibraryView: View {
     private func optionIcon(_ systemName: String) -> some View {
         Image(panelName: systemName)
             .font(AppFont.ui(.body, weight: .semibold))
+            // Not growing: the box is small, and the focused
+            // button's name shows beside them at the full text size.
+            .tvLargestText(.large)
             .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
     }
 
@@ -672,32 +840,266 @@ struct ServerLibraryView: View {
     }
     #endif
 
-    private func load() async {
-        let key = model.contentKey(for: server)
+    #if os(iOS)
+    /// Asks the server again for its libraries, counts and series. The grid
+    /// stays until the new one has its first page (`grids(for:)`).
+    private func refresh() async {
+        model.forgetLists(from: server)
+        refreshes += 1
+        await load(recounts: true)
+        #if targetEnvironment(macCatalyst)
+        await model.loadMacLists(server)
+        #endif
+    }
+    #endif
+
+    private func load(recounts: Bool = false) async {
+        let key = model.contentKey(for: server), names = model.clientKey(for: server)
         do {
             let list = try await model.client(for: server).categories().sorted { ($0.order, $0.name) < ($1.order, $1.name) }
             guard !Task.isCancelled else { return }
             categories = list
             loadedKey = key
-            model.refreshLibraryStats(for: server, categories: list)
+            model.libraryNames.keep(list, of: server.id, key: names)
+            model.refreshLibraryStats(for: server, categories: list, force: recounts)
             if selected == nil || !list.contains(where: { $0.id == selected?.id }) {
-                selected = list.first(where: { $0.name == initialCategory }) ?? list.first
+                selected = list.first { $0.id == category || $0.id == initialCategory || $0.name == initialCategory } ?? list.first
             }
             errorMessage = nil
         } catch {
             guard !Task.isCancelled else { return }
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            errorMessage = ConnectionErrorText.message(for: error)
+            let issue = ServerIssue(error: error)
+            model.libraryNames.failed(server.id, issue)
+            signInIssue = issue.kind == .signIn ? issue : nil
             loadedKey = key
         }
         loaded = true
     }
 }
 
+#if targetEnvironment(macCatalyst)
+/// Under the title row while something is typed or a filter is on.
+private struct LibraryLine: View {
+    @Environment(AppModel.self) private var model
+    let server: ServerConfig
+    let category: MangaCategory
+    let search: MacSearch
+    @Environment(\.macSeriesPage) private var page
+
+    var body: some View {
+        let filter = model.resolvedLibraryOptions(server, category).activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
+        let isShown = !filter.isEmpty || !search.words.isEmpty
+        ZStack {
+            if isShown {
+                MacScopeLine(search: search, tokens: filter.tokens) { token in model.changeFilter(server, category) { $0.toggle(token) } }
+                    .transition(.opacity)
+            }
+        }
+        .animation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.15), value: isShown)
+        // The line under the page: "7 of 60".
+        .onChange(of: isShown ? MacSeriesPage.Whole(total: model.libraryStats(for: server)?.seriesCount(in: category.id), server: server.name) : nil,
+                  initial: true) { page?.whole = $1 }
+    }
+}
+
+/// A library with the titles found over it: the library itself keeps its place
+/// and what's selected (docs/MAC.md, "Search").
+private struct SearchedLibrary: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let server: ServerConfig
+    let category: MangaCategory?
+    let search: MacSearch
+    let refreshes: Int
+    let table: MacTablePlace?
+
+    func body(content: Content) -> some View {
+        // Nothing is over the library before that: the menus are the front page's.
+        let isSearched = !search.narrows.isEmpty && (search.isWord || model.client(for: server).filtersTitles)
+        ZStack {
+            content
+                .opacity(search.isNarrowed ? 0 : 1)
+                .allowsHitTesting(!search.isNarrowed)
+                .accessibilityHidden(search.isNarrowed)
+            if isSearched, let category {
+                FoundInLibrary(server: server, category: category, search: search, refreshes: refreshes)
+                    .safeAreaBar(edge: .top, spacing: 0) { LibraryLine(server: server, category: category, search: search) }
+                    .screenMargins()
+                    .environment(\.macTable, table)
+                    .macSeriesPage(keepsDetails: true)
+                    .environment(\.macIsCover, true)
+                    .opacity(search.isNarrowed ? 1 : 0)
+                    .allowsHitTesting(search.isNarrowed)
+            }
+        }
+        // Not as the found titles leave the screen: under a series' page they stay.
+        .onChange(of: isSearched && category != nil) { if !$1 { search.isNarrowed = false } }
+        .transformPreference(MacPageCovered.self) { $0 = $0 || search.isNarrowed }
+    }
+}
+
+/// The titles of one library with the words typed. The ones for the words
+/// before stay until the new ones are there; an answer for older words is dropped
+/// with its grid.
+private struct FoundInLibrary: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.macSeriesPage) private var page
+    let server: ServerConfig
+    let category: MangaCategory
+    let search: MacSearch
+    let refreshes: Int
+    /// `search`'s words once typing paused.
+    @State private var words = ""
+    @State private var shown: GridLoad?
+    /// A server that can't look for titles in one section (OPDS): all of it, read
+    /// once and looked through here.
+    @State private var all: [SeriesSummary]?
+    @State private var loaded = 0
+    @State private var failure: String?
+    @State private var tries = 0
+    @State private var letters: [String]?
+    private static let top = "found.top"
+
+    var body: some View {
+        let options = model.resolvedLibraryOptions(server, category)
+        ScrollViewReader { proxy in
+            ScrollView {
+                if model.client(for: server).filtersTitles {
+                    let loads = loads(options)
+                    ZStack(alignment: .topLeading) {
+                        ForEach(loads) { load in
+                            let waits = load.id != loads[0].id
+                            CategoryGridView(server: server, category: category, options: options, filter: load.filter,
+                                             display: model.libraryDisplay(server, category), seed: load.seed, jump: nil,
+                                             indexLetters: $letters, proxy: proxy, waits: waits) {
+                                shown = load
+                                search.isNarrowed = true
+                            }
+                            .opacity(waits ? 0 : 1)
+                        }
+                    }
+                    .id(Self.top)
+                } else {
+                    readThrough
+                }
+            }
+            .onChange(of: shown?.id) { proxy.scrollTo(Self.top, anchor: .top) }
+        }
+        .environment(\.macLibraryServer, server.name)
+        .task(id: search.words) {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            words = search.words
+        }
+        .onChange(of: source) { all = nil }
+        .task(id: "\(search.isNarrowed)\(tries)|\(source)") {
+            guard search.isNarrowed, all == nil, !model.client(for: server).filtersTitles else { return }
+            failure = nil
+            do {
+                let sort = sort
+                let whole = try await model.wholeCategory(server, category, filter: .empty, authors: sort.field == .authorAscending) { loaded = $0 ?? 0 }.series
+                all = sort.isLocalOrder ? whole.inLocalOrder(sort, seed: model.shuffleSeed(server, category)) : whole
+            } catch {
+                if !Task.isCancelled { failure = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+            }
+        }
+        // Return may have been pressed before they came; a field still typed in
+        // keeps the keys.
+        .onChange(of: search.isNarrowed) { if $1 { page?.selection.tookKeys() } }
+        .onChange(of: words.isEmpty) { if !$1, !model.client(for: server).filtersTitles { search.isNarrowed = true } }
+    }
+
+    private var sort: LibrarySort { model.resolvedLibraryOptions(server, category).sort ?? .default }
+    /// Another login or content filter, or Refresh: nothing found before stays.
+    private var source: String { "\(model.contentKey(for: server))|\(refreshes)|\(sort.rawValue)|\(sort == .random ? model.shuffleSeed(server, category) : 0)" }
+
+    @ViewBuilder private var readThrough: some View {
+        if let failure {
+            BrowseMessage(title: "Couldn't search \(category.name)", message: failure, systemImage: "exclamationmark.triangle") { tries += 1 }
+        } else if let all {
+            let found = all.filter { ListSearch.matches(words, in: [$0.title]) }
+            if found.isEmpty { MacNoMatch(place: category.name, isLibrary: true) } else {
+                SeriesGrid(series: found, display: model.libraryDisplay(server, category))
+            }
+        } else {
+            VStack(spacing: Space.m) {
+                ProgressView()
+                Text(loaded == 0 ? "Reading \(category.name)…" : "Reading \(category.name): \(loaded.formatted()) series so far…")
+                    .font(TextStyle.detail)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("search.reading")
+            }
+            .frame(maxWidth: .infinity)
+            .padding(Space.xxl)
+        }
+    }
+
+    private func loads(_ options: LibraryOptions) -> [GridLoad] {
+        guard !words.isEmpty else { return [] }
+        let sort = options.sort ?? .default
+        var filter = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
+        filter.title = words
+        let load = GridLoad(place: "\(category.id)|\(model.contentKey(for: server))", sort: sort, filter: filter, seed: sort == .random ? model.shuffleSeed(server, category) : 0, refreshes: refreshes)
+        guard let shown, shown.id != load.id, shown.place == load.place else { return [load] }
+        return [shown, load]
+    }
+}
+#endif
+
+#if targetEnvironment(macCatalyst)
+/// Letters typed on the page go to `find` while it's on screen.
+private struct FindsTitles: ViewModifier {
+    let isOn: Bool
+    let find: (_ word: String, _ isNew: Bool, UIView) -> Void
+    @Environment(\.macSeriesPage) private var page
+    @State private var finder = MacTitleFinder()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { finder.find = find }
+            .onDisappear { finder.find = { _, _, _ in } }
+            // Only its own: the next grid loads behind the one on screen.
+            .onChange(of: isOn, initial: true) {
+                if $1 { page?.finder = finder } else if page?.finder === finder { page?.finder = nil }
+            }
+    }
+}
+#endif
+
 /// A press on the A–Z bar. Each press is new, so the same letter twice
 /// jumps twice.
 struct LetterJump: Equatable {
     let letter: String
     let id = UUID()
+}
+
+private extension [SeriesSummary] {
+    /// Random or by author (`LibrarySort.isLocalOrder`).
+    func inLocalOrder(_ sort: LibrarySort, seed: UInt64) -> [SeriesSummary] {
+        sort == .random ? RandomOrder.shuffled(self, seed: seed) : AuthorOrder.sorted(self, ascending: sort.ascending)
+    }
+}
+
+/// What a library's grid is loaded for (`ServerLibraryView.gridLoad`).
+private struct GridLoad: Identifiable {
+    /// The library and the login.
+    let place: String
+    let sort: LibrarySort
+    /// Limited to what the server supports.
+    let filter: LibraryFilter
+    /// The Random order's seed; 0 otherwise.
+    let seed: UInt64
+    let refreshes: Int
+
+    var id: String { "\(place)|\(sort.rawValue)|\(seed)|\(filter.key)|\(refreshes)" }
+
+    /// The library's options now, in this grid's order.
+    func applied(to options: LibraryOptions) -> LibraryOptions {
+        var options = options
+        options.sort = sort
+        return options
+    }
 }
 
 /// A category's series in the library's sort order, loaded a page at a
@@ -726,10 +1128,17 @@ private struct CategoryGridView: View {
     /// Fallback: the scripts seen so far.
     @State private var seenGroups: Set<AlphabetIndex.Group> = []
     let proxy: ScrollViewProxy
+    /// Loading unseen behind the grid it replaces (`grids(for:)`).
+    let waits: Bool
+    /// The first page came, or failed.
+    let onReady: () -> Void
 
     @State private var pager = LibraryPager<SeriesSummary>()
     /// iPhone and iPad: the page's selection, which picks from these series.
     @Environment(\.seriesSelection) private var selection
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSeriesPage) private var macSeriesPage
+    #endif
     /// Random and Author order: the whole category, shuffled or sorted
     /// by author, paged locally.
     @State private var shuffled: [SeriesSummary]?
@@ -764,9 +1173,14 @@ private struct CategoryGridView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            if pager.isEmpty, !filter.isEmpty {
+            if pager.isEmpty, !filter.title.isEmpty {
+                #if targetEnvironment(macCatalyst)
+                MacNoMatch(place: category.name, isLibrary: true,
+                           clearFilters: filter.tokens.isEmpty ? nil : { model.changeFilter(server, category) { $0 = .empty } })
+                #endif
+            } else if pager.isEmpty, !filter.isEmpty {
                 BrowseMessage(title: "Nothing matches your filters",
-                              message: "No series in \(category.name) match the filters in Sort & View.",
+                              message: "No series in \(category.name) match its filters.",
                               systemImage: "line.3.horizontal.decrease.circle")
                 Button {
                     var own = model.libraryOptions(server, category)
@@ -793,7 +1207,7 @@ private struct CategoryGridView: View {
                         .accessibilityIdentifier("library.booksLeftOut")
                 }
                 SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.menuDefaultReaderSettings.direction), focus: $focused,
-                           display: display, reservedSlots: reservedSlots) { index in
+                           display: display, reservedSlots: reservedSlots, total: total, hasMore: total == nil && pager.hasMore) { index in
                     if index >= pager.items.count {
                         // A blank poster came on screen: load pages until
                         // they reach it (a fast scroll can go far ahead).
@@ -814,7 +1228,7 @@ private struct CategoryGridView: View {
                 // which grew the grid's end each time a finger slid over
                 // the index and made it spring back (John 2026-12-03).
                 VStack(spacing: 16) {
-                    ProgressView()
+                    ProgressView().showsLateOnMac()
                     if let wholeProgress {
                         Text(wholeProgress)
                             .font(TextStyle.detail)
@@ -827,12 +1241,26 @@ private struct CategoryGridView: View {
             }
         }
         .task {
-            indexLetters = nil
+            // The letters stay with the grid on screen.
+            if !waits { indexLetters = nil }
+            // Back before the page stopped by leaving has ended: after it.
+            while pager.isLoading, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
             await loadMore()
             await findIndexLetters()
         }
+        .onChange(of: pager.isInitialLoad) { _, loading in
+            if !loading { onReady() }
+        }
+        #if targetEnvironment(macCatalyst)
+        .modifier(FindsTitles(isOn: !waits && sort.isTitleOrder) { word, isNew, view in
+            jumpTask?.cancel()
+            let selected = pager.items.firstIndex { $0.ref == macSeriesPage?.selection.rules.lead?.ref }
+            jumpTask = Task { await find(word, from: selected.map { $0 + (isNew ? 1 : 0) } ?? 0, in: view) }
+        })
+        #endif
         // The series a slide or Select All can pick, in the grid's order.
-        .onChange(of: pager.items.map(\.id), initial: true) {
+        .onChange(of: waits ? nil : pager.items.map(\.id), initial: true) {
+            guard !waits else { return }
             selection?.items = pager.items
             selection?.keepOnly(pager.items)
         }
@@ -853,6 +1281,12 @@ private struct CategoryGridView: View {
             Task { await perform(request) }
             #endif
         }
+    }
+
+    /// The library's own count, while the grid shows all of it.
+    private var total: Int? {
+        guard filter.isEmpty, pager.hasMore else { return nil }
+        return model.libraryStats(for: server)?.seriesCount(in: category.id).map { max($0, pager.items.count) }
     }
 
     /// Apple TV: blank posters after the loaded ones, up to the library's
@@ -893,7 +1327,7 @@ private struct CategoryGridView: View {
         do {
             let client = model.client(for: server)
             let page: Paged<SeriesSummary>
-            if sort == .random || sort == .authorAscending {
+            if sort.isLocalOrder {
                 // No server shuffles with a seed or sorts by author: load
                 // the category in title order once, shuffle or sort it,
                 // page through it here.
@@ -904,10 +1338,9 @@ private struct CategoryGridView: View {
                     }
                     defer { reveal.cancel() }
                     let whole = try await model.wholeCategory(server, category, filter: filter,
-                                                              authors: sort == .authorAscending) { wholeLoaded = $0 }
+                                                              authors: sort.field == .authorAscending) { wholeLoaded = $0 }
                     truncated = whole.truncated
-                    shuffled = sort == .random ? RandomOrder.shuffled(whole.series, seed: seed)
-                        : AuthorOrder.sorted(whole.series)
+                    shuffled = whole.series.inLocalOrder(sort, seed: seed)
                 }
                 page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
             } else {
@@ -926,7 +1359,7 @@ private struct CategoryGridView: View {
     /// library's count counts everything; nil before the first page and
     /// in the first second.
     private var wholeProgress: String? {
-        guard showsWholeProgress, shuffled == nil, sort == .random || sort == .authorAscending else { return nil }
+        guard showsWholeProgress, shuffled == nil, sort.isLocalOrder else { return nil }
         guard let loaded = wholeLoaded else { return "Finding authors…" }
         guard loaded > 0 else { return nil }
         if filter.isEmpty, let total = model.libraryStats(for: server)?.seriesCount(in: category.id), total >= loaded {
@@ -941,6 +1374,8 @@ private struct CategoryGridView: View {
     /// in the first page and the first page in the opposite title order
     /// (Korean and Japanese sort after Latin), growing as pages load.
     private func findIndexLetters() async {
+        // The Mac has no index: letters are typed.
+        guard !Platform.isMac else { return }
         let titles = pager.items.map(\.title)
         let client = model.client(for: server)
         // Exact letters stay put as pages load, so the column never shifts
@@ -953,9 +1388,8 @@ private struct CategoryGridView: View {
         }
         var groups = AlphabetIndex.groups(in: titles)
         if sort.isTitleOrder, pager.hasMore {
-            let opposite: LibrarySort = sort == .titleAscending ? .titleDescending : .titleAscending
             if let page = try? await client.series(in: category, page: 1, pageSize: pager.pageSize,
-                                                   sort: opposite, filter: filter) {
+                                                   sort: sort.reversed, filter: filter) {
                 groups.formUnion(AlphabetIndex.groups(in: page.items.map(\.title)))
             }
         }
@@ -963,6 +1397,23 @@ private struct CategoryGridView: View {
         seenGroups = groups.union(AlphabetIndex.groups(in: pager.items.map(\.title)))
         indexLetters = AlphabetIndex.letters(for: seenGroups)
     }
+
+    #if targetEnvironment(macCatalyst)
+    /// Typed letters: the next title from `start` on that starts with them. Loads
+    /// pages while one can still come, then goes round to the first.
+    private func find(_ word: String, from start: Int, in view: UIView) async {
+        while !Task.isCancelled {
+            let found = AlphabetIndex.title(startingWith: word, in: pager.items.map(\.title), from: start)
+            let canCome = pager.hasMore && pager.errorMessage == nil
+                && AlphabetIndex.canFollow(pager.items.suffix(10).map(\.title), word, descending: sort == .titleDescending)
+            if let found, found >= start || !canCome { return await macSeriesPage?.pick(pager.items[found].ref, in: view) ?? () }
+            guard canCome else { return }
+            // In a task of its own: the next letter stops this search, not the page
+            // on its way.
+            if pager.isLoading { try? await Task.sleep(for: .milliseconds(50)) } else { await Task { await loadMore() }.value }
+        }
+    }
+    #endif
 
     /// Loads pages until the letter is reached, then scrolls there and
     /// focuses the first poster at or after it.
@@ -988,7 +1439,9 @@ private struct CategoryGridView: View {
                 if pager.isLoading {
                     try? await Task.sleep(for: .milliseconds(100))
                 } else {
-                    await loadMore()
+                    // In a task of its own: the next letter under the finger
+                    // stops this jump, not the page on its way.
+                    await Task { await loadMore() }.value
                 }
             }
         }
@@ -1022,7 +1475,7 @@ private struct CategoryGridView: View {
         // Posters from a page that just arrived aren't laid out yet; give
         // the grid a moment, then scroll again once they are.
         try? await Task.sleep(for: .milliseconds(150))
-        withAnimation { proxy.scrollTo(ref, anchor: .top) }
+        withMotion { proxy.scrollTo(ref, anchor: .top) }
         try? await Task.sleep(for: .milliseconds(350))
         proxy.scrollTo(ref, anchor: .top)
         try? await Task.sleep(for: .milliseconds(150))
@@ -1046,6 +1499,7 @@ enum LibraryOption: Hashable {
 enum LibraryMenuRoute: Hashable, Identifiable {
     case collections(ServerCollectionKind)
     case chooseCategories
+    case settings
 
     var id: Self { self }
 }

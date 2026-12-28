@@ -17,6 +17,31 @@ final class WordByWordTests: XCTestCase {
         let cards = WordByWord.cards(in: text, words: ranges(["He", "said", "Stop", "Then", "left"], in: text))
         XCTAssertEqual(cards.map(\.text), ["He", "said,", "\"Stop.\"", "Then", "left"])
         XCTAssertEqual(cards.map(\.pause), [.none, .comma, .sentence, .none, .paragraph])
+        XCTAssertEqual(cards.map(\.offset), [0, 2, 8, 14, 18])
+    }
+
+    /// Pieces with nothing to read are skipped; the ones after them still
+    /// start where they are in the text.
+    func testOffsetsCountTheSkippedPieces() {
+        let text = "one — two  three"
+        let cards = WordByWord.cards(in: text, words: ranges(["one", "—", "two", "three"], in: text))
+        XCTAssertEqual(cards.map(\.text), ["one", "two", "three"])
+        XCTAssertEqual(cards.map(\.offset), [0, 4, 7])
+    }
+
+    func testALongUnbrokenChapterIsQuick() {
+        let text = String(repeating: "猫だ", count: 20_000)
+        var words: [Range<String.Index>] = []
+        var i = text.startIndex
+        while i < text.endIndex {
+            let next = text.index(after: i)
+            words.append(i..<next)
+            i = next
+        }
+        let start = ContinuousClock.now
+        let cards = WordByWord.cards(in: text, words: words)
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(2))
+        XCTAssertEqual(cards.map(\.offset), Array(stride(from: 0, to: 40_000, by: 2)))
     }
 
     func testJapaneseJoinsIntoChunksWhereHiraganaEnds() {
@@ -35,6 +60,25 @@ final class WordByWordTests: XCTestCase {
         let text = "彼は「はい」と言った。"
         let words = ranges(["彼", "は", "はい", "と", "言っ", "た"], in: text)
         XCTAssertEqual(WordByWord.cards(in: text, words: words).map(\.text), ["彼は", "「はい」と", "言った。"])
+    }
+
+    func testTheQuoteThatOpensABlockIsOnItsFirstCard() {
+        let straight = "\"Oh dear!\" he said."
+        let cards = WordByWord.cards(in: straight, words: ranges(["Oh", "dear", "he", "said"], in: straight))
+        XCTAssertEqual(cards.map(\.text), ["\"Oh", "dear!\"", "he", "said."])
+        XCTAssertEqual(cards[0].focus, 2, "The h of Oh, past the quote")
+        XCTAssertEqual(WordByWord.text(of: cards), straight)
+        let japanese = "「猫だ。」"
+        XCTAssertEqual(WordByWord.text(of: WordByWord.cards(in: japanese, words: ranges(["猫", "だ"], in: japanese))), japanese)
+    }
+
+    func testCardsReadBackAsTheirSentence() {
+        let english = "He said, \"A well-known place.\""
+        let words = ranges(["He", "said", "A", "well-", "known", "place"], in: english)
+        XCTAssertEqual(WordByWord.text(of: WordByWord.cards(in: english, words: words)), english)
+        let japanese = "吾輩は猫である。"
+        let pieces = ranges(["吾輩", "は", "猫", "で", "ある"], in: japanese)
+        XCTAssertEqual(WordByWord.text(of: WordByWord.cards(in: japanese, words: pieces)), japanese)
     }
 
     func testFocusLetterSitsAboutAThirdIn() {

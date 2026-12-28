@@ -81,7 +81,7 @@ public enum PhoneSetupHTTP {
                     draft.username = ""
                     draft.password = ""
                 }
-            case .komga:
+            case .komga, .stump:
                 // An API key wins, as on Kavita.
                 draft.apiKey = clean(apiKey)
                 if draft.apiKey.isEmpty, !clean(username).isEmpty {
@@ -195,10 +195,10 @@ public enum PhoneSetupHTTP {
         <label>Other addresses (optional)</label>
         <p class="small">Used when the first address doesn't answer, e.g. a remote address for when you're away. Tried in order.</p>
         \(others)
-        <div data-for="kavita komga"><label for="apiKey">API key</label>
+        <div data-for="kavita komga stump"><label for="apiKey">API key</label>
         <p class="small" data-for="kavita">Or leave it empty and use your Kavita username and password below.</p>
         <input id="apiKey" name="apiKey" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-        <div data-for="kavita komga suwayomi opds calibre"><label for="username" id="userLabel">Username</label>
+        <div data-for="kavita komga stump suwayomi opds calibre"><label for="username" id="userLabel">Username</label>
         <input id="username" name="username" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username">
         <label for="password">Password</label>
         <input id="password" name="password" type="password" autocomplete="current-password"></div>

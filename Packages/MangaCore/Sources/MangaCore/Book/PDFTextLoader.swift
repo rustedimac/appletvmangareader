@@ -136,6 +136,9 @@ public actor PDFTextLoader {
         return try? JSONDecoder().decode([String].self, from: data)
     }
 
+    /// Forgets every book's text (a server was removed; the names are hashes).
+    public func removeAll() { try? FileManager.default.removeItem(at: directory) }
+
     func save(_ texts: [String], key: String) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(texts) { try? data.write(to: url(key), options: .atomic) }

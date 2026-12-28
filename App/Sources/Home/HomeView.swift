@@ -37,6 +37,10 @@ struct HomeView: View {
         case grid(HomeRowGridRoute)
     }
 
+    #if targetEnvironment(macCatalyst)
+    @State private var macSearch = MacSearch(browses: true)
+    #endif
+
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView(.vertical) {
@@ -65,6 +69,7 @@ struct HomeView: View {
                 .padding(.bottom, menuClearance > 0 ? 0 : 60)
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
+                .readableButtons()
             }
             .screenMargins()
             .browseBar("Home", actionCount: showsProfileButton ? 2 : 1, showsMark: true) {
@@ -83,15 +88,22 @@ struct HomeView: View {
                     .accessibilityIdentifier("home.switchProfile")
                 }
             }
+            #if targetEnvironment(macCatalyst)
+            .environment(\.macSearch, macSearch)
+            #endif
             .seriesNavigation(path: $path)
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .customize: BrowseSettingsView()
-                case .grid(let grid): HomeRowGridView(route: grid)
+                case .grid(let grid):
+                    HomeRowGridView(route: grid)
+                        #if targetEnvironment(macCatalyst)
+                        .macSeriesPage()
+                        #endif
                 }
             }
         }
-        .fullScreenCover(item: $reader, onDismiss: {
+        .readerCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
             // with the old page (as the series page does).
             let ref = lastRead
@@ -170,13 +182,19 @@ struct HomeView: View {
         if isLoading {
             ProgressView().frame(maxWidth: .infinity).padding(80)
         } else if !model.servers.isEmpty && !hasAnyRow && !showsOfflineHome {
+            let down = model.homeLayout.visibleRows.isEmpty ? nil : model.serversWithIssues.first
             BrowseMessage(title: "Nothing here yet",
                           message: model.homeLayout.visibleRows.isEmpty
                               ? "Every Home row is hidden. Choose Customize Home to bring them back."
-                              : model.serversWithIssues.isEmpty
+                              : down == nil
                                   ? "Series you read, favorite or add to your servers show up here."
-                                  : "Your servers' series show up here once they load. Library shows which servers have a problem.",
-                          systemImage: "house")
+                                  : "Your servers' series show up here once they load. "
+                                      + (Platform.isMac ? "A “!” in the sidebar marks a server with a problem."
+                                                        : "Library shows which servers have a problem."),
+                          systemImage: "house",
+                          link: Platform.isMac ? down.map { server in
+                              AnyView(NavigationLink("Show \(server.name)", value: ServerLibraryRoute(serverID: server.id)))
+                          } : nil)
         }
     }
 
@@ -371,7 +389,8 @@ private struct HomeRowStack<Content: View>: View {
         #if os(tvOS)
         VStack(alignment: .leading, spacing: 40) { content }
         #else
-        LazyVStack(alignment: .leading, spacing: Space.xl) { content }
+        ShelfStack(spacing: Space.xl) { content }
+            .padding(.top, Platform.isMac ? Space.s : 0) // as far under the title as other pages
         #endif
     }
 }

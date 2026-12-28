@@ -109,6 +109,78 @@ public enum ReaderControls {
         }
     }
 
+    /// The Mac's shortcuts, by subject (Help > Keyboard Shortcuts).
+    public static let mac: [(title: String, entries: [Entry])] = [
+        ("Reading", [
+            Entry("← / →", "Turn the page on that side"),
+            Entry("Space / ⇧Space", "Next or previous page"),
+            Entry("Home / End", "First or last page"),
+            Entry("⌘] / ⌘[", "Next or previous chapter"),
+            Entry("⌥⌘G", "Go to a printed page, in books that have them"),
+            Entry("⌥⌘P", "Open or close Contents"),
+            Entry("⌥⌘B", "Bookmarks in Contents"),
+            Entry("⌘F", "Find in a book or PDF"),
+            Entry("⌘+ / ⌘- / ⌘0", "Zoom in, out, fit; in a book, bigger or smaller text"),
+            Entry("⇧⌘P", "Start or stop the page timer or auto-scroll"),
+            Entry("⌥⌘R", "Read aloud, or pause, in books and PDFs"),
+            Entry("⌥⌘I", "Open or close Options"),
+            Entry("Esc", "Close what's open, then the reader"),
+        ]),
+        ("Marks and words", [
+            Entry("⌘D", "Bookmark this page"),
+            Entry("⇧⌘A / Esc", "Annotate, or stop"),
+            Entry("⌃⌘H", "Highlight the picked text"),
+            Entry("⌘C", "Copy the picked text"),
+            Entry("⌃⌘D", "Look Up at the pointer"),
+            Entry("⌥⌘L", "Add the word you looked up to the Word List"),
+        ]),
+        ("Reading window", [
+            Entry("⌥⌘1 / ⌥⌘2", "One Word or One Sentence, in books"),
+            Entry("⌥⌘3 / ⌥⌘4", "Mini or Tall"),
+            Entry("⌥⌘5 / ⌥⌘6", "One Page or Two Pages"),
+            Entry("⌥⌘T", "Keep on Top"),
+            Entry("⌃⌘F", "Full Screen"),
+            Entry("⌘W", "Close the window"),
+        ]),
+        ("Trackpad and mouse", [
+            Entry("Click", "Full screen: keep the controls up, or let them go"),
+            Entry("Drag, double-click, triple-click", "Pick text in a book: letters, the word, the paragraph"),
+            Entry("Two-finger swipe, wheel", "Turn pages, or scroll a vertical series"),
+            Entry("Pinch, double-click", "Zoom a page"),
+            Entry("Right-click", "Page actions"),
+        ]),
+        ("Library", [
+            Entry("⌘1 / ⌘2 / ⌘3", "Home, Library or Collection"),
+            Entry("⌘4 to ⌘9", "The sidebar's Collection rows, from the top"),
+            Entry("⌘← / ⌘[", "Back"),
+            Entry("⌘F", "Search all servers"),
+            Entry("⌘R", "Refresh a library, Favorites or Updates"),
+            Entry("⌘N", "New list, with the selected covers; its name is typed in the sidebar"),
+            Entry("Drag to the sidebar", "Add covers to a list or Favorites, make a list on Lists, download on Downloads"),
+            Entry("Delete, in a list", "Take the selected covers out of it"),
+            Entry("⌘Z", "Undo, while it's offered"),
+            Entry("⌃⌘S", "Show or hide the sidebar"),
+            Entry("⌘,", "Settings"),
+        ]),
+        ("Covers", [
+            Entry("Click / ⌘-click / ⇧-click", "Select one, add or remove one, select the run up to it"),
+            Entry("Drag from empty space", "Select what the box touches; with ⌘ as well as the rest"),
+            Entry("← → ↑ ↓", "Move the selection; with ⇧ extend it"),
+            Entry("Return, double-click", "Read"),
+            Entry("Space / ⌘Y", "Quick Look at the selected cover"),
+            Entry("⌘A / Esc", "Select all covers loaded so far, or none"),
+            Entry("⌥⌘← / ⌥⌘→", "A library, Favorites or a list as covers, as a table"),
+            Entry("⌘+ / ⌘-", "Bigger or smaller covers"),
+            Entry("⌘I", "Show or hide the details beside the covers"),
+        ]),
+        ("Selected covers, series page", [
+            Entry("⌘L", "Add to Favorites, or remove"),
+            Entry("⇧⌘U", "Mark as read or unread"),
+            Entry("⇧⌘D", "Download the next 5 unread chapters of each"),
+            Entry("Right-click", "Everything else"),
+        ]),
+    ]
+
     /// Chapter list controls on a series page.
     public static let chapterList: [Entry] = [
         Entry("Click", "Read the chapter"),
@@ -159,7 +231,22 @@ public struct ReaderHintTracker {
         defaults.set(ReaderControls.hintShowCount, forKey: key(mode))
     }
 
+    private static let komaKey = "readerHint.komaSeries"
+
+    /// Whether 4-koma pages were ever read panel by panel in this series.
+    public func knowsKoma(_ series: String) -> Bool {
+        defaults.stringArray(forKey: Self.komaKey)?.contains(series) == true
+    }
+
+    /// Whether to say "Panel by panel" now: once per series.
+    public func takeKomaHint(for series: String) -> Bool {
+        guard !knowsKoma(series) else { return false }
+        defaults.set((defaults.stringArray(forKey: Self.komaKey) ?? []) + [series], forKey: Self.komaKey)
+        return true
+    }
+
     public func reset() {
+        defaults.removeObject(forKey: Self.komaKey)
         for mode in ReadingMode.allCases { defaults.removeObject(forKey: key(mode)) }
     }
 }

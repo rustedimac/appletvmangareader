@@ -193,7 +193,13 @@ struct LibraryOptionsDrawer: View {
 
     @ViewBuilder
     private var sortPane: some View {
+        let sort = options.sort ?? defaults.sort
         row(.sort, title: "Sort By", value: options.sort?.title ?? "Default (\(defaults.sort.title))")
+        if let order = sort.directionLabel {
+            PanelValueRow(title: "Order", value: order, kind: .toggle) { set(\.sort, sort.reversed) }
+                .focused($focus, equals: "row.sortOrder")
+                .accessibilityIdentifier("libraryOptions.sort.direction")
+        }
         row(.gridOrder, title: "Shelf Direction", value: options.gridOrder?.title ?? "Default (\(defaults.gridOrder.title))")
         PanelFootnote("Right to left starts each shelf at the top right, like manga.")
     }
@@ -237,9 +243,11 @@ struct LibraryOptionsDrawer: View {
         switch picker {
         case .sort:
             single(picker, "Sort By",
-                   [PanelChoice(id: "default", title: "Default (\(defaults.sort.title))")]
-                       + LibrarySort.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
-                   selected: options.sort?.rawValue ?? "default") { set(\.sort, LibrarySort(rawValue: $0)) }
+                   [PanelChoice(id: "default", title: "Default (\(defaults.sort.summary))")]
+                       + LibrarySort.fields.map { PanelChoice(id: $0.rawValue, title: $0.title) },
+                   selected: options.sort?.field.rawValue ?? "default") { raw in
+                set(\.sort, LibrarySort(rawValue: raw).map { (options.sort ?? defaults.sort).selecting($0) })
+            }
         case .gridOrder:
             single(picker, "Shelf Direction",
                    [PanelChoice(id: "default", title: "Default (\(defaults.gridOrder.title))")]

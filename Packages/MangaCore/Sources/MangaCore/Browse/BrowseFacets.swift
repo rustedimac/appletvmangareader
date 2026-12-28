@@ -44,21 +44,21 @@ public extension GenreVocabulary {
 }
 
 public extension LibrarySort {
-    /// The orders a genre, tag or search page offers (`ordered(_:)`): no
-    /// Random, Recently Read or Author, which need a whole library.
-    static let browseCases: [LibrarySort] = [.titleAscending, .titleDescending, .recentlyUpdated, .recentlyAdded]
+    /// The fields a genre, tag or search page offers (`ordered(_:)`): no
+    /// Random, Last Read or Author, which need a whole library.
+    static let browseFields: [LibrarySort] = [.titleAscending, .recentlyUpdated, .recentlyAdded]
 
     /// `series` in this order, on the app's side, for lists merged from
-    /// several libraries or servers. Newly Updated and Newly Added go by the
+    /// several libraries or servers. Last Updated and Date Added go by the
     /// dates the listings carry; series without one come last, by title.
     func ordered(_ series: [SeriesSummary]) -> [SeriesSummary] {
         func byTitle(_ a: SeriesSummary, _ b: SeriesSummary) -> Bool {
             a.title.localizedStandardCompare(b.title) == .orderedAscending
         }
-        func newest(_ date: (SeriesSummary) -> Date?) -> [SeriesSummary] {
+        func byDate(_ date: (SeriesSummary) -> Date?) -> [SeriesSummary] {
             series.sorted { a, b in
                 switch (date(a), date(b)) {
-                case let (x?, y?) where x != y: return x > y
+                case let (x?, y?) where x != y: return (x < y) == ascending
                 case (_?, nil): return true
                 case (nil, _?): return false
                 default: return byTitle(a, b)
@@ -67,9 +67,10 @@ public extension LibrarySort {
         }
         switch self {
         case .titleDescending: return series.sorted { byTitle($1, $0) }
-        case .recentlyUpdated: return newest(\.latestChapterAt)
-        case .recentlyAdded: return newest(\.serverAddedAt)
-        case .titleAscending, .authorAscending, .recentlyRead, .random: return series.sorted(by: byTitle)
+        case .recentlyUpdated, .oldestUpdated: return byDate(\.latestChapterAt)
+        case .recentlyAdded, .oldestAdded: return byDate(\.serverAddedAt)
+        case .titleAscending, .authorAscending, .authorDescending, .recentlyRead, .oldestRead, .random:
+            return series.sorted(by: byTitle)
         }
     }
 }

@@ -1,42 +1,97 @@
 import Foundation
 
-/// How a library grid is ordered. Kavita sorts on the server; Suwayomi
-/// returns a whole category, so the client sorts it.
+/// How a library grid is ordered: a field and its direction in one value.
+/// Sort menus list only `fields` and flip the direction with `reversed`
+/// (John, 2026-12-21). Kavita sorts on the server; Suwayomi returns a whole
+/// category, so the client sorts it.
 public enum LibrarySort: String, Codable, CaseIterable, Sendable, Identifiable {
     case titleAscending
     case titleDescending
     /// By first author, A to Z; no author last (`AuthorOrder`).
     case authorAscending
+    case authorDescending
     case recentlyAdded
+    case oldestAdded
     case recentlyUpdated
+    case oldestUpdated
     case recentlyRead
+    case oldestRead
     /// A shuffled order (`RandomOrder`): the same seed gives the same order,
     /// so paging and scrolling stay put; reshuffling picks a new seed.
     case random
 
     public static let `default` = LibrarySort.titleAscending
 
+    /// What a sort menu lists: each field once, in the direction it starts
+    /// in, in the order every sort menu has (Title, Author, Last Updated,
+    /// Date Added, Last Read, the page's own, Random).
+    public static let fields: [LibrarySort] = [.titleAscending, .authorAscending, .recentlyUpdated, .recentlyAdded,
+                                               .recentlyRead, .random]
+
     public var id: String { rawValue }
 
-    public var title: String {
+    /// The other direction; Random has none.
+    public var reversed: LibrarySort {
         switch self {
-        case .titleAscending: return "Title A–Z"
-        case .titleDescending: return "Title Z–A"
-        case .authorAscending: return "Author A–Z"
-        case .recentlyAdded: return "Newly Added"
-        case .recentlyUpdated: return "Newly Updated"
-        case .recentlyRead: return "Recently Read"
-        case .random: return "Random"
+        case .titleAscending: return .titleDescending
+        case .titleDescending: return .titleAscending
+        case .authorAscending: return .authorDescending
+        case .authorDescending: return .authorAscending
+        case .recentlyAdded: return .oldestAdded
+        case .oldestAdded: return .recentlyAdded
+        case .recentlyUpdated: return .oldestUpdated
+        case .oldestUpdated: return .recentlyUpdated
+        case .recentlyRead: return .oldestRead
+        case .oldestRead: return .recentlyRead
+        case .random: return .random
         }
     }
 
+    /// This sort's entry in `fields`.
+    public var field: LibrarySort { Self.fields.contains(self) ? self : reversed }
+
+    /// `field` picked in a menu: the current one keeps its direction.
+    public func selecting(_ field: LibrarySort) -> LibrarySort { field == self.field ? self : field }
+
+    /// The field's name.
+    public var title: String {
+        switch field {
+        case .authorAscending: return "Author"
+        case .recentlyAdded: return "Date Added"
+        case .recentlyUpdated: return "Last Updated"
+        case .recentlyRead: return "Last Read"
+        case .random: return "Random"
+        default: return "Title"
+        }
+    }
+
+    /// A to Z or oldest first.
+    public var ascending: Bool {
+        switch self {
+        case .titleAscending, .authorAscending, .oldestAdded, .oldestUpdated, .oldestRead, .random: return true
+        case .titleDescending, .authorDescending, .recentlyAdded, .recentlyUpdated, .recentlyRead: return false
+        }
+    }
+
+    /// Nil for Random, which has no direction.
+    public var directionLabel: String? {
+        switch field {
+        case .random: return nil
+        case .titleAscending, .authorAscending: return ascending ? "A to Z" : "Z to A"
+        default: return ascending ? "Oldest First" : "Newest First"
+        }
+    }
+
+    /// Field and direction in one line ("Title, Z to A").
+    public var summary: String { [title, directionLabel].compactMap { $0 }.joined(separator: ", ") }
+
     /// Title sorts are the ones the A–Z jump bar works with.
-    public var isTitleOrder: Bool { self == .titleAscending || self == .titleDescending }
+    public var isTitleOrder: Bool { field == .titleAscending }
 
     /// Sorts no server can page through itself: the app loads the whole
     /// category in title order and orders it locally (`RandomOrder`,
     /// `AuthorOrder`).
-    public var isLocalOrder: Bool { self == .random || self == .authorAscending }
+    public var isLocalOrder: Bool { self == .random || field == .authorAscending }
 }
 
 /// How Library and Favorites show series: a list of rows, or a poster grid
@@ -255,12 +310,12 @@ public extension Array where Element == SeriesSummary {
             return AlphabetIndex.sortedByTitle(self, title: \.title)
         case .titleDescending:
             return Array(AlphabetIndex.sortedByTitle(self, title: \.title).reversed())
-        case .authorAscending:
-            return AuthorOrder.sorted(self)
-        case .recentlyAdded, .recentlyUpdated, .recentlyRead:
+        case .authorAscending, .authorDescending:
+            return AuthorOrder.sorted(self, ascending: sort.ascending)
+        case .recentlyAdded, .recentlyUpdated, .recentlyRead, .oldestAdded, .oldestUpdated, .oldestRead:
             return self.sorted { a, b in
                 switch (dates[a.ref], dates[b.ref]) {
-                case let (x?, y?) where x != y: return x > y
+                case let (x?, y?) where x != y: return (x < y) == sort.ascending
                 case (_?, nil): return true
                 case (nil, _?): return false
                 default: return titleOrder(a, b)

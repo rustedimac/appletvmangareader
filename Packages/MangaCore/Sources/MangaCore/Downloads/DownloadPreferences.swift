@@ -161,9 +161,11 @@ public extension AppState {
 public enum DownloadRemoval {
     /// `profile`'s complete downloads that it finished reading long enough
     /// ago for its rule (`rule` gives the series' Remove After Reading).
-    public static func due(in index: DownloadIndex, profile: UUID,
+    /// None while a reader is open: it may be showing one of them.
+    public static func due(in index: DownloadIndex, profile: UUID, whileReading: Bool = false,
                            rule: (SeriesRef) -> RemoveAfterReading, now: Date = Date()) -> [DownloadKey] {
-        index.entries(for: profile).filter { entry in
+        guard !whileReading else { return [] }
+        return index.entries(for: profile).filter { entry in
             rule(entry.key.seriesRef).shouldRemove(entry, finishedAt: entry.finishedAt(profile), now: now)
         }
         .map(\.key).sorted()

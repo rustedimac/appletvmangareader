@@ -1,7 +1,7 @@
 import XCTest
 
 /// No vertical scroll indicator over the content (John 2026-11-30): browse
-/// pages laid out with `screenMargins()` / `readableScrollColumn()` hide it
+/// pages laid out with `screenMargins()` hide it
 /// (UIKit insets it by the horizontal safe area, so it ran down the page
 /// 16–40 pt inside the window edge, over the poster rows). Forms keep theirs,
 /// beside the cards. Runs on an iPhone, an iPad Pro 13-inch and an iPad
@@ -131,7 +131,7 @@ final class ScrollIndicatorUITests: XCTestCase {
     /// The tab in the bottom bar, the iPad top bar or the sidebar.
     @discardableResult
     private func open(_ title: String) -> Bool {
-        let inBar = app.tabBars.buttons[title]
+        let inBar = app.tabInBar(title)
         let byLabel = NSPredicate(format: "label == %@", title)
         let button = app.buttons.matching(byLabel).firstMatch
         let cell = app.cells.matching(byLabel).firstMatch

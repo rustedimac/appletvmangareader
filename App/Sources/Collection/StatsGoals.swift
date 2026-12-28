@@ -11,16 +11,25 @@ extension AppModel {
             update { $0.setGoals(newValue, profile: profile) }
         }
     }
+
+    /// Today's Japanese pages (as on Stats > Words) and the goal for them;
+    /// nil without one.
+    var japaneseGoal: (pages: Int, goal: Int)? {
+        guard let goal = readingGoals.japanesePages else { return nil }
+        let now = Date()
+        return (state.japanesePages(profile: activeProfile.id, gates: contentGates, from: now, through: now).words, goal)
+    }
 }
 
-/// Reading goals on Collection > Stats: today's minutes as a ring and the
-/// year's chapters as a bar with a mark where an even pace would be. Each
-/// card shows only when its goal is set (Settings > History and Stats >
-/// Reading Goals); with neither there is nothing here. Plain: nothing
-/// takes focus on Apple TV.
+/// Reading goals on Collection > Stats: today's minutes and Japanese pages
+/// as rings and the year's chapters as a bar with a mark where an even pace
+/// would be. Each card shows only when its goal is set (Settings > History
+/// and Stats > Reading Goals); with none there is nothing here. Plain:
+/// nothing takes focus on Apple TV.
 struct StatsGoals: View {
     let daily: DailyGoalProgress?
     let yearly: YearlyGoalPace?
+    let japanese: (pages: Int, goal: Int)?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -34,31 +43,39 @@ struct StatsGoals: View {
     }
 
     var body: some View {
-        if daily != nil || yearly != nil {
+        if daily != nil || yearly != nil || japanese != nil {
             // Side by side where there is room, one over the other on iPhone.
             let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: StatsMetrics.gap))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: StatsMetrics.gap))
             layout {
-                if let daily { dailyCard(daily) }
+                if let daily {
+                    ringCard(daily.fraction, value: "\(daily.minutes) of \(daily.goal) min", label: "Today's Goal", id: "daily")
+                }
+                if let japanese {
+                    ringCard(min(1, Double(japanese.pages) / Double(japanese.goal)),
+                             value: "\(japanese.pages) of \(japanese.goal)", label: "Japanese Pages Today", id: "japanese")
+                }
                 if let yearly { yearlyCard(yearly) }
             }
+            .fixedSize(horizontal: false, vertical: Platform.isMac)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("stats.goals")
         }
     }
 
-    private func dailyCard(_ day: DailyGoalProgress) -> some View {
-        HStack(spacing: StatsMetrics.tilePadding) {
-            ProgressRing(fraction: day.fraction, diameter: GoalMetrics.ring,
+    private func ringCard(_ fraction: Double, value: String, label: String, id: String) -> some View {
+        // The Mac's text is shorter than the ring: from the top, so the figures line up.
+        HStack(alignment: Platform.isMac ? .top : .center, spacing: StatsMetrics.tilePadding) {
+            ProgressRing(fraction: fraction, diameter: GoalMetrics.ring,
                          lineWidth: GoalMetrics.ringWidth, closesWithDot: true)
-            text(value: "\(day.minutes) of \(day.goal) min", label: day.isMet ? "Today's Goal, Reached" : "Today's Goal")
+            text(value: value, label: fraction >= 1 ? "\(label), Reached" : label)
         }
-        .card(identifier: "stats.goals.daily")
+        .card(identifier: "stats.goals.\(id)")
     }
 
     private func yearlyCard(_ year: YearlyGoalPace) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            text(value: "\(year.chapters.formatted()) of \(year.goal.formatted())", label: Self.paceLabel(year))
+            text(value: "\(year.chapters.formatted()) of \(year.goal.formatted())", label: Platform.isMac ? Self.paceLabel(year).replacingOccurrences(of: ", ", with: "\n") : Self.paceLabel(year))
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     TitleProgressBar(fraction: year.fraction)
@@ -88,14 +105,13 @@ struct StatsGoals: View {
     private func text(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             Text(value)
-                .font(AppFont.ui(.title2, weight: .semibold))
-                .monospacedDigit()
+                .font(AppFont.numbers(.title2, weight: .semibold))
                 .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             Text(label)
                 .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
-                .lineLimit(2) // full-text: fixed label
+                .rowLines(2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -103,11 +119,29 @@ struct StatsGoals: View {
 
 private extension View {
     func card(identifier: String) -> some View {
-        frame(maxWidth: .infinity, alignment: .leading)
+        frame(maxWidth: .infinity, maxHeight: Platform.isMac ? .infinity : nil,
+              alignment: Platform.isMac ? .topLeading : .leading)
             .padding(StatsMetrics.tilePadding)
             .cardBackground()
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(identifier)
+    }
+}
+
+/// On the Mac a chart scrolled out of sight could keep its old size when the
+/// window was resized: once the new width rests, it's a new chart.
+struct ChartFollowsWindow: ViewModifier {
+    @State private var width: CGFloat = 0
+    @State private var settled: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .id(settled)
+            .onGeometryChange(for: CGFloat.self) { Platform.isMac ? $0.size.width : 0 } action: { width = $0 }
+            .task(id: width) {
+                if settled != 0, (try? await Task.sleep(for: RemoteImage.settling)) == nil { return }
+                settled = width
+            }
     }
 }
 
@@ -155,13 +189,16 @@ struct StatsGoalCharts: View {
             .chartXAxis {
                 AxisMarks(values: .stride(by: .month, count: 2)) { _ in
                     AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month(.abbreviated), anchor: .topLeading)
+                    AxisValueLabel(format: .dateTime.month(.abbreviated), anchor: .topLeading).font(TextStyle.badge)
                 }
             }
             .frame(height: StatsMetrics.chartHeight)
+            // The marks' names run into each other above this.
+            .dynamicTypeSize(...DynamicTypeSize.tightFit)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Chapters this year: \(path.points.last?.chapters ?? 0) of \(path.goal)")
             .accessibilityIdentifier("stats.goals.path")
+            .modifier(ChartFollowsWindow())
         }
     }
 
@@ -174,22 +211,31 @@ struct StatsGoalCharts: View {
                 BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Days", week.daysMet))
             }
             .chartYScale(domain: 0...7)
-            .chartYAxis { AxisMarks(values: [0, 7]) }
+            .chartYAxis {
+                AxisMarks(values: [0, 7]) { _ in
+                    AxisGridLine()
+                    AxisValueLabel().font(TextStyle.badge)
+                }
+            }
             .chartXAxis {
                 AxisMarks(values: weeks.map(\.start)) { _ in
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), anchor: .topLeading)
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), anchor: .topLeading).font(TextStyle.badge)
                 }
             }
             .frame(height: StatsMetrics.chartHeight * 0.7)
+            // The marks' names run into each other above this.
+            .dynamicTypeSize(...DynamicTypeSize.tightFit)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Days at your daily goal this week: \(weeks.last?.daysMet ?? 0) of 7")
             .accessibilityIdentifier("stats.goals.weeks")
+            .modifier(ChartFollowsWindow())
         }
     }
 }
 
-/// Settings > History and Stats > Reading Goals: minutes a day and
-/// chapters a year, each Off until picked. A change applies as picked.
+/// Settings > History and Stats > Reading Goals: minutes a day, chapters a
+/// year, Japanese pages a day and a streak's rest days, each Off until
+/// picked. A change applies as picked.
 struct ReadingGoalsView: View {
     @Environment(AppModel.self) private var model
 
@@ -207,6 +253,25 @@ struct ReadingGoalsView: View {
                     .accessibilityIdentifier("goals.yearly")
             } footer: {
                 SettingsFooter("Goals show in Collection > Stats, for this profile only.")
+            }
+            #if os(iOS)
+            if model.readingGoals.dailyMinutes != nil { GoalReminderSection() }
+            #endif
+            Section {
+                SettingsPicker("Daily Japanese", selection: $model.readingGoals.japanesePages,
+                               options: [nil] + ReadingGoals.japaneseChoices.map(Optional.some),
+                               systemImage: "character.book.closed") { $0.map { "\($0) Pages" } ?? "Off" }
+                    .accessibilityIdentifier("goals.japanese")
+            } footer: {
+                SettingsFooter("Counts series your server marks as Japanese.")
+            }
+            Section {
+                SettingsPicker("Rest Days", selection: $model.readingGoals.restDays,
+                               options: [nil] + ReadingGoals.restChoices.map(Optional.some),
+                               systemImage: "moon.zzz") { $0.map { "\($0) a Week" } ?? "Off" }
+                    .accessibilityIdentifier("goals.restDays")
+            } footer: {
+                SettingsFooter("Days without reading that don't end your streak.")
             }
         }
         .settingsPage("Reading Goals", systemImage: "target")

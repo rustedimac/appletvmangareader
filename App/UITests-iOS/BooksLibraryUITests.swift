@@ -163,6 +163,8 @@ final class BooksLibraryUITests: XCTestCase {
             let confirm = app.alerts.buttons["Remove and Delete Books"].firstMatch
             XCTAssertTrue(confirm.waitForExistence(slow: 5), "Remove Books didn't ask first")
             attach("Remove Books asks \(appearance)")
+            let message = app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS 'highlights, drawings, tracker links'"))
+            XCTAssertTrue(message.firstMatch.exists, "Remove Books doesn't say what goes with it")
             confirm.tap()
             XCTAssertTrue(books.waitForNonExistence(timeout: 5 * ciSlow), "Books is still in Folders")
         }

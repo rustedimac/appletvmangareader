@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import MangaCore
 
-/// Word by Word (speed reading) in the book reader on iPhone and iPad
+/// Word by Word (speed reading) in the book reader
 /// (docs/WORD_BY_WORD.md): the chapter one word at a time, from the page in
 /// view, at the series' words a minute.
 ///
@@ -37,6 +37,33 @@ final class BookWordByWord {
     @ObservationIgnored private var text = ""
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var followed: Int?
+    #if targetEnvironment(macCatalyst)
+    private var placeKey: String { "mac.words.\(session.series.ref.serverID).\(session.series.ref.seriesID)" }
+    /// The page in view, before the offset kept with it under `placeKey`.
+    private var placeOnPage: String {
+        "\(session.chapter.id)|\(section)|\(session.cursor.page)|\(session.pageCount)|"
+    }
+
+    /// `goOn` waits for the next section.
+    @ObservationIgnored private var isGoingOn = false
+
+    /// One Sentence (docs/MAC.md): a whole sentence stays up until the next
+    /// is asked for.
+    var bySentence = false {
+        didSet {
+            guard bySentence, !oldValue, item != nil else { return }
+            pause()
+            index = sentenceStart(before: index + 1)
+        }
+    }
+
+    /// The sentence the current word is in.
+    var sentence: String {
+        let first = sentenceStart(before: index + 1)
+        return WordByWord.text(of: items[min(first, items.count)...].prefix(nextSentence.map { $0 - first } ?? items.count)
+            .compactMap { if case .word(let card, _) = $0 { card } else { nil } })
+    }
+    #endif
 
     init(session: BookReaderSession) {
         self.session = session
@@ -57,11 +84,19 @@ final class BookWordByWord {
 
     // MARK: Starting and stopping
 
+    /// Puts Word by Word up over the reader, from the page in view.
+    @discardableResult
+    static func open(over session: BookReaderSession, playing: Bool = true) -> BookWordByWord {
+        let player = BookWordByWord(session: session)
+        session.wordByWord = player
+        Task { await player.start(playing: playing) }
+        return player
+    }
+
     /// Starts from the first words on the page in view.
-    func start() async {
-        if BookReadAloud.shared.isPlaying(chapter: session.chapter, series: session.series.ref) {
-            BookReadAloud.shared.pause()
-        }
+    private func start(playing: Bool) async {
+        if session.isReadingAloud { BookReadAloud.shared.pause() }
+        let fraction = session.cursor.fraction(pageCount: session.pageCount)
         let start = await session.readAloudStart()
         let loaded = await load(section: start.section)
         // Closed while the section loaded.
@@ -70,16 +105,25 @@ final class BookWordByWord {
             close()
             return loaded == .failed ? session.showPartNotLoaded() : session.showNoMoreText()
         }
-        switch start.start {
-        case .words(let words, let ordinal):
-            if let offset = ReadAloudText.offset(of: words, ordinal: ordinal, in: text) {
-                index = items.lastIndex { if case .word(_, let at) = $0 { at <= offset } else { false } } ?? 0
-            }
-        case .fraction(let fraction):
+        if case .words(let words, let ordinal) = start.start,
+           let offset = ReadAloudText.offset(of: words, ordinal: ordinal, in: text) {
+            index = items.lastIndex { if case .word(_, let at) = $0 { at <= offset } else { false } } ?? 0
+        } else if start.section == section {
+            // No words on the page, or not as the book has them.
             index = min(items.count - 1, Int(Double(items.count) * fraction))
         }
         index = sentenceStart(before: index + 1)
-        play()
+        #if targetEnvironment(macCatalyst)
+        // Back on the page it was left on: at the sentence it was left at.
+        if let left = UserDefaults.standard.string(forKey: placeKey), left.hasPrefix(placeOnPage),
+           let offset = Int(left.dropFirst(placeOnPage.count)) {
+            index = items.lastIndex { if case .word(_, let at) = $0 { at <= offset } else { false } } ?? index
+        }
+        // The page in view has this sentence, but it may start on the page
+        // before: turning there lost the page on the way back.
+        followed = sentenceStart(before: index + 1)
+        #endif
+        if playing { play() } else { show() }
     }
 
     func play() {
@@ -93,6 +137,9 @@ final class BookWordByWord {
         playing = false
         timer?.cancel()
         timer = nil
+        #if targetEnvironment(macCatalyst)
+        isGoingOn = false
+        #endif
     }
 
     func togglePlay() { playing ? pause() : play() }
@@ -100,18 +147,71 @@ final class BookWordByWord {
     /// Back a Sentence: to the start of this sentence, or of the one
     /// before when this one just started.
     func back() {
-        index = sentenceStart(before: index)
+        move(to: sentenceStart(before: index))
+    }
+
+    /// Apple TV's Right: to the start of the next sentence, if the section
+    /// has one more.
+    func forward() {
+        if let nextSentence { move(to: nextSentence) }
+    }
+
+    private var nextSentence: Int? {
+        items.indices.first { $0 > index && sentenceStart(before: $0 + 1) == $0 }
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// One Sentence: the next sentence, also into the next section.
+    func goOn() {
+        guard item != nil, !isGoingOn else { return } // still loading
+        if nextSentence != nil { return forward() }
+        isGoingOn = true
+        timer = Task {
+            let next = await load(section: section + 1)
+            guard !Task.isCancelled, isUp else { return }
+            isGoingOn = false
+            switch next {
+            case .found: show()
+            case .ended: finish()
+            case .failed: session.showPartNotLoaded()
+            }
+        }
+    }
+    #endif
+
+    /// A picture stays up until Play, as when playing reaches it.
+    private func move(to index: Int) {
+        timer?.cancel() // `goOn` may be loading the next section
+        #if targetEnvironment(macCatalyst)
+        isGoingOn = false
+        #endif
+        self.index = index
         show()
-        if playing { play() }
+        if case .picture = item { pause() } else if playing { play() }
     }
 
     func setSpeed(_ speed: Int?) {
         session.setWordsPerMinute(speed)
     }
 
+    /// Steps of 25 words a minute, kept for this series; back at the
+    /// default, the series follows it again.
+    func step(_ direction: Int) {
+        let speeds = WordByWord.speeds
+        let at = speeds.firstIndex { $0 >= speed } ?? speeds.count - 1
+        let next = speeds[min(max(0, at + direction), speeds.count - 1)]
+        setSpeed(next == session.settings.wordsPerMinute ? nil : next)
+    }
+
     /// Leaving: the reader stays on the page of the last word shown.
     func close() {
         pause()
+        #if targetEnvironment(macCatalyst)
+        if section == session.cursor.section, items.indices.contains(index),
+           case .word(_, let offset) = items[sentenceStart(before: index + 1)] {
+            UserDefaults.standard.set(placeOnPage + "\(offset)", forKey: placeKey)
+        }
+        #endif
         session.clearReadAloud()
         session.wordByWord = nil
     }

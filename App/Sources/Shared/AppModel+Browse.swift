@@ -107,7 +107,8 @@ extension AppModel {
             fill: { try await client.withAuthors($0, in: category) },
             progress: progress,
             save: { whole in
-                guard filter.readProgress == .any else { return }
+                // Nor what was typed to find a title: the next letters are another list.
+                guard filter.readProgress == .any, filter.title.isEmpty else { return }
                 // shortcut: keeps up to 4 libraries' lists (each up to 50,000 series), then starts over; evict the oldest if people switch among more.
                 if wholeCategories[key] == nil, wholeCategories.count >= 4 { wholeCategories.removeAll() }
                 wholeCategories[key] = whole
@@ -156,7 +157,7 @@ extension AppModel {
     /// Home's Pick Up Again row: started, not read for 60 days, not
     /// finished. Local like Favorites, so only what may show on Home.
     var pickUpAgainSeries: [SeriesSummary] {
-        state.pickUpAgain(profile: activeProfile.id).filter { showsOnHome($0) }
+        state.pickUpAgain(profile: activeProfile.id, gates: contentGates)
     }
 
     // MARK: Up to Date
@@ -167,7 +168,8 @@ extension AppModel {
     }
 
     /// Called whenever series detail loads, with the summary the user
-    /// navigated with. Saves only when the Up to Date row changes.
+    /// navigated with, and after reading or marking. Saves only when the Up
+    /// to Date row changes.
     func noteSeriesDetail(_ detail: SeriesDetail, summary: SeriesSummary) {
         var count = SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format ?? summary.format)
         count.authors = detail.authors
@@ -184,7 +186,7 @@ extension AppModel {
     /// Drops Up to Date series that Home's feeds show with new chapters.
     func pruneCaughtUp(seenIn feeds: [SeriesSummary]) {
         var prefs = browsePreferences
-        guard prefs.pruneCaughtUp(seenIn: feeds) else { return }
+        guard prefs.pruneCaughtUp(seenIn: feeds, listingIsOwn: { syncsProgress(to: $0.serverID) }) else { return }
         let caughtUp = prefs.caughtUp
         updateBrowse { $0.caughtUp = caughtUp }
     }

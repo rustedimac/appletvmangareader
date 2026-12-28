@@ -111,6 +111,17 @@ final class ReadingListTests: XCTestCase {
         XCTAssertEqual(titles(s, list, me), ["Star Harbor", "Paper Comet", "Quiet Orchard", "Amber Tide"])
     }
 
+    /// The Mac takes several out at once; they go back in the list's order.
+    func testRestoringSeveralKeepsTheOrder() throws {
+        var (s, me, _, series) = fixture()
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        for (i, one) in series.enumerated() { s.setSeries(one, inReadingList: list, true, profile: me, now: at(Double(i))) }
+        let before = try XCTUnwrap(s.readingList(list, profile: me))
+        for i in [0, 2] { s.setSeries(series[i], inReadingList: list, false, profile: me, now: at(10)) }
+        for i in [0, 2] { s.restoreSeries(series[i], inReadingList: before, profile: me) }
+        XCTAssertEqual(s.readingList(list, profile: me)?.items, before.items)
+    }
+
     func testMoveToTheSamePlaceDoesNotStampTheList() {
         var (s, me, _, series) = fixture()
         let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
@@ -235,8 +246,8 @@ final class ReadingListTests: XCTestCase {
         s.updateFavorite(from: detail, profile: me)
         s.setReadingListSort(ReadingListSort(key: .serverAdded, ascending: false), list: list, profile: me)
         XCTAssertEqual(titles(s, list, me).first, "Amber Tide")
-        XCTAssertEqual(ReadingListSortKey.serverAdded.title, "Newly Added")
-        XCTAssertEqual(ReadingListSortKey.latestChapter.title, "Newly Updated")
+        XCTAssertEqual(ReadingListSortKey.serverAdded.title, "Date Added")
+        XCTAssertEqual(ReadingListSortKey.latestChapter.title, "Last Updated")
     }
 
     /// Start Reading passes over finished series unless the list (or
@@ -318,9 +329,9 @@ final class ReadingListTests: XCTestCase {
         XCTAssertEqual(offers, [5, 7, 9])
         XCTAssertEqual((0..<5).filter { ListMoveOn.movesOn(after: $0, start: 0, chapters: 1) }, [0, 1, 2, 3, 4])
         XCTAssertFalse(ListMoveOn.movesOn(after: 3, start: 0, chapters: 0), "after the last chapter counts nothing")
-        XCTAssertEqual(ListMoveOn.label(0), "After Last Chapter")
-        XCTAssertEqual(ListMoveOn.label(1), "After 1 Chapter")
-        XCTAssertEqual(ListMoveOn.label(5), "After 5 Chapters")
+        XCTAssertEqual(ListMoveOn.label(0), "Last Chapter")
+        XCTAssertEqual(ListMoveOn.label(1), "1 Chapter")
+        XCTAssertEqual(ListMoveOn.label(5), "5 Chapters")
     }
 
     /// After a series' last chapter, Start Reading moves on to the next
@@ -379,7 +390,7 @@ final class ReadingListTests: XCTestCase {
         XCTAssertEqual(sort.selecting(.random, newSeed: { 99 }), .shuffled(seed: 99), "picking Random again reshuffles")
         XCTAssertEqual(sort.selecting(.title), ReadingListSort(key: .title, ascending: true))
         XCTAssertNil(sort.selecting(.title).seed)
-        XCTAssertEqual(ReadingListSort(key: .title, ascending: true).selecting(.title), ReadingListSort(key: .title, ascending: false))
+        XCTAssertEqual(ReadingListSort(key: .title, ascending: true).selecting(.title), ReadingListSort(key: .title, ascending: true))
     }
 
     // MARK: What a profile may see
@@ -530,5 +541,13 @@ final class ReadingListTests: XCTestCase {
         let entry = s.readingListEntries(list, profile: me).first
         XCTAssertEqual(entry?.series.ref, SeriesRef(serverID: replacement, seriesID: "2"))
         XCTAssertEqual(entry?.series.title, "Paper Comet")
+    }
+
+    func testDeletingTheOpenListGoesToTheNextOne() {
+        let (a, b, c) = (UUID(), UUID(), UUID())
+        XCTAssertEqual(ReadingList.next(after: b, of: [a, b, c], left: [a, c]), c)
+        XCTAssertEqual(ReadingList.next(after: c, of: [a, b, c], left: [a, b]), b)
+        XCTAssertEqual(ReadingList.next(after: a, of: [a, b, c], left: [c]), c)
+        XCTAssertNil(ReadingList.next(after: a, of: [a], left: []))
     }
 }

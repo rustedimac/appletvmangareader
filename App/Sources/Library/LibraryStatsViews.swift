@@ -7,10 +7,11 @@ import MangaCore
 // never waits on them.
 
 extension AppModel {
-    /// "Kavita · 128 series · 3 libraries" (the kind alone until counts load).
+    /// "Kavita · 128 series" on the server's card, whose buttons are the
+    /// libraries (the kind alone until counts load).
     func serverCaption(_ server: ServerConfig) -> String {
-        ([server.kind.displayName] + [libraryStats(for: server)?.summary(for: server.kind)].compactMap { $0 })
-            .joined(separator: " · ")
+        [server.kind.displayName, libraryStats(for: server)?.totalSeries.map(LibraryStats.seriesLabel)]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 }
 
@@ -38,6 +39,7 @@ struct CategoryButtonLabel: View {
     #if os(tvOS)
     /// The chip button's focus (the nearest focusable ancestor).
     @Environment(\.isFocused) private var isFocused
+    @NeedsReadablePlates private var readable
     #endif
 
     var body: some View {
@@ -89,7 +91,7 @@ struct CategoryButtonLabel: View {
     /// the accent fill.
     private var countStyle: HierarchicalShapeStyle {
         #if os(tvOS)
-        .secondary
+        isSelected && readable ? .primary : .secondary
         #else
         isSelected ? .primary : .secondary
         #endif

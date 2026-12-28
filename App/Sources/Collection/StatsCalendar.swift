@@ -21,7 +21,7 @@ struct StatsCalendar: View {
             Text("Time Read by Day")
                 .font(AppFont.ui(.callout, weight: .semibold))
                 .foregroundStyle(.secondary)
-                .lineLimit(1) // full-text: fixed label
+                .rowLines()
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: StatsMetrics.cellGap) {
                 HStack(spacing: StatsMetrics.cellGap) {
@@ -49,6 +49,8 @@ struct StatsCalendar: View {
                     .tvFocusSection()
                 }
             }
+            // Seven days across have no room to grow further.
+            .dynamicTypeSize(...DynamicTypeSize.tightFit)
         }
         .frame(maxWidth: StatsMetrics.blockMaxWidth, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)

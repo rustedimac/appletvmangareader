@@ -23,7 +23,8 @@ final class ReaderAnnotations {
         didSet {
             if !isAnnotating { flush() }
             // The first Annotate for this profile shows the gestures first.
-            if isAnnotating, !oldValue, let profile = session?.profile, AnnotationDemoRecord.shouldShow(profile: profile) {
+            // Not on the Mac: they're for fingers.
+            if isAnnotating, !oldValue, !Platform.isMac, let profile = session?.profile, AnnotationDemoRecord.shouldShow(profile: profile) {
                 AnnotationDemoRecord.markShown(profile: profile)
                 showsDemo = true
             }
@@ -374,6 +375,11 @@ final class ReaderAnnotations {
     }
 
     // MARK: Tools
+
+    #if targetEnvironment(macCatalyst)
+    /// Another tool in the bar (`MacInkRow`).
+    func takeUpTool() { for canvas in inputCanvases.allObjects { canvas.tool = tools.selectedTool } }
+    #endif
 
     /// A canvas that takes strokes appeared (or went away).
     func registerInputCanvas(_ canvas: PKCanvasView) {

@@ -1,0 +1,4 @@
+// Build settings that a Mac can fill in for itself (docs/ICLOUD.md, "Google Drive").
+// Empty hides Google Drive.
+GOOGLE_CLIENT_ID =
+#include? "Local.xcconfig"

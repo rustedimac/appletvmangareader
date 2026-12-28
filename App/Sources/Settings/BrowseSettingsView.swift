@@ -50,7 +50,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("Home Rows")
             } footer: {
-                SettingsFooter("Turn a row off to hide it. Tap Edit to change the order.")
+                SettingsFooter(DeviceName.words("Turn a row off to hide it. Tap Edit to change the order."))
             }
 
             // No footers that restate the rows (John 2026-12-06, "no repeats";
@@ -71,7 +71,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("On Deck")
             } footer: {
-                SettingsFooter("Keeps the book you're reading in a small bar at the bottom. Swipe it sideways to put it away.")
+                SettingsFooter("Keeps the book you're reading in a small bar at the bottom. \(Platform.isMac ? "Drag" : "Swipe") it sideways to put it away.")
             }
 
             Section {
@@ -154,23 +154,25 @@ struct BrowseSettingsView: View {
                     LibraryDefaultsView()
                 } label: {
                     LabeledContent("Library Defaults",
-                                   value: "\(model.libraryDefaults.sort.title), \(model.libraryDefaults.filter.summary)")
+                                   value: "\(model.libraryDefaults.sort.summary), \(model.libraryDefaults.filter.summary)")
                 }
                 .accessibilityIdentifier("browse.libraryDefaults")
             } header: {
                 SettingsHeader("Libraries")
             } footer: {
-                SettingsFooter("For libraries that don't set their own in Sort & View.")
+                SettingsFooter("For libraries that don't set their own.")
             }
         }
         .formStyle(.grouped)
         .formRowTrailingLine()
         .iPadReadingFormColumn()
         // The small bar title, like every page pushed from Settings
-        // (`SettingsTitleMode`, John 2026-12-08), and the same end fade.
+        // (`SettingsTitleMode`, John 2026-12-08).
+        #if targetEnvironment(macCatalyst)
+        .environment(\.defaultMinListRowHeight, MacWindowMetrics.settingsRow)
+        #endif
         .navigationTitle("Customize Home") // pinned-header-ok: iOS title lives in the bar
         .navigationBarTitleDisplayMode(.inline)
-        .pushedPageEndFade()
         .toolbar { EditButton() }
         .accessibilityIdentifier("settingsPage.form")
     }
@@ -226,7 +228,7 @@ struct BrowseSettingsView: View {
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
                                options: GridDensity.posterSizes, systemImage: "square.grid.3x2",
-                               footnote: "A library can show a list instead in Sort & View.") { $0.sizeTitle }
+                               footnote: "A library can show a list instead, from its own page.") { $0.sizeTitle }
                     .accessibilityIdentifier("browse.density")
                 let showsPercent = model.browsePreferences.showsProgressPercent
                 PanelValueRow(title: "Show Percentage Read", isOn: showsPercent) {
@@ -276,17 +278,18 @@ struct BrowseSettingsView: View {
                     LibraryDefaultsView()
                 } label: {
                     SettingsValueRow(title: "Library Defaults",
-                                     value: "\(model.libraryDefaults.sort.title), \(model.libraryDefaults.filter.summary)")
+                                     value: "\(model.libraryDefaults.sort.summary), \(model.libraryDefaults.filter.summary)")
                         .padding(.vertical, RowMetrics.textInset)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityIdentifier("browse.libraryDefaults")
-                PanelFootnote("For libraries that don't set their own in Sort & View.")
+                PanelFootnote("For libraries that don't set their own.")
             }
             .padding(.vertical, 40)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .settingsRowsOutsideForm()
+        .readableButtons()
         .settingsPage("Customize Home", systemImage: "house")
     }
 
@@ -343,6 +346,7 @@ private struct HomeRowEditor: View {
     let title: String
     let layout: HomeLayout
     let change: ((inout HomeLayout) -> Void) -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let hidden = layout.isHidden(kind)
@@ -352,14 +356,18 @@ private struct HomeRowEditor: View {
             } label: {
                 HStack(spacing: 20) {
                     Image(panelName: hidden ? "eye.slash" : "eye")
+                        .tvLargestText(.accessibility1)
                         .frame(width: 44)
                     Text(title)
-                        .lineLimit(1) // full-text: fixed label
+                        .lineLimit(textSize.isAccessibilitySize ? nil : 1) // full-text: fixed label
                         .foregroundStyle(hidden ? Color.secondary : Color.primary)
                     Spacer(minLength: Space.m)
-                    Text(hidden ? "Hidden" : "Shown")
-                        .lineLimit(1) // full-text: fixed label
-                        .foregroundStyle(.secondary)
+                    // The eye says it too, and the name needs the room.
+                    if !textSize.isAccessibilitySize {
+                        Text(hidden ? "Hidden" : "Shown")
+                            .lineLimit(1) // full-text: fixed label
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .padding(.vertical, RowMetrics.textInset)
                 // Fills the form column, so the arrows end on the same

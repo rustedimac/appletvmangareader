@@ -75,10 +75,10 @@ enum Platform {
     static let isTV = false
     #endif
 
-    /// "Apple TV", "iPhone" or "iPad", for text like "kept on this iPhone".
+    /// "Apple TV", "iPhone", "iPad" or "Mac", for text like "kept on this iPhone".
     static var deviceName: String { DeviceName.current }
 
-    /// iPad (Apple Pencil settings). False on iPhone and Apple TV.
+    /// iPad (Apple Pencil settings). False on iPhone, Mac and Apple TV.
     static var isPad: Bool {
         #if os(iOS)
         UIDevice.current.userInterfaceIdiom == .pad
@@ -87,11 +87,21 @@ enum Platform {
         #endif
     }
 
+    #if targetEnvironment(macCatalyst)
+    static let isMac = true
+    #else
+    static let isMac = false
+    #endif
+
+    /// iPad-size layout: covers, menus and columns. The Mac shares it.
+    static var isPadOrMac: Bool { isPad || isMac }
+
     /// iPhone only: an iPad app that supports Split View can't lock its
-    /// orientation, so the reader's Orientation setting isn't offered there.
+    /// orientation, so the reader's Orientation setting isn't offered there,
+    /// nor on an iPhone's open folding screen, which ignores the lock.
     static var canLockOrientation: Bool {
         #if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .phone
+        UIDevice.current.userInterfaceIdiom == .phone && FoldLine.current == nil
         #else
         false
         #endif
@@ -114,16 +124,43 @@ extension View {
     }
 }
 
+extension View {
+    /// How a control answers a press: one dim that fades on the Mac; `touch`,
+    /// each control's own, at once where a finger covers it.
+    func pressDim(_ pressed: Bool, touch: Double = 0.6) -> some View {
+        #if targetEnvironment(macCatalyst)
+        animation(.easeOut(duration: 0.12)) { $0.opacity(pressed ? 0.6 : 1) }
+        #else
+        opacity(pressed ? touch : 1)
+        #endif
+    }
+
+    /// The Mac: a faint fill while the pointer is over it (`HoverFill`), `past`
+    /// its sides so a row's text doesn't touch the fill's edge.
+    /// `edge`: a selected cover's plate instead.
+    func hoverFill(_ shape: some Shape = RoundedRectangle(cornerRadius: Radius.small), past: CGFloat = 0, edge: EdgeInsets? = nil) -> some View {
+        #if targetEnvironment(macCatalyst)
+        modifier(HoverFill(shape: shape, edge: edge ?? EdgeInsets(top: 0, leading: -past, bottom: 0, trailing: -past)))
+        #else
+        self
+        #endif
+    }
+}
+
 /// Touch feedback for tiles: dims and shrinks slightly while pressed. On
 /// iPad the pointer lifts the tile, as system buttons react to it (HIG
-/// "Pointing devices"; docs/HIG_AUDIT.md I3).
+/// "Pointing devices"; docs/HIG_AUDIT.md I3); on the Mac it tints it.
 struct PressDimButtonStyle: ButtonStyle {
+    /// How far the Mac's tint reaches past the sides.
+    var past: CGFloat = Space.xs
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .hoverFill(past: past)
+            .pressDim(configuration.isPressed, touch: 0.7)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-            #if os(iOS)
+            #if os(iOS) && !targetEnvironment(macCatalyst)
             .hoverEffect(.lift)
             #endif
     }
@@ -140,7 +177,8 @@ extension GridDensity {
         #if os(tvOS)
         CGFloat(posterWidth)
         #else
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        // An iPhone's open folding screen has room for the iPad's sizes.
+        let pad = Platform.isPadOrMac || FoldLine.current != nil
         switch self {
         // The list has no grid; shelves on Home keep the standard size.
         case .list, .standard: return pad ? 150 : 100
@@ -162,6 +200,11 @@ extension GridDensity {
         largeCanvas && self != .large ? max(points, LargeCanvas.gridPosterWidth) : points
         #endif
     }
+
+    /// The size posters are drawn at: Large at the accessibility text
+    /// sizes on iPhone and iPad, where a title under a smaller cover breaks
+    /// after five letters.
+    func fitting(_ textSize: DynamicTypeSize) -> GridDensity { textSize.stacksRows ? .large : self }
 
     /// Gap between posters on this device.
     var spacingPoints: CGFloat {
@@ -208,29 +251,33 @@ extension View {
     /// `showsMark` draws the ato。 mark in the title's place (Home: the
     /// mockup's tab rule, the top row never repeats the tab's name); tab
     /// roots only, it ignores `titled`'s small-title style.
+    /// `largeTitle` gives a `titled` page a tab root's title (a library the
+    /// Mac's sidebar opens).
     @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false, actionCount: Int = 0,
                                                showsTitle: Bool = true, showsActions: Bool = true,
-                                               showsMark: Bool = false,
+                                               showsMark: Bool = false, largeTitle: Bool = false,
                                                @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
         modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount,
                            showsActions: showsActions, actions: actions(), center: Optional<EmptyView>.none,
-                           showsTitle: showsTitle, showsMark: showsMark))
+                           showsTitle: showsTitle, showsMark: showsMark, largeTitle: largeTitle))
         #endif
     }
 
     /// A browse bar with `center` in the middle of its row (Collection's
     /// sections on iPad, where the floating tab menu leaves the top free).
-    @ViewBuilder func browseBar<Center: View, Actions: View>(_ title: String, center: Center?,
-                                                             showsActions: Bool = true,
+    /// With an `actionCount` of 0 there is no trailing item. The title keeps
+    /// the default text size at most: on iPhone it shares the row with Sort
+    /// and the section button, and iOS drops what doesn't fit.
+    @ViewBuilder func browseBar<Center: View, Actions: View>(_ title: String, center: Center?, actionCount: Int,
                                                              @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
-        modifier(BrowseBar(title: title, alwaysTitled: false, actionCount: 0, showsActions: showsActions,
-                           actions: actions(), center: center))
+        modifier(BrowseBar(title: title, alwaysTitled: false, actionCount: actionCount, showsActions: actionCount > 0,
+                           actions: actions(), center: center, largestTitleSize: .large))
         #endif
     }
 
@@ -254,6 +301,16 @@ extension View {
 private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     @Environment(\.horizontalSizeClass) private var sizeClass
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSearch) private var givenSearch
+    @State private var ownSearch = MacSearch()
+    @Environment(\.macNamesListsInSidebar) private var isMainWindow
+    /// Every page of the main window has one; Settings has none.
+    private var macSearch: MacSearch? { givenSearch ?? (isMainWindow ? ownSearch : nil) }
+    @Environment(\.macDetails) private var macDetails
+    @Environment(\.macLayout) private var macLayout
+    @Environment(\.macBarIsPages) private var macBarIsPages
+    #endif
     let title: String
     let alwaysTitled: Bool
     let actionCount: Int
@@ -265,10 +322,45 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     /// `selectionTopBar`) takes the title's place.
     var showsTitle = true
     var showsMark = false
+    var largeTitle = false
+    var largestTitleSize: DynamicTypeSize = .accessibility5
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
 
+    /// Less room for the title beside the Mac's Search button.
+    private var titleBarWidth: CGFloat {
+        #if targetEnvironment(macCatalyst)
+        guard macSearch != nil else { return barWidth }
+        return BrowseBarMetrics.macTitleBar(barWidth, field: fieldWidth, layout: macLayout, details: macDetails)
+        #else
+        return barWidth
+        #endif
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// Nil: an icon that opens the field.
+    private var fieldWidth: CGFloat? {
+        let actions = showsActions ? max(1, actionCount) : 0
+        let room = BrowseBarMetrics.titleRoom(barWidth: BrowseBarMetrics.macTitleBar(barWidth, field: 0, layout: macLayout, details: macDetails),
+                                              sizeClass: sizeClass, actionCount: actions, hasBack: !(largeTitle || !alwaysTitled))
+            - BrowseBarMetrics.textWidth(title, large: largeTitle || !alwaysTitled)
+        return room >= MacSearchField.leastWidth ? min(MacSearchField.fullWidth, room) : nil
+    }
+    #endif
+
     func body(content: Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        if let macSearch {
+            bar(content.modifier(MacSearchHost(search: macSearch)).environment(\.macFieldWidth, fieldWidth))
+        } else {
+            bar(content)
+        }
+        #else
+        bar(content)
+        #endif
+    }
+
+    @ViewBuilder private func bar(_ content: some View) -> some View {
         if tabBarNamesScreen && !alwaysTitled {
             // The title stays the page's name (back buttons, VoiceOver)
             // but isn't drawn: the highlighted tab already says it.
@@ -292,8 +384,9 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
             // (content: 70 pt beside the Dynamic Island on iOS 27, 20 pt on an iPhone
             // SE) and 10 pt on an iPad mini in portrait (content: 20 pt).
             let room: CGFloat = alwaysTitled
-                ? BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
-                                             actionCount: actionCount, besideTabBar: tabBarNamesScreen)
+                ? BrowseBarMetrics.titleRoom(barWidth: titleBarWidth, sizeClass: sizeClass,
+                                             actionCount: actionCount, besideTabBar: tabBarNamesScreen,
+                                             hasBack: !(Platform.isMac && largeTitle))
                 : .infinity
             content
                 .navigationTitle(title)
@@ -307,16 +400,29 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     // highlighted tab in the menu name it (the mockup's
                     // tab rule: the top row never repeats the tab's name).
                     if showsTitle, center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
-                        BarTitle(title: title, isLarge: !alwaysTitled, room: room, showsMark: showsMark)
+                        BarTitle(title: title, isLarge: !alwaysTitled || largeTitle, room: room, showsMark: showsMark,
+                                 largestSize: largestTitleSize)
                     }
                     if let center {
                         ToolbarItem(placement: .principal) { center }
                     }
+                    #if targetEnvironment(macCatalyst)
+                    if showsActions, macSearch == nil || fieldWidth != nil || macSearch?.isOpen == false && macSearch?.text.isEmpty == true {
+                        MacBarItem(isOff: macSearch?.showsAll == true) { actions }
+                    }
+                    #else
                     if showsActions {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
+                    #endif
+                    #if targetEnvironment(macCatalyst)
+                    if !macBarIsPages, macSearch != nil { MacSearchItem(search: macSearch, width: fieldWidth, details: macDetails, layout: macLayout) }
+                    #endif
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
+                .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }
+                #if targetEnvironment(macCatalyst)
+                .background { MacBarPlace().accessibilityHidden(true) }
+                #endif
         }
     }
 }
@@ -339,7 +445,7 @@ private struct RemovesSystemTitle: ViewModifier {
 /// as a pushed page's own bar button (the series page's Download): the
 /// group's 44 pt frame inside the system's item padding drew a wider pill
 /// (Collection's Downloads, John 2026-12-01).
-private struct BarActionGroup<Actions: View>: View {
+struct BarActionGroup<Actions: View>: View {
     let actions: Actions
     let isSingle: Bool
 
@@ -363,16 +469,18 @@ private struct BarIconButtonStyle: ButtonStyle {
         configuration.label
             .imageScale(.large)
             .foregroundStyle(.primary)
-            .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+            .frame(minWidth: BrowseBarMetrics.actionWidth, minHeight: BrowseBarMetrics.actionWidth)
             .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.4 : 1)
+            .hoverFill(Capsule()) // around a label too, as on Sort
+            .pressDim(configuration.isPressed, touch: 0.4)
     }
 }
 
 /// How much of a browse bar's row a drawn title may take.
 enum BrowseBarMetrics {
-    /// One icon in the bar's trailing group (`BarActionGroup`).
-    static let actionWidth: CGFloat = Size.minTarget
+    /// One icon in the bar's trailing group (`BarActionGroup`): a finger's
+    /// target, or a mouse's.
+    static let actionWidth: CGFloat = Platform.isMac ? 36 : Size.minTarget
     /// The glass capsule around the group, past its icons on each side
     /// (measured 4–4.7 pt on iOS 27).
     static let groupInset: CGFloat = 5
@@ -395,16 +503,41 @@ enum BrowseBarMetrics {
         sizeClass == .regular ? 10 : Layout.contentMargin(width: width, sizeClass: sizeClass)
     }
 
+    /// The bar's width for `titleRoom`. On the Mac in 40 pt steps: each new
+    /// one draws the page and its bar again, and a drag of the window's edge
+    /// passes every width.
+    nonisolated static func barWidth(_ geometry: GeometryProxy) -> CGFloat {
+        let width = geometry.size.width
+        #if targetEnvironment(macCatalyst)
+        return (width / 40).rounded(.down) * 40
+        #else
+        return width
+        #endif
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// What the bar keeps between two of the title row's tiles (measured).
+    static let macGap: CGFloat = 20
+
+    /// What the Mac's own buttons leave of a page's bar.
+    static func macTitleBar(_ barWidth: CGFloat, field: CGFloat?, layout: MacLayoutButton?, details: MacDetailsButton?) -> CGFloat {
+        // The bar goes on over the details beside the page.
+        let beside = details?.isOn == true ? details?.width ?? 0 : 0
+        let button = details == nil ? 0 : actionWidth + macGap
+        return max(0, barWidth + beside - (field ?? actionWidth) - macGap - button - (layout == nil ? 0 : 2 * actionWidth + macGap))
+    }
+    #endif
+
     /// The width left for the title after the back button and `actionCount`
     /// trailing icons, keeping `titleGap` clear of the icons' group; beside
     /// the iPad top tab bar, at most the room to its leading side (at 220 pt
     /// on a 1032 pt bar a long name made the toolbar move the title itself
     /// into its overflow menu). Zero before the bar's width is known.
     static func titleRoom(barWidth: CGFloat, sizeClass: UserInterfaceSizeClass?, actionCount: Int,
-                          besideTabBar: Bool = false) -> CGFloat {
+                          besideTabBar: Bool = false, hasBack: Bool = true) -> CGFloat {
         guard barWidth > 0 else { return 0 }
         let edge = barEdge(width: barWidth, sizeClass: sizeClass)
-        let leading = edge + Size.minTarget + Space.m
+        let leading = hasBack ? edge + Size.minTarget + Space.m : Space.xl + Space.xs
         let group = CGFloat(actionCount) * actionWidth + 2 * groupInset
         let trailing = edge + (actionCount > 0 ? group + titleGap : 0)
         let room = max(0, barWidth - leading - trailing)
@@ -413,9 +546,10 @@ enum BrowseBarMetrics {
         return min(room, max(minBesideTabBar, besideBar))
     }
 
-    /// A title's width in the bar's font (bold `.title3`), rounded up.
-    static func textWidth(_ title: String) -> CGFloat {
-        BarTitleLabel.textWidth(title, style: .title3)
+    /// A title's width in the bar's font (bold `.title3`, or a tab root's
+    /// `large` one), rounded up.
+    static func textWidth(_ title: String, large: Bool = false) -> CGFloat {
+        BarTitleLabel.textWidth(title, style: large ? .largeTitle : .title3)
     }
 }
 
@@ -429,6 +563,7 @@ private struct BarTitle: ToolbarContent {
     /// title is one short word and is never capped (`.infinity`).
     let room: CGFloat
     var showsMark = false
+    let largestSize: DynamicTypeSize
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) { label }
@@ -437,6 +572,7 @@ private struct BarTitle: ToolbarContent {
 
     private var label: some View {
         BarTitleLabel(title: title, isLarge: isLarge, room: room, showsMark: showsMark)
+            .dynamicTypeSize(...largestSize)
     }
 }
 
@@ -462,7 +598,13 @@ private struct BarTitleLabel: View {
     let room: CGFloat
     var showsMark = false
     @State private var shift: CGFloat = 0
+    /// The Mac shows a page at once: its title waits for its place, a frame
+    /// later, instead of jumping there.
+    @State private var isPlaced = !Platform.isMac
+    @State private var showsWhole = false
     @Environment(\.titleOnReadingColumn) private var onReadingColumn
+    @Environment(\.isFoldHalf) private var isFoldHalf
+    @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.colorScheme) private var colorScheme
 
     /// The mark's height: the mockup's 26 pt mark in its 34 pt bar row.
@@ -494,15 +636,30 @@ private struct BarTitleLabel: View {
 
     private var text: some View {
         let cap = room > 0 ? room : BrowseBarMetrics.minBesideTabBar
+        let width = Self.textWidth(title, style: isLarge ? .largeTitle : .title3, at: textSize)
         return Text(title)
             .font(Self.font(title, isLarge: isLarge))
-            .lineLimit(1) // full-text: long-press menu
-            .truncationMode(.tail) // full-text: long-press menu
+            .lineLimit(1) // full-text: a tap shows it whole
+            .truncationMode(.tail) // full-text: a tap shows it whole
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("browseBar.title")
-            .fullTextMenu(title)
-            .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3), cap),
-                   alignment: .leading)
+            .frame(width: min(width, cap), alignment: .leading)
+            .frame(minHeight: Size.minTarget)
+            // As tall as its text also in a lower bar, like Home's mark.
+            .fixedSize(horizontal: false, vertical: true)
+            .contentShape(Rectangle())
+            // Cut short: a tap shows the whole title, and only that (John,
+            // 2026-12-24).
+            .onTapGesture { if width > cap { showsWhole = true } }
+            .popover(isPresented: $showsWhole, arrowEdge: .top) {
+                Text(title)
+                    .font(AppFont.ui(.headline))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 320, alignment: .leading)
+                    .padding(Space.l)
+                    .accessibilityIdentifier("browseBar.fullTitle")
+                    .presentationCompactAdaptation(.popover)
+            }
     }
 
     private func placed(_ label: some View) -> some View {
@@ -511,12 +668,15 @@ private struct BarTitleLabel: View {
         // (measuring the moved text fed the shift back into itself until it
         // ran off the screen).
         label
+            .opacity(isPlaced ? 1 : 0)
             .offset(x: shift)
-            .background(BarSlotProbe(onReadingColumn: onReadingColumn) { needed in
-                let target = Self.shift(needed: needed, isLarge: isLarge)
+            .background(BarSlotProbe(onReadingColumn: onReadingColumn, isFoldHalf: isFoldHalf) { needed in
+                // The Mac's sidebar button can be before it, with the sidebar hidden.
+                let target = Self.shift(needed: needed, isLarge: isLarge && !Platform.isMac)
                 // Half a point of dead band: a re-measure that lands on the
                 // same line changes nothing.
                 if abs(target - shift) >= 0.5 { shift = target }
+                isPlaced = true
             })
     }
 
@@ -527,8 +687,10 @@ private struct BarTitleLabel: View {
     /// (one server) the bar put it 10 pt from the edge, left of the posters
     /// below (John, 2026-12-01). After a back button it is already past the
     /// line and stays beside the button.
+    /// The Mac's bar puts a first item 4 pt past the line instead; a back
+    /// button puts it much farther.
     static func shift(needed: CGFloat, isLarge: Bool) -> CGFloat {
-        isLarge ? needed : max(0, needed)
+        isLarge || (Platform.isMac && needed > -Space.s) ? needed : max(0, needed)
     }
 
     /// A tab root's large title in the title face (DM Serif Display, or the
@@ -537,15 +699,18 @@ private struct BarTitleLabel: View {
         isLarge ? AppFont.title(.largeTitle, for: title) : AppFont.ui(.title3, weight: .bold)
     }
 
-    /// The width `font(_:isLarge:)` draws `title` at, at the current text size.
-    static func textWidth(_ title: String, style: UIFont.TextStyle) -> CGFloat {
+    /// The width `font(_:isLarge:)` draws `title` at, at text size `size`
+    /// (the device's when nil).
+    static func textWidth(_ title: String, style: UIFont.TextStyle, at size: DynamicTypeSize? = nil) -> CGFloat {
         let isLarge = style == .largeTitle
+        let traits = size.map { UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory($0)) }
         let font: UIFont
         if isLarge, AppFont.isLatin(title),
            let serif = UIFont(name: AppFont.faceName(.dmSerifDisplay, .regular), size: AppFont.pointSize(.largeTitle)) {
-            font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: serif)
+            font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: serif, compatibleWith: traits)
         } else {
-            font = AppFont.uiFont(isLarge ? .largeTitle : .title3, weight: isLarge ? .semibold : .bold)
+            font = AppFont.uiFont(isLarge ? .largeTitle : .title3, weight: isLarge ? .semibold : .bold,
+                                  compatibleWith: traits)
         }
         return ceil((title as NSString).size(withAttributes: [.font: font]).width) + 1
     }
@@ -560,6 +725,7 @@ private struct BarTitleLabel: View {
 /// window), each time after the bar's own layout pass.
 private struct BarSlotProbe: UIViewRepresentable {
     var onReadingColumn = false
+    var isFoldHalf = false
     let report: (CGFloat) -> Void
 
     func makeUIView(context: Context) -> ProbeView { ProbeView() }
@@ -567,12 +733,14 @@ private struct BarSlotProbe: UIViewRepresentable {
     func updateUIView(_ view: ProbeView, context: Context) {
         view.report = report
         view.onReadingColumn = onReadingColumn
+        view.isFoldHalf = isFoldHalf
         view.scheduleMeasure()
     }
 
     final class ProbeView: UIView {
         var report: ((CGFloat) -> Void)?
         var onReadingColumn = false
+        var isFoldHalf = false
         private var measurePending = false
         private weak var tracker: BarSizeTracker?
         /// The navigation bar this title is in: as wide as its page.
@@ -590,6 +758,9 @@ private struct BarSlotProbe: UIViewRepresentable {
             super.didMoveToWindow()
             trackBarSize()
             scheduleMeasure()
+            // Beside an iPhone Duo's side bar a pushed page's title slot
+            // moves once more, 8 pt, as the back button leaves for the side.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.measure() }
         }
 
         override func layoutSubviews() {
@@ -608,7 +779,9 @@ private struct BarSlotProbe: UIViewRepresentable {
         }
 
         private func measure() {
-            guard let window, let line = Layout.contentLine(in: bar ?? window, onReadingColumn: onReadingColumn) else { return }
+            guard let window, let line = isFoldHalf
+                ? bar.map({ $0.convert(CGPoint.zero, to: nil).x + FoldLine.paneGap / 2 })
+                : Layout.contentLine(in: bar ?? window, onReadingColumn: onReadingColumn) else { return }
             let slot = convert(bounds.origin, to: nil).x
             report?(line - slot)
         }

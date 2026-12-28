@@ -5,8 +5,36 @@ import MangaCore
 /// registers in builds with an iCloud container; without the Push
 /// Notifications capability registration just fails and the app keeps
 /// syncing on launch, on wake and after changes.
-final class SyncAppDelegate: NSObject, UIApplicationDelegate {
+final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
     @MainActor static weak var controller: CloudSyncController?
+
+    #if targetEnvironment(macCatalyst)
+    /// Without the system's items that never apply: its own Find (`MacCommands`
+    /// has the app's, on the same key) and the ones for documents.
+    override func buildMenu(with builder: any UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        for menu in [UIMenu.Identifier.find, .open, .openRecent, .document] { builder.remove(menu: menu) }
+        // While the Undo notice shows (`UndoCenter` builds the menus again).
+        if ShortcutRouter.shared.model?.undoCenter.notice != nil {
+            let undo = UIKeyCommand(title: "Undo", action: #selector(undoNotice), input: "z", modifierFlags: .command)
+            builder.replaceChildren(ofMenu: .undoRedo) { [undo] + $0.dropFirst() }
+        }
+    }
+
+    /// While typing or drawing, ⌘Z is the text's or the ink's.
+    @objc private func undoNotice() {
+        let first = UIResponder.withTheKeys
+        // PencilKit's canvas hands the question on to its overlay.
+        if first is UITextField || first is UITextView || first is InkCanvasView || first is InkOverlayView {
+            first?.undoManager?.undo()
+        } else if first is ReaderKeyCatcher.CatcherView, let ink = ShortcutRouter.shared.annotations, ink.isAnnotating {
+            // The reader keeps the keys while drawing.
+            ink.undo()
+        } else {
+            ShortcutRouter.shared.model?.undoCenter.undo()
+        }
+    }
+    #endif
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {

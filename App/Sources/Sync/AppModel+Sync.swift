@@ -8,10 +8,16 @@ extension AppModel {
     func applySync(_ patch: SyncPatch) -> SyncApplyEffects {
         guard !patch.isEmpty, !isGuest else { return SyncApplyEffects() }
         let profilesBefore = state.profiles.map(\.id)
+        if patch.changesNothingShown {
+            update(quietly: true) { SyncMapper.apply(patch, to: &$0) }
+            return SyncApplyEffects()
+        }
         // Removes or replaces the profile that's reading?
-        var after = state
-        _ = SyncMapper.apply(patch, to: &after)
-        if after.activeProfile?.id != activeProfile.id { finishReading() }
+        if !patch.remap.profiles.isEmpty || patch.records.contains(where: { $0.kind == .profile }) {
+            var after = state
+            _ = SyncMapper.apply(patch, to: &after)
+            if after.activeProfile?.id != activeProfile.id { finishReading() }
+        }
         var effects = SyncApplyEffects()
         update { effects = SyncMapper.apply(patch, to: &$0) }
         // Kept outside `AppState`: the places in books and On Deck.

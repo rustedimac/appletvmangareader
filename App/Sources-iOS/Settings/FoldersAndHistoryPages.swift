@@ -13,14 +13,7 @@ struct FoldersPage: View {
             Section {
                 ForEach(model.folderServers) { folder in
                     NavigationLink {
-                        PINGate(reason: "Enter the parental PIN to change folders.") {
-                            // Books has no address to edit: its own page.
-                            if BooksLibrary.isBooks(folder) {
-                                BooksSettingsView(server: folder)
-                            } else {
-                                ServerEditorView(editing: folder)
-                            }
-                        }
+                        ServerSettingsGate(server: folder)
                     } label: {
                         Label {
                             VStack(alignment: .leading, spacing: Space.xxs) {
@@ -50,7 +43,8 @@ struct FoldersPage: View {
                 }
                 .accessibilityIdentifier("settings.addFolder")
             } footer: {
-                SettingsFooter("Folders are read in place from Files or a network share. Nothing is uploaded.")
+                SettingsFooter(Platform.isMac ? "Folders are read in place, on this Mac or a network share. Nothing is uploaded."
+                    : "Folders are read in place from Files or a network share. Nothing is uploaded.")
             }
         }
         .settingsPage("Folders", systemImage: "folder")

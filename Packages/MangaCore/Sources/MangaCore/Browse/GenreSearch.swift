@@ -39,7 +39,7 @@ public enum GenreSearch {
                                                         sort: sort, filter: filter)
                     for series in batch.items where seen.insert(series.ref).inserted { found.append(series) }
                     guard batch.hasMore, !batch.items.isEmpty else { break }
-                    page += 1
+                    page = (batch.lastPage ?? page) + 1
                 }
                 if found.count >= limit { break }
             }
@@ -99,14 +99,16 @@ public enum GenreSearch {
 public extension SmartListRules {
     /// A Browse page as smart list rules: every name in `including` (one
     /// rule each, so all must match) and none in `excluding`. Names on the
-    /// app's genre list are Genre rules, the rest Tag rules.
-    static func browsePage(including: [String], excluding: [String]) -> SmartListRules {
+    /// app's genre list are Genre rules, the rest Tag rules. From the whole
+    /// library, or `server` alone.
+    static func browsePage(including: [String], excluding: [String], server: String? = nil) -> SmartListRules {
         func field(_ name: String) -> SmartListField { GenreVocabulary.kind(of: name) == .tag ? .tag : .genre }
         var rules = including.map { SmartListRule(field: field($0), comparison: .isAny, values: [$0]) }
         for (f, names) in Dictionary(grouping: excluding, by: field).sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             rules.append(SmartListRule(field: f, comparison: .isNone, values: names.sorted()))
         }
-        return SmartListRules(match: .all, rules: rules)
+        if let server { rules.append(SmartListRule(field: .server, values: [server])) }
+        return SmartListRules(match: .all, rules: rules, limit: 100, onlyFavorites: false)
     }
 }
 

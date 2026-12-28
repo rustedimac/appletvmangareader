@@ -1,6 +1,6 @@
 name: CI retry
 
-# After every CI, daily full and screenshots run (docs/CI.md, "Automatic retry"):
+# After every CI and daily full run (docs/CI.md, "Automatic retry"):
 #   - a first attempt that failed only because of a Mac or GitHub hiccup
 #     (tools/ci_infra.js: the app never got a process, the hang guard, a
 #     lost runner, a reset upload) has its failed jobs re-run once, or up to
@@ -13,7 +13,7 @@ name: CI retry
 # never a PR's: a PR's code can't change what gets retried.
 on:
   workflow_run:
-    workflows: [CI, Daily full run, Screenshots on request]
+    workflows: [CI, Daily full run]
     types: [completed]
 
 permissions:

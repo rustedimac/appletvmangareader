@@ -25,8 +25,9 @@ public struct ComicInfo: Codable, Hashable, Sendable {
     /// without it isn't used, and its series are read again.
     public var isDamaged = false
     /// Damaged only in that the read limit came first. Kept until the file
-    /// changes, so it isn't read up to the limit at every launch.
-    var isPastReadLimit = false
+    /// changes, so it isn't read up to the limit at every launch. Renamed,
+    /// so everything is read again, when fewer files reach the limit.
+    var reachedReadLimit = false
 
     public init() {}
 
@@ -39,7 +40,7 @@ public struct ComicInfo: Codable, Hashable, Sendable {
 
     static let pastReadLimit: ComicInfo = {
         var info = damaged
-        info.isPastReadLimit = true
+        info.reachedReadLimit = true
         return info
     }()
 

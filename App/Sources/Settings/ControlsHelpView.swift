@@ -51,6 +51,7 @@ struct ControlsHelpView: View {
                                 .lineLimit(1) // full-text: fixed label
                         }
                         .fixedSize()
+                        .readableButtons()
                         .focused($focus, equals: "tutorial")
                         .accessibilityIdentifier("controls.tutorial.\(mode.rawValue)")
                         Text("Try each button on a short sample comic. \(ReaderTutorial.shortCredit)")

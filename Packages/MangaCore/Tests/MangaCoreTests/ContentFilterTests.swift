@@ -186,6 +186,8 @@ private final class CountingServer: MangaServer, @unchecked Sendable {
     private var _hiddenCalls = 0
     var hiddenCalls: Int { lock.withLock { _hiddenCalls } }
     var failHidden = false
+    /// The ids `hiddenSeriesIDs` answers with; nil asks the demo library.
+    var hidden: Set<String>?
 
     init(seriesCount: Int = 90, kind: ServerKind = .kavita) {
         inner = SampleLibraryServer(config: ServerConfig(kind: kind, name: "Demo", baseURL: URL(string: "https://demo.invalid")!),
@@ -200,8 +202,10 @@ private final class CountingServer: MangaServer, @unchecked Sendable {
     }
     private var _sorts: [LibrarySort] = []
     var sorts: [LibrarySort] { lock.withLock { _sorts } }
+    private var _pages: [Int] = []
+    var pages: [Int] { lock.withLock { _pages } }
     func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort) async throws -> Paged<SeriesSummary> {
-        lock.withLock { _sorts.append(sort) }
+        lock.withLock { _sorts.append(sort); _pages.append(page) }
         return try await inner.series(in: category, page: page, pageSize: pageSize, sort: sort)
     }
     func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] { try await inner.feed(feed, limit: limit) }
@@ -216,6 +220,7 @@ private final class CountingServer: MangaServer, @unchecked Sendable {
     func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         lock.withLock { _hiddenCalls += 1 }
         if failHidden { throw MangaError.http(status: 500, body: "") }
+        if let hidden { return hidden }
         return try await inner.hiddenSeriesIDs(for: filter)
     }
 }
@@ -268,6 +273,43 @@ final class ContentFilteredServerTests: XCTestCase {
         let filtered = try await some.series(in: all, page: n, pageSize: 2)
         XCTAssertEqual(filtered.items.map(\.ref.seriesID), expected.map(\.ref.seriesID))
         XCTAssertEqual(filtered.items.count, 1)
+    }
+
+    /// A long run of hidden series neither ends the library nor asks for
+    /// its pages twice.
+    func testALongRunOfHiddenSeriesDoesNotEndTheLibrary() async throws {
+        // Newest first, two a page: pages 2 to 14 are hidden whole.
+        let base = CountingServer(seriesCount: 40)
+        base.hidden = Set((13...38).map(String.init))
+        let server = ContentFilteredServer(base: base, filter: horror)
+        let all = MangaCategory(id: "all", name: "All")
+        let shown = ([40, 39] + (1...12).reversed()).map(String.init)
+        var pager = LibraryPager<SeriesSummary>(pageSize: 2)
+        while let ticket = pager.beginLoad() {
+            let page = try await server.series(in: all, page: ticket.page, pageSize: 2, sort: .recentlyAdded)
+            pager.finish(ticket, page)
+        }
+        XCTAssertEqual(pager.items.map(\.ref.seriesID), shown)
+        XCTAssertEqual(base.pages, Array(1...20), "each page once")
+
+        let whole = try await WholeCategory.load(pageSize: 2) {
+            try await server.series(in: all, page: $0, pageSize: $1, sort: .recentlyAdded)
+        }
+        XCTAssertEqual(whole.series.map(\.ref.seriesID), shown)
+        // Pages 2 and 3 are asked for at once, and each finds page 15.
+        XCTAssertLessThan(base.pages.count - 20, 40, "the rest of the run isn't asked for")
+    }
+
+    /// A genre's list goes on after hidden series, each page asked for once.
+    func testAGenreListGoesOnAfterHiddenSeries() async throws {
+        // Newest first, 60 a page: pages 2 to 4 of All Series are hidden whole.
+        let base = CountingServer(seriesCount: 360)
+        base.hidden = Set((121...300).map(String.init))
+        let server = ContentFilteredServer(base: base, filter: horror)
+        let found = await GenreSearch.run(filter: .empty, on: server, limit: 1_000, sort: .recentlyAdded)
+        XCTAssertNil(found.errorMessage)
+        XCTAssertEqual(Set(found.series.map(\.ref.seriesID)), Set((Array(1...120) + Array(301...360)).map(String.init)))
+        XCTAssertEqual(base.pages, Array(1...6) + [1, 2], "All Series, then Every Third")
     }
 
     func testSortedPagesKeepTheSortAndFilter() async throws {
@@ -340,6 +382,22 @@ final class ContentFilteredServerTests: XCTestCase {
         do {
             _ = try await server.search("Lantern")
             XCTFail("unfiltered results were returned")
+        } catch {}
+    }
+
+    /// While a server doesn't answer, saved lists and open pages go by what
+    /// it said last; its own lists still fail rather than guess.
+    func testTheLastLevelsCountWhileTheServerDoesNotAnswer() async throws {
+        let base = CountingServer()
+        let server = ContentFilteredServer(base: base, filter: horror, ttl: 0)
+        let known = try await server.seriesGate(for: horror)
+        XCTAssertTrue(known.hidden.contains("5"))
+        base.failHidden = true
+        let kept = try await server.seriesGate(for: horror)
+        XCTAssertEqual(kept, known)
+        do {
+            _ = try await server.search("Lantern")
+            XCTFail("listed by an old answer")
         } catch {}
     }
 

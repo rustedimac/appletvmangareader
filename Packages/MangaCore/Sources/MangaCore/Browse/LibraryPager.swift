@@ -59,11 +59,17 @@ public struct LibraryPager<Item: Identifiable & Sendable>: Sendable where Item.I
         for item in page.items where seen.insert(item.id).inserted {
             items.append(item)
         }
-        nextPage = ticket.page + 1
+        nextPage = (page.lastPage ?? ticket.page) + 1
         hasMore = page.hasMore && !page.items.isEmpty
     }
 
+    /// A load whose task was cancelled (the grid left the screen) leaves no
+    /// message: the next `beginLoad()` asks for the same page.
     public mutating func fail(_ ticket: Ticket, _ error: Error) {
+        if Task.isCancelled, ticket.generation == generation {
+            isLoading = false
+            return
+        }
         fail(ticket, message: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
     }
 

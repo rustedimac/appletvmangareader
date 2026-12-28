@@ -76,6 +76,7 @@ extension BookReaderSession {
         let pictures = layout.pictures(onPage: page)
         guard !pictures.isEmpty else { return false }
         let sizes = pictures.map { picture in picture.url.flatMap { pictureSizes[$0] } ?? picture.image.size }
+        BookReadAloud.shared.pause() // It would turn the page.
         pictureZoom = BookTVPictureZoom(pictures: pictures, ownSizes: sizes, index: 0)
         loadFullPicture(0)
         return true

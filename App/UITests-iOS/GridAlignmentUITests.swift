@@ -25,19 +25,19 @@ final class GridAlignmentUITests: XCTestCase {
         checkLastRow(.landscapeLeft)
     }
 
+    /// A folding iPhone held open wide: an even number of columns, with the
+    /// fold in the gap between the middle two.
+    func testNoCoverOnTheFold() {
+        openLibrary(.landscapeLeft, extra: ["-uiTestingFold", "flat"])
+        let fold = app.windows.firstMatch.frame.midX
+        let covers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+            .allElementsBoundByIndex.map(\.frame).filter { $0.height > 0 }
+        XCTAssertFalse(covers.isEmpty, "No posters")
+        XCTAssertEqual(covers.filter { $0.minX < fold && $0.maxX > fold }, [], "a cover sits on the fold")
+    }
+
     private func checkLastRow(_ orientation: UIDeviceOrientation) {
-        app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers", "-demoSeriesCount", "11"]
-        app.launch()
-        XCUIDevice.shared.orientation = orientation
-        let library = tab("Library")
-        XCTAssertTrue(library.waitForExistence(slow: 15), "No Library tab")
-        library.tap()
-        let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(slow: 10), "No server list")
-        server.tap()
-        XCTAssertTrue(app.buttons["poster.1"].waitForExistence(slow: 10), "No posters")
-        sleep(1)
+        openLibrary(orientation)
 
         let top = rows().first ?? []
         XCTAssertGreaterThan(top.count, 1, "one poster per row")
@@ -49,6 +49,21 @@ final class GridAlignmentUITests: XCTestCase {
         XCTAssertLessThan(last.count, top.count, "the last row isn't short: \(last)")
         XCTAssertEqual(last.map(\.minX).min() ?? -1, firstColumn, accuracy: 2,
                        "the short last row doesn't start in the first column: \(last), first column \(firstColumn)")
+    }
+
+    private func openLibrary(_ orientation: UIDeviceOrientation, extra: [String] = []) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoSeriesCount", "11"] + extra
+        app.launch()
+        XCUIDevice.shared.orientation = orientation
+        let library = tab("Library")
+        XCTAssertTrue(library.waitForExistence(slow: 15), "No Library tab")
+        library.tap()
+        let server = app.buttons["library.server.Demo Kavita"]
+        XCTAssertTrue(server.waitForExistence(slow: 10), "No server list")
+        server.tap()
+        XCTAssertTrue(app.buttons["poster.1"].waitForExistence(slow: 10), "No posters")
+        sleep(1)
     }
 
     private func tab(_ title: String) -> XCUIElement {

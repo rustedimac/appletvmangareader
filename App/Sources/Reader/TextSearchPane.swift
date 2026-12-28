@@ -1,8 +1,8 @@
 import SwiftUI
 import MangaCore
 
-/// Search in a book or a PDF: a field, then every place found with the
-/// words around it (the match in bold) under a heading (the chapter in a
+/// Search in a book or a PDF: a field that searches as you type, then every
+/// place found with the words around it (the match in bold) under a heading (the chapter in a
 /// book, the page in a PDF). Picking one opens it, then calls `onOpen`
 /// (which closes the drawer or panel).
 ///
@@ -17,7 +17,7 @@ struct TextSearchPane: View {
     /// The field's placeholder: "Search in Book", "Search in PDF".
     let placeholder: String
     let identifier: String
-    /// The query as searched (bolded in the results).
+    /// The query as searched.
     let query: String
     let hits: [BookSearchHit]
     let status: String?
@@ -29,21 +29,16 @@ struct TextSearchPane: View {
     /// TV drawer): the places are a plain list in it.
     var scrolls = true
     @State private var text = ""
+    /// The Search key searched this text already.
+    @State private var submitted = false
     @FocusState private var fieldFocused: Bool
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            TextField(placeholder, text: $text)
-                .font(SettingsFieldFont.text)
-                .autocorrectionDisabled()
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .textFieldStyle(.roundedBorder)
-                .submitLabel(.search)
-                #endif
-                .focused($fieldFocused)
-                .onSubmit { search(text) }
-                .accessibilityIdentifier("\(identifier).field")
+            field
             if let status {
                 Text(status)
                     .font(AppFont.ui(.callout))
@@ -51,7 +46,13 @@ struct TextSearchPane: View {
                     .accessibilityIdentifier("\(identifier).status")
             }
             if scrolls {
+                #if targetEnvironment(macCatalyst)
+                // The scroll bar at the panel's edge, not over the words.
+                ScrollView { places.padding(.vertical, Space.xs).padding(.trailing, Space.l) }
+                    .padding(.trailing, -Space.l)
+                #else
                 ScrollView { places.padding(.vertical, Space.xs) }
+                #endif
             } else {
                 places
             }
@@ -62,12 +63,52 @@ struct TextSearchPane: View {
             if hits.isEmpty { fieldFocused = true }
             #endif
         }
+        #if targetEnvironment(macCatalyst)
+        .onChange(of: window?.findsAsked) { fieldFocused = true }
+        #endif
+    }
+
+    private var field: some View {
+        #if targetEnvironment(macCatalyst)
+        HStack(spacing: Space.xs) {
+            Image(panelName: "magnifyingglass").foregroundStyle(.secondary)
+            textField.textFieldStyle(.plain)
+        }
+        .macSearchBox(height: MacOptionMetrics.row)
+        #else
+        textField
+        #endif
+    }
+
+    private var textField: some View {
+        TextField(placeholder, text: $text)
+            .font(SettingsFieldFont.text)
+            .autocorrectionDisabled()
+            #if os(iOS)
+            .textInputAutocapitalization(.never)
+            #if !targetEnvironment(macCatalyst)
+            .textFieldStyle(.roundedBorder)
+            #endif
+            .submitLabel(.search)
+            #endif
+            .focused($fieldFocused)
+            .onSubmit { submitted = true; search(text) }
+            // Without waiting for the keyboard's Search key.
+            .task(id: text) {
+                submitted = false
+                try? await Task.sleep(for: .milliseconds(300))
+                if !Task.isCancelled, !submitted, BookSearch.normalized(text) ?? "" != query { search(text) }
+            }
+            .accessibilityIdentifier("\(identifier).field")
     }
 
     private var places: some View {
         LazyVStack(alignment: .leading, spacing: platformValue(tv: 16, touch: Space.s)) {
             ForEach(hits) { hit in
                 Button {
+                    #if targetEnvironment(macCatalyst)
+                    UIResponder.endTyping() // the arrows are the page's now
+                    #endif
                     Task {
                         await open(hit)
                         onOpen()
@@ -78,7 +119,7 @@ struct TextSearchPane: View {
                             .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: the hit opens the chapter or page
-                        Text(highlighted(hit.snippet))
+                        Text(words(hit))
                             .lineLimit(2) // full-text: the hit opens the page with the whole text
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -92,12 +133,11 @@ struct TextSearchPane: View {
         }
     }
 
-    private func highlighted(_ snippet: String) -> AttributedString {
-        var text = AttributedString(snippet)
-        for range in BookSearch.ranges(of: query, in: snippet) {
-            if let r = Range(range, in: text) { text[r].font = AppFont.ui(.body, weight: .bold) }
-        }
-        return text
+    /// Only the hit's own match is bold, so two in one sentence differ.
+    private func words(_ hit: BookSearchHit) -> AttributedString {
+        var match = AttributedString(hit.match)
+        match.font = AppFont.ui(.body, weight: .bold)
+        return AttributedString(hit.before) + match + AttributedString(hit.after)
     }
 }
 

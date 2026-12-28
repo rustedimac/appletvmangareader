@@ -22,6 +22,7 @@ INDEX_NAME = "learner-index.json"
 
 JMDICT = ("CC BY-SA 4.0", "JMdict © Electronic Dictionary Research and Development Group")
 KRDICT = ("CC BY-SA 2.0 KR", "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language")
+WIKTIONARY = ("CC BY-SA 4.0", "Chinese Wiktionary (維基詞典) contributors, extracted by Kaikki.org (wiktextract)")
 # File code: (language code the app uses, English name).
 LANGS = {
     "ara": ("ar", "Arabic"), "dut": ("nl", "Dutch"), "eng": ("en", "English"), "fre": ("fr", "French"),
@@ -49,7 +50,8 @@ def describe(stem):
     if kind == "ko":
         return "%s meanings of Korean words" % name, ["ko", language], KRDICT
     via = " (via Korean)" if code in FROM_KRDICT - {"kor"} else ""
-    return "%s meanings%s" % (name, via), ["ja", language], KRDICT if code in FROM_KRDICT else JMDICT
+    credit = KRDICT if code in FROM_KRDICT else WIKTIONARY if code == "zho" else JMDICT
+    return "%s meanings%s" % (name, via), ["ja", language], credit
 
 
 def main(folder):

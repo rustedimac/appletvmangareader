@@ -1,19 +1,23 @@
 import SwiftUI
 import MangaCore
+import AudioToolbox
 
 #if os(tvOS)
 /// Apple TV chapter list, fast navigation (John, 2026-12-08; rules in
 /// MangaCore `ChapterHold`): holding up or down moves row by row, faster
-/// and faster; after 30 rows it stops for a second and then moves in
-/// jumps of exactly 10 chapters. Let go, each up or down still jumps 10
+/// and faster; after 30 rows it stops for a second and then moves in jumps
+/// of exactly 10 chapters. Let go, each up or down still jumps 10
 /// until nothing is pressed for 5 seconds or focus leaves the rows. The
 /// badge at the bottom says so and names the chapter.
 @Observable
 @MainActor
 final class ChapterHoldState {
-    /// Rows and jumps moved in the hold that is going on.
-    var rows = 0
-    var jumps = 0
+    /// Rows moved in the hold that is going on.
+    @ObservationIgnored var rows = 0
+    /// Rows a walk moves focus at once (`ChapterHoldCatchers.walk`).
+    @ObservationIgnored var hop = 3
+    /// The row that has focus, or had it last.
+    @ObservationIgnored var focused: String?
     /// Up and down jump 10 chapters (`ChapterJumpBadge` shows).
     var isJumping = false
     /// The chapter focus is on its way to (a far row is scrolled in
@@ -24,6 +28,23 @@ final class ChapterHoldState {
     /// UI tests: the last steps, shown in `series.chapterHoldTrace`.
     private(set) var trace: [String] = []
     private var idle: Task<Void, Never>?
+    /// Moves focus to `target` (`ChapterHoldCatchers.walk`).
+    @ObservationIgnored var walk: Task<Void, Never>?
+
+    /// The click for a move made in code: tvOS clicks only for the focus
+    /// engine's own moves. Our own sound, as tvOS doesn't offer its click;
+    /// a "UI sound", so the system's sound setting applies to it.
+    private static let clickSound: SystemSoundID = {
+        var id: SystemSoundID = 0
+        if let url = Bundle.main.url(forResource: "FocusClick", withExtension: "wav") {
+            AudioServicesCreateSystemSoundID(url as CFURL, &id)
+        }
+        return id
+    }()
+
+    func click() {
+        AudioServicesPlaySystemSound(Self.clickSound)
+    }
 
     func log(_ event: String) {
         guard UITestingSeed.isUITesting else { return }
@@ -61,44 +82,47 @@ final class ChapterHoldState {
         if isJumping { log("jumps off") }
         isJumping = false
         target = nil
-        rows = 0
-        jumps = 0
+        walk?.cancel()
+        walk = nil
     }
 }
 
-/// The remote side of the chapter list's fast navigation. On a chapter
-/// row it takes every press of up and down from the focus engine (whose
-/// own accelerating repeat would race the steps and fling focus to the
-/// end of a long list) and moves focus itself: a press moves one row at
-/// once like the engine does, holding it repeats after
-/// `ChapterHold.holdDelay`, and while jumping every press jumps 10. Up on
-/// the first chapter and down on the last stay the engine's, so focus can
-/// still leave the list (Continue sits above it).
+/// The remote side of the chapter list's fast navigation. A press is the
+/// focus engine's: tvOS clicks only for its own moves, so rows moved in code
+/// were silent (John, 2026-12-22). Held for `ChapterHold.holdDelay`, the
+/// press is taken over and this moves focus itself, with `click()`: the
+/// engine's own repeat turns into a fast scroll after about ten rows, with
+/// no row focused, and runs to the end of the list. While jumping, the
+/// engine moves a press's first row (with its click) and this walks focus on
+/// to the tenth.
 struct ChapterHoldCatchers: View {
     let state: ChapterHoldState
     let chapters: [Chapter]
     var focus: FocusState<String?>.Binding
 
-    private var currentIndex: Int? {
-        guard let id = state.target ?? focus.wrappedValue else { return nil }
-        return chapters.firstIndex { $0.id == id }
+    private func index(_ id: String?) -> Int? {
+        id.flatMap { id in chapters.firstIndex { $0.id == id } }
     }
 
     var body: some View {
         RemoteHoldCatcher(arrows: [.up, .down],
-                          holdDelay: { _ in 0 },
-                          isEnabled: { currentIndex != nil },
-                          onStep: { arrow, held in step(down: arrow == .down, held: held) },
-                          onEnd: {
-                              state.log("end r\(state.rows) j\(state.jumps)")
+                          holdDelay: { _ in ChapterHold.holdDelay },
+                          isEnabled: { focus.wrappedValue != nil || state.target != nil },
+                          onPress: { arrow in
                               state.rows = 0
-                              state.jumps = 0
-                              state.armIdle()
+                              state.hop = 3
+                              // After the engine's own row.
+                              if state.isJumping {
+                                  move(by: ChapterHold.jumpSize, down: arrow == .down, after: 0.12)
+                              } else {
+                                  // The engine's alone: nothing pulls it back.
+                                  state.target = nil
+                              }
                           },
-                          blocksFocusEngine: true,
-                          accepts: { arrow in
-                              guard let i = currentIndex else { return false }
-                              return arrow == .down ? i < chapters.count - 1 : i > 0
+                          onStep: { arrow, _ in step(down: arrow == .down) },
+                          onEnd: {
+                              state.log("end r\(state.rows)")
+                              state.armIdle()
                           })
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
@@ -117,108 +141,94 @@ struct ChapterHoldCatchers: View {
             }
             return
         }
-        let index = chapters.firstIndex { $0.id == id }
-        state.log("f\(index.map(String.init) ?? "?")")
-        if let index { state.title = chapters[index].title }
-        if id == state.target {
+        guard let now = index(id) else { return }
+        state.log("f\(now)")
+        if let to = index(state.target), let before = index(state.focused), abs(to - now) > abs(to - before) + 1 {
+            // A swipe took focus the other way: the move on its way is off.
             state.target = nil
-            // Landed: the idle time counts from here.
-            state.armIdle()
         }
-        // On the way to a far row: the next hop, now that this row
-        // has focus and the list has made the rows past it.
-        if state.target != nil {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { advance() }
-        }
+        state.focused = id
+        if state.target == nil { state.title = chapters[now].title }
     }
 
-    /// One step of a press. Returns the seconds to the next, or nil to
-    /// stop (the end of the list).
-    private func step(down: Bool, held: Double) -> Double? {
-        // Held, the next step waits for focus to catch up: it walks to a
-        // far row a few rows at a time, and racing ahead would leave it
-        // trailing long after the arrow comes up. A press itself (not a
-        // repeat) always counts.
-        if held > 0.1, lag > 3 { return 0.1 }
-        if state.isJumping {
-            state.startJumping()
-            state.jumps += 1
-            return move(by: ChapterHold.jumpSize, down: down) ? ChapterHold.jumpInterval : nil
-        }
-        if state.rows == 0 && state.jumps == 0 && held < ChapterHold.holdDelay {
-            // The press itself: one row now, the repeat after the delay.
-            guard move(by: 1, down: down) else { return nil }
-            return ChapterHold.holdDelay
-        }
-        let (next, _) = ChapterHold.next(rows: state.rows, jumps: state.jumps)
-        let moved: Bool
-        switch next {
-        case .rows(let n):
-            moved = move(by: n, down: down)
-            state.rows += n
-        case .jump(let n):
-            moved = move(by: n, down: down)
-            state.jumps += 1
-        }
-        guard moved else { return nil }
-        let (after, wait) = ChapterHold.next(rows: state.rows, jumps: state.jumps)
+    /// One step of a hold. Returns the seconds to the next, or nil to stop
+    /// (the end of the list).
+    private func step(down: Bool) -> Double? {
+        // Wait for focus to catch up: it walks to a far row a few rows at a
+        // time, and racing ahead would leave it trailing long after the
+        // arrow comes up.
+        if let to = index(state.target), let from = index(state.focused), abs(to - from) > 3 { return 0.1 }
+        if state.isJumping { return move(by: ChapterHold.jumpSize, down: down) ? ChapterHold.jumpInterval : nil }
+        guard move(by: 1, down: down) else { return nil }
+        state.rows += 1
+        guard state.rows >= ChapterHold.rowsBeforeJumps else { return ChapterHold.rowInterval(afterRows: state.rows) }
         // The stop before the first jump: the badge says what comes next.
-        if case .jump = after { state.startJumping() }
-        return wait
+        state.startJumping()
+        return ChapterHold.pauseBeforeJumps
     }
 
-    /// Rows between focus and where it is going.
-    private var lag: Int {
-        guard let target = state.target, let f = focus.wrappedValue,
-              let t = chapters.firstIndex(where: { $0.id == target }),
-              let i = chapters.firstIndex(where: { $0.id == f }) else { return 0 }
-        return abs(t - i)
-    }
-
-    /// Moves focus `delta` rows down (or up) the list. False at its end.
-    private func move(by delta: Int, down: Bool) -> Bool {
-        guard let index = currentIndex else {
-            state.log("no start")
-            return false
-        }
-        let to = ChapterHold.target(from: index, by: delta, down: down, count: chapters.count)
-        guard to != index else {
-            state.log("at end")
-            state.stopJumping()
-            return false
-        }
-        state.log("\(index)>\(to)")
-        // On the first or last chapter the next press must reach the focus
-        // engine: jumps end there.
-        if to == 0 || to == chapters.count - 1 { state.stopJumping() }
+    /// Moves `delta` chapters from where focus is, or is going. False on
+    /// reaching the first or last chapter, where the jumps end: the next
+    /// press is the focus engine's alone, so focus can leave the list.
+    @discardableResult
+    private func move(by delta: Int, down: Bool, after delay: Double = 0) -> Bool {
+        guard let from = index(state.target ?? state.focused) else { return false }
+        let to = ChapterHold.target(from: from, by: delta, down: down, count: chapters.count)
+        state.log("\(from)>\(to)")
+        let isEnd = to == 0 || to == chapters.count - 1
+        if isEnd { state.stopJumping() } else if state.isJumping { state.startJumping() }
+        guard to != from else { return false }
+        // A press's first row had the engine's own click.
+        if delay == 0 { state.click() }
         state.target = chapters[to].id
         state.title = chapters[to].title
-        advance()
-        // A write in the pass a row appears can be dropped: try again.
-        let id = chapters[to].id
-        for delay in [0.3, 0.7, 1.2] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                guard state.target == id else { return }
-                state.log("retry\(to)")
-                advance()
-            }
-        }
-        return true
+        if state.walk == nil { walk(after: delay) }
+        return !isEnd
     }
 
-    /// Focus one hop nearer the target. The lazy list only has the rows
-    /// near the focused one, so a far row is reached 3 rows at a time;
-    /// each landing (`onChange`) takes the next hop. A programmatic scroll
-    /// doesn't help: the focus engine scrolls back to the focused row.
-    private func advance() {
-        guard let target = state.target,
-              let to = chapters.firstIndex(where: { $0.id == target }) else { return }
-        let from = focus.wrappedValue.flatMap { f in chapters.firstIndex { $0.id == f } } ?? to
-        // The list makes only a few rows past the focused one: a write to
-        // a row further off is dropped.
-        let size = 3
-        let hop = from == to ? to : (to > from ? min(to, from + size) : max(to, from - size))
-        focus.wrappedValue = chapters[hop].id
+    /// Moves focus to `target`, a few rows at a time: the lazy list has only
+    /// the rows near the focused one, and a write to a row it hasn't made
+    /// yet is dropped (a volume's header puts one more line between two
+    /// rows). So a hop that doesn't land is tried again shorter, down to the
+    /// next row, and the hops after it stay at two until the next press. (A
+    /// programmatic scroll doesn't help: the focus engine scrolls back to the
+    /// focused row.)
+    private func walk(after delay: Double) {
+        state.walk = Task {
+            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+            var misses = 0
+            var missed = false
+            while !Task.isCancelled, misses < 6, let to = index(state.target), let from = index(state.focused) {
+                if from == to {
+                    guard missed else { break }
+                    // A hop given up on may only have been late: it and the
+                    // shorter one after it both land, the shorter one last.
+                    missed = false
+                    try? await Task.sleep(for: .milliseconds(150))
+                    continue
+                }
+                let hop = min(max(1, state.hop - misses), abs(to - from))
+                focus.wrappedValue = chapters[to > from ? from + hop : from - hop].id
+                for _ in 0..<16 where index(state.focused) == from && !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(20))
+                }
+                if index(state.focused) == from {
+                    misses += 1
+                    missed = true
+                    state.log("miss\(from)")
+                } else {
+                    if misses > 0 { state.hop = 2 }
+                    misses = 0
+                }
+            }
+            guard !Task.isCancelled else { return }
+            state.walk = nil
+            // There, or never got there: the move ends where focus is, and
+            // the idle time counts from here.
+            state.target = nil
+            state.armIdle()
+            if let now = index(state.focused) { state.title = chapters[now].title }
+        }
     }
 }
 

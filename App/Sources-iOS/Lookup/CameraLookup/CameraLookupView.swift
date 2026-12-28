@@ -11,6 +11,8 @@ import MangaCore
 /// under the finger. The photo is kept in memory only, never saved, and
 /// nothing leaves the device. iPhone and iPad.
 struct CameraLookupView: View {
+    /// The Mac: a picture chosen or dropped, instead of a photo.
+    var picture: Data?
     var onClose: () -> Void
     @Environment(AppModel.self) private var model
     @State private var lookup: LookupSession?
@@ -28,7 +30,7 @@ struct CameraLookupView: View {
         case hint, nothingThere, photoFailed
     }
 
-    static var canTakePhotos: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
+    static var canTakePhotos: Bool { !Platform.isMac && UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     var body: some View {
         ZStack {
@@ -38,7 +40,11 @@ struct CameraLookupView: View {
                     .padding(.top, Size.minTarget + Space.l)
                     .padding(.bottom, Space.xxl + Space.l)
             } else {
-                start
+                // Scrolls only where it doesn't fit (large text).
+                ViewThatFits(in: .vertical) {
+                    start
+                    ScrollView { start }
+                }
             }
         }
         .overlay(alignment: .bottom) { noteLine }
@@ -93,6 +99,7 @@ struct CameraLookupView: View {
                 model.setDefaultReaderSettings(model.defaultReaderSettings.with(\.lookUpLanguage, language))
             }
             lookup = session
+            if let picture { await use(.data(picture)) }
             if UITestingSeed.cameraLookUpSample {
                 await use(.data(DemoJapanesePage.pngData(page: 0, size: CGSize(width: DemoMangaServer.japanesePage.width,
                                                                                 height: DemoMangaServer.japanesePage.height))))
@@ -114,7 +121,7 @@ struct CameraLookupView: View {
                 .accessibilityHidden(true)
             Text("Look Up a Printed Page")
                 .font(AppFont.ui(.title3, weight: .semibold))
-            Text("Take a photo of a page with Japanese text, then tap a speech bubble to look up its words. The photo stays on this device and isn\u{2019}t saved.")
+            Text(DeviceName.words("Take a photo of a page with Japanese text, then tap a speech bubble to look up its words. The photo stays on this device and isn\u{2019}t saved."))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: Size.messageText)
@@ -187,8 +194,8 @@ struct CameraLookupView: View {
 
     static func text(_ note: Note) -> String {
         switch note {
-        case .hint: return "Tap Japanese text to look it up."
-        case .nothingThere: return "No Japanese text there. Tap a speech bubble, or take the photo closer in good light."
+        case .hint: return DeviceName.words("Tap Japanese text to look it up.")
+        case .nothingThere: return DeviceName.words("No Japanese text there. Tap a speech bubble, or take the photo closer in good light.")
         case .photoFailed: return "That photo couldn\u{2019}t be opened."
         }
     }

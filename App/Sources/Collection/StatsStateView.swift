@@ -18,6 +18,8 @@ enum StatsStateOrder: String, CaseIterable, Identifiable {
 /// (`AppState.seriesByState`), each with when it was last read, how many
 /// chapters and how much of it is read. Last read first, or most read
 /// first with the % Read tab (Reading and Paused; Finished is all 100%).
+/// Reading says over its list how many chapters are left and how long they
+/// would take (`BacklogPace`).
 /// Picking one opens its series page. Only series the profile can see by
 /// name, as on the tile.
 struct StatsStateView: View {
@@ -62,6 +64,12 @@ struct StatsStateView: View {
                                       identifier: { "stats.state.order.\($0.rawValue)" }, focus: $focus,
                                       focusKey: { "order.\($0.rawValue)" }, trackIdentifier: "stats.state.orders")
                     }
+                    if state == .reading, let backlog = model.state.backlogLine(entries, profile: model.activeProfile.id) {
+                        Text(backlog)
+                            .font(AppFont.ui(.callout))
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("stats.state.backlog")
+                    }
                     RowCard(tvSpacing: 12, separatorLeading: HistoryMetrics.coverWidth + Space.m) {
                         ForEach(entries) { entry in
                             StatsSeriesRow(series: entry.series, detail: detail(entry),
@@ -79,9 +87,9 @@ struct StatsStateView: View {
             .padding(.top, platformValue(tv: Space.l, touch: Space.s))
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             .backScrollsToTop()
+            .readableButtons()
         }
-        .screenMargins()
-        .browseBar(state.title, titled: true)
+        .statsPage(state.title)
         .accessibilityIdentifier("stats.state.\(state.rawValue)")
     }
 

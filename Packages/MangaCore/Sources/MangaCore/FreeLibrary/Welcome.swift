@@ -67,7 +67,7 @@ public enum Welcome {
         catalog.collections.compactMap { entry -> Choice? in
             let series = catalog.series.filter { $0.collection == entry.id }
             guard !series.isEmpty else { return nil }
-            var detail = series.count == 1 ? "1 series" : "\(series.count) series"
+            var detail = LibraryStats.seriesLabel(series.count)
             let issues = series.reduce(0) { $0 + ($1.chapters?.count ?? 0) }
             if series.contains(where: { ($0.chapters?.count ?? 0) > 2 }) {
                 detail += " · \(issues) issues"

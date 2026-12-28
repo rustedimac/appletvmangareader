@@ -22,7 +22,15 @@ final class UndoCenter {
         static func == (a: Notice, b: Notice) -> Bool { a.id == b.id }
     }
 
-    private(set) var notice: Notice?
+    private(set) var notice: Notice? {
+        didSet {
+            #if targetEnvironment(macCatalyst)
+            UIMenuSystem.main.setNeedsRebuild() // Edit > Undo (`SyncAppDelegate`)
+            #endif
+        }
+    }
+    /// The notice's height as `UndoBar` draws it, for what makes room.
+    var barHeight: CGFloat = 0
     @ObservationIgnored private var undoAction: (@MainActor () -> Void)?
 
     /// Long enough to read and reach (6 s); UI tests get longer, since
@@ -30,8 +38,25 @@ final class UndoCenter {
     static let duration: Duration = ProcessInfo.processInfo.arguments.contains("-uiTesting")
         ? .seconds(20) : .seconds(6)
 
+    #if targetEnvironment(macCatalyst)
+    /// The Undos of the changes made in `asOne`.
+    @ObservationIgnored private var collected: [@MainActor () -> Void]?
+
+    /// Several changes that each offer Undo, with one for all of them.
+    func asOne(_ text: String, _ changes: () -> Void) {
+        collected = []
+        changes()
+        let all = collected ?? []
+        collected = nil
+        if !all.isEmpty { post(text) { all.reversed().forEach { $0() } } }
+    }
+    #endif
+
     func post(_ text: String, systemImage: String = "arrow.uturn.backward",
               undo: @escaping @MainActor () -> Void) {
+        #if targetEnvironment(macCatalyst)
+        guard collected == nil else { collected?.append(undo); return }
+        #endif
         let notice = Notice(text: text, systemImage: systemImage)
         self.notice = notice
         undoAction = undo

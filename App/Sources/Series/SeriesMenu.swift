@@ -11,11 +11,15 @@ import MangaCore
 // 3. The place's own items (`extras`: Remove from Continue Reading, Remove
 //    from Pick Up Again, Go to Series, Remove from History, ...).
 // 4. Favorite, Add to List (and Move, Remove from List on a list's page).
-// 5. Mark Series as Read, Mark Series as Unread: at once with Undo on
+// 5. Mark New Chapters as Read (a favorite with some, Collection >
+//    Updates), Mark Series as Read, Mark Series as Unread: at once with Undo on
 //    iPhone and iPad; Apple TV asks first (docs/CONTROLS.md).
 // 6. Download (iPhone/iPad, not for guests): Next 5 Unread, Next 10 Unread,
 //    Unread Chapters, All Chapters, then Delete Downloads, which is only
 //    enabled once the series has downloaded chapters.
+//
+// On the Mac Read and Show Details come first, and on one of several selected
+// covers the menu acts on all of them (`SelectedSeriesMenuItems`).
 //
 // `tools/check_series_menu.py` fails when a series menu is built anywhere
 // else. Chapter menus stay separate (no whole-series marks there).
@@ -39,9 +43,15 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
     let select: (() -> Void)?
     let externalPrompt: Binding<ListNamePrompt?>?
     let extras: Extras
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSeriesPage) private var page
+    @Environment(\.macBlock) private var block
+    @Environment(\.macItem) private var item
+    #endif
     @State private var ownPrompt: ListNamePrompt?
     /// Apple TV: the whole-series mark waiting for OK.
     @State private var confirmsMark: Bool?
+    @State private var confirmsMarkNew = false
     @State private var confirmsDelete = false
     @State private var failure: String?
 
@@ -60,6 +70,8 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
                 Text(read ? "Every chapter shows as read."
                      : "Every chapter shows as unread and your place in the series is cleared.")
             }
+            .confirmDestructive("Mark the new chapters as read?", isPresented: $confirmsMarkNew, action: "Mark as Read",
+                                actionID: "poster.menu.markNewConfirm") { markNew() }
             .confirmDestructive(deleteTitle, isPresented: $confirmsDelete, action: "Delete Downloads",
                                 actionID: "poster.menu.deleteDownloads.confirm", message: "They can be downloaded again.") {
                 #if os(iOS)
@@ -75,12 +87,39 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
 
     @ViewBuilder
     private var items: some View {
+        #if targetEnvironment(macCatalyst)
+        if let page, let block, page.selection.isSelected(MacSlot(block: block, ref: series.ref, item: item)), page.selectedCount > 1 {
+            SelectedSeriesMenuItems(page: page, series: page.selected)
+        } else {
+            if let page, block != nil {
+                Button { page.read(series) } label: { Label("Read", panelImage: "book") }
+                Button { page.showDetails(series) } label: { Label("Show Details", panelImage: "info.circle") }
+                Button { page.look() } label: { Label("Quick Look", panelImage: "eye") }
+                Divider()
+            }
+            ownItems
+        }
+        #else
+        ownItems
+        #endif
+    }
+
+    @ViewBuilder
+    private var ownItems: some View {
         FullTextSection(lines: title)
         if let select {
             SelectMenuItem(identifier: "poster.menu.select", select: select)
         }
         extras
         CollectionMenuItems(series: series, prompt: externalPrompt ?? $ownPrompt)
+        if newChapters != nil {
+            Button {
+                if Platform.isTV { confirmsMarkNew = true } else { markNew() }
+            } label: {
+                Label("Mark New Chapters as Read", panelImage: "checkmark.circle")
+            }
+            .accessibilityIdentifier("poster.menu.newRead")
+        }
         Button {
             ask(read: true)
         } label: {
@@ -131,6 +170,15 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
         #endif
     }
 
+    private var newChapters: FavoriteUpdate? {
+        model.isGuest ? nil : model.state.favoriteUpdate(of: series.ref, profile: model.activeProfile.id)
+    }
+
+    private func markNew() {
+        guard let newChapters else { return }
+        run { try await model.markNewChaptersRead([newChapters]) }
+    }
+
     private func ask(read: Bool) {
         if Platform.isTV { confirmsMark = read } else { mark(read: read) }
     }
@@ -165,24 +213,128 @@ extension AppModel {
     /// hand: loads the series, marks every chapter, and offers Undo on
     /// iPhone and iPad, which puts the read marks and place back exactly.
     func markWholeSeries(_ series: SeriesSummary, read: Bool) async throws {
-        let ref = series.ref
-        let detail = try await seriesDetail(ref)
-        let changed = read ? detail.chapters.filter { !$0.isRead }
-            : detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }
-        guard !changed.isEmpty else { return }
-        let libraryID = series.libraryID ?? detail.summary.libraryID
-        let snapshot = progressSnapshot(ref)
-        // Marked on this device first: Undo is offered even when only the
-        // server call fails.
-        var serverError: Error?
-        do {
-            if read { try await markRead(changed, in: ref, libraryID: libraryID) } else { try await markSeriesUnread(ref) }
-        } catch {
-            serverError = error
+        if let failed = await markWholeSeries([series], read: read).first { throw failed.error }
+    }
+
+    /// Several (the Mac's selected covers), with one Undo for all. Returns the
+    /// ones that couldn't be marked; they don't stop the rest.
+    func markWholeSeries(_ series: [SeriesSummary], read: Bool) async -> [(title: String, error: Error)] {
+        let profile = activeProfile.id
+        var marked: [(before: ProgressSnapshot, changed: [Chapter], libraryID: String?)] = []
+        var failed: [(title: String, error: Error)] = []
+        for item in series {
+            // Someone else is reading now.
+            guard activeProfile.id == profile else { return failed }
+            let ref = item.ref
+            let detail: SeriesDetail
+            do {
+                detail = try await seriesDetail(ref)
+            } catch {
+                // Queued without the chapters, which Undo would need: not for
+                // several at once.
+                if !read, series.count == 1, activeProfile.id == profile, ProgressSync.waits(after: error) {
+                    do { try await markSeriesUnread(ref) } catch { failed.append((item.title, error)) }
+                } else {
+                    failed.append((item.title, error))
+                }
+                continue
+            }
+            let changed = read ? detail.chapters.filter { !$0.isRead }
+                : detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }
+            guard !changed.isEmpty else { continue }
+            let libraryID = item.libraryID ?? detail.summary.libraryID
+            // Marked on this device first: Undo is offered even when only the
+            // server call fails.
+            marked.append((progressSnapshot(ref), changed, libraryID))
+            do {
+                if read { try await markRead(changed, in: ref, libraryID: libraryID) } else { try await markSeriesUnread(ref) }
+            } catch {
+                failed.append((item.title, error))
+            }
         }
-        offerUndo(read ? "Marked the series read" : "Marked the series unread") { [weak self] in
-            Task { await self?.restoreReadState(snapshot, chapters: changed, libraryID: libraryID) }
+        // Someone else is reading now: the notice would show to them.
+        guard !marked.isEmpty, activeProfile.id == profile else { return failed }
+        let what = marked.count == 1 ? "the series" : "\(marked.count.formatted()) series"
+        offerUndo("Marked \(what) \(read ? "read" : "unread")") { [weak self] in
+            Task {
+                for one in marked { await self?.restoreReadState(one.before, chapters: one.changed, libraryID: one.libraryID) }
+            }
         }
-        if let serverError { throw serverError }
+        return failed
     }
 }
+
+#if targetEnvironment(macCatalyst)
+/// The menu on one of several selected covers: what the menu does, for all.
+private struct SelectedSeriesMenuItems: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.currentReadingList) private var currentList
+    let page: MacSeriesPage
+    let series: [SeriesSummary]
+
+    var body: some View {
+        let unfavorites = series.allSatisfy { model.isFavorite($0.ref) }
+        Button { model.setFavorites(series, !unfavorites) } label: {
+            Label(unfavorites ? "Unfavorite" : "Favorite", panelImage: unfavorites ? "heart.slash" : "heart")
+        }
+        Menu {
+            AddSeriesToListItems(series: series)
+        } label: {
+            Label("Add to List", panelImage: "text.badge.plus")
+        }
+        if let currentList, model.readingList(currentList)?.isSmart == false {
+            Button(role: .destructive) {
+                model.removeSeries(series, fromList: currentList)
+            } label: {
+                Label("Remove from List", panelImage: "minus.circle")
+            }
+        }
+        Divider()
+        Button { page.mark(series, read: true, model) } label: {
+            Label("Mark \(series.count) Series as Read", panelImage: "checkmark.circle")
+        }
+        Button { page.mark(series, read: false, model) } label: {
+            Label("Mark \(series.count) Series as Unread", panelImage: "circle")
+        }
+        if let downloads = model.downloads, downloads.canDownload,
+           series.contains(where: { !BooksLibrary.isBooks($0.ref.serverID) }) {
+            Menu {
+                ForEach(DownloadChoice.menu, id: \.self) { choice in
+                    Button { page.download(choice, of: series, model) } label: {
+                        Label(choice.title, panelImage: "arrow.down.circle")
+                    }
+                }
+            } label: {
+                Label("Download", panelImage: "arrow.down.circle")
+            }
+        }
+        if let downloads = model.downloads, series.contains(where: { !downloads.entries(of: $0.ref).isEmpty }) {
+            // On Downloads only the rows selected, a waiting chapter for one.
+            Button(role: .destructive) {
+                if let removal = page.removal, removal.title == nil { page.removeSelected(model) } else { page.deleteDownloads(of: series, model) }
+            } label: {
+                Label("Delete Downloads", panelImage: "trash")
+            }
+        }
+        if let title = page.removal?.title {
+            Divider()
+            Button(role: .destructive) { page.removeSelected(model) } label: {
+                Label(title(page.selectedCount), panelImage: "minus.circle")
+            }
+        }
+    }
+}
+
+/// Every list, and a new one, to add several series to.
+struct AddSeriesToListItems: View {
+    @Environment(AppModel.self) private var model
+    let series: [SeriesSummary]
+
+    var body: some View {
+        ForEach(model.readingLists.filter { !$0.isSmart }) { list in
+            Button(list.name) { model.addSeries(series, toList: list.id) }
+        }
+        Button { MacLists.shared.make(with: series, model) } label: { Label("New List", panelImage: "plus") }
+    }
+}
+#endif

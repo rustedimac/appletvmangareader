@@ -16,6 +16,24 @@ final class SmartListRulesTests: XCTestCase {
         XCTAssertTrue(SmartListRule(field: .genre, values: [" MYSTERY "]).matches(mystery, unread: nil))
     }
 
+    /// Suwayomi has only genres: a Tag rule finds them, and the reverse.
+    func testGenreAndTagRulesLookAtBoth() {
+        XCTAssertTrue(SmartListRule(field: .tag, values: ["Comedy"]).matches(comedy, unread: nil))
+        XCTAssertTrue(SmartListRule(field: .genre, values: ["Slow Burn"]).matches(mystery, unread: nil))
+        XCTAssertFalse(SmartListRule(field: .tag, comparison: .isNone, values: ["Comedy"]).matches(comedy, unread: nil))
+    }
+
+    /// As the whole library's rules do (`LibraryFilter.statuses`).
+    func testStatusRulesKnowTheServersWords() {
+        let completed = SmartListRule(field: .status, values: ["Completed"])
+        for word in ["Completed", "Ended", "Publishing_Finished"] {
+            XCTAssertTrue(completed.matches(SeriesFacts(status: word), unread: nil), word)
+        }
+        XCTAssertFalse(completed.matches(SeriesFacts(status: "Ongoing"), unread: nil))
+        XCTAssertTrue(SmartListRule(field: .status, values: ["Hiatus"]).matches(SeriesFacts(status: "On_Hiatus"), unread: nil))
+        XCTAssertTrue(SmartListRule(field: .status, values: ["Licensed"]).matches(SeriesFacts(status: "licensed"), unread: nil))
+    }
+
     func testSeveralValuesMeanAnyOfThem() {
         let rule = SmartListRule(field: .genre, values: ["Comedy", "Mystery"])
         XCTAssertTrue(rule.matches(mystery, unread: nil))
@@ -138,6 +156,13 @@ final class SmartListRulesTests: XCTestCase {
         XCTAssertEqual(SmartListRule(field: .genre, values: ["Mystery", "Thriller"]).summary, "Genre is Mystery or Thriller")
         XCTAssertEqual(SmartListRule(field: .rating, comparison: .atLeast, number: 4).summary, "Rating at least 4")
         XCTAssertEqual(SmartListRule(field: .rating, comparison: .atLeast, number: 3.5).summary, "Rating at least 3.5")
+    }
+
+    func testANumberTooBigToCountIsShownAsItIs() {
+        let rule = SmartListRule(field: .rating, comparison: .atLeast, number: 1e20)
+        XCTAssertEqual(rule.valueSummary, "1e+20")
+        XCTAssertEqual(rule.summary, "Rating at least 1e+20")
+        XCTAssertEqual(SmartListRule(field: .rating, number: 4).valueSummary, "4")
     }
 
     func testLanguageNames() {

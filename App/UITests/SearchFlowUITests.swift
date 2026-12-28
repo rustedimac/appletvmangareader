@@ -80,6 +80,25 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(app.element("seriesQuery").waitForExistence(timeout: 10), "Ongoing didn't open its series")
     }
 
+    func testYearTileOpensTheYears() {
+        let app = XCUIApplication.launched(tab: "search", extra: ["-demoServers"])
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10), "no search field: \(fieldsSummary(app))")
+        _ = focus(app.element("browse.tile.people"), .down)
+        _ = focus(app.element("browse.tile.genres"), .left)
+        _ = focus(app.element("browse.tile.year"), .down) // under Genres
+        attach(app, "browse-tiles")
+        XCUIRemote.shared.press(.select)
+        XCTAssertTrue(app.element("browse.year.2013").waitForExistence(timeout: 10), "the Year tile didn't open its page")
+        attach(app, "browse-year")
+    }
+
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// The app's fields and keyboard on one line, so a CI log that keeps
     /// only "error:" lines shows what the search field turned into.
     private func fieldsSummary(_ app: XCUIApplication) -> String {

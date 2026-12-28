@@ -73,6 +73,7 @@ struct HomeRowGridView: View {
             }
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             .backScrollsToTop()
+            .readableButtons()
         }
         // On the scroll view itself: after the bar's modifiers SwiftUI
         // also gave it to a container beside the scroll view, two elements.

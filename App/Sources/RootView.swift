@@ -6,6 +6,7 @@ import MangaCore
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.featureAccess) private var featureAccess
     @State private var tab = UITestingSeed.initialTab ?? "home"
     /// A Top Shelf item the user opened.
     @State private var link: DeepLinkRoute?
@@ -78,6 +79,8 @@ struct RootView: View {
                 // What the last person opened from a link closes, as their
                 // tabs do.
                 if let link, link.profile != id { self.link = nil }
+                // Their Word List isn't narrowed to the last person's series.
+                if shortcuts.collectionRequest?.wordTag != nil { shortcuts.collectionRequest = nil }
             }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }
@@ -96,10 +99,10 @@ struct RootView: View {
                                                                     set: { model.showsSaveFailure = $0 })) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > iCloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)Clear History & Stats.")
+                Text("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > Cloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)Clear History & Stats.")
             }
             .listFavoriteOffer(model)
-            .fullScreenCover(item: $link) { route in
+            .readerCover(item: $link) { route in
                 DeepLinkHost(route: route)
                     .environment(\.openedBy, route.profile)
                     // The root's alert can't show over this cover.
@@ -128,8 +131,13 @@ struct RootView: View {
                     Task { await openBook(url) }
                     return
                 }
+                // The Home Screen widget.
+                if url == StatsWidgetSnapshot.link {
+                    shortcuts.send(.open(.stats))
+                    return
+                }
                 #endif
-                if let parsed = DeepLink(url: url) { link = model.route(for: parsed) }
+                if let parsed = DeepLink(url: url) { open(parsed) }
             }
             #if os(iOS)
             .alert(bookNotice?.title ?? "", isPresented: Binding(get: { bookNotice != nil }, set: { if !$0 { bookNotice = nil } })) {
@@ -143,7 +151,7 @@ struct RootView: View {
                 TabBarScrollReset.install()
                 model.startTopShelf()
                 #endif
-                if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
+                if let test = UITestingSeed.openLink(in: model) { open(test) }
                 await UITestingSeed.waitForReading()
                 if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
             }
@@ -153,11 +161,27 @@ struct RootView: View {
                 }
                 launchConnecting = false
             }
+            #if targetEnvironment(macCatalyst)
+            // Locked, or Switch Profile in the Settings window: a linked
+            // page would hide "Who's reading?".
+            .onChange(of: model.isPickingProfile) { _, picking in
+                guard picking else { return }
+                link = nil
+                #if targetEnvironment(macCatalyst)
+                MacSeriesRequest.shared.clear()
+                #endif
+            }
+            #endif
             .onChange(of: scenePhase) { _, phase in
-                // PINs are asked for again after the app has been away.
-                if phase == .background {
+                // PINs are asked for again after the app has been away. The
+                // Mac waits until every window is away (`MangaReaderApp`).
+                if phase == .background, !Platform.isMac {
                     // Time away isn't reading time.
                     model.stopReadingClock()
+                    #if os(iOS)
+                    model.publishStatsWidget(includesGoal: featureAccess.isUnlocked(.statsGoals))
+                    GoalNotifier.shared.update(from: model, isUnlocked: featureAccess.isUnlocked(.statsGoals))
+                    #endif
                     model.lockAll()
                     // The Top Shelf cover sits above "Who's reading?": when
                     // the profile it shows now needs the PIN again, close it
@@ -195,6 +219,20 @@ struct RootView: View {
         return false
     }
 
+    private func open(_ asked: DeepLink) {
+        let route = model.route(for: asked)
+        #if targetEnvironment(macCatalyst)
+        // A series this profile knows is the main window's next page, with Back.
+        if case .series(let ref, _)? = route?.link, route?.unlocking == nil, route?.confirming == nil,
+           let series = model.state.knownSummary(ref, profile: model.activeProfile.id) {
+            link = nil // a cover still up (a PIN, another link) would hide it
+            MacSeriesRequest.shared.open(series, profile: model.activeProfile.id)
+            return
+        }
+        #endif
+        link = route
+    }
+
     /// Carries out a Siri or Shortcuts command. A screen waits until the
     /// main tabs show (after "Who's reading?" and the welcome); a series or
     /// chapter goes through the Top Shelf route, which closes the picker and
@@ -213,7 +251,7 @@ struct RootView: View {
         case .link(let deepLink):
             guard !(model.showsWelcome || model.isBusyInWelcome) else { return }
             shortcuts.pending = nil
-            link = model.route(for: deepLink)
+            open(deepLink)
         case .pickProfile:
             shortcuts.pending = nil
             // It would cover "Who's reading?".
@@ -225,6 +263,16 @@ struct RootView: View {
             model.setCollectionSection(.stats)
             shortcuts.collectionRequest = CollectionRequest(section: .stats, recap: route)
             tab = ShortcutScreen.stats.tab
+        #if os(iOS)
+        case .words(let tag):
+            guard showsMainTabs else { return }
+            shortcuts.pending = nil
+            // A linked series page would cover the tabs.
+            link = nil
+            model.setCollectionSection(.wordList)
+            shortcuts.collectionRequest = CollectionRequest(section: .wordList, wordTag: tag)
+            tab = CollectionSection.tab
+        #endif
         }
     }
 

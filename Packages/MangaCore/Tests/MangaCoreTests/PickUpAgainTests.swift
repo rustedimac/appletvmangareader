@@ -24,7 +24,7 @@ final class PickUpAgainTests: XCTestCase {
                              now: now.addingTimeInterval(-Double(daysAgo) * 86_400), series: s)
     }
 
-    private var row: [String] { state.pickUpAgain(profile: me, now: now).map(\.ref.seriesID) }
+    private var row: [String] { state.pickUpAgain(profile: me, gates: [:], now: now).map(\.ref.seriesID) }
 
     func testListsWhatWasLeftSixtyDaysAgoMostRecentFirst() {
         read(series("recent"), daysAgo: 59)
@@ -47,7 +47,49 @@ final class PickUpAgainTests: XCTestCase {
         XCTAssertEqual(row, ["waiting"])
         // Read after it was removed, then left again: offered again.
         read(series("removed"), daysAgo: -1)
-        XCTAssertTrue(state.pickUpAgain(profile: me, now: now.addingTimeInterval(62 * 86_400)).contains { $0.ref.seriesID == "removed" })
+        XCTAssertTrue(state.pickUpAgain(profile: me, gates: [:], now: now.addingTimeInterval(62 * 86_400)).contains { $0.ref.seriesID == "removed" })
+    }
+
+    /// Only Visible series, like Home's other rows, and none from a server
+    /// that hasn't said yet.
+    func testListsOnlyVisibleSeries() {
+        for id in ["1", "2", "3"] { read(series(id), daysAgo: 90) }
+        state.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"], blurredGenres: ["Drama"])))
+        let gates = [server.id: SeriesGate(hidden: ["1"], blurred: ["2"])]
+        XCTAssertEqual(state.pickUpAgain(profile: me, gates: gates, now: now).map(\.ref.seriesID), ["3"])
+        XCTAssertEqual(state.pickUpAgain(profile: me, gates: [:], now: now), [])
+    }
+
+    /// The listing saved with a series' progress is from before the
+    /// reading: pages (Kavita), chapters (Suwayomi) or books (Komga).
+    func testAFinishedSeriesStaysOutAndCounts() {
+        var pages = series("pages"), books = series("books", unread: 0, chapters: 2)
+        (pages.pageCount, pages.pagesRead) = (40, 20)
+        books.countUnit = .book
+        let listed = [pages, series("chapters", unread: 1, chapters: 2), books]
+        func detail(_ s: SeriesSummary, lastRead: Bool) -> SeriesDetail {
+            let chapters = ["c1", "c2"].map { Chapter(id: $0, seriesRef: s.ref, title: $0, number: 1, pageCount: 20,
+                                                      isRead: $0 == "c1" || lastRead) }
+            return SeriesDetail(summary: s, synopsis: nil, authors: [], genres: [], status: nil, chapters: chapters)
+        }
+        func finished() -> Int {
+            state.readingStats(profile: me, gates: [:], favorites: 0, bookmarks: 0, today: now).seriesCaughtUp
+        }
+        for s in listed {
+            state.recordProgress(s.ref, chapterID: "c2", page: 19, completed: true, profile: me,
+                                 now: now.addingTimeInterval(-90 * 86_400), series: s)
+            XCTAssertTrue(state.noteOwnCounts(of: detail(s, lastRead: true), profile: me), s.title)
+            XCTAssertFalse(state.noteOwnCounts(of: detail(s, lastRead: true), profile: me), "nothing new to save")
+        }
+        XCTAssertEqual(row, [])
+        XCTAssertEqual(finished(), 3)
+
+        // Marked unread again: offered again.
+        XCTAssertTrue(state.noteOwnCounts(of: detail(books, lastRead: false), profile: me))
+        XCTAssertEqual(row, ["books"])
+        XCTAssertEqual(finished(), 2)
+        XCTAssertEqual(state.progress(books.ref, profile: me)?.updatedAt, now.addingTimeInterval(-90 * 86_400))
+        XCTAssertFalse(state.noteOwnCounts(of: detail(series("never read"), lastRead: true), profile: me))
     }
 
     func testAServerThatIsGoneTakesItsSeriesAlong() {

@@ -23,13 +23,13 @@ public enum IPadShellLayout {
 
     /// The reading column's width in a window `available` points wide
     /// (inside the safe area).
-    public static func columnWidth(available: Double) -> Double {
+    public static func columnWidth(available: Double, columnMax: Double = IPadShellLayout.columnMax) -> Double {
         max(0, min(columnMax, available - 2 * columnSide))
     }
 
     /// The inset on each side that centers the reading column, whole points.
-    public static func columnInset(available: Double) -> Double {
-        ((available - columnWidth(available: available)) / 2).rounded(.down)
+    public static func columnInset(available: Double, columnMax: Double = IPadShellLayout.columnMax) -> Double {
+        ((available - columnWidth(available: available, columnMax: columnMax)) / 2).rounded(.down)
     }
 
     /// A shelf peek narrower than this reads as a clipped poster, not as a

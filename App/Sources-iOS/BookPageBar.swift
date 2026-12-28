@@ -16,6 +16,8 @@ import MangaCore
 /// - The **slider** runs over the whole book (`BookScrubber`). While a
 ///   finger is on it a label shows the chapter and percent it would open;
 ///   the book jumps on release.
+/// - A book with print page numbers shows its page ("p. 123") in place of
+///   the percent; a tap on it is Go to Page.
 ///
 /// The bar is clear while the book loads and on the start and end cards,
 /// as the image readers' page bar is.
@@ -23,8 +25,15 @@ struct BookPageBar: View {
     let session: BookReaderSession
     /// Reader Options, at the bar's right end (from `ReaderTouchChrome`).
     var options: AnyView? = nil
+    @Environment(\.readerBarIsSmall) private var isSmall
+    @Environment(\.readerBarsDocked) private var isDocked
+    @Environment(\.readerIsInWindow) private var isInWindow
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
     /// The slider's value while a finger is on it; the book jumps on release.
     @State private var dragging: Double?
+    @State private var typedPage = ""
 
     /// Slider steps: a tenth of a percent of the book.
     static let steps: Double = 1000
@@ -35,17 +44,25 @@ struct BookPageBar: View {
 
     var body: some View {
         let position = dragging.map { $0 / Self.steps } ?? session.bookPosition
-        HStack(spacing: 0) {
+        // Options at the outer edge on the left half of an open iPhone too.
+        let mirrored = FoldLine.controlsHalf == .leading
+        let end = options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset
+        MirroredRow(isMirrored: mirrored) {
             // Chapters and Read Aloud touch, grouped narrow (`groupedWidth`),
             // where the image readers have Play and Pages.
-            HStack(spacing: 0) {
-                panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
-                readAloudButton
-                wordByWordButton
+            if isSmall {
+                ReaderSpaceButton()
+            } else {
+                MirroredRow(isMirrored: mirrored) {
+                    if !isInWindow { panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters") }
+                    readAloudButton
+                    wordByWordButton
+                }
+                .font(AppFont.ui(.body, weight: .semibold))
+                .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+                .accessibilityShowsLargeContentViewer()
             }
-            .font(AppFont.ui(.body, weight: .semibold))
-            .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
-            .accessibilityShowsLargeContentViewer()
+            if isDocked, isSmall { Spacer(minLength: 0) } else {
             ReaderPageSlider(value: Binding(get: { dragging ?? (session.bookPosition * Self.steps).rounded() },
                                             set: { dragging = $0 }),
                              maximum: Self.steps) { editing in
@@ -60,14 +77,17 @@ struct BookPageBar: View {
             .environment(\.layoutDirection, session.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight)
             .accessibilityIdentifier("book.bar.slider")
             .accessibilityValue("\(BookScrubber.percent(position)) percent")
-            BookPercentCounter(percent: BookScrubber.percent(position))
-                .padding(.leading, Space.xs)
+            }
+            turnButton(.left)
+            counter(percent: BookScrubber.percent(position))
+                .padding(mirrored ? .trailing : .leading, Space.xs)
+            turnButton(.right)
             if let options {
                 options
             }
         }
-        .readerBarSurface(leading: ReaderBarMetrics.groupedEndInset,
-                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset)
+        .readerBarSurface(leading: mirrored ? end : ReaderBarMetrics.groupedEndInset,
+                          trailing: mirrored ? ReaderBarMetrics.groupedEndInset : end)
         // While the slider moves, the place it would open.
         .overlay(alignment: .top) {
             if let dragging {
@@ -86,6 +106,47 @@ struct BookPageBar: View {
         .accessibilityIdentifier("book.bar")
     }
 
+    private func turnButton(_ side: ScreenDirection) -> some View {
+        let isNext = (side == .right) == (session.readingDirection != .rightToLeft)
+        return DockedTurnButton(symbol: side == .left ? "chevron.left" : "chevron.right", // row-ok: turns the page, not a list row
+                                label: isNext ? "Next Page" : "Previous Page") { Task { await session.turn(toward: side) } }
+    }
+
+    /// The percent, or the print page with Go to Page behind it.
+    @ViewBuilder
+    private func counter(percent: Int) -> some View {
+        let pages = session.manifest?.details.pageList ?? []
+        if let first = pages.first, let last = pages.last {
+            Button {
+                session.asksPrintPage = true
+            } label: {
+                BookBarCounter(text: session.printPage.map { "p. \($0)" } ?? "\(percent)%",
+                               widest: "p. " + (pages.map(\.label).max { $0.count < $1.count } ?? ""))
+                    .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityHint("Go to Page")
+            .accessibilityIdentifier("book.bar.page")
+            .alert("Go to Page", isPresented: Binding(get: { session.asksPrintPage }, set: { session.asksPrintPage = $0 })) {
+                TextField("Page", text: $typedPage)
+                    .font(SettingsFieldFont.text)
+                    // Front matter has pages like "xiv".
+                    .keyboardType(.numbersAndPunctuation)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Cancel", role: .cancel) {}
+                Button("Go") { if !typedPage.isEmpty { Task { await session.goToPrintPage(typedPage) } } }
+                    .keyboardShortcut(.defaultAction)
+            } message: {
+                Text("The printed book's pages, \(first.label) to \(last.label).")
+            }
+            .onChange(of: session.asksPrintPage) { _, asks in if asks { typedPage = "" } }
+        } else {
+            BookBarCounter(text: "\(percent)%", widest: "")
+                .accessibilityIdentifier("book.bar.percent")
+        }
+    }
+
     private var readAloud: BookReadAloud { .shared }
 
     /// Read Aloud from the page in view; Pause while it reads this book
@@ -98,22 +159,27 @@ struct BookPageBar: View {
             Image(panelName: playing ? "pause.fill" : "play.fill")
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(Circle())
         }
         .accessibilityLabel(playing ? "Pause Read Aloud" : "Read Aloud")
+        .accessibilityValue(playing && readAloud.isLoading ? "Loading" : "")
         .accessibilityIdentifier("book.bar.readAloud")
     }
 
     /// Word by Word from the page in view (docs/WORD_BY_WORD.md).
     private var wordByWordButton: some View {
         Button {
-            let player = BookWordByWord(session: session)
             session.panel = nil
-            session.wordByWord = player
-            Task { await player.start() }
+            #if targetEnvironment(macCatalyst)
+            window?.pick(.oneWord)
+            #else
+            BookWordByWord.open(over: session)
+            #endif
         } label: {
             Image(panelName: "text.word.spacing")
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(Circle())
         }
         .accessibilityLabel("Word by Word")
         .accessibilityIdentifier("book.bar.wordByWord")
@@ -128,6 +194,7 @@ struct BookPageBar: View {
             Image(panelName: symbol)
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(Circle())
         }
         .accessibilityLabel(label)
         .accessibilityAddTraits(open ? .isSelected : [])
@@ -135,18 +202,19 @@ struct BookPageBar: View {
     }
 }
 
-/// "35%" at the end of the book bar, as wide as "100%" so the slider
-/// doesn't move as the number grows.
-struct BookPercentCounter: View {
-    let percent: Int
+/// "35%" or "p. 123" at the end of the book bar, as wide as "100%" and
+/// the book's longest page number, so the slider doesn't move.
+private struct BookBarCounter: View {
+    let text: String
+    let widest: String
 
     var body: some View {
         ZStack(alignment: .trailing) {
             Text(verbatim: "100%").hidden()
+            Text(verbatim: widest).hidden()
             // VoiceOver says "35%" as "35 percent" by itself; a longer
             // label of our own made the audit call the text clipped.
-            Text(verbatim: "\(percent)%")
-                .accessibilityIdentifier("book.bar.percent")
+            Text(verbatim: text)
         }
         .font(AppFont.numbers(.footnote))
         .lineLimit(1) // full-text: fixed label
@@ -254,9 +322,12 @@ struct BookPanelHeader<Trailing: View>: View {
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
-        HStack(spacing: Space.s) {
+        ValueRowStack(spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
+                // Shrinks before it breaks, on a narrow iPhone or in large text.
                 Text(title).font(AppFont.ui(.headline))
+                    .lineLimit(1) // full-text: fixed label
+                    .minimumScaleFactor(0.8)
                 Text(detail)
                     .font(AppFont.ui(.caption))
                     .monospacedDigit()
@@ -264,8 +335,12 @@ struct BookPanelHeader<Trailing: View>: View {
                     .lineLimit(1) // full-text: long-press menu
                     .accessibilityIdentifier(detailIdentifier)
             }
-            Spacer(minLength: Space.s)
-            trailing()
+            Spacer(minLength: 0)
+            // The buttons touch: gaps between Chapters' five left its title
+            // too little room on iPhone.
+            // Their icons stop growing where they fill the 44 pt target.
+            HStack(spacing: 0) { trailing() }
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
         .padding(.horizontal, Space.l)
         .padding(.top, Space.xs)
@@ -330,8 +405,12 @@ private struct BookChaptersList: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(session.manifest?.landmarkEntries ?? []) { entry in
+                            row(entry, id: entry.title)
+                        }
                         ForEach(stops, id: \.index) { stop in
-                            row(stop, isCurrent: stop.index == current).id(stop.index)
+                            row(stop.entry, level: stop.level, isCurrent: stop.index == current, id: "\(stop.index)")
+                                .id(stop.index)
                         }
                     }
                     .padding(.horizontal, Space.l)
@@ -340,7 +419,7 @@ private struct BookChaptersList: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .onAppear { if let current { proxy.scrollTo(current, anchor: .center) } }
                 .onChange(of: current) { _, now in
-                    if let now { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(now, anchor: .center) } }
+                    if let now { withMotion(.easeOut(duration: 0.2)) { proxy.scrollTo(now, anchor: .center) } }
                 }
             }
             .padding(.bottom, Space.s)
@@ -353,20 +432,21 @@ private struct BookChaptersList: View {
         if let place = BookChapterNav.position(in: stops, at: session.cursor), place.number > 0 {
             return "\(place.number) of \(place.count)"
         }
-        return stops.count == 1 ? "1 chapter" : "\(stops.count) chapters"
+        return stops.count == 1 ? "1 chapter" : "\(stops.count.formatted()) chapters"
     }
 
-    private func row(_ stop: BookChapterStop, isCurrent: Bool) -> some View {
+    private func row(_ entry: BookTOCEntry, level: Int = 0, isCurrent: Bool = false, id: String) -> some View {
         Button {
             Task {
-                await session.jump(to: stop.entry)
+                await session.jump(to: entry)
                 session.panel = nil
             }
         } label: {
             HStack(spacing: Space.s) {
-                Text(stop.entry.title)
+                Text(entry.title)
                     .font(AppFont.ui(.body, weight: isCurrent ? .semibold : .regular))
-                    .lineLimit(1) // full-text: long-press menu
+                    .rowLines()
+                    .multilineTextAlignment(.leading)
                 Spacer(minLength: Space.s)
                 if isCurrent {
                     Text("Now")
@@ -375,16 +455,16 @@ private struct BookChaptersList: View {
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.leading, CGFloat(stop.level) * Space.m)
+            .padding(.leading, CGFloat(level) * Space.m)
             .frame(minHeight: Size.minTarget)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-        .accessibilityLabel(stop.entry.title)
+        .accessibilityLabel(entry.title)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
-        .accessibilityIdentifier("book.toc.\(stop.index)")
-        .fullTextMenu(stop.entry.title)
+        .accessibilityIdentifier("book.toc.\(id)")
+        .fullTextMenu(entry.title)
     }
 
     private func arrow(forward: Bool) -> some View {
@@ -434,9 +514,10 @@ private struct BookImageStrip: View {
     let session: BookReaderSession
     var onHeaderDrag: (CGFloat) -> Void
     var onHeaderDragEnd: (CGFloat, CGFloat) -> Void
-    @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// The caption's line grows with the text size, so numbers stay whole.
+    @ScaledMetric(relativeTo: .caption) private var captionHeight = ReaderPageStripMetrics.captionHeight
 
     private var thumbnailHeight: CGFloat {
         ReaderPageStripMetrics.thumbnailHeight(compactWidth: sizeClass == .compact,
@@ -455,12 +536,12 @@ private struct BookImageStrip: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: Space.s) {
                     ForEach(Array(images.enumerated()), id: \.element.id) { number, image in
-                        cell(image, number: number + 1)
+                        BookImageCell(session: session, image: image, number: number + 1, height: thumbnailHeight)
                     }
                 }
                 .padding(.horizontal, Space.l)
             }
-            .frame(height: thumbnailHeight + ReaderPageStripMetrics.captionHeight + Space.xs)
+            .frame(height: thumbnailHeight + captionHeight + Space.xs)
             .overlay {
                 if images.isEmpty, session.galleryState == .loaded {
                     Text("This book has no pictures.")
@@ -479,8 +560,21 @@ private struct BookImageStrip: View {
         if count == 0 { return session.galleryState == .loaded ? "None" : "Looking through the book…" }
         return count == 1 ? "1 picture" : "\(count) pictures"
     }
+}
 
-    private func cell(_ image: BookImageRef, number: Int) -> some View {
+/// One picture of the strip, and of the Mac's Contents, where all have one `size`.
+struct BookImageCell: View {
+    let session: BookReaderSession
+    let image: BookImageRef
+    let number: Int
+    var size: CGSize?
+    var height: CGFloat = 0
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.dynamicTypeSize) private var textSize
+    /// The caption's line grows with the text size, so numbers stay whole.
+    @ScaledMetric(relativeTo: .caption) private var captionHeight = ReaderPageStripMetrics.captionHeight
+
+    var body: some View {
         let isCurrent = session.isOnCurrentPage(image)
         return Button {
             Task {
@@ -489,8 +583,8 @@ private struct BookImageStrip: View {
             }
         } label: {
             VStack(spacing: Space.xs) {
-                BookImageThumbnail(session: session, image: image, height: thumbnailHeight,
-                                   scale: displayScale)
+                BookImageThumbnail(session: session, image: image, height: size?.height ?? height,
+                                   scale: displayScale, fixedWidth: size?.width)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                     .overlay {
                         if isCurrent {
@@ -498,13 +592,13 @@ private struct BookImageStrip: View {
                                 .strokeBorder(Color.accentColor, lineWidth: 3)
                         }
                     }
-                Text(isCurrent ? "\(number) · Now" : "\(number)")
+                Text(isCurrent && !textSize.stacksRows ? "\(number) · Now" : "\(number)")
                     .font(AppFont.ui(.caption))
                     .monospacedDigit()
                     .lineLimit(1) // full-text: fixed label
                     .fixedSize()
                     .foregroundStyle(isCurrent ? .primary : .secondary)
-                    .frame(height: ReaderPageStripMetrics.captionHeight)
+                    .frame(height: captionHeight)
             }
             .contentShape(Rectangle())
         }
@@ -524,9 +618,11 @@ private struct BookImageThumbnail: View {
     let image: BookImageRef
     let height: CGFloat
     let scale: CGFloat
+    var fixedWidth: CGFloat?
     @State private var loaded: UIImage?
 
     private var width: CGFloat {
+        if let fixedWidth { return fixedWidth }
         guard let size = loaded?.size, size.height > 0 else { return (height * 0.7).rounded() }
         return min(height * 2, max(height * 0.5, (height * size.width / size.height).rounded()))
     }

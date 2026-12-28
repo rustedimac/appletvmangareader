@@ -50,6 +50,30 @@ final class BookCursorTests: XCTestCase {
         var read = chapter
         read.isRead = true
         XCTAssertEqual(BookPositionStore.resume(chapter: read, saved: nil, sectionCount: 12).section, 0)
+        let end = BookPositionStore.resume(chapter: read, saved: BookPositionStore.end(sectionCount: 12), sectionCount: 12)
+        XCTAssertEqual(end.section, 0, "finished: starts over")
+        XCTAssertEqual(end.fraction, 0)
+        let back = BookPositionStore.resume(chapter: read, saved: BookPosition(section: 3, fraction: 0.5), sectionCount: 12)
+        XCTAssertEqual(back.section, 3, "went back after the end")
+        XCTAssertEqual(back.fraction, 0.5)
+        let saved = BookPosition(section: 3, fraction: 0.5)
+        read.lastReadAt = saved.updatedAt.addingTimeInterval(5)
+        XCTAssertEqual(BookPositionStore.resume(chapter: read, saved: saved, sectionCount: 12).section, 3, "this device's own save")
+        read.lastReadAt = saved.updatedAt.addingTimeInterval(3600)
+        XCTAssertEqual(BookPositionStore.resume(chapter: read, saved: saved, sectionCount: 12).section, 0, "finished on another device")
+    }
+
+    func testFirstOpenHasNoPlaceAnywhere() {
+        let ref = SeriesRef(serverID: UUID(), seriesID: "1")
+        var chapter = Chapter(id: "9", seriesRef: ref, title: "Book", number: 1, pageCount: 12, format: .epub)
+        XCTAssertTrue(BookPositionStore.isFirstOpen(chapter: chapter, saved: nil))
+        XCTAssertFalse(BookPositionStore.isFirstOpen(chapter: chapter, saved: BookPosition(section: 0, fraction: 0)),
+                       "closed on the cover: opens there again")
+        chapter.lastPageRead = 2
+        XCTAssertFalse(BookPositionStore.isFirstOpen(chapter: chapter, saved: nil))
+        chapter.lastPageRead = 0
+        chapter.isRead = true
+        XCTAssertFalse(BookPositionStore.isFirstOpen(chapter: chapter, saved: nil))
     }
 
     func testPositionStoreIsPerProfileAndCapped() {

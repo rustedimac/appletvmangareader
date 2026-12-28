@@ -43,27 +43,35 @@ extension AppModel {
     }
 
     /// The active profile's unfinished downloads it may see, queue order.
-    var visibleDownloadQueue: [DownloadEntry] {
+    var visibleDownloadQueue: [DownloadEntry] { visibleDownloadRows.map(\.entry) }
+
+    /// The same with their series, each read from its file once.
+    var visibleDownloadRows: [(entry: DownloadEntry, series: SeriesSummary)] {
         guard let downloads else { return [] }
         let servers = Set(servers.map(\.id))
-        return downloads.queue.filter { entry in
-            servers.contains(entry.key.serverID)
-                && showsDownload(of: downloadedSummary(entry.key.seriesRef, title: entry.seriesTitle))
+        var read: [SeriesRef: SeriesSummary] = [:]
+        return downloads.queue.compactMap { entry in
+            guard servers.contains(entry.key.serverID) else { return nil }
+            let ref = entry.key.seriesRef, series = read[ref] ?? downloadedSummary(ref, title: entry.seriesTitle)
+            read[ref] = series
+            return showsDownload(of: series) ? (entry, series) : nil
         }
     }
 }
 
 /// Collection > Downloads (docs/DOWNLOADS.md §1): how much room downloads
 /// take, the queue (pause, resume, cancel, retry) and the downloaded
-/// series, newest first. Swipe a series to delete it; Edit, on the
-/// Downloaded header, deletes several. iPhone and iPad only; series open on
+/// series, newest first. A series' hold menu deletes it; Edit, on the
+/// Downloaded header, deletes several. Nothing here reacts to a sideways
+/// drag: that turns Collection's pages. iPhone and iPad only; series open on
 /// Collection's own stack.
 struct DownloadsSection: View {
     @Environment(AppModel.self) private var model
     @State private var editMode: EditMode = .inactive
     @State private var selection: Set<SeriesRef> = []
-    /// Delete (n) asks first: downloads can't be put back without
-    /// downloading them again.
+    /// The series Delete (n) or a hold menu asks about: downloads can't be
+    /// put back without downloading them again.
+    @State private var deleting: Set<SeriesRef> = []
     @State private var confirmsDelete = false
 
     var body: some View {
@@ -73,22 +81,23 @@ struct DownloadsSection: View {
             if queue.isEmpty && series.isEmpty {
                 ScrollView(.vertical) {
                     BrowseMessage(title: "No downloads",
-                                  message: "Open a series and tap the download button next to a chapter, or choose Download at the top of the page. Downloaded chapters open with no network.",
+                                  message: DeviceName.words("Open a series and tap the download button next to a chapter, or choose Download at the top of the page. Downloaded chapters open with no network."),
                                   systemImage: "arrow.down.circle")
                         .accessibilityIdentifier("downloads.empty")
                 }
                 .iPadReadingScrollColumn()
             } else {
                 list(queue: queue, series: series)
+                    .modifier(DownloadsListMargin())
                     .iPadReadingFormColumn()
             }
         }
-        .confirmDestructive(selection.count == 1 ? "Delete this series' downloads?"
-                                                 : "Delete the downloads of \(selection.count) series?",
+        .confirmDestructive(deleting.count == 1 ? "Delete this series' downloads?"
+                                                : "Delete the downloads of \(deleting.count.formatted()) series?",
                             isPresented: $confirmsDelete, action: "Delete",
                             actionID: "downloads.deleteSelected.confirm",
                             message: "They can be downloaded again.") {
-            model.downloads?.delete(keys: keys(of: selection))
+            model.downloads?.delete(keys: keys(of: deleting))
             selection = []
             editMode = .inactive
         }
@@ -103,6 +112,7 @@ struct DownloadsSection: View {
                         .pageListRow(first: true, last: true)
                 }
                 .pageListSection()
+                .listRowInsets(.horizontal, Space.s)
                 if !queue.isEmpty {
                     Section {
                         ForEach(queue) { entry in
@@ -113,25 +123,23 @@ struct DownloadsSection: View {
                         queueHeader(queue)
                     }
                     .pageListSection()
+                    .listRowInsets(.horizontal, Space.s)
                 }
             }
             if !series.isEmpty {
                 Section {
                     ForEach(series) { item in
-                        DownloadedSeriesRow(item: item)
+                        DownloadedSeriesRow(item: item) { delete([item.id]) }
+                            // Said: iPad turns a picked row's text white, for a tinted ground it doesn't have.
+                            .foregroundStyle(Color(uiColor: .label))
                             .pageListRow(first: item.id == series.first?.id, last: item.id == series.last?.id)
                             .tag(item.id)
-                            // Edit picks rows with check circles; Delete
-                            // is at the bottom (no red minus as well).
-                            .deleteDisabled(editMode.isEditing)
-                    }
-                    .onDelete { offsets in
-                        model.downloads?.delete(keys: keys(of: Set(offsets.map { series[$0].id })))
                     }
                 } header: {
                     downloadedHeader
                 }
                 .pageListSection()
+                .listRowInsets(.horizontal, Space.s)
             }
         }
         .listStyle(.insetGrouped)
@@ -149,13 +157,13 @@ struct DownloadsSection: View {
             Spacer(minLength: Space.m)
             if editMode.isEditing {
                 Button(selection.isEmpty ? "Delete" : "Delete (\(selection.count))", role: .destructive) {
-                    confirmsDelete = true
+                    delete(selection)
                 }
                 .disabled(selection.isEmpty)
                 .accessibilityIdentifier("downloads.deleteSelected")
             }
             Button(editMode.isEditing ? "Done" : "Edit") { // save-button-ok: ends Edit (selection), not a sheet
-                withAnimation {
+                withMotion {
                     editMode = editMode.isEditing ? .inactive : .active
                     selection = []
                 }
@@ -185,9 +193,25 @@ struct DownloadsSection: View {
         .textCase(nil)
     }
 
+    private func delete(_ refs: Set<SeriesRef>) {
+        deleting = refs
+        confirmsDelete = true
+    }
+
     /// Every chapter of these series the active profile downloaded.
     private func keys(of refs: Set<SeriesRef>) -> [DownloadKey] {
         refs.flatMap { model.downloads?.entries(of: $0).map(\.key) ?? [] }
+    }
+}
+
+/// The rows on the page's margin (iPad: its reading column), `Space.s` of it
+/// theirs: the gap after Edit's check circles. Between two of the pager's
+/// pages the list's own margin was 8 pt, and it takes no content margins.
+private struct DownloadsListMargin: ViewModifier {
+    @Environment(\.contentMargin) private var margin
+
+    func body(content: Content) -> some View {
+        content.safeAreaPadding(.horizontal, margin.value - Space.s)
     }
 }
 
@@ -196,6 +220,7 @@ struct DownloadsSection: View {
 private struct DownloadedSeriesRow: View {
     @Environment(AppModel.self) private var model
     let item: DownloadsSeriesItem
+    let onDelete: () -> Void
 
     static let coverWidth: CGFloat = 40
 
@@ -219,7 +244,11 @@ private struct DownloadedSeriesRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityValue(item.blurNote)
         .accessibilityIdentifier("downloads.series.\(item.series.ref.seriesID)")
-        .fullTextMenu(item.series.title, detail)
+        .contextMenu {
+            FullTextSection(item.series.title, detail)
+            Button(role: .destructive, action: onDelete) { Label("Delete Downloads", panelImage: "trash") }
+                .accessibilityIdentifier("downloads.series.delete")
+        }
     }
 
     private var detail: String {
@@ -229,14 +258,182 @@ private struct DownloadedSeriesRow: View {
     }
 }
 
+#if targetEnvironment(macCatalyst)
+/// Downloads as a table on the Mac: what is loading or waiting on top, the
+/// finished series below, sorted by their headers.
+struct MacDownloads: View {
+    @Environment(AppModel.self) private var model
+    @Binding var path: NavigationPath
+    let query: String
+    @State private var deleting: [SeriesRef] = []
+    @State private var confirmsDelete = false
+
+    private enum Line: Identifiable {
+        case waiting(DownloadEntry, SeriesSummary)
+        case done(DownloadsSeriesItem)
+
+        /// `MacSlot.item`.
+        var id: String {
+            switch self {
+            case .waiting(let entry, _): "\(entry.key.serverID)|\(entry.key.seriesID)|\(entry.key.chapterID)"
+            case .done(let item): "\(item.id)"
+            }
+        }
+        var series: SeriesSummary {
+            switch self {
+            case .waiting(_, let series): series
+            case .done(let item): item.series
+            }
+        }
+    }
+
+    var body: some View {
+        let queue = model.visibleDownloadRows, all = model.downloadedSeriesItems
+        if queue.isEmpty && all.isEmpty {
+            MacEmptyPage(title: "No downloads",
+                         message: "Right-click a chapter and choose Download, or use the download button beside it. Downloaded chapters open with no network.",
+                         image: "arrow.down.circle")
+        } else {
+            let several = model.servers.count > 1
+            let place = MacTables.shared.place("downloads", first: nil, sortable: [.series, .chapters, .size, .server])
+            let waiting = queue.map { Line.waiting($0.entry, $0.series) }.filter(isFound)
+            let done = all.filter { isFound(.done($0)) }.sorted(by: place) { a, b in
+                switch place.sorted {
+                case .chapters: a.chapters.compared(to: b.chapters)
+                case .size: a.bytes.compared(to: b.bytes)
+                case .server: server(a.series).localizedStandardCompare(server(b.series))
+                case .series: a.series.title.localizedStandardCompare(b.series.title)
+                default: .orderedSame
+                }
+            }.map(Line.done)
+            let lines: [TableLine<Line>] = waiting.isEmpty ? TableLine.make(done)
+                : [.heading("Queue")] + TableLine.make(waiting) + (done.isEmpty ? [] : [.heading("Downloaded")] + TableLine.make(done))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    DownloadsStorageBar().padding(.vertical, Space.s)
+                    if !queue.isEmpty { queueButton(queue.map(\.entry)) }
+                    MacTable(columns: [.series, .chapters, .size, .status] + (several ? [.server] : []), place: place, lines: lines) { line, columns in
+                        MacSeriesRow(series: line.series, item: line.id, columns: columns, spoken: spoken(line),
+                                     identifier: "downloads.\(line.id)") { column in
+                            cell(column, line)
+                        } extras: {
+                            Button("Go to Series") { path.append(line.series) }
+                            if case .waiting(let entry, _) = line { DownloadQueueRow(entry: entry, part: .menu) }
+                        }
+                    }
+                    .macBlock((waiting + done).map(\.series), items: (waiting + done).map(\.id), isTable: true)
+                    .environment(\.macRows, MacRows(noun: ("download", "downloads"),
+                                                    open: { [$path] series, _ in $path.wrappedValue.append(series) },
+                                                    remove: .init { _, items in remove(items, waiting) }))
+                    if waiting.isEmpty, done.isEmpty { MacNoMatch(place: "Downloads") }
+                }
+            }
+            .confirmDestructive(deleting.count == 1 ? "Delete this series' downloads?" : "Delete the downloads of \(deleting.count.formatted()) series?",
+                                isPresented: $confirmsDelete, action: "Delete", actionID: "downloads.deleteSelected.confirm",
+                                message: "They can be downloaded again.") {
+                model.downloads?.delete(keys: deleting.flatMap { model.downloads?.entries(of: $0).map(\.key) ?? [] })
+            }
+        }
+    }
+
+    /// The Delete key: a waiting one is cancelled, for the others it asks.
+    private func remove(_ items: [String], _ waiting: [Line]) {
+        let items = Set(items)
+        model.downloads?.delete(keys: waiting.compactMap { line in
+            if items.contains(line.id), case .waiting(let entry, _) = line { entry.key } else { nil }
+        })
+        deleting = model.downloadedSeriesItems.map(\.id).filter { items.contains("\($0)") }
+        confirmsDelete = !deleting.isEmpty
+    }
+
+    private func isFound(_ line: Line) -> Bool {
+        var texts = [line.series.title, server(line.series)]
+        if case .waiting(let entry, _) = line { texts.append(entry.chapterTitle) }
+        return ListSearch.matches(query, in: texts)
+    }
+
+    private func server(_ series: SeriesSummary) -> String { model.state.server(series.ref.serverID)?.name ?? "" }
+
+    @ViewBuilder private func cell(_ column: MacColumn, _ line: Line) -> some View {
+        switch (column, line) {
+        case (.chapters, .waiting(let entry, _)): Text(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle)
+        case (.chapters, .done(let item)): Text(item.chapters == 1 ? "1 chapter" : "\(item.chapters) chapters")
+        case (.size, .done(let item)): Text(DownloadSize.label(item.bytes))
+        case (.status, .waiting(let entry, _)): DownloadQueueRow(entry: entry, part: .status)
+        case (.server, _): Text(server(line.series))
+        default: Text("")
+        }
+    }
+
+    private func spoken(_ line: Line) -> [String] {
+        switch line {
+        case .waiting(let entry, _): [entry.chapterTitle, DownloadRowState(entry).accessibilityValue, entry.state == .failed ? entry.lastError ?? "" : ""]
+        case .done(let item): [item.chapters == 1 ? "1 chapter" : "\(item.chapters.formatted()) chapters", DownloadSize.label(item.bytes)]
+        }
+    }
+
+    private func queueButton(_ queue: [DownloadEntry]) -> some View {
+        MacQueueButton(queue: queue).padding(.vertical, Space.xs)
+    }
+}
+
+/// Pause All or Resume All: over the queue, and in the sidebar's menu.
+struct MacQueueButton: View {
+    @Environment(AppModel.self) private var model
+    let queue: [DownloadEntry]
+
+    var body: some View {
+        let running = queue.filter { $0.state.isPending }, paused = queue.filter { $0.state == .paused }
+        if !running.isEmpty {
+            Button("Pause All") { model.downloads?.pause(running.map(\.key)) }.accessibilityIdentifier("downloads.pauseAll")
+        } else if !paused.isEmpty {
+            Button("Resume All") { model.downloads?.resume(paused.map(\.key)) }.accessibilityIdentifier("downloads.resumeAll")
+        }
+    }
+}
+#endif
+
 /// A chapter in the queue: its title, the series and where it is, and the
-/// ring, which pauses, resumes or retries it. Swipe for Cancel and
-/// Pause / Resume; the long-press menu has all of them.
+/// ring, which pauses, resumes or retries it. The long-press menu has
+/// those and Cancel.
 private struct DownloadQueueRow: View {
     @Environment(AppModel.self) private var model
     let entry: DownloadEntry
 
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macRowIsSelected) private var isSelected
+    #endif
+    /// In the Mac's table its status and its menu are drawn apart.
+    enum Part { case row, status, menu }
+    var part = Part.row
+
     var body: some View {
+        switch part {
+        case .row: row
+        case .status:
+            // The button first, so it's at one place whatever the words are.
+            HStack(spacing: Space.s) {
+                #if targetEnvironment(macCatalyst)
+                button.ownsDoubleClick().padding(.horizontal, Space.xxs)
+                    .background { if isSelected { Circle().fill(Color(uiColor: .systemBackground)) } } // on the selected row's ground
+                #endif
+                // The bar only with room for it.
+                ViewThatFits(in: .horizontal) {
+                    if entry.state == .downloading, entry.pageCount > 0 {
+                        HStack(spacing: Space.s) {
+                            ProgressView(value: Double(entry.pagesDone), total: Double(entry.pageCount)).frame(width: 60)
+                            Text(status)
+                        }
+                    }
+                    Text(entry.state == .failed ? "Failed" : status)
+                }
+                .help(status)
+            }
+        case .menu: menu
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle)
@@ -247,40 +444,36 @@ private struct DownloadQueueRow: View {
                     .lineLimit(2) // full-text: long-press menu
             }
             Spacer(minLength: Space.s)
-            Button(action: primary) {
-                DownloadStatusGlyph(state: DownloadRowState(entry), style: .queue)
-                    .frame(width: Size.icon, height: Size.minTarget)
-                    .contentShape(Rectangle().inset(by: -Space.s))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(primaryLabel)
-            .accessibilityIdentifier("downloads.queue.toggle.\(entry.key.chapterID)")
+            button
         }
         .accessibilityElement(children: .contain)
         .accessibilityValue(DownloadRowState(entry).accessibilityValue)
         .accessibilityIdentifier("downloads.queue.\(entry.key.chapterID)")
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { cancel() } label: { Label("Cancel", panelImage: "xmark") }
-        }
-        .swipeActions(edge: .leading) {
-            if entry.state == .paused || entry.state == .failed {
-                Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", panelImage: "arrow.clockwise") }
-                    .tint(.accentColor)
-            } else {
-                Button { pause() } label: { Label("Pause", panelImage: "pause") }
-                    .tint(.gray)
-            }
-        }
         .contextMenu {
             FullTextSection(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle, entry.seriesTitle, status,
                             copy: "\(entry.seriesTitle) \(entry.chapterTitle)")
-            if entry.state == .paused || entry.state == .failed {
-                Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", panelImage: "arrow.clockwise") }
-            } else {
-                Button { pause() } label: { Label("Pause", panelImage: "pause") }
-            }
-            Button(role: .destructive) { cancel() } label: { Label("Cancel Download", panelImage: "xmark") }
+            menu
         }
+    }
+
+    private var button: some View {
+        Button(action: primary) {
+            DownloadStatusGlyph(state: DownloadRowState(entry), style: .queue)
+                .frame(width: Size.icon, height: Size.minTarget)
+                .contentShape(Rectangle().inset(by: -Space.s))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(primaryLabel)
+        .accessibilityIdentifier("downloads.queue.toggle.\(entry.key.chapterID)")
+    }
+
+    @ViewBuilder private var menu: some View {
+        if entry.state == .paused || entry.state == .failed {
+            Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", panelImage: "arrow.clockwise") }
+        } else {
+            Button { pause() } label: { Label("Pause", panelImage: "pause") }
+        }
+        Button(role: .destructive) { cancel() } label: { Label("Cancel Download", panelImage: "xmark") }
     }
 
     /// "9 of 20 pages", "Queued", "Failed: …", after the series title.
@@ -291,7 +484,7 @@ private struct DownloadQueueRow: View {
             status = entry.pageCount > 0 ? "\(entry.pagesDone) of \(entry.pageCount) pages" : "Starting"
         case .queued: status = "Queued"
         case .waitingForSpace: status = "Waiting for space"
-        case .waitingForNetwork: status = "Waiting for network"
+        case .waitingForNetwork: status = "Waiting for \(model.downloads?.network.awaited ?? "network")"
         case .paused: status = "Paused"
         case .failed: status = "Failed" + (entry.lastError.map { ": \($0)" } ?? "")
         case .complete: status = "Downloaded"

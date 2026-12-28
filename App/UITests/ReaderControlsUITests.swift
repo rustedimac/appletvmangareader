@@ -71,7 +71,7 @@ final class ReaderControlsUITests: XCTestCase {
         wait(indicator, "label == '1 / 6'")
         remote.holdPlayPause()
         XCTAssertTrue(menu.waitForExistence(timeout: 5), "holding Play/Pause opens the options")
-        XCTAssertEqual(element("reader.menu.autoScroll.value").label, "Slow", "the page timer's named speed")
+        XCTAssertEqual(element("reader.menu.autoScroll").value as? String, "Slow", "the page timer's named speed")
         // A Play/Pause press closes the options.
         remote.press(.playPause)
         wait(menu, "exists == false")
@@ -96,6 +96,20 @@ final class ReaderControlsUITests: XCTestCase {
         remote.press(.menu)
         wait(timer, "exists == false")
         XCTAssertTrue(element("reader.paged").exists)
+    }
+
+    /// The screen saver stays away while the page timer turns pages, and
+    /// may come again once it's paused.
+    func testThePageTimerKeepsTheScreenOn() {
+        launchReader("paged", ["-readerLayout", "single", "-screenAwakeProbe"])
+        let screen = element("reader.screenAwake")
+        XCTAssertTrue(screen.waitForExistence(timeout: 5), "No probe")
+        XCTAssertEqual(screen.value as? String, "off")
+        remote.press(.playPause)
+        wait(screen, "value == 'on'")
+        Thread.sleep(forTimeInterval: 0.5)
+        remote.press(.playPause)
+        wait(screen, "value == 'off'")
     }
 
     /// Play/Pause pauses the timer and the next Play goes on from where the

@@ -4,8 +4,8 @@ import MangaCore
 extension AppModel {
     /// Discover's genre chips: names every server's filter leaves Visible
     /// (D4: Discover shows only Visible content), those listed by the most
-    /// servers first, the app's genres before tags, at most `limit`.
-    func discoverChips(limit: Int = 12) async -> [BrowseFacet] {
+    /// servers first, the app's genres before tags.
+    func discoverChips() async -> [BrowseFacet] {
         let shown = servers
         var listed: [String: Int] = [:]
         var facets: [String: BrowseFacet] = [:]
@@ -27,16 +27,24 @@ extension AppModel {
                 if a.kind != b.kind { return a.kind < b.kind }
                 return a.name.localizedStandardCompare(b.name) == .orderedAscending
             }
-            .prefix(limit).map { $0 }
     }
 
     /// A random series the profile may see on Home (Visible only): a random
     /// page of a random library on a random server; the next server when
-    /// one has nothing to offer.
-    func surpriseSeries() async -> SeriesSummary? {
+    /// one has nothing to offer. With a genre, a random one of its series.
+    func surpriseSeries(genre: String? = nil) async -> SeriesSummary? {
         let pageSize = 30
         for server in servers.shuffled() {
             let c = client(for: server)
+            if let genre {
+                guard c.libraryFilterSupport.contains(.genres) else { continue }
+                // The lists are capped, so another order each time: a big
+                // genre's later titles come up too.
+                let order = [LibrarySort.titleAscending, .titleDescending, .recentlyAdded, .oldestAdded].randomElement()!
+                let found = await GenreSearch.facet(genre, on: c, sort: order).series
+                if let pick = found.filter({ !$0.isBlurred && contentLevel(of: $0) == .visible }).randomElement() { return pick }
+                continue
+            }
             guard let library = (try? await c.categories())?.randomElement() else { continue }
             let count = (try? await c.seriesCount(in: library)) ?? nil
             let pages = count.map { max(1, ($0 + pageSize - 1) / pageSize) } ?? 1
@@ -47,6 +55,21 @@ extension AppModel {
             }
         }
         return nil
+    }
+}
+
+/// A group's title on the search page. On the Mac like its rows of covers, not
+/// Settings' capitals.
+struct SearchHeader: View {
+    let title: String
+
+    var body: some View {
+        if Platform.isMac {
+            // A section's header is dimmed already.
+            ShelfHeader(title: title, identifier: title).foregroundStyle(Color.primary)
+        } else {
+            SettingsHeader(title)
+        }
     }
 }
 
@@ -61,19 +84,31 @@ struct DiscoverSections<Recents: View>: View {
     let openSeries: (SeriesSummary) -> Void
     let openBrowse: (BrowsePage) -> Void
 
+    /// Every Visible genre and tag; the first 12 are chips, and the genres
+    /// are Surprise Me's hold menu.
     @State private var chips: [BrowseFacet] = []
     @State private var suggestions = DiscoverSuggestions()
     @State private var picking = false
     @State private var nothingToPick = false
+    /// The servers have said which genres there are.
+    @State private var asked = false
 
     var body: some View {
         Group {
             recents()
             BrowseTiles(open: openBrowse)
-            if !chips.isEmpty { genreChips }
+            if !chips.isEmpty {
+                genreChips
+            } else if Platform.isMac, !asked {
+                // Their room, so Surprise Me doesn't jump down when they come.
+                VStack(alignment: .leading, spacing: Space.s) {
+                    SearchHeader(title: "Popular Genres and Tags")
+                    Color.clear.frame(height: 28)
+                }
+            }
             surprise
             if !suggestions.authorsRow.isEmpty {
-                SeriesShelf(title: "More by Writers You Read", series: suggestions.authorsRow,
+                SeriesShelf(title: Platform.isMac ? "More by Authors You Read" : "More by Writers You Read", series: suggestions.authorsRow,
                             identifier: "discover.byAuthors")
             }
             if let genre = suggestions.genre {
@@ -88,6 +123,7 @@ struct DiscoverSections<Recents: View>: View {
             let found = await model.discoverChips()
             guard !Task.isCancelled else { return }
             chips = found
+            asked = true
             let suggested = await model.discoverSuggestions()
             guard !Task.isCancelled else { return }
             suggestions = suggested
@@ -105,10 +141,10 @@ struct DiscoverSections<Recents: View>: View {
 
     private var genreChips: some View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
-            SettingsHeader("In Your Libraries")
+            SearchHeader(title: Platform.isMac ? "Popular Genres and Tags" : "In Your Libraries")
             FlowLayout(spacing: platformValue(tv: Space.l, touch: Space.s),
                        lineSpacing: platformValue(tv: Space.m, touch: Space.s)) {
-                ForEach(chips) { facet in
+                ForEach(chips.prefix(12)) { facet in
                     Button { openTag(facet.name) } label: { Text(facet.name) }
                         .buttonStyle(TagChipStyle())
                         .accessibilityIdentifier("discover.chip.\(facet.name)")
@@ -130,9 +166,16 @@ struct DiscoverSections<Recents: View>: View {
                 Label(picking ? "Picking…" : "Surprise Me", panelImage: "shuffle")
                     .lineLimit(1) // full-text: fixed label
             }
-            .buttonStyle(.bordered)
+            .borderedButtonStyle()
             .disabled(picking)
             .accessibilityIdentifier("discover.surprise")
+            // Hold: pick a genre first.
+            .contextMenu {
+                ForEach(chips.filter { $0.kind != .tag }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { facet in
+                    Button(facet.name) { Task { await pick(genre: facet.name) } }
+                        .accessibilityIdentifier("discover.surprise.\(facet.name)")
+                }
+            }
             if nothingToPick {
                 Text("Nothing to pick from yet.")
                     .font(TextStyle.detail)
@@ -141,10 +184,10 @@ struct DiscoverSections<Recents: View>: View {
         }
     }
 
-    private func pick() async {
+    private func pick(genre: String? = nil) async {
         picking = true
         defer { picking = false }
-        if let series = await model.surpriseSeries() {
+        if let series = await model.surpriseSeries(genre: genre) {
             nothingToPick = false
             openSeries(series)
         } else {

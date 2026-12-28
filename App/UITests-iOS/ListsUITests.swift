@@ -144,9 +144,44 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(element("list.grid").value as? String, "4,3")
     }
 
+    /// Only Favorites off: the count follows each change, the limit starts
+    /// at 100, and the list fills from the demo servers.
+    func testASmartListFromTheWholeLibraryCountsAsRulesChange() {
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        row.tap()
+        app.buttons["list.more"].tap()
+        app.buttons["list.more.rules"].tap()
+        let matches = element("smartList.matches")
+        XCTAssertTrue(matches.waitForExistence(timeout: 8), "No Matches row")
+        XCTAssertEqual(matches.value as? String, "2 series")
+        let scope = app.switches["smartList.onlyFavorites"]
+        scope.switches.firstMatch.tap()
+        wait(scope, "value == '0'")
+        wait(matches, "value BEGINSWITH '100 of '", timeout: 15)
+        XCTAssertFalse(app.buttons["smartList.add.rating"].exists)
+        shot("rules-whole-library")
+
+        app.buttons["smartList.add"].tap()
+        app.buttons["smartList.add.genre"].tap()
+        let mystery = app.buttons["smartRule.value.Mystery"]
+        XCTAssertTrue(mystery.waitForExistence(timeout: 8), "No genres from the servers:\n\(app.debugDescription)")
+        mystery.tap()
+        wait(matches, "value MATCHES '[0-9]+ series'", timeout: 15)
+        shot("rule-genre-whole-library")
+        let count = matches.value as? String
+        app.backButton().tap()
+        app.backButton().tap()
+        wait(element("list.rules"), "label == 'From your library where Unread Chapters at least 5 and Genre is Mystery, up to 100 series'")
+        XCTAssertEqual(element("list.count").label, count)
+        XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8))
+        shot("smart-list-page-whole-library")
+    }
+
     /// Screenshots of the rules page and a rule's value picker in Light
     /// and Dark, for the look check (`screenshots.yml`).
     func testRulePagesInLightAndDark() {
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         for appearance in ["light", "dark"] {
             app.terminate()
             app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-demoLists", "-uiTestingTab", "lists",
@@ -159,8 +194,12 @@ final class ListsUITests: XCTestCase {
             XCTAssertTrue(element("list.rules").waitForExistence(timeout: 8))
             shot("smart-list-page-\(appearance)")
             app.buttons["list.more"].tap()
+            // The tap waits for a busy app, so a page that redraws without
+            // end (iPad, 2026-12-23) still opened in the end.
+            let tapped = Date()
             app.buttons["list.more.rules"].tap()
             XCTAssertTrue(app.buttons["smartList.rule.unread"].waitForExistence(timeout: 8))
+            XCTAssertLessThan(Date().timeIntervalSince(tapped), 20, "The Rules page froze while opening")
             shot("rules-\(appearance)")
             app.buttons["smartList.add"].tap()
             app.buttons["smartList.add.genre"].tap()
@@ -170,12 +209,27 @@ final class ListsUITests: XCTestCase {
             app.buttons["smartList.rule.unread"].tap()
             XCTAssertTrue(app.buttons["smartRule.delete"].waitForExistence(timeout: 8))
             shot("rule-unread-\(appearance)")
+            // One rule about a date and one that picks from a fixed set.
+            for field in ["lastRead", "server"] {
+                app.backButton().tap()
+                app.buttons["smartList.add"].tap()
+                app.buttons["smartList.add.\(field)"].tap()
+                XCTAssertTrue(app.buttons["smartRule.delete"].waitForExistence(timeout: 8), "No page for the \(field) rule")
+                shot("rule-\(field)-\(appearance)")
+            }
+            app.backButton().tap()
+            XCTAssertEqual(app.buttons["smartList.rule.lastRead"].value as? String, "In the Last 30 days")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            Thread.sleep(forTimeInterval: 2)
+            shot("rules-landscape-\(appearance)")
+            XCUIDevice.shared.orientation = .portrait
+            Thread.sleep(forTimeInterval: 2)
         }
     }
 
     private func shot(_ name: String) {
         Thread.sleep(forTimeInterval: 0.6)
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
@@ -186,7 +240,11 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "listOrder")
         app.buttons["list.shuffle"].tap()
         wait(app.buttons["list.sort.menu"], "value == 'random'")
+        // The panel: Shuffle in the order button's place, and Use Default.
+        app.buttons["list.sort.menu"].tap()
+        XCTAssertTrue(app.buttons["list.sort.shuffle"].waitForExistence(slow: 5), "No Shuffle in the sort panel")
         XCTAssertFalse(app.buttons["list.sort.direction"].exists, "Random has no direction")
+        app.closePopover(app.buttons["list.sort.random"])
         let shown = (element("list.grid").value as? String ?? "").split(separator: ",").sorted()
         XCTAssertEqual(shown, ["1", "2", "5"])
         // A second press deals again: the seed changes.
@@ -285,6 +343,31 @@ final class ListsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Move to Bottom"].exists, "The last series can't go further down")
         top.tap()
         wait(element("list.grid"), "value == '1,2,5'")
+    }
+
+    /// A folding iPhone held open wide: the lists left of the fold, the
+    /// picked one right of it (the first until one is picked). Upright its
+    /// page is over the lists, and turned back it is beside them again.
+    func testAListOpensBesideTheListsAtTheFold() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launchArguments += ["-uiTestingFold", "flat"]
+        app.launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let row = app.buttons["lists.list.Weekend Reads"], grid = element("list.grid")
+        XCTAssertTrue(grid.waitForExistence(slow: 15), "No list on the right:\n\(app.debugDescription)")
+        row.tap()
+        wait(grid, "value == '2,5,1'", timeout: 8 * ciSlow)
+        let fold = app.windows.firstMatch.frame.midX
+        XCTAssertLessThan(row.frame.maxX, fold)
+        XCTAssertGreaterThan(grid.frame.minX, fold)
+        XCTAssertGreaterThan(element("list.title").frame.minX, fold, "The name isn't over the list")
+
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5 * ciSlow), "The list isn't over the lists upright")
+        XCTAssertEqual(grid.value as? String, "2,5,1")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(row.waitForExistence(slow: 5), "The lists didn't come back beside the list")
+        XCTAssertEqual(grid.value as? String, "2,5,1")
     }
 
     func testReorderPageListsTheSeriesInListOrder() {

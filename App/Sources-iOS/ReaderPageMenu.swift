@@ -42,8 +42,6 @@ private struct ReaderPageMenu: ViewModifier {
     @State private var press: Press?
     /// Text picked on a PDF page.
     @State private var pdf = PDFTextSelection()
-    /// The PDF highlight whose card (colour, note) is open.
-    @State private var openHighlight: UUID?
 
     /// One hold's state, shared with its task (a class, so the task sees a
     /// lift that happens while it reads).
@@ -63,8 +61,27 @@ private struct ReaderPageMenu: ViewModifier {
     /// The hold's steps, for debugging Look Up (`log stream --predicate 'category == "LookUp"'`).
     static let log = Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp")
 
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
+
     func body(content: Content) -> some View {
         content
+            #if targetEnvironment(macCatalyst)
+            .contextMenu { if let window { MacPageMenu(window: window) } }
+            .onAppear {
+                window?.lookUp = { lookUpAtPointer() }
+                window?.lookUpNext = { lookUpAtPointer(orCloses: true) }
+                window?.closeCard = { [session, pdf] isOnPage in
+                    pdf.openHighlight = nil
+                    guard !isOnPage else { return }
+                    pdf.lookUp = nil
+                    session.lookup.dismiss()
+                }
+            }
+            .modifier(PageSharing(session: session, asks: Binding(get: { window?.sharesPage == true },
+                                                                  set: { window?.sharesPage = $0 })))
+            #endif
             // Simultaneous, so it fires as soon as the hold passes with the
             // finger still down: as a plain long press it waited for the
             // page's tap gesture to fail, which only happens on release.
@@ -140,19 +157,29 @@ private struct ReaderPageMenu: ViewModifier {
                     PDFSelectionOverlay(selection: pdf,
                                         highlightTitle: pdf.picked.flatMap(highlight(around:)) == nil
                                             ? "Highlight" : "Edit Highlight",
-                                        onHighlight: { highlight($0) })
+                                        onHighlight: { highlight($0) },
+                                        lookUpNext: lookUpNext(at:))
                     highlightCard
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: openHighlight)
+            .animation(.easeOut(duration: 0.2), value: pdf.openHighlight)
             .onChange(of: session.currentPage) { pdf.clear() }
+            .onAppear { session.lookup.pdfText = pdf }
             .onChange(of: session.chapter.id) {
                 pdf.clear()
-                openHighlight = nil
+                pdf.openHighlight = nil
             }
             // The pick sits at fixed screen places: anything that moves the page drops it.
             .onChange(of: session.isZoomed) { pdf.clear() }
             .onGeometryChange(for: CGSize.self, of: { $0.size }) { _ in pdf.clear() }
+    }
+
+    /// The PDF's word at a place of the window: picked and looked up.
+    private func lookUpNext(at place: CGPoint) {
+        guard let spot = lookupSpot(at: place), let found = pdf.word(at: spot, in: session) else { return }
+        pdf.begin(found.word, page: found.page, point: found.point, spot: spot)
+        pdf.finish()
+        pdf.lookUp = pdf.picked?.text
     }
 
     // MARK: PDF highlights (docs/BOOKS-AND-PDF.md, "PDF highlights")
@@ -181,36 +208,46 @@ private struct ReaderPageMenu: ViewModifier {
     /// in the chapter (yellow at first) and opens the card; Edit Highlight
     /// opens the card of the highlight they're in.
     private func highlight(_ picked: PDFTextSelection.Picked) {
+        pdf.openHighlightPlace = picked.bounds
         if let existing = highlight(around: picked) {
-            openHighlight = existing.id
+            pdf.openHighlight = existing.id
             return
         }
         let new = BookHighlight(series: session.series, chapterID: session.chapter.id, chapterTitle: session.chapter.title,
                                 section: picked.page, start: picked.range.lowerBound, end: picked.range.upperBound,
                                 text: picked.text, color: .next(after: pdfHighlights))
         session.model.setBookHighlight(new)
-        openHighlight = new.id
+        pdf.openHighlight = new.id
     }
 
     /// The open highlight's card above the bottom bar, as in the book reader;
     /// a tap anywhere else closes it (the note is kept).
     @ViewBuilder
     private var highlightCard: some View {
-        let open = pdfHighlights.first { $0.id == openHighlight }
+        let open = pdfHighlights.first { $0.id == pdf.openHighlight }
+        #if targetEnvironment(macCatalyst)
+        Color.clear
+            .allowsHitTesting(false)
+            .macWordCard(isPresented: Binding(get: { open != nil }, set: { if !$0 { pdf.openHighlight = nil } }),
+                         at: pdf.openHighlightPlace, isInWindow: true) {
+                if let open { BookHighlightCard(highlight: open) { pdf.openHighlight = nil }.id(open.id) }
+            }
+        #else
         if open != nil {
             Color.clear
                 .contentShape(Rectangle())
                 .ignoresSafeArea()
-                .onTapGesture { openHighlight = nil }
+                .onTapGesture { pdf.openHighlight = nil }
                 .accessibilityHidden(true)
         }
         ReaderPanelSlot(panel: open.map { highlight in
-            AnyView(BookHighlightCard(highlight: highlight) { openHighlight = nil }.id(highlight.id))
+            AnyView(BookHighlightCard(highlight: highlight) { pdf.openHighlight = nil }.id(highlight.id))
         })
         // The page runs under the bars here: keep clear of the bottom bar
         // and the home indicator (the window's, kept when the pick began).
         .padding(.bottom, pdf.safeArea.bottom + Space.xs + ReaderBarMetrics.height)
         .frame(maxHeight: .infinity, alignment: .bottom)
+        #endif
     }
 
     /// While ink is being drawn, the page's own gestures stay out of the way.
@@ -330,6 +367,22 @@ private struct ReaderPageMenu: ViewModifier {
         if session.lookup.drag(to: spot) { UISelectionFeedbackGenerator().selectionChanged() }
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// Look Up in the menus: what the pointer is on. `orCloses`: a click with
+    /// the card open goes to another word, and closes it beside one.
+    private func lookUpAtPointer(orCloses: Bool = false) {
+        guard canHold, let window else { return }
+        let spot = lookupSpot(at: window.pointer)
+        Task {
+            guard let spot, let hit = await session.lookup.read(at: spot) else {
+                if orCloses { return session.lookup.dismiss() }
+                return session.show(ReaderNotice(text: "No text found there", systemImage: "text.page.slash"))
+            }
+            session.lookup.select(hit)
+        }
+    }
+    #endif
+
     /// The finger moved or lifted: the read stops and Look Up doesn't open.
     private func cancelPress() {
         holdTask?.cancel()
@@ -362,12 +415,9 @@ private struct ReaderPageMenu: ViewModifier {
 /// the button opens a menu with both.
 struct ReaderShareButton: View {
     let session: ReaderSession
-    @Environment(\.imagePipeline) private var pipeline
     @Environment(AppModel.self) private var model
-    /// The open chapter's ink; nil in the book reader.
-    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
-    @State private var sharing: SharedPage?
     @State private var bookShare: BookShareRequest?
+    /// Set to share the page; off again once its picture is ready.
     @State private var loading = false
 
     private var pageUnavailable: Bool { loading || session.loadState != .loaded || session.pageCount == 0 }
@@ -377,7 +427,7 @@ struct ReaderShareButton: View {
             if session.chapter.format == .pdf, model.offersBookShare(session.chapter) {
                 Menu {
                     Button {
-                        Task { await share() }
+                        loading = true
                     } label: {
                         Label("Share Page", panelImage: "photo.on.rectangle")
                     }
@@ -395,7 +445,7 @@ struct ReaderShareButton: View {
                 .accessibilityLabel("Share")
             } else {
                 Button {
-                    Task { await share() }
+                    loading = true
                 } label: {
                     ReaderHeaderShareGlyph()
                 }
@@ -405,18 +455,33 @@ struct ReaderShareButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("reader.menu.share")
-        .sheet(item: $sharing) { page in
-            ActivitySheet(items: page.items)
-                .presentationDetents([.medium, .large]) // sheet-ok: the share sheet draws its own header; a tap outside still closes it
-        }
+        .modifier(PageSharing(session: session, asks: $loading))
         .bookShare($bookShare)
+    }
+}
+
+/// Shares the page on screen when `asks` turns on.
+private struct PageSharing: ViewModifier {
+    let session: ReaderSession
+    @Binding var asks: Bool
+    @Environment(\.imagePipeline) private var pipeline
+    /// The open chapter's ink; nil in the book reader.
+    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
+    @State private var sharing: SharedPage?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $sharing) { page in
+                ActivitySheet(items: page.items)
+                    .presentationDetents([.medium, .large]) // sheet-ok: the share sheet draws its own header; a tap outside still closes it
+            }
+            .onChange(of: asks) { _, asks in if asks { Task { await share() } } }
     }
 
     private func share() async {
+        defer { asks = false }
         let index = session.currentPage
-        guard !loading, let url = session.page(index)?.url else { return }
-        loading = true
-        defer { loading = false }
+        guard let url = session.page(index)?.url else { return }
         let images = PageImages(pipeline: pipeline, server: session.server,
                                 targetSize: CGSize(width: 2048, height: 2048))
         guard let loaded = try? await images.load(url) else {

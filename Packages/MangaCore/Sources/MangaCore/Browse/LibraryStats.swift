@@ -15,11 +15,16 @@ public struct LibraryStats: Hashable, Sendable {
     public var totalSeries: Int?
     /// How many libraries/categories the profile imports from the server.
     public var categoryCount: Int
+    /// Those libraries/categories in the server's order, for the buttons on
+    /// its card in the Library.
+    public var libraries: [MangaCategory]
 
-    public init(categories: [String: Int] = [:], totalSeries: Int? = nil, categoryCount: Int = 0) {
+    public init(categories: [String: Int] = [:], totalSeries: Int? = nil, categoryCount: Int = 0,
+                libraries: [MangaCategory] = []) {
         self.categories = categories
         self.totalSeries = totalSeries
         self.categoryCount = categoryCount
+        self.libraries = libraries
     }
 
     public func seriesCount(in categoryID: String) -> Int? { categories[categoryID] }
@@ -64,7 +69,8 @@ public struct LibraryStats: Hashable, Sendable {
                 total = counts.values.reduce(0, +)
             }
         }
-        return LibraryStats(categories: counts, totalSeries: total, categoryCount: categories.count)
+        return LibraryStats(categories: counts, totalSeries: total, categoryCount: categories.count,
+                            libraries: categories.sorted { ($0.order, $0.name) < ($1.order, $1.name) })
     }
 }
 
@@ -144,7 +150,7 @@ public extension ServerKind {
     /// "library", "category", "section", "collection".
     var categoryNounSingular: String {
         switch self {
-        case .kavita, .komga, .calibre: return "library"
+        case .kavita, .komga, .stump, .calibre: return "library"
         case .opds: return "section"
         case .folder: return "folder"
         case .suwayomi: return "category"

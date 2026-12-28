@@ -17,6 +17,9 @@ struct AlphabetJumpBar: View {
     /// every other row is a dot standing for the letters between, like the
     /// system section index.
     var available: CGFloat = .infinity
+    /// iPhone Duo held open wide: the index has a strip of its own, so its
+    /// letters are centered in a full-size touch area.
+    var isInStrip = false
     /// iPhone/iPad: the letter under the finger while it's on the index,
     /// nil when it lifts (the page shows it large in the middle).
     var onTouch: (String?) -> Void = { _ in }
@@ -119,10 +122,10 @@ struct AlphabetJumpBar: View {
         .padding(.vertical, Space.xs)
         // Clear of the screen edge like the system section index: flush,
         // the letters looked cut off on the iPad mini's flat edge.
-        .padding(.trailing, AlphabetJumpMetrics.edgeInset)
-        .frame(width: max(AlphabetJumpMetrics.touchWidth,
+        .padding(.trailing, isInStrip ? 0 : AlphabetJumpMetrics.edgeInset)
+        .frame(width: max(isInStrip ? Size.minTarget : AlphabetJumpMetrics.touchWidth,
                           AlphabetJumpMetrics.letterWidth * textScale + AlphabetJumpMetrics.edgeInset),
-               alignment: .trailing)
+               alignment: isInStrip ? .center : .trailing)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
             .updating($dragging) { _, state, _ in state = true }

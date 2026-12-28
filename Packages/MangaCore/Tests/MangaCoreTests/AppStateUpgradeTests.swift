@@ -309,6 +309,19 @@ final class AppStateUpgradeTests: XCTestCase {
         XCTAssertEqual(state.rules.levels(server: kavita), ["1": .blurred, "2": .hidden])
     }
 
+    /// A Not Tracked entry that can't be read costs only itself, and what
+    /// was saved is kept.
+    func testAnUnreadableNotTrackedEntryCostsOnlyItself() throws {
+        var json = try XCTUnwrap(SavedJSON.parse(Data(F.v1LibrarySelection.utf8)) as? [String: Any])
+        json["contentRules"] = ["filter": [:] as [String: Any],
+                                "untrackedCategories": [F.suwayomiID: 7, F.kavitaID: ["4", 5, "*"] as [Any]] as [String: Any]]
+        let (state, outcome) = try AppStateUpgrade.decode(SavedJSON.data(json))
+        XCTAssertEqual(state.rules.untrackedCategoryIDs(server: kavita), ["4", "*"])
+        XCTAssertEqual(state.rules.untrackedCategoryIDs(server: suwayomi), [])
+        XCTAssertFalse(state.rules.isActive, "nothing is hidden because of it")
+        XCTAssertEqual(outcome, .salvaged)
+    }
+
     /// What was saved is kept when content levels had to be replaced.
     func testUnreadableContentLevelsKeepACopyOfTheOriginal() throws {
         let unreadable: [[String: Any]] = [

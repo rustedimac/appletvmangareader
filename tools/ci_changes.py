@@ -66,6 +66,13 @@ IOS_ONLY = (
     "App/iOS-Info.plist",
     "App/Widgets-iOS/",
     "App/Widgets-iOS-Info.plist",
+    "App/MangaReaderiOS.entitlements",
+    "App/MangaReaderMac.entitlements",
+    "App/MacBridge/",
+    "App/Widgets-iOS.entitlements",
+    "App/WidgetsMac.entitlements",
+    "App/Notification-iOS/",
+    "App/Notification-iOS-Info.plist",
     "tools/ios_device_install.sh",
     "tools/ios_ui_smoke_tests.txt",
 )

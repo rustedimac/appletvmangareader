@@ -216,6 +216,20 @@ final class ReaderNavigatorTests: XCTestCase {
         XCTAssertFalse(n.isChapterComplete)
     }
 
+    /// Vertical reader: a long last image is at the top of the screen well
+    /// before it's read.
+    func testAVerticalChapterEndsAtItsBottom() {
+        var settings = ReaderSettings()
+        settings.mode = .webtoon
+        var n = nav(3, start: 2, settings: settings)
+        XCTAssertEqual(n.progressPage, 2)
+        XCTAssertFalse(n.isChapterComplete)
+        n.finishStrip()
+        XCTAssertTrue(n.isChapterComplete)
+        n.go(toPage: 0)
+        XCTAssertFalse(n.isChapterComplete, "back at the start, as in the page reader")
+    }
+
     func testPreloadNearestFirst() {
         let n = nav(10, start: 4) // 0, 1-2, 3-4, 5-6, 7-8, 9
         XCTAssertEqual(n.pagesToPreload(radius: 2), [3, 4, 5, 6, 1, 2, 7, 8, 0])

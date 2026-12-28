@@ -36,7 +36,7 @@ final class LookupModel {
     @ObservationIgnored private var glossTasks: [String: Task<Void, Never>] = [:]
     /// Languages whose meanings this launch already tried to fetch on its own.
     @ObservationIgnored private var glossesTriedOnce: Set<String> = []
-    @ObservationIgnored private let directory: URL
+    @ObservationIgnored let directory: URL
 
     /// KanjiVG stroke order for the kanji page (`LookupStrokes.swift`): its
     /// own small download, fetched the first time a kanji page opens.
@@ -50,6 +50,11 @@ final class LookupModel {
 
     private static let lastCheckKey = "lookup.dictionary.lastCheck"
 
+    /// The text read on pages, in files named by hashes of the pages' addresses.
+    nonisolated static let pageTextFolder =
+        (FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory)
+            .appendingPathComponent("LookUpPageText", isDirectory: true)
+
     init(defaults: UserDefaults = .standard, session: URLSession = .shared) {
         self.defaults = defaults
         self.session = session
@@ -57,8 +62,7 @@ final class LookupModel {
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory
         directory = support.appendingPathComponent("LookUp", isDirectory: true)
         files = LookupDictionaryFiles(directory: directory)
-        let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory
-        let pageText = PageTextCache(directory: caches.appendingPathComponent("LookUpPageText", isDirectory: true))
+        let pageText = PageTextCache(directory: Self.pageTextFolder)
         recognizer = PageTextRecognizer(cache: pageText)
         Task.detached(priority: .utility) { pageText.trimDisk() }
         #if DEBUG
@@ -364,7 +368,7 @@ final class LookupModel {
     private var indexFile: URL { directory.appendingPathComponent("index.json") }
 
     /// Always from the network: a file published since the last index has a new checksum.
-    private func fetchManifest(for files: LookupDictionaryFiles) async throws -> LookupDictionaryManifest {
+    func fetchManifest(for files: LookupDictionaryFiles) async throws -> LookupDictionaryManifest {
         try await fetchIndex().manifest(for: files)
     }
 
@@ -389,7 +393,7 @@ final class LookupModel {
         return index
     }
 
-    private func downloadFile(_ url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+    func downloadFile(_ url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         let delegate = DownloadProgress(progress)
         let (file, response) = try await session.download(from: url, delegate: delegate)
         guard let http = response as? HTTPURLResponse else { throw LookupDictionaryInstallError.badDownload }

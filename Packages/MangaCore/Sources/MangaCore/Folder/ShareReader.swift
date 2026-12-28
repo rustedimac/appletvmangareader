@@ -34,7 +34,7 @@ final class ShareReader: @unchecked Sendable {
     private(set) var readError: Error?
 
     init(size: Int, limit: Int, minimumRead: Int = ShareReader.blockSize, read: @escaping Reader) {
-        self.size = size
+        self.size = min(size, 1 << 50) // More than any file; the block sums can't overflow.
         self.limit = limit
         self.minimumRead = max(Self.blockSize, minimumRead)
         self.read = read

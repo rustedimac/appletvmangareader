@@ -16,18 +16,46 @@ final class WebtoonScrollView: UIScrollView {
     /// is. Worked out when asked, not on every scrolled frame.
     override var accessibilityValue: String? {
         get {
+            guard UITestingSeed.isUITesting else { return nil }
             var base = "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))"
             if let zoom = zoomReport?() { base += "; " + zoom }
+            if isFinished?() == true { base += "; finished" }
             guard let meter = meterReport?() else { return base }
             return base + "; meter: " + meter
         }
         set {}
     }
 
+    /// Where the reader is, as VoiceOver says it: the name of what has
+    /// focus on Apple TV.
+    var spokenPage: (() -> String?)?
+    override var accessibilityLabel: String? {
+        get { spokenPage?() }
+        set {}
+    }
+
+    #if os(iOS)
+    /// VoiceOver, Switch Control and Voice Control: a step on or back.
+    var onAccessibilityStep: ((_ forward: Bool) -> Void)?
+
+    /// Three fingers: the page follows them, as in any scroll view. The
+    /// system's own answer needs its scrolling on, and it is off here.
+    override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
+        switch direction {
+        case .up, .next: onAccessibilityStep?(true)
+        case .down, .previous: onAccessibilityStep?(false)
+        default: return false
+        }
+        return true
+    }
+    #endif
+
     /// The frame-rate meter's numbers, when it's on (`FrameMeter`), for UI tests.
     var meterReport: (() -> String)?
     /// "zoom=2.00" while pinched in (iPhone/iPad), for UI tests.
     var zoomReport: (() -> String?)?
+    /// Whether the chapter on screen counts as read to its end, for UI tests.
+    var isFinished: (() -> Bool)?
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let rest = presses.filter { !(onPress?($0.type, true) ?? false) }
@@ -226,7 +254,7 @@ final class WebtoonPageView: UIView {
         isAccessibilityElement = true
         spinner.stopAnimating()
         backgroundColor = .clear
-        accessibilityValue = "loaded"
+        accessibilityValue = UITestingSeed.isUITesting ? "loaded" : nil
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         tileLayers.forEach { $0.removeFromSuperlayer() }

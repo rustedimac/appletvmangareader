@@ -11,7 +11,8 @@ extension AppModel {
             // Pages and books in a background URLSession, so a long queue
             // goes on while the app is suspended (docs/DOWNLOADS.md §4).
             BackgroundFetcher.shared.activate()
-            downloads = DownloadManager(model: self, store: DownloadStore(), fetcher: BackgroundFetcher.shared)
+            downloads = DownloadManager(model: self, store: DownloadStore(recoveringFor: activeProfile.id),
+                                        fetcher: BackgroundFetcher.shared)
             return
         }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("UITestDownloads", isDirectory: true)
@@ -29,17 +30,29 @@ extension AppModel {
         if DownloadsDemo.usesBackgroundSession { BackgroundFetcher.shared.activate() }
         let manager = DownloadManager(model: self, store: store, fetcher: fetcher,
                                       settings: DownloadSettings(),
-                                      fixedNetwork: DownloadNetwork(isOnline: !DownloadsDemo.hasNoNetwork))
+                                      fixedNetwork: DownloadNetwork(isOnline: !DownloadsDemo.hasNoNetwork,
+                                                                    isCellular: DownloadsDemo.isCellular))
         manager.holdsQueue = DownloadsDemo.seedsStates
         downloads = manager
         DownloadsDemo.prepareServers(model: self)
         DownloadsDemo.seedLibrary(model: self)
     }
 
+    /// A server's client for a download `profile` asked for: its login and
+    /// its libraries, also while someone else, or a guest, is reading.
+    func downloadClient(for server: ServerConfig, profile: UUID) -> MangaServer {
+        guard profile != activeProfile.id else { return client(for: server) }
+        let state = savedState // a guest's own state knows no other profile
+        return ContentFilteredServer.wrapping(
+            makeClient(server, secrets.credential(profile: profile, server: server.id),
+                       state.selectedCategories(profile: profile, server: server.id), transport),
+            filter: state.contentFilter(profile: profile, server: server.id))
+    }
+
     /// The series page saved with its downloads, when `error` says the
     /// server couldn't be reached (docs/DOWNLOADS.md §5). The profile's
     /// own progress goes on top: queued pushes for a server it syncs to
-    /// (`ProgressSync.reconcile`, latest wins), or its local progress.
+    /// (`ProgressSync.reconcile`, furthest wins), or its local progress.
     /// Nil when there is no saved copy, the server answered (a deleted or
     /// hidden series keeps its error), or the content filter hides the
     /// series; with a filter on and no gate loaded for the server yet,
@@ -266,6 +279,22 @@ extension AppModel {
         guard ledger[activeProfile.id, ref] != nil else { return }
         ledger[activeProfile.id, ref] = nil
         downloads.store.saveAutoDownloadLedger(ledger)
+    }
+
+    /// A server was removed: what its series' checks saw goes, whoever's.
+    func forgetAutoDownload(server id: UUID) {
+        guard let downloads else { return }
+        let old = downloads.store.autoDownloadLedger
+        var ledger = old
+        ledger.removeServer(id)
+        if ledger != old { downloads.store.saveAutoDownloadLedger(ledger) }
+    }
+
+    /// Empties the cache of unpacked books (a server was removed). Downloads copy their pages out of it, so they stop
+    /// meanwhile and go on with the pages they have.
+    func emptyArchiveCache() async {
+        guard let downloads else { return await LocalArchiveCache.shared.removeAll() }
+        await downloads.whileStopped { await LocalArchiveCache.shared.removeAll() }
     }
 
     /// At foreground, back online and from background refresh: loads the

@@ -80,8 +80,9 @@ public struct ChapterDownloader: Sendable {
 
         let missing = pages.filter { saved[$0.index] == nil }
         for (position, page) in missing.enumerated() {
-            try Task.checkCancellation()
+            // First: a page saved just as the download was deleted made its folder again.
             try checkStillWanted(key)
+            try Task.checkCancellation()
             prefetch?(missing[position..<min(missing.count, position + Self.batchSize)].map(\.url))
             let data = try await fetchPage(page.url)
             try Task.checkCancellation()
@@ -99,6 +100,7 @@ public struct ChapterDownloader: Sendable {
             let data = try? Data(contentsOf: folder.appendingPathComponent(page.file))
             if data.flatMap(ImageDecoder.pixelSize(of:)) == nil {
                 saved[index] = nil
+                try checkStillWanted(key)
                 try? store.saveManifest(manifest(chapter, saved), for: key)
                 record(key, saved: saved, pageCount: pages.count)
                 throw DownloadError.pageDidNotDecode(index)
@@ -139,6 +141,7 @@ public struct ChapterDownloader: Sendable {
         try checkStillWanted(key)
         let book = try store.writeBook(data, kind: kind, for: key)
         let manifest = DownloadedChapter(chapter: chapter, pages: [], book: book)
+        try checkStillWanted(key)
         try store.saveManifest(manifest, for: key)
         guard store.localBook(book, key: key) != nil else { throw DownloadError.bookDidNotParse }
         let bytes = store.bytesOnDisk(key)

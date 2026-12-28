@@ -20,11 +20,12 @@ final class TapZonesUITests: XCTestCase {
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
-    /// Drags the options panel until `target` is on screen (iOS 27.2 can
-    /// refuse `swipeUp()` on the options: "visible frame is empty").
+    /// Drags the options panel until all of `target` is on screen (iOS 27.2 can
+    /// refuse `swipeUp()` on the options: "visible frame is empty"). A sliver
+    /// at the bottom counts as hittable, but a tap there closes the sheet.
     private func revealInOptions(_ target: XCUIElement, tries: Int = 10) {
         let panel = element("reader.options.panel").firstMatch
-        for _ in 0..<tries where !(target.exists && target.isHittable) {
+        for _ in 0..<tries where !(target.exists && target.isHittable && target.frame.maxY < window.frame.maxY - 34) {
             let from = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
             let to = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             from.press(forDuration: 0.05, thenDragTo: to)
@@ -248,7 +249,45 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertEqual(element("tapZones.series").label, "This series follows Default Reader Settings.")
     }
 
-    /// Settings > Default Reader Settings > Tap Zones: the page sets the
+    /// Opening Tap Zones makes room for all of it (the iPhone's sheet rises
+    /// to full height, the iPad's popover grows): every choice shows without
+    /// scrolling, and Back puts the height back (John, 2026-12-25). Screenshots in Light and Dark (sideways on iPad) for a look.
+    func testEditorOpensAtFullHeight() throws {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for appearance in ["light", "dark"] {
+            if appearance == "dark", UIDevice.current.userInterfaceIdiom == .pad {
+                XCUIDevice.shared.orientation = .landscapeLeft
+            }
+            launch(["-readerTapZones", "lShape", "-uiTestingAppearance", appearance])
+            element("reader.chrome.options").tap()
+            XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
+            let panel = element("reader.options.panel").firstMatch
+            let row = element("reader.menu.tapZones")
+            revealInOptions(row)
+            let before = panel.frame
+            row.tap()
+            let series = element("tapZones.series")
+            XCTAssertTrue(series.waitForExistence(slow: 5), "No Tap Zones page:\n\(app.debugDescription)")
+            sleep(1)
+            shoot("Tap Zones in the reader, \(appearance)")
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                XCTAssertGreaterThan(before.minY, window.frame.height * 0.4, "The options opened over the page")
+                XCTAssertLessThan(panel.frame.minY, window.frame.height * 0.2, "Tap Zones didn't raise the sheet")
+            }
+            let bottom = min(panel.frame.maxY, window.frame.maxY - 20)
+            XCTAssertLessThan(series.frame.maxY, bottom, "The last line is cut off: \(series.frame)")
+            let last = element("tapZones.layout.disabled").frame
+            XCTAssertLessThan(last.maxX, panel.frame.maxX, "The last layout is cut off: \(last)")
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(row.waitForExistence(slow: 5), "Back didn't return to the options")
+            sleep(1)
+            XCTAssertEqual(panel.frame.minY, before.minY, accuracy: 2, "Back didn't put the height back")
+            shoot("Options after Tap Zones, \(appearance)")
+            app.terminate()
+        }
+    }
+
+    /// Settings > Default Reader Settings > All Readers > Tap Zones: the page sets the
     /// default, with its diagram beside the choices on iPad. Screenshots in
     /// Light and Dark, upright and sideways, for a look.
     func testEditorInSettings() {
@@ -262,6 +301,7 @@ final class TapZonesUITests: XCTestCase {
             let readerDefaults = element("settings.readerDefaults")
             XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
             readerDefaults.tap()
+            element("readerDefaults.allReaders").tap()
             let row = element("readerDefaults.tapZones")
             for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp() }
             XCTAssertTrue(row.exists, "No Tap Zones row:\n\(app.debugDescription)")
@@ -320,6 +360,15 @@ final class TapZonesUITests: XCTestCase {
         sleep(1)
         point(0.5, 0.78).tap()
         expectPage("2 / 6")
+    }
+
+    /// The zones don't hold a swipe back: down still closes the reader
+    /// (John, 2026-12-23).
+    func testSwipeDownClosesWhileTheOverlayShows() {
+        launch(["-tapZoneOverlay", "-readerDemoCover"])
+        XCTAssertTrue(element("reader.tapZones.overlay").waitForExistence(slow: 5), "No tap zone overlay at first open")
+        point(0.5, 0.35).press(forDuration: 0.05, thenDragTo: point(0.5, 0.85))
+        XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 5 * ciSlow), "The swipe down didn't close the reader")
     }
 
     /// The zones show at the first reader open after each launch, not

@@ -100,8 +100,7 @@ final class SectionRowBackUITests: XCTestCase {
         remote.press(.up)
         Thread.sleep(forTimeInterval: 0.5)
         XCTAssertTrue(focus(app.tabBars.buttons["Library"], .right))
-        let server = app.buttons["library.server.Demo Kavita"]
-        select(server)
+        selectServer("Demo Kavita")
         let all = app.buttons["category.all"]
         let short = app.buttons["category.short"]
         XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 10))
@@ -116,6 +115,6 @@ final class SectionRowBackUITests: XCTestCase {
         XCTAssertTrue(short.hasFocus, "first Back didn't land on the open library: \(focusedDescription())")
 
         back()
-        XCTAssertTrue(server.waitForExistence(timeout: 5), "second Back didn't go back to the server list")
+        XCTAssertTrue(app.buttons["library.server.Demo Kavita"].waitForExistence(timeout: 5), "second Back didn't go back to the server list")
     }
 }

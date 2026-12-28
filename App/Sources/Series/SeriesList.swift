@@ -20,7 +20,14 @@ struct SeriesList: View {
     var rightToLeft = false
     /// Lets the library move focus to a row (A–Z jump).
     var focus: FocusState<SeriesRef?>.Binding? = nil
+    /// See `SeriesGrid`.
+    var total: Int?
+    var hasMore = false
     var onShow: (Int) -> Void = { _ in }
+    #if os(iOS)
+    @Environment(\.openSeriesSwipe) private var openSwipe
+    @Environment(\.seriesSelection) private var selection
+    #endif
 
     var body: some View {
         #if os(tvOS)
@@ -44,17 +51,46 @@ struct SeriesList: View {
         #else
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
-                SeriesListRow(series: item, showsServer: showsServer)
+                row(item)
                     .cardRow(last: index == series.count - 1, separatorLeading: SeriesListRow.coverWidth + Space.m)
                     .id(item.ref)
                     .onAppear { onShow(index) }
             }
         }
+        #if targetEnvironment(macCatalyst)
+        .macBlock(series, total: total, hasMore: hasMore)
+        #endif
         .padding(.vertical, Space.s)
         .accessibilityIdentifier("series.list")
         #endif
     }
+
+    #if os(iOS)
+    /// Where the page allows it, a swipe left favorites the series, or
+    /// unfavorites it (John, 2026-12-24). None while selecting: a slide
+    /// picks series then.
+    @ViewBuilder
+    private func row(_ item: SeriesSummary) -> some View {
+        let row = SeriesListRow(series: item, showsServer: showsServer)
+        if let openSwipe {
+            let favorite = model.isFavorite(item.ref)
+            row.rowSwipe(favorite ? "Unfavorite" : "Favorite", symbol: favorite ? "heart.slash" : "heart",
+                         identifier: "poster.swipe.favorite", enabled: selection?.isActive != true,
+                         id: "\(item.id)", openRow: openSwipe, edge: .trailing) { model.toggleFavorite(item) }
+        } else {
+            row
+        }
+    }
+    #endif
 }
+
+#if os(iOS)
+extension EnvironmentValues {
+    /// The list row a short swipe left open; nil where rows don't swipe
+    /// (Collection: a swipe turns its pages).
+    @Entry var openSeriesSwipe: Binding<String?>?
+}
+#endif
 
 #if os(tvOS)
 /// The Apple TV list: two equal columns across the 1,760 pt safe width.
@@ -83,6 +119,15 @@ struct SeriesListRow: View {
     #if os(iOS)
     /// The Library list's selection; nil where the page offers no Select.
     @Environment(\.seriesSelection) private var selection
+    @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
+    #endif
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSeriesPage) private var macPage
+    @Environment(\.macBlock) private var macBlock
+    /// In a table (`MacSeriesTable`): its columns, and the row's place in it.
+    var tableColumns: [(column: MacColumn, width: CGFloat)]?
+    var number = 0
+    var savedUnread: Int?
     #endif
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
@@ -96,10 +141,65 @@ struct SeriesListRow: View {
         } else {
             tvRow
         }
+        #elseif targetEnvironment(macCatalyst)
+        if let tableColumns { tableRow(tableColumns) } else { touchRow }
         #else
         touchRow
         #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    private func tableRow(_ columns: [(column: MacColumn, width: CGFloat)]) -> some View {
+        let shown = badgeSeries, badges = macBadges(shown)
+        let isSelected = macBlock.map { macPage?.selection.isSelected(MacSlot(block: $0, ref: series.ref)) == true } ?? false
+        return MacTableCells(columns: columns, isSelected: isSelected) { column in
+            switch column {
+            case .title: MacTableName(series: series, isSelected: isSelected, showsFavorite: showsFavoriteMark)
+            case .unread:
+                trailing(badges.corner, style: isSelected ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.secondary))
+            default: Text(text(column, shown) ?? "")
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(series.title)
+        .accessibilityValue(([showsFavoriteMark ? "Favorite" : "", model.blurNote(series)]
+            + columns.compactMap { spoken($0.column, shown, badges) }).filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+        .seriesMenu(series, title: [series.title])
+        .macSelectable(series, isRow: true, fill: AppColor.tintFill)
+        .help(series.title) // outside the menu
+        .onAppear { requestCountIfNeeded(.off) } // what the covers' badge needs
+        .onDisappear { model.seriesCounts.cancel(series.ref) }
+    }
+
+    /// The cover's, or the unread chapters saved with a favorite.
+    private func macBadges(_ shown: SeriesSummary) -> PosterBadges {
+        let badges = PosterBadges(series: shown, caption: .off)
+        guard badges.corner == .none, let savedUnread else { return badges }
+        return PosterBadges(corner: savedUnread > 0 ? .unread(savedUnread) : .finished, progress: badges.progress)
+    }
+
+    private func text(_ column: MacColumn, _ shown: SeriesSummary) -> String? {
+        switch column {
+        case .number: number.formatted()
+        case .author: shown.authorLine
+        case .lastRead: model.lastRead(series.ref).map { TableDay.text($0) }
+        case .added: series.serverAddedAt.map { TableDay.text($0) }
+        case .type: series.format.map { $0 == .images ? "Comic" : $0.browseTitle }
+        case .server: serverName
+        default: nil
+        }
+    }
+
+    /// "Last Read Yesterday": the row is read as one line.
+    private func spoken(_ column: MacColumn, _ shown: SeriesSummary, _ badges: PosterBadges) -> String? {
+        switch column {
+        case .title, .number: nil
+        case .unread: badges.accessibilityValue
+        default: text(column, shown).map { "\(column.title) \($0)" }
+        }
+    }
+    #endif
 
     #if os(tvOS)
     /// A link to the series, or a button where a link can't reach the
@@ -172,12 +272,26 @@ struct SeriesListRow: View {
     #endif
 
     #if os(iOS)
+    /// On the Mac a click selects (`macSelectable`).
+    @ViewBuilder
+    private func opener<Content: View>(@ViewBuilder label: () -> Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        if macPage != nil {
+            label().accessibilityElement(children: .ignore)
+        } else {
+            NavigationLink(value: series, label: label)
+        }
+        #else
+        NavigationLink(value: series, label: label)
+        #endif
+    }
+
     private var touchRow: some View {
         let style = PosterCaption.chapters
         let shown = badgeSeries
         let badges = PosterBadges(series: shown, caption: style)
         let blurred = model.isBlurred(series)
-        return NavigationLink(value: series) {
+        return opener {
             HStack(spacing: Space.m) {
                 // While selecting, the checkbox leads the row (John,
                 // 2026-12-14).
@@ -193,6 +307,9 @@ struct SeriesListRow: View {
                     Text(series.title)
                         .foregroundStyle(.primary)
                         .lineLimit(2) // full-text: long-press menu
+                        #if targetEnvironment(macCatalyst)
+                        .macSelectedName(series.ref)
+                        #endif
                         .accessibilityIdentifier("poster.title.\(series.ref.seriesID)")
                     if let detail = detail(badges) {
                         Text(detail)
@@ -208,6 +325,12 @@ struct SeriesListRow: View {
                     }
                 }
                 Spacer(minLength: Space.s)
+                if showsFavoriteMark {
+                    Image(panelName: "heart.fill")
+                        .textStyle(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
                 trailing(badges.corner)
             }
             .padding(.vertical, RowCardMetrics.verticalInset)
@@ -216,16 +339,24 @@ struct SeriesListRow: View {
         .buttonStyle(.plain)
         .accessibilityLabel(serverName.map { "\(series.title), \($0)" } ?? series.title)
         // Same as the poster: a Blurred cover says so (content levels).
-        .accessibilityValue([model.blurNote(series), badges.accessibilityValue]
+        .accessibilityValue([showsFavoriteMark ? "Favorite" : "", model.blurNote(series), badges.accessibilityValue]
             .filter { !$0.isEmpty }.joined(separator: ", "))
         .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
         // The shared series menu, titled with the whole title and detail line.
         .seriesMenu(series, title: [series.title, detail(badges)], select: selection?.menuSelect(series))
+        #if targetEnvironment(macCatalyst)
+        .macSelectable(series, isRow: true)
+        #endif
         // While selecting, a tap picks the series (`selectable`).
         .selectable(in: selection, item: series, label: serverName.map { "\(series.title), \($0)" } ?? series.title,
                     identifier: "poster.\(series.ref.seriesID)")
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
+    }
+
+    /// The poster's heart, by the same rules.
+    private var showsFavoriteMark: Bool {
+        !hidesFavoriteMark && model.browsePreferences.showsFavoriteMark && model.isFavorite(series.ref)
     }
 
     private func detail(_ badges: PosterBadges) -> String? {
@@ -235,18 +366,18 @@ struct SeriesListRow: View {
     #endif
 
     @ViewBuilder
-    private func trailing(_ corner: PosterBadges.Corner) -> some View {
+    private func trailing(_ corner: PosterBadges.Corner, style: AnyShapeStyle = AnyShapeStyle(.secondary)) -> some View {
         switch corner {
         case .unread(let n):
             // Information, not a control: plain secondary digits like a
             // mail count, no tinted capsule (the row itself is the button).
             Text("\(n)")
                 .textStyle(.caption, digits: true)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(style)
                 .accessibilityLabel("\(n) unread")
         case .finished:
             Image(panelName: "checkmark.circle.fill")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(style)
                 .accessibilityLabel("Finished")
         case .none:
             EmptyView()

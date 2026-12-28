@@ -24,13 +24,14 @@ import MangaCore
 /// takes two-finger gestures.
 struct PageSwipeRecognizer: UIGestureRecognizerRepresentable {
     struct Value {
-        /// Since the finger touched down, in window points (the reader
-        /// itself moves during a swipe down to close).
+        /// Since the finger touched down, in window points.
         var translation: CGSize
         /// Where the finger touched down, in the modified view's space.
         var startLocation: CGPoint
         /// Points per second, from the last few moves.
         var velocity: CGSize
+        /// The system took the drag away (a call, Control Center).
+        var isCancelled: Bool
     }
 
     var isEnabled: Bool
@@ -66,7 +67,7 @@ struct PageSwipeRecognizer: UIGestureRecognizerRepresentable {
         let translation = recognizer.translation
         let value = Value(translation: translation,
                           startLocation: CGPoint(x: local.x - translation.width, y: local.y - translation.height),
-                          velocity: recognizer.velocity)
+                          velocity: recognizer.velocity, isCancelled: recognizer.state == .cancelled)
         switch recognizer.state {
         case .began, .changed: changed(value)
         case .ended, .cancelled: ended(value)

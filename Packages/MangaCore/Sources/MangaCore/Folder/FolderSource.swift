@@ -72,7 +72,7 @@ public struct FolderError: Error, LocalizedError, Equatable, Sendable {
     /// The answer was that this login may not open it, or that it's gone,
     /// unlike a failed connection or a listing that couldn't be read.
     public var isRefusal: Bool
-    /// The connection was lost before an answer came.
+    /// Nothing answered, or the connection was lost before an answer came.
     public var isUnanswered: Bool
 
     public init(_ message: String, isRefusal: Bool = false, isUnanswered: Bool = false) {

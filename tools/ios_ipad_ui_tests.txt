@@ -16,4 +16,11 @@ BookLinksUITests
 BookVerticalUITests
 BookVoiceOverUITests
 BookFixedLayoutUITests
+BookRightToLeftUITests
 MultiSelectUITests
+IPadShellUITests
+BookPageBarUITests
+ReaderAnnotationsUITests
+SettingsRowLayoutUITests
+BookWebProcessUITests
+ServerCardsUITests

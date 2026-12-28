@@ -26,6 +26,11 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
         return try await base.pages(for: chapter)
     }
 
+    public func page(_ index: Int, of chapter: Chapter) async throws -> PageDescriptor? {
+        if let local = offlinePages(chapter), !local.isEmpty { return local.first { $0.index == index } }
+        return try await base.page(index, of: chapter)
+    }
+
     /// A downloaded chapter's first page, so its tile shows offline;
     /// otherwise the server's cover.
     public func chapterCoverURL(for chapter: Chapter) async -> URL? {
@@ -47,6 +52,7 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
         try await base.series(in: category, page: page, pageSize: pageSize, sort: sort)
     }
     public var libraryFilterSupport: LibraryFilterSupport { base.libraryFilterSupport }
+    public var filtersTitles: Bool { base.filtersTitles }
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         try await base.series(in: category, page: page, pageSize: pageSize, sort: sort, filter: filter)
@@ -87,6 +93,7 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
     public func contentFacets() async throws -> ContentFacets { try await base.contentFacets() }
     public func people() async throws -> [Person] { try await base.people() }
     public func publishers() async throws -> [String] { try await base.publishers() }
+    public func languages() async throws -> [String] { try await base.languages() }
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         try await base.hiddenSeriesIDs(for: filter)
     }

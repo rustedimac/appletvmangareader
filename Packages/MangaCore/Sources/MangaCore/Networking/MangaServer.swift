@@ -28,6 +28,10 @@ public protocol MangaServer: Sendable {
     /// only these. Default: none.
     var libraryFilterSupport: LibraryFilterSupport { get }
 
+    /// Whether `series(in:…filter:)` finds `LibraryFilter.title` in the whole
+    /// category. Default: no, and the app looks through all of it.
+    var filtersTitles: Bool { get }
+
     /// Whether several pages of `series(in:)` may be asked for at once
     /// (`WholeCategory`). Default: yes.
     var loadsPagesInParallel: Bool { get }
@@ -112,6 +116,12 @@ public protocol MangaServer: Sendable {
     /// Page URLs (and sizes, when the server knows them) for a chapter.
     func pages(for chapter: Chapter) async throws -> [PageDescriptor]
 
+    /// One page, to show outside the reader (a bookmark's picture). The
+    /// default takes it from `pages(for:)`. Suwayomi's list can change the
+    /// read page (KOReader sync), so it never asks for that here. Wrapper
+    /// servers must forward it.
+    func page(_ index: Int, of chapter: Chapter) async throws -> PageDescriptor?
+
     /// The picture for the chapter's tile in a series page's chapter grid
     /// (`BrowsePreferences.chapterLayout`), only where it costs no more
     /// than a cover: the server's chapter cover, or a first page whose
@@ -149,6 +159,10 @@ public protocol MangaServer: Sendable {
     /// where the server can't filter by publisher (`.publishers`).
     func publishers() async throws -> [String]
 
+    /// The language codes of the server's series, as it spells them, for
+    /// Search's Language list (`.languages`).
+    func languages() async throws -> [String]
+
     /// Ids of the library series `filter` hides (genres, tags, age rating).
     /// Empty when the filter is inactive. Throws rather than guessing, so
     /// callers can fail closed. `ContentFilteredServer` uses this to filter
@@ -169,6 +183,10 @@ public protocol MangaServer: Sendable {
 public extension MangaServer {
     func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? { series.serverReadingStyle }
 
+    func page(_ index: Int, of chapter: Chapter) async throws -> PageDescriptor? {
+        try await pages(for: chapter).first { $0.index == index }
+    }
+
     /// None: finding a first page through `pages(for:)` opens the chapter
     /// (Calibre downloads the book, Suwayomi may have to fetch it from its
     /// source), too much for every tile of a grid.
@@ -180,6 +198,8 @@ public extension MangaServer {
     func people() async throws -> [Person] { [] }
 
     func publishers() async throws -> [String] { [] }
+
+    func languages() async throws -> [String] { [] }
 
     /// A backend that can't tell what a filter hides fails closed: with an
     /// active filter it shows nothing rather than everything.
@@ -223,6 +243,8 @@ public extension MangaServer {
 
     var libraryFilterSupport: LibraryFilterSupport { [] }
 
+    var filtersTitles: Bool { false }
+
     var loadsPagesInParallel: Bool { true }
 
     func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
@@ -254,6 +276,24 @@ public extension MangaServer {
         // JPEG.
         request.setValue(imageAcceptHeader, forHTTPHeaderField: "Accept")
         return authorize(request)
+    }
+
+    /// Runs `fetch` with the request for a page or cover, and once more
+    /// with a new login when the server says the one it carried ran out
+    /// (Suwayomi's lasts five minutes; Stump's runs out too).
+    func withImageRequest<T>(_ url: URL, _ fetch: (URLRequest) async throws -> T) async throws -> T {
+        let request = imageRequest(url)
+        do {
+            return try await fetch(request)
+        } catch MangaError.unauthorized {
+            let renewed = switch unfiltered {
+            case let server as SuwayomiClient: try await server.renewLogin(refused: request)
+            case let server as StumpClient: try await server.renewLogin(refused: request)
+            default: false
+            }
+            guard renewed else { throw MangaError.unauthorized }
+            return try await fetch(imageRequest(url))
+        }
     }
 }
 
@@ -291,6 +331,9 @@ public enum MangaServerFactory {
                                   loginMode: credential?.suwayomiLogin, categoryScope: categoryScope, transport: transport)
         case .komga:
             return KomgaClient(config: config, apiKey: credential?.apiKey, username: credential?.username,
+                               password: credential?.password, categoryScope: categoryScope, transport: transport)
+        case .stump:
+            return StumpClient(config: config, apiKey: credential?.apiKey, username: credential?.username,
                                password: credential?.password, categoryScope: categoryScope, transport: transport)
         case .opds:
             return OPDSClient(config: config, username: credential?.username, password: credential?.password,

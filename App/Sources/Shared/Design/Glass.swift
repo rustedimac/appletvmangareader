@@ -36,6 +36,11 @@ extension View {
     /// `shape`.
     func glassChrome<S: Shape>(in shape: S) -> some View {
         glassEffect(.regular, in: shape) // chrome-ok: shared chrome surface, holds controls
+            #if targetEnvironment(macCatalyst)
+            // In a window behind another the glass loses its rim, and the
+            // reader's bars their edge on a dark page.
+            .overlay { shape.stroke(Color.primary.opacity(0.12), lineWidth: 1).allowsHitTesting(false) }
+            #endif
     }
 
     /// A full-bleed glass surface (drawers, the page scrubber): the glass
@@ -102,6 +107,8 @@ enum ReaderPill {
     /// Apple TV: inside the 60 pt title-safe area (TVs may crop the edge).
     /// Touch screens: 24 pt.
     static let bottomInset: CGFloat = platformValue(tv: 60, touch: 24)
+    /// Touch screens: clear of the page bar, which ends 69 pt up.
+    static let abovePageBar: CGFloat = 80
     /// A second pill in the row above the page number: the page number's
     /// inset, its height (caption text plus 6 pt above and below) and
     /// `gap` between the two.

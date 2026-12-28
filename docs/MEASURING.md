@@ -59,6 +59,8 @@ opens a long demo chapter (`-readerBookLong`) three times and fails if a
 book opens without WebKit, the first open takes 1.5 s or more on a device
 (a simulator, where WebKit's first page alone takes 4 to 11 s, only prints it), or the
 faster reopen 0.8 s or more, after waiting for the web view made at launch (`book-web-warm`). It prints a `BOOK-OPEN` line.
+On Apple TV `BookTextKit2UITests` opens the same chapter with TextKit 2 and
+with TextKit 1 and fails unless TextKit 2 is at least twice as fast.
 
 `ChapterOpenSpeedUITests` (tvOS and iOS UI tests) open the demo reader's
 first chapter three launches over: once cold, then closed and reopened

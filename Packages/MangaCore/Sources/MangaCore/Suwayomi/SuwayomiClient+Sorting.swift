@@ -17,13 +17,16 @@ extension SuwayomiClient {
     }
 
     /// The whole category is in memory, so every filter runs here.
-    public var libraryFilterSupport: LibraryFilterSupport { .all }
+    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union(.missingNames) }
+
+    public var filtersTitles: Bool { true }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         guard let id = Int(category.id) else { throw MangaError.notFound }
         let all: [SuwayomiGridManga]
-        if page > 1, let cached = await gridCache.get(categoryID: id) {
+        // A first page is a refresh, but not one more pause in typing.
+        if page > 1 || !filter.titleWords.isEmpty, let cached = await gridCache.get(categoryID: id) {
             all = cached
         } else {
             all = try await fetchGrid(categoryID: id)
@@ -124,8 +127,9 @@ struct SuwayomiGridManga: Decodable, @unchecked Sendable {
 
     /// Read progress counts chapters: unread out of the total.
     func matches(_ filter: LibraryFilter) -> Bool {
-        filter.matches(status: PublicationStatus(suwayomi: status), unread: manga.unreadCount,
-                       total: chapterCount, genres: genre)
+        filter.matches(title: manga.title)
+            && filter.matches(status: PublicationStatus(suwayomi: status), unread: manga.unreadCount,
+                              total: chapterCount, genres: genre)
     }
 
     var chapterCount: Int? { chapters?.totalCount }
@@ -134,11 +138,11 @@ struct SuwayomiGridManga: Decodable, @unchecked Sendable {
     /// builds send milliseconds); zero means never.
     func date(for sort: LibrarySort) -> Date? {
         let raw: Double?
-        switch sort {
+        switch sort.field {
         case .recentlyAdded: raw = inLibraryAt?.value
         case .recentlyUpdated: raw = latestFetchedChapter?.fetchedAt?.value
         case .recentlyRead: raw = lastReadChapter?.lastReadAt?.value
-        case .titleAscending, .titleDescending, .authorAscending, .random: raw = nil
+        default: raw = nil
         }
         guard let raw, raw > 0 else { return nil }
         return Date(timeIntervalSince1970: raw > 1e11 ? raw / 1000 : raw)

@@ -46,13 +46,22 @@ public enum PageLayout: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 
     /// What a new profile starts with: one page on iPhone and iPad (a
-    /// phone held upright has no room for two), two pages on Apple TV.
-    public static var platformDefault: PageLayout {
+    /// phone held upright has no room for two), two pages on Apple TV. An
+    /// iPhone Duo starts on Automatic: closed it shows one page, held open
+    /// wide a page on each half.
+    public static let platformDefault: PageLayout = {
         #if os(iOS)
-        return .single
+        var system = utsname()
+        uname(&system)
+        let machine = withUnsafeBytes(of: &system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        return touchDefault(model: ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine)
         #else
         return .double
         #endif
+    }()
+
+    static func touchDefault(model: String) -> PageLayout {
+        model == "iPhone19,4" ? .automatic : .single // iPhone Duo
     }
 
     /// The choices a picker offers, in order. `touch` (iPhone, iPad) adds
@@ -260,40 +269,27 @@ public enum KomaView: String, Codable, CaseIterable, Sendable, Identifiable {
     public func title(tv: Bool) -> String { tv && self == .strip ? KomaView.pair.title : title }
 }
 
-/// When 4-koma pages are read two panels at a time (John, 2026-12-20):
-/// the default is one of the first three, a series can be set On or Off.
+/// Panel by Panel: whether 4-koma pages are read two panels at a time, by
+/// default or in one series. Automatic or Off, nothing else (John,
+/// 2026-12-23); "tagged" and "on" from older versions load as Automatic
+/// (`ReaderSettings` falls back to the default).
 public enum FourKoma: String, Codable, CaseIterable, Sendable, Identifiable {
-    /// Series with a 4-Koma genre or tag on the server.
-    case tagged
     /// Every series: pages that don't look like 4-koma show whole.
     case automatic
     case off
-    case on
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
-        case .tagged: return "4-Koma Tag Only"
         case .automatic: return "Automatic"
         case .off: return "Off"
-        case .on: return "On"
         }
     }
 
-    /// The choices in Default Reader Settings, and for one series.
-    public static let defaultChoices: [FourKoma] = [.tagged, .automatic, .off]
-    public static let seriesChoices: [FourKoma] = [.on, .off]
-
-    /// Whether pages are looked at as 4-koma, for a series that does or
-    /// doesn't have the tag.
-    public func isOn(tagged: Bool) -> Bool {
-        switch self {
-        case .on, .automatic: return true
-        case .tagged: return tagged
-        case .off: return false
-        }
-    }
+    /// Under the row in Default Reader Settings.
+    public static let help = "4-koma pages zoom two panels at a time. Automatic finds them in any series; "
+        + "turn it off for one series from the reader menu."
 
     /// "4-Koma", "4koma", "Yonkoma" and the like, in genres or tags.
     public static func isTag(_ names: [String]) -> Bool {
@@ -331,9 +327,9 @@ public enum DoubleTapZoom: String, Codable, CaseIterable, Sendable, Identifiable
     /// One line under the row saying what the choice does to taps.
     public var detail: String {
         switch self {
-        case .off: return "Every tap acts at once. Pinch to zoom."
-        case .center: return "Double tap where a tap shows the controls. Taps that turn the page act at once."
-        case .everywhere: return "Double tap anywhere. Taps that turn the page wait a moment for a second tap."
+        case .off: return DeviceName.words("Every tap acts at once. Pinch to zoom.")
+        case .center: return DeviceName.words("Double tap where a tap shows the controls. Taps that turn the page act at once.")
+        case .everywhere: return DeviceName.words("Double tap anywhere. Taps that turn the page wait a moment for a second tap.")
         }
     }
 }
@@ -434,6 +430,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// Flip spread pairing by one page, for when pairs come out wrong.
     public var shiftPairing: Bool
     public var background: ReaderBackground
+    /// Draw pages a little darker while the app is dark. Off by default.
+    public var dimsInDarkMode: Bool
     /// Webtoon column width as a fraction of screen width (0.3...1.0).
     public var webtoonWidth: Double
     /// Points scrolled per remote press in webtoon mode, as a fraction of
@@ -498,6 +496,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// "zh-Hans"); empty follows the device's language (`LookupLanguage`).
     /// Ignored on Apple TV.
     public var lookUpLanguage: String
+    /// Look Up: the language a held page is read in. Automatic reads it as
+    /// Japanese and, when that finds none, as Korean (John, 2026-12-22).
+    /// Ignored on Apple TV.
+    public var lookUpPageLanguage: LookUpPageLanguage
     /// iPad: whether the Apple Pencil draws on a page at any time or only
     /// while Annotate is on. Ignored on iPhone and Apple TV.
     public var pencilDraws: ApplePencilDraws
@@ -537,10 +539,12 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 brightnessSlide: Bool = false,
                 lookUp: Bool = true,
                 lookUpLanguage: String = "",
+                lookUpPageLanguage: LookUpPageLanguage = .automatic,
                 pencilDraws: ApplePencilDraws = .always,
                 showsProgressStrip: Bool = true,
-                fourKoma: FourKoma = .tagged,
-                komaView: KomaView = .strip) {
+                fourKoma: FourKoma = .automatic,
+                komaView: KomaView = .strip,
+                dimsInDarkMode: Bool = false) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -566,10 +570,12 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.brightnessSlide = brightnessSlide
         self.lookUp = lookUp
         self.lookUpLanguage = lookUpLanguage
+        self.lookUpPageLanguage = lookUpPageLanguage
         self.pencilDraws = pencilDraws
         self.showsProgressStrip = showsProgressStrip
         self.fourKoma = fourKoma
         self.komaView = komaView
+        self.dimsInDarkMode = dimsInDarkMode
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -581,12 +587,14 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case brightnessSlide
         case lookUp = "holdLookUp"
         case lookUpLanguage
+        case lookUpPageLanguage
         case pencilDraws
         case halfPageZoom
         case pageTimerBorder
         case showsProgressStrip
         case fourKoma
         case komaView
+        case dimsInDarkMode
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -623,10 +631,12 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
         lookUp = value(.lookUp, d.lookUp)
         lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
+        lookUpPageLanguage = value(.lookUpPageLanguage, d.lookUpPageLanguage)
         pencilDraws = value(.pencilDraws, d.pencilDraws)
         showsProgressStrip = value(.showsProgressStrip, d.showsProgressStrip)
         fourKoma = value(.fourKoma, d.fourKoma)
         komaView = value(.komaView, d.komaView)
+        dimsInDarkMode = value(.dimsInDarkMode, d.dimsInDarkMode)
     }
 
     public static let `default` = ReaderSettings()
@@ -651,13 +661,14 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         }
     }
 
-    /// Spreads for a chapter under these settings.
-    public func layout(for sizes: [PageSize?]) -> SpreadLayout {
+    /// Spreads for a chapter under these settings. `alone`: pages that never
+    /// share the screen (4-koma pages read panel by panel).
+    public func layout(for sizes: [PageSize?], alone: Set<Int> = []) -> SpreadLayout {
         // Automatic is resolved by the reader before it gets here
         // (`ReaderSession.layoutSettings`); unresolved, it's a wide screen.
         switch (mode, layout.resolved(portrait: false)) {
         case (.paged, .double):
-            return SpreadLayout(sizes: sizes, firstPageAlone: firstPageAlone, shift: shiftPairing)
+            return SpreadLayout(sizes: sizes, alone: alone, firstPageAlone: firstPageAlone, shift: shiftPairing)
         case (.paged, .single) where splitWidePages:
             return .singles(splitting: sizes, direction: direction)
         default:

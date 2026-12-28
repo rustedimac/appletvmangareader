@@ -37,7 +37,7 @@ struct AddToWordListIntent: AppIntent {
         words.bind(model)
         let phrase = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(TextLimit.bookmarkNote.max))
         guard !phrase.isEmpty else { return .result(dialog: "There's no text to add.") }
-        let entry = WordListEntry.phrase(text: phrase)
+        let entry = WordListEntry.phrase(language: LookupSession.isKorean(phrase) ? "ko" : "ja", text: phrase)
         if words.list.contains(entry.id) { return .result(dialog: "It's already in your Word List.") }
         words.save(entry, at: nil)
         return .result(dialog: "Added to your Word List.")
