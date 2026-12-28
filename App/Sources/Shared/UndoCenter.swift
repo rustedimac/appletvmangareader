@@ -73,10 +73,14 @@ final class UndoCenter {
     }
 
     /// Only said, with nothing to take back.
-    func say(_ text: String) {
-        let notice = Notice(text: text, systemImage: "")
+    func say(_ text: String) { show(Notice(text: text, systemImage: "")) }
+
+    /// The notice is about the change Undo takes back, not an older one.
+    var offersNotice: Bool { notice != nil && notice?.id == offer?.id }
+
+    private func show(_ notice: Notice) {
         self.notice = notice
-        UIAccessibility.post(notification: .announcement, argument: text)
+        UIAccessibility.post(notification: .announcement, argument: notice.text)
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: Self.said)
             if self?.notice?.id == notice.id { self?.notice = nil }
@@ -93,7 +97,7 @@ final class UndoCenter {
         let offer = Offer(id: notice.id, name: name, isStill: isStill, undo: undo)
         guard collected == nil else { collected?.append(offer); return }
         self.offer = offer
-        say(text)
+        show(notice)
         guard isStill == nil else { return }
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: Self.duration)

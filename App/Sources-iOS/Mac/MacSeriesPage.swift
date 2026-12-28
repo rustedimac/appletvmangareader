@@ -783,7 +783,7 @@ private struct MacNoticeLine: View {
             Text(center.notice?.text ?? text)
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("mac.count")
-            if center.notice != nil, center.hasOffer {
+            if center.offersNotice {
                 Button("Undo") { center.undo() }
                     .accessibilityIdentifier("mac.undo")
             }
