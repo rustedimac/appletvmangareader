@@ -75,9 +75,9 @@ private struct IOSServerRow: View {
                 // Words only, each on its own line, as on the Library's cards.
                 VStack(alignment: .leading, spacing: Space.xs) {
                     name
+                    statusLabel
                     subtitleText
                     badges
-                    statusLabel
                 }
             } else {
                 Label {
@@ -169,7 +169,7 @@ private struct IOSServerRow: View {
                 StatusDotLabel(issue.title, dot: .red, text: AppColor.errorText)
             }
         case .notSignedIn:
-            StatusDotLabel(server.kind == .kavita ? "Not signed in" : "No login", dot: .red, text: AppColor.errorText)
+            StatusDotLabel("Sign-in needed", dot: .red, text: AppColor.errorText)
         case .checking, .turnedOff:
             EmptyView()
         }
