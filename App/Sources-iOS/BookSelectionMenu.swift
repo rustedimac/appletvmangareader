@@ -64,6 +64,7 @@ struct BookSelectionOverlay: View {
             button("Look Up", id: "book.selection.lookUp") { session.textLookUp = selection.text }
             Divider().frame(height: Size.minTarget / 2)
             ShareLink(item: selection.text) { label("Share") }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("book.selection.share")
         }
         .font(AppFont.ui(.subheadline, weight: .semibold))
