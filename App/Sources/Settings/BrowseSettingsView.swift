@@ -63,6 +63,7 @@ struct BrowseSettingsView: View {
                 SettingsHeader("Row Style")
             }
 
+            #if !targetEnvironment(macCatalyst) // no bar there
             Section {
                 Toggle("Show On Deck", isOn: Binding(
                     get: { model.showsOnDeck },
@@ -71,8 +72,9 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("On Deck")
             } footer: {
-                SettingsFooter("Keeps the book you're reading in a small bar at the bottom. \(Platform.isMac ? "Drag" : "Swipe") it sideways to put it away.")
+                SettingsFooter("Keeps the book you're reading in a small bar at the bottom. Swipe it sideways to put it away.")
             }
+            #endif
 
             Section {
                 SettingsPicker("Server Rows", selection: binding(\.home.serverRows),

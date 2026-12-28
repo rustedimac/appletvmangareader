@@ -65,7 +65,14 @@ final class AppModel {
     @ObservationIgnored var listedSeriesRefreshedAt: [SeriesRef: Date] = [:]
     /// True while the "Who's reading?" picker is showing. Set at launch when
     /// there's more than one profile, and by "Switch Profile" in Settings.
-    var isPickingProfile = false
+    var isPickingProfile = false {
+        didSet {
+            #if targetEnvironment(macCatalyst)
+            // The Dock menu names nobody's books meanwhile.
+            MacRecents.fillDock(self)
+            #endif
+        }
+    }
     /// True when the picker was opened from inside the app (Settings,
     /// Home's avatar, Siri), so Back closes it and goes back to where the
     /// person was instead of leaving the app (`openProfilePicker`).
@@ -495,6 +502,9 @@ final class AppModel {
         ChapterNotifier.shared.forget(profile: id)
         GoalNotifier.shared.setTime(nil, for: id)
         #endif
+        #if targetEnvironment(macCatalyst)
+        MacRecents.forget(self)
+        #endif
     }
 
     // MARK: Servers
@@ -745,6 +755,9 @@ final class AppModel {
         FolderBookmarks.remove(id)
         WordListModel.shared.removeServer(id, model: self)
         ChapterNotifier.shared.forget(server: id)
+        #endif
+        #if targetEnvironment(macCatalyst)
+        MacRecents.forget(self)
         #endif
         libraryStats.forget(server: id)
         homeRows.forget(server: id)

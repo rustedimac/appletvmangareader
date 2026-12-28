@@ -491,6 +491,7 @@ private struct MacReaderHandover: ViewModifier {
     let bars: Binding<Bool>
     let close: () -> Void
     @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
         content
@@ -498,6 +499,9 @@ private struct MacReaderHandover: ViewModifier {
                 window?.reader = reader
                 window?.showBars = { bars.wrappedValue = $0 }
                 window?.close = close
+            }
+            .onChange(of: reader?.chapter.0.id, initial: true) {
+                if let reader { MacRecents.opened(reader.chapter.0, of: reader.chapter.0.seriesRef, model) }
             }
             // The + key without Shift: the menu has only ⌘+.
             .background {
@@ -568,6 +572,7 @@ struct MacReadingWindow: View {
         .background {
             MacSceneReader { scene in
                 MacReaders.shared.windowOpened(reading)
+                MacRecents.openWindow = openWindow
                 Task { await window.attach(scene) }
             }
         }
@@ -600,6 +605,7 @@ struct MacReadingWindow: View {
             for window in scene.windows { window.rootViewController = nil }
             self.window.empty()
             MacReaders.shared.windowClosed(reading)
+            MacRecents.fillDock(model)
         }
     }
 

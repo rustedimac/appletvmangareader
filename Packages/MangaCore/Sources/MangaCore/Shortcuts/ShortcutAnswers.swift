@@ -74,11 +74,13 @@ public enum ShortcutAnswers {
     /// The series "Continue reading" opens: the newest History entry (which
     /// already leaves out hidden servers and content the filter hides).
     public static func continueTarget(history: [HistoryEntry], progress: (SeriesRef) -> SeriesProgress?) -> ContinueTarget? {
-        guard let entry = history.first else { return nil }
-        guard let p = progress(entry.series.ref), !p.chapterID.isEmpty else {
-            return ContinueTarget(series: entry.series, chapterID: nil, page: nil)
-        }
-        if p.readChapterIDs.contains(p.chapterID) {
+        history.first.map { target($0, progress: progress($0.series.ref)) }
+    }
+
+    /// Where a History entry goes on: its unfinished chapter and page, or
+    /// (no chapter) the series' own next one.
+    public static func target(_ entry: HistoryEntry, progress p: SeriesProgress?) -> ContinueTarget {
+        guard let p, !p.chapterID.isEmpty, !p.readChapterIDs.contains(p.chapterID) else {
             return ContinueTarget(series: entry.series, chapterID: nil, page: nil)
         }
         return ContinueTarget(series: entry.series, chapterID: p.chapterID, page: p.page)

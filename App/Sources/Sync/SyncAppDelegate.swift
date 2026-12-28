@@ -14,9 +14,16 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
     override func buildMenu(with builder: any UIMenuBuilder) {
         super.buildMenu(with: builder)
         for menu in [UIMenu.Identifier.find, .open, .openRecent, .document] { builder.remove(menu: menu) }
+        // Named as the menu opens (`validate`).
+        let recents = UIMenu(title: "Open Recent", children: (0..<RecentTitles.limit).map {
+            UICommand(title: "Recent \($0 + 1)", action: #selector(openRecent), propertyList: $0)
+        })
+        let reading = UICommand(title: "Continue Reading", action: #selector(openRecent), propertyList: "last")
+        builder.insertSibling(UIMenu(options: .displayInline, children: [recents, reading]), beforeMenu: .close)
         // While there is a change to take back (`UndoCenter` builds the menus again).
         if ShortcutRouter.shared.model?.undoCenter.hasOffer == true {
             let undo = UIKeyCommand(title: "Undo", action: #selector(undoLast), input: "z", modifierFlags: .command)
+            undo.image = UIImage(systemName: "arrow.uturn.backward") // system-symbol: beside the system's own Redo
             builder.replaceChildren(ofMenu: .undoRedo) { [undo] + $0.dropFirst() }
         }
     }
@@ -35,9 +42,39 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
         if let typed { typed.undo() } else { ShortcutRouter.shared.model?.undoCenter.undo() }
     }
 
+    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        // From the Dock with no window open.
+        if let item = options.shortcutItem { DispatchQueue.main.async { MacRecents.open(item, isLaunching: true) } }
+        let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+        configuration.delegateClass = MacSceneDelegate.self
+        return configuration
+    }
+
+    /// As the File menu last showed them.
+    private var recents: [(target: ContinueTarget, label: String)] = []
+
+    @objc private func openRecent(_ command: UICommand) {
+        guard let model = ShortcutRouter.shared.model, !model.isPickingProfile else { return }
+        let index = command.propertyList as? Int ?? 0
+        if recents.indices.contains(index) { MacRecents.open(recents[index].target, model) }
+    }
+
+    private func validateRecent(_ command: UICommand) {
+        let index = command.propertyList as? Int ?? 0
+        // The list's first item, or Continue Reading: the menu opened.
+        if index == 0 {
+            recents = ShortcutRouter.shared.model.map { $0.isPickingProfile ? [] : MacRecents.targets($0) } ?? []
+        }
+        let isThere = recents.indices.contains(index)
+        if command.propertyList is Int { command.title = isThere ? recents[index].label : "Nothing Read Yet" }
+        command.attributes = isThere ? [] : index == 0 ? .disabled : [.disabled, .hidden]
+    }
+
     /// "Undo Mark as Read", as the Edit menu opens; grey once it can't be.
     override func validate(_ command: UICommand) {
         super.validate(command)
+        if command.action == #selector(openRecent) { return validateRecent(command) }
         guard command.action == #selector(undoLast) else { return }
         let name = typed.map(\.undoActionName) ?? ShortcutRouter.shared.model?.undoCenter.name
         command.title = ["Undo", name ?? ""].filter { !$0.isEmpty }.joined(separator: " ")

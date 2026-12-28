@@ -152,7 +152,9 @@ struct MacSidebar: View {
     private func serverRows(_ server: ServerConfig) -> some View {
         let rows = model.macRows(server)
         let isOpen = opened.contains(server.id)
-        let issue = model.serverIssue(for: server) ?? model.serverHealth.visibleIssue(model.libraryNames.issue(of: server.id), for: server.id)
+        // One Home stopped waiting for at launch too, until it answers.
+        let slow = SlowServersNote.shared.names.contains(server.name) ? model.home.sections(for: model.contentKey).first { $0.id == server.id } : nil
+        let issue = model.serverIssue(for: server) ?? model.serverHealth.visibleIssue(model.libraryNames.issue(of: server.id), for: server.id) ?? slow?.issue
         MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen ? rows : []),
                       count: model.libraryStats(for: server)?.totalSeries, issue: issue,
                       isOpen: rows.isEmpty ? nil : isOpen) {
@@ -176,6 +178,9 @@ struct MacSidebar: View {
             }
         }
         .accessibilityIdentifier("mac.sidebar.\(server.name)")
+        .onChange(of: slow.map { $0.issue == nil }) { _, answered in
+            if answered == true { SlowServersNote.shared.names.removeAll { $0 == server.name } }
+        }
         // Again when it's back.
         .task(id: "\(model.libraryStatsTaskID(for: server))#\(model.serverHealth.isConfirmedDown(server.id))") { await model.loadMacLibraries(server) }
         if isOpen {

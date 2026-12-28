@@ -13,6 +13,9 @@ extension AppModel {
         let profile = activeProfile.id
         let old = refs.map { ($0, state.hiddenFromHistory($0, profile: profile)) }
         update { state in for ref in refs { state.hideFromHistory(ref, profile: profile) } }
+        #if targetEnvironment(macCatalyst)
+        MacRecents.forget(self)
+        #endif
         offerUndo("Removed \(refs.count == 1 ? "" : "\(refs.count) ")from History", as: "Remove from History",
                   while: { [weak self] in refs.map { self?.state.hiddenFromHistory($0, profile: profile) } }) { [weak self] in
             self?.update { state in for (ref, date) in old { state.setHiddenFromHistory(ref, at: date, profile: profile) } }
@@ -30,6 +33,9 @@ extension AppModel {
             pendingText = .zero
         }
         update { $0.clearHistoryAndStats(profile: profile, choices: choices) }
+        #if targetEnvironment(macCatalyst)
+        MacRecents.forget(self)
+        #endif
     }
 }
 
