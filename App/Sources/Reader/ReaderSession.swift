@@ -1033,6 +1033,15 @@ final class ReaderSession {
     func updateSettings(_ newSettings: ReaderSettings) {
         guard newSettings != settings else { return }
         let old = settings
+        follow(newSettings)
+        guard !isTutorial else { return }
+        model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
+    }
+
+    /// Applies settings that are saved already (the Mac's Settings window).
+    func follow(_ newSettings: ReaderSettings) {
+        guard newSettings != settings else { return }
+        let old = settings
         settings = newSettings
         // Panel views are kept in reading order; the visible page isn't
         // detected again, so turn them around here.
@@ -1041,8 +1050,6 @@ final class ReaderSession {
         if newSettings.mode != .paged { stopAutoTurn() }
         navigator.updateSettings(layoutSettings)
         showKomaPagesAlone()
-        guard !isTutorial else { return }
-        model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
     }
 
     /// Sets the auto-scroll / page-turn speed. Only named steps are used

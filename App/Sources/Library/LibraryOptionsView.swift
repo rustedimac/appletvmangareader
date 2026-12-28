@@ -32,14 +32,20 @@ struct LibraryFilterSections: View {
 
         if support.contains(.readProgress) {
             Section {
+                #if targetEnvironment(macCatalyst)
+                SettingsPicker("Read Progress", selection: Binding(get: { filter.readProgress }, set: { read in change { $0.readProgress = read } }),
+                               options: ReadProgressFilter.allCases) { $0.title }
+                    .settingsRow("libraryFilter.read")
+                #else
                 choices(ReadProgressFilter.allCases.map { read in
                     FilterChoice(title: read.title, isOn: filter.readProgress == read,
                                  identifier: "libraryFilter.read.\(read.rawValue)") {
                         change { $0.readProgress = read }
                     }
                 })
+                #endif
             } header: {
-                SettingsHeader("Read Progress")
+                if !Platform.isMac { SettingsHeader("Read Progress") }
             } footer: {
                 SettingsFooter("Not Finished includes series you haven't started.")
             }

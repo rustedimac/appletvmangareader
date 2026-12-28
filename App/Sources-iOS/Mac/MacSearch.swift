@@ -349,7 +349,7 @@ struct MacSearchField: View {
 }
 
 /// Behind a text field: whether that field has the keys.
-private struct MacFieldKeys: UIViewRepresentable {
+struct MacFieldKeys: UIViewRepresentable {
     let changed: (Bool) -> Void
 
     func makeUIView(context: Context) -> Probe { Probe() }

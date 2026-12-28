@@ -131,7 +131,7 @@ public enum OperatorSuggestions {
     static func stateDetail(_ state: SearchQuery.State) -> String {
         switch state {
         case .favorite: return "Your favorites"
-        case .downloaded: return "Downloaded to this device"
+        case .downloaded: return DeviceName.words("Downloaded to this device")
         case .unread: return "Not started"
         case .reading: return "Started, not finished"
         case .finished: return "Every chapter read"

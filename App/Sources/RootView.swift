@@ -99,7 +99,7 @@ struct RootView: View {
                                                                     set: { model.showsSaveFailure = $0 })) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > Cloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)Clear History & Stats.")
+                Text(DeviceName.words("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > Cloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)\(Platform.isMac ? "Clear History and Stats" : "Clear History & Stats")."))
             }
             .listFavoriteOffer(model)
             .readerCover(item: $link) { route in
@@ -343,6 +343,10 @@ struct RootView: View {
     private var content: some View {
         if model.isPickingProfile {
             ProfilePickerView()
+                #if targetEnvironment(macCatalyst)
+                // Not the last page's, which may be a list's name.
+                .windowTitle(AppName.written)
+                #endif
         } else if model.showsWelcome || model.isBusyInWelcome {
             // Nothing to read yet: pick Free Library collections, add a
             // server or restore a backup (see `Welcome`).

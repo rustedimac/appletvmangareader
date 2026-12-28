@@ -128,6 +128,8 @@ jobs:
       - run: python3 tools/check_save_buttons.py
       - run: python3 tools/check_switch_rows.py
       - run: python3 tools/check_series_menu.py
+      # Every row of Settings is in the Mac's settings search.
+      - run: python3 tools/check_settings_search.py
       # App text uses the app typefaces, not the system font (tools/check_fonts.py).
       - run: python3 tools/check_fonts.py
       # Cut-off text always says where the whole text is (tools/check_full_text.py).

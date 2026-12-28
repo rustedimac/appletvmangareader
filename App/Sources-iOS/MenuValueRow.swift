@@ -145,7 +145,10 @@ struct MenuValueRow<ID: Hashable>: View {
     /// The current value and the up/down chevron. The chevron's ink ends on
     /// the row's trailing edge, where a `Toggle`'s switch ends (the symbol
     /// has `MenuValueRowMetrics.chevronBearing` of empty space beside it).
-    private var valueLabel: some View {
+    @ViewBuilder private var valueLabel: some View {
+        #if targetEnvironment(macCatalyst)
+        MacPopUpValue(value: value)
+        #else
         HStack(spacing: Space.xs) {
             Text(value)
                 .rowLines()
@@ -160,6 +163,7 @@ struct MenuValueRow<ID: Hashable>: View {
         // menu's tint drew the value pale blue, like a disabled option.
         // In the reader's options, white (`menuValueStyle`).
         .foregroundStyle(valueStyle == .plain ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.tint))
+        #endif
     }
 }
 
@@ -191,7 +195,8 @@ enum FormRowMetrics {
     /// How far a form `Toggle`'s switch is moved in from where the system
     /// puts it (18 pt from the row's edge) to the link chevron line. The
     /// system's link chevron sits about 22.5 pt in.
-    static let switchInset: CGFloat = 4.5
+    /// The Mac's switch has 11 pt of empty room at its end: out to the pop-ups' edge.
+    static let switchInset: CGFloat = Platform.isMac ? -6.5 : 4.5
     /// Trimmed from the top and bottom of a segmented picker row so it is
     /// as tall as the other rows.
     static let segmentedTrim: CGFloat = 4.5

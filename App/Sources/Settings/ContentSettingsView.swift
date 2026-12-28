@@ -157,7 +157,7 @@ struct ContentSettingsView: View {
                     }
                     .accessibilityIdentifier("content.categories.\(server.name)")
                     #else
-                    NavigationLink {
+                    SettingsLink {
                         CategoryLevelsView(server: server)
                     } label: {
                         HStack {
@@ -185,7 +185,7 @@ struct ContentSettingsView: View {
     private var pinSection: some View {
         Section {
             if model.hasParentalPIN {
-                NavigationLink {
+                SettingsLink {
                     PINSetupView { model.setParentalPIN($0, kind: $1) }
                 } label: {
                     Label("Change Parental PIN", panelImage: "lock.rotation")
@@ -204,7 +204,7 @@ struct ContentSettingsView: View {
                 }
                 .accessibilityIdentifier("content.removePIN")
             } else {
-                NavigationLink {
+                SettingsLink {
                     PINSetupView { model.setParentalPIN($0, kind: $1) }
                 } label: {
                     Label("Set Parental PIN", panelImage: "lock")

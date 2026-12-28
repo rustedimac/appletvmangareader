@@ -32,7 +32,7 @@ struct TrackersSettingsView: View {
                     }
                     .accessibilityIdentifier("trackers.\(service.rawValue)")
                     #else
-                    NavigationLink {
+                    SettingsLink {
                         TrackerAccountView(service: service)
                     } label: {
                         HStack {
@@ -125,7 +125,7 @@ struct TrackerAccountView: View {
                 if service.signsInWithPassword {
                     passwordRows(again: account != nil)
                 } else if service.signsInWithCode {
-                    NavigationLink {
+                    SettingsLink {
                         TrackerCodeSignInView(service: service)
                     } label: {
                         RowActionLabel(account == nil ? "Sign In to \(service.displayName)" : "Sign In Again",
@@ -209,7 +209,7 @@ struct TrackerAccountView: View {
     private func signInRow(again: Bool) -> some View {
         let title = again ? "Sign In Again" : "Sign In to \(service.displayName)"
         #if os(tvOS)
-        NavigationLink {
+        SettingsLink {
             TrackerPhoneSignInView(service: service)
         } label: {
             Label(title, panelImage: "qrcode")

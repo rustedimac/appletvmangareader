@@ -227,7 +227,6 @@ struct IOSMainTabs: View {
     private var tabs: some View {
         MacMainView(tab: $tab) { place, view in
             screen(place.tab) { view }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bottom.fill($0) }
         }
         // `body` tells a tab view it's compact.
         .environment(\.horizontalSizeClass, .regular)
@@ -346,14 +345,6 @@ final class BottomChrome {
     /// `padWidth` isn't 0: apart, so resizing a window doesn't redraw the tabs.
     private(set) var hasPadRoom = false
     var keyboardShown = false
-
-    /// Mac: no menu, so the On Deck bar has the whole row of the page.
-    func fill(_ page: CGRect) {
-        window = page
-        menuFrame = CGRect(x: page.maxX - IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap,
-                           y: page.maxY - IPadTabMenuMetrics.edge - IPadTabMenuMetrics.searchSize,
-                           width: 1, height: IPadTabMenuMetrics.searchSize)
-    }
 
     /// iPad: the bar's width, on the menu's row from the leading edge up to
     /// the menu (John, 2026-12-05: always the left of the bottom row, sized

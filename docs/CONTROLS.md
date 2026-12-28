@@ -482,6 +482,8 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌘Z | Undo the last change, named in the Edit menu, until something newer touches it; typed text and ink first |
 | ⌘L, ⇧⌘U, ⇧⌘D | The selected covers, or a series page: Favorite, Mark as Read or Unread, Download Next 5 Unread of each (more than 25 chapters ask first) |
 | ⌘, ⌃⌘S | Settings; the sidebar |
+| ⌘F in Settings | The search field; Return opens the first setting found |
+| Help, with ⌥ held | Diagnostics… in place of Keyboard Shortcuts |
 
 **The Mac's reading window.** Contents and Options stand beside the page and stay
 open while you read; a click on the page doesn't close them. Escape closes the one

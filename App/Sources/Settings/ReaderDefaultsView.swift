@@ -25,31 +25,44 @@ struct ReaderDefaultsView: View {
     private static let seriesHelp = "Changes made while reading apply to that series only."
     private static let resetHelp = "Resets All Readers, Manga and PDF. Books keep their settings."
 
+    #if targetEnvironment(macCatalyst)
+    @AppStorage(MacReaderPartPicker.key) private var part = ReaderPart.allReaders
+
+    /// One page: the part's own, with the choice of part on top.
+    var body: some View {
+        switch part {
+        case .allReaders: AllReadersDefaultsPage()
+        case .manga: PageDefaultsPage(isPDF: false)
+        case .pdf: PageDefaultsPage(isPDF: true)
+        case .books: BookDefaultsPage()
+        }
+    }
+    #else
     var body: some View {
         SettingsForm {
             Section {
-                NavigationLink {
+                SettingsLink {
                     AllReadersDefaultsPage()
                 } label: {
                     Label("All Readers", panelImage: "slider.horizontal.3").settingsLinkChevron()
                 }
                 .accessibilityIdentifier("readerDefaults.allReaders")
                 .settingsHelp("All Readers", Self.seriesHelp)
-                NavigationLink {
+                SettingsLink {
                     PageDefaultsPage(isPDF: false)
                 } label: {
                     Label("Manga", panelImage: "book").settingsLinkChevron()
                 }
                 .accessibilityIdentifier("readerDefaults.manga")
                 .settingsHelp("Manga", Self.seriesHelp)
-                NavigationLink {
+                SettingsLink {
                     PageDefaultsPage(isPDF: true)
                 } label: {
                     Label("PDF", panelImage: "doc").settingsLinkChevron()
                 }
                 .accessibilityIdentifier("readerDefaults.pdf")
                 .settingsHelp("PDF", Self.seriesHelp)
-                NavigationLink {
+                SettingsLink {
                     BookDefaultsPage()
                 } label: {
                     Label("Books", panelImage: "character.book.closed").settingsLinkChevron()
@@ -65,7 +78,7 @@ struct ReaderDefaultsView: View {
                     // Greyed when there is nothing to reset (Apple TV keeps it
                     // focusable, the last stop on the page).
                     .disabled(!Platform.isTV && model.readerDefaults == ReaderDefaults())
-                    .accessibilityIdentifier("readerDefaults.reset")
+                    .settingsRow("readerDefaults.reset")
                     .settingsHelp("Reset to Defaults", Self.resetHelp)
                     .alert("Reset reader settings to their defaults?", isPresented: $confirmsReset) {
                         Button("Reset", role: .destructive) { model.readerDefaults = ReaderDefaults() }
@@ -79,6 +92,7 @@ struct ReaderDefaultsView: View {
         }
         .settingsPage("Default Reader Settings", systemImage: "book")
     }
+    #endif
 }
 
 /// What manga, comics and PDFs share: taps and zoom, what shows around a
@@ -90,6 +104,7 @@ private struct AllReadersDefaultsPage: View {
     @AppStorage(MacPageScroll.turnsPagesKey) private var scrollTurnsPages = true
     @AppStorage(MacReadingWindowModel.hidesPointerKey) private var hidesPointer = true
     @AppStorage(MacReadingWindowModel.clickTurnsKey) private var clickTurnsPages = false
+    @AppStorage(MacReadingWindowModel.keepsSmallOnTopKey) private var keepsSmallOnTop = true
     #endif
     @Environment(AppModel.self) private var model
     #if os(iOS)
@@ -113,10 +128,11 @@ private struct AllReadersDefaultsPage: View {
         #endif
     }
 
+    #if !targetEnvironment(macCatalyst)
     private var tapZonesRow: some View {
         // Layout and Invert on their own page with a live diagram
         // (John, 2026-12-21).
-        NavigationLink {
+        SettingsLink {
             TapZonesPage(zones: settings.tapZones, invert: settings.tapZoneInvert,
                          mode: model.defaultReaderSettings.mode, direction: model.defaultReaderSettings.direction)
         } label: {
@@ -131,9 +147,13 @@ private struct AllReadersDefaultsPage: View {
         .accessibilityIdentifier("readerDefaults.tapZones")
     }
     #endif
+    #endif
 
     var body: some View {
         SettingsForm {
+            #if targetEnvironment(macCatalyst)
+            MacReaderPartPicker()
+            #endif
             #if os(tvOS)
             Section {
                 // Half Page (`HalfPageZoom`) follows the magnifications.
@@ -141,7 +161,7 @@ private struct AllReadersDefaultsPage: View {
                                options: Self.zoomOptions(current: model.defaultReaderSettings),
                                systemImage: "plus.magnifyingglass",
                                footnote: ReaderMenuOptions.halfPageFootnote) { $0.title }
-                    .accessibilityIdentifier("readerDefaults.zoomScale")
+                    .settingsRow("readerDefaults.zoomScale")
                     .settingsHelp(ReaderMenu.title(.zoom), "Click to zoom, Menu to zoom out.")
                 Toggle(ReaderMenuItem.keepZoom.title, isOn: settings.keepZoom)
                     .accessibilityIdentifier("readerDefaults.keepZoom")
@@ -155,7 +175,7 @@ private struct AllReadersDefaultsPage: View {
 
             Section {
                 Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
-                    .accessibilityIdentifier("readerDefaults.directionCue")
+                    .settingsRow("readerDefaults.directionCue")
                     .settingsHelp(.directionCue, in: model.defaultReaderSettings)
                 // The page timer's border (`PageTimerBorder`), Apple TV's
                 // page reader only.
@@ -171,16 +191,16 @@ private struct AllReadersDefaultsPage: View {
             Section {
                 #if targetEnvironment(macCatalyst)
                 Toggle("Click to Turn Manga Pages", isOn: $clickTurnsPages)
-                    .accessibilityIdentifier("readerDefaults.clickTurnsPages")
-                if clickTurnsPages { tapZonesRow }
+                    .settingsRow("readerDefaults.clickTurnsPages")
+                if clickTurnsPages { MacClickZones(settings: settings) }
                 #else
                 tapZonesRow
                 #endif
                 #if targetEnvironment(macCatalyst)
                 Toggle("Two-Finger Swipe Turns Pages", isOn: $scrollTurnsPages)
-                    .accessibilityIdentifier("readerDefaults.scrollTurnsPages")
+                    .settingsRow("readerDefaults.scrollTurnsPages")
                 Toggle("Hide Pointer While Reading", isOn: $hidesPointer)
-                    .accessibilityIdentifier("readerDefaults.hidesPointer")
+                    .settingsRow("readerDefaults.hidesPointer")
                 #else
                 Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
                     .accessibilityIdentifier("readerDefaults.brightnessSlide")
@@ -188,14 +208,14 @@ private struct AllReadersDefaultsPage: View {
                 SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
                                options: model.defaultReaderSettings.doubleTapChoices(tapsTurn: clicksTurn),
                                systemImage: "hand.tap") { $0.title(tapsTurn: clicksTurn) }
-                    .accessibilityIdentifier("readerDefaults.doubleTapZoom")
+                    .settingsRow("readerDefaults.doubleTapZoom")
                 // How far a double tap zooms: nothing to set when it's off.
                 if model.defaultReaderSettings.doubleTapZoom != .off {
                     SettingsPicker(ReaderMenuItem.zoom.touchTitle, selection: settings.zoomScale,
                                    options: PageDefaultsPage.options(ReaderMenuOptions.zoomScales,
                                                          current: model.defaultReaderSettings.zoomScale),
                                    systemImage: "plus.magnifyingglass") { ReaderMenuOptions.zoomLabel($0) }
-                        .accessibilityIdentifier("readerDefaults.zoomScale")
+                        .settingsRow("readerDefaults.zoomScale")
                 }
                 // Only an open folding iPhone puts the bars on one half.
                 if FoldLine.current != nil {
@@ -205,16 +225,22 @@ private struct AllReadersDefaultsPage: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                SettingsFooter((Platform.isMac ? clicksTurn ? "For Double-Click to Zoom, Center Only keeps page turns instant." : ""
+                if !Platform.isMac || clicksTurn { SettingsFooter((Platform.isMac ? "For Double-Click to Zoom, Center Only keeps page turns instant."
                     : "Slide for Brightness works along the page's side edges. For Double Tap to Zoom, Center Only keeps page turns instant.")
-                    + (FoldLine.current == nil ? "" : " Left-handed: held open wide, the reader's controls sit on the left half instead of the right."))
+                    + (FoldLine.current == nil ? "" : " Left-handed: held open wide, the reader's controls sit on the left half instead of the right.")) }
             }
 
             Section {
                 Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
-                    .accessibilityIdentifier("readerDefaults.directionCue")
+                    .settingsRow("readerDefaults.directionCue")
                 Toggle(ReaderMenuItem.progressStrip.title, isOn: settings.showsProgressStrip)
-                    .accessibilityIdentifier("readerDefaults.progressStrip")
+                    .settingsRow("readerDefaults.progressStrip")
+                #if targetEnvironment(macCatalyst)
+                if !model.isGuest {
+                    Toggle("Keep Small Windows on Top", isOn: $keepsSmallOnTop)
+                        .settingsRow("readerDefaults.keepsSmallOnTop")
+                }
+                #endif
                 if Platform.canLockOrientation {
                     SettingsPicker(ReaderMenuItem.orientationLock.title, selection: settings.orientationLock,
                                    options: OrientationLock.allCases, systemImage: "rectangle.portrait.rotate") { $0.title }
@@ -229,46 +255,46 @@ private struct AllReadersDefaultsPage: View {
             // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
             Section {
                 Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
-                    .accessibilityIdentifier("readerDefaults.lookUp")
+                    .settingsRow("readerDefaults.lookUp")
                 SettingsPicker(ReaderMenuItem.lookUpPageLanguage.title, selection: settings.lookUpPageLanguage,
                                options: LookUpPageLanguage.allCases, systemImage: "text.viewfinder") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.lookUpPageLanguage")
+                    .settingsRow("readerDefaults.lookUpPageLanguage")
                 SettingsPicker("Translate Into", selection: settings.lookUpLanguage,
                                options: [LookupLanguage.device] + LookupLanguage.targets(), systemImage: "globe") {
                     $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
                 }
-                .accessibilityIdentifier("readerDefaults.lookUpLanguage")
+                .settingsRow("readerDefaults.lookUpLanguage")
                 SettingsPicker(Platform.isMac ? "Click-and-Hold Time" : "Hold Time", selection: Binding(get: { LookupHold.nearest(lookupHold) }, set: { lookupHold = $0 }), options: LookupHold.options,
                                systemImage: "hand.tap") { LookupHold.label($0) }
-                    .accessibilityIdentifier("readerDefaults.lookUpHold")
-                NavigationLink {
+                    .settingsRow("readerDefaults.lookUpHold")
+                SettingsLink {
                     LookupChipColorsPage()
                 } label: {
                     SettingsValueLabel("Word Chip Colors", panelImage: "paintpalette", value: lookupChipColors.title)
                 }
-                .accessibilityIdentifier("readerDefaults.lookUpChipColors")
+                .settingsRow("readerDefaults.lookUpChipColors")
                 if LookupModelPick.isEligibleDevice {
                     Toggle(isOn: $lookupModelPick) {
                         Label("Apple Intelligence", panelImage: "apple.intelligence")
                     }
-                    .accessibilityIdentifier("readerDefaults.lookUpModelPick")
+                    .settingsRow("readerDefaults.lookUpModelPick")
                 }
                 Toggle(isOn: $lookupRecents) {
                     Label("Keep Recently Looked Up", panelImage: "clock.arrow.circlepath")
                 }
-                .accessibilityIdentifier("readerDefaults.lookUpRecents")
-                NavigationLink {
+                .settingsRow("readerDefaults.lookUpRecents")
+                SettingsLink {
                     LookupVoiceSettingsView()
                 } label: {
                     Label("Voice", panelImage: "speaker.wave.2")
                 }
-                .accessibilityIdentifier("readerDefaults.lookUpVoice")
-                NavigationLink {
+                .settingsRow("readerDefaults.lookUpVoice")
+                SettingsLink {
                     LookupSettingsView()
                 } label: {
                     Label("Dictionary", panelImage: "character.book.closed")
                 }
-                .accessibilityIdentifier("readerDefaults.lookUpDictionary")
+                .settingsRow("readerDefaults.lookUpDictionary")
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
@@ -293,8 +319,11 @@ private struct AllReadersDefaultsPage: View {
             if !model.isGuest {
                 PreloadSettingsSection()
             }
+            #if targetEnvironment(macCatalyst)
+            MacReaderReset(part: .allReaders)
+            #endif
         }
-        .settingsPage("All Readers", systemImage: "slider.horizontal.3")
+        .settingsPage(Platform.isMac ? "Reader" : "All Readers", systemImage: "slider.horizontal.3")
     }
 
     #if os(tvOS)
@@ -332,7 +361,7 @@ private struct PageDefaultsPage: View {
     @ViewBuilder
     private var picturePresetsRow: some View {
         if featureAccess.isUnlocked(.picturePresets) {
-            NavigationLink {
+            SettingsLink {
                 PicturePresetsPage(picture: settings.picture)
             } label: {
                 HStack {
@@ -344,58 +373,61 @@ private struct PageDefaultsPage: View {
                 }
                 .settingsLinkChevron()
             }
-            .accessibilityIdentifier("readerDefaults.picturePresets")
+            .settingsRow("readerDefaults.picturePresets")
         }
     }
 
     var body: some View {
         SettingsForm {
+            #if targetEnvironment(macCatalyst)
+            MacReaderPartPicker()
+            #endif
             #if os(tvOS)
             // The same groups, in the same order, as the reader's menu
             // (MangaCore `ReaderMenuOptions.plan`); its Zoom is on All Readers.
             Section {
                 SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
                                systemImage: "book") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.mode")
+                    .settingsRow("readerDefaults.mode")
                 SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: !Platform.isTV),
                                systemImage: "book.pages") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.layout")
+                    .settingsRow("readerDefaults.layout")
                 SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
                                systemImage: "arrow.left.arrow.right") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.direction")
+                    .settingsRow("readerDefaults.direction")
                 Toggle(ReaderMenuItem.firstPageAlone.title, isOn: settings.firstPageAlone)
-                    .accessibilityIdentifier("readerDefaults.firstPageAlone")
+                    .settingsRow("readerDefaults.firstPageAlone")
                     .settingsHelp(.firstPageAlone, in: settings.wrappedValue)
                 SettingsPicker(ReaderMenuItem.fit.title, selection: settings.fit, options: PageFit.allCases,
                                systemImage: "arrow.up.left.and.arrow.down.right") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.fit")
+                    .settingsRow("readerDefaults.fit")
             } header: {
                 SettingsHeader("Reading", systemImage: "book")
             }
 
             Section {
                 Toggle(ReaderMenuItem.cropBorders.title, isOn: settings.cropBorders)
-                    .accessibilityIdentifier("readerDefaults.cropBorders")
+                    .settingsRow("readerDefaults.cropBorders")
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
-                    .accessibilityIdentifier("readerDefaults.splitWidePages")
+                    .settingsRow("readerDefaults.splitWidePages")
                     .settingsHelp(.splitWidePages, in: settings.wrappedValue)
                 // 4-koma strips are a manga thing.
                 if !isPDF {
                     SettingsPicker(ReaderMenuItem.fourKoma.title, selection: settings.fourKoma,
                                    options: FourKoma.allCases, systemImage: "rectangle.split.1x2") { $0.title }
-                        .accessibilityIdentifier("readerDefaults.fourKoma")
+                        .settingsRow("readerDefaults.fourKoma")
                         .settingsHelp(ReaderMenuItem.fourKoma.title, FourKoma.help)
                     if settings.wrappedValue.fourKoma != .off {
                         SettingsPicker(ReaderMenuItem.komaView.title, selection: settings.komaView,
                                        options: KomaView.choices(tv: true), systemImage: "rectangle.split.2x1") { $0.title(tv: true) }
-                            .accessibilityIdentifier("readerDefaults.komaView")
+                            .settingsRow("readerDefaults.komaView")
                     }
                 }
                 SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
                                systemImage: "circle.lefthalf.filled") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.background")
+                    .settingsRow("readerDefaults.background")
                 Toggle(ReaderMenuItem.dimInDarkMode.title, isOn: settings.dimsInDarkMode)
-                    .accessibilityIdentifier("readerDefaults.dimInDarkMode")
+                    .settingsRow("readerDefaults.dimInDarkMode")
                     .settingsHelp(.dimInDarkMode, in: settings.wrappedValue)
             } header: {
                 SettingsHeader(ReaderMenuGroup.display.title(touch: false), systemImage: ReaderMenuGroup.display.icon)
@@ -411,29 +443,29 @@ private struct PageDefaultsPage: View {
             Section(settingsHeader: ReaderMenuSection.reading.title) {
                 SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
                                systemImage: "book") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.mode")
+                    .settingsRow("readerDefaults.mode")
                 SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
                                systemImage: "arrow.left.arrow.right") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.direction")
+                    .settingsRow("readerDefaults.direction")
             }
 
             Section {
                 SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: true),
                                systemImage: "book.pages") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.layout")
+                    .settingsRow("readerDefaults.layout")
                 Toggle(ReaderMenuItem.firstPageAlone.title, isOn: settings.firstPageAlone)
-                    .accessibilityIdentifier("readerDefaults.firstPageAlone")
+                    .settingsRow("readerDefaults.firstPageAlone")
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
-                    .accessibilityIdentifier("readerDefaults.splitWidePages")
+                    .settingsRow("readerDefaults.splitWidePages")
                 // 4-koma strips are a manga thing.
                 if !isPDF {
                     SettingsPicker(ReaderMenuItem.fourKoma.title, selection: settings.fourKoma,
                                    options: FourKoma.allCases, systemImage: "rectangle.split.1x2") { $0.title }
-                        .accessibilityIdentifier("readerDefaults.fourKoma")
+                        .settingsRow("readerDefaults.fourKoma")
                     if Platform.isPadOrMac, settings.wrappedValue.fourKoma != .off {
                         SettingsPicker(ReaderMenuItem.komaView.title, selection: settings.komaView,
                                        options: KomaView.choices(tv: false), systemImage: "rectangle.split.2x1") { $0.title }
-                            .accessibilityIdentifier("readerDefaults.komaView")
+                            .settingsRow("readerDefaults.komaView")
                     }
                 }
             } header: {
@@ -446,14 +478,14 @@ private struct PageDefaultsPage: View {
             Section {
                 SettingsPicker(ReaderMenuItem.fit.title, selection: settings.fit, options: PageFit.allCases,
                                systemImage: "arrow.up.left.and.arrow.down.right") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.fit")
+                    .settingsRow("readerDefaults.fit")
                 Toggle(ReaderMenuItem.cropBorders.title, isOn: settings.cropBorders)
-                    .accessibilityIdentifier("readerDefaults.cropBorders")
+                    .settingsRow("readerDefaults.cropBorders")
                 SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
                                systemImage: "circle.lefthalf.filled") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.background")
+                    .settingsRow("readerDefaults.background")
                 Toggle(ReaderMenuItem.dimInDarkMode.title, isOn: settings.dimsInDarkMode)
-                    .accessibilityIdentifier("readerDefaults.dimInDarkMode")
+                    .settingsRow("readerDefaults.dimInDarkMode")
             } header: {
                 SettingsHeader(ReaderMenuSection.display.title)
             } footer: {
@@ -464,8 +496,11 @@ private struct PageDefaultsPage: View {
 
             pictureSection
             #endif
+            #if targetEnvironment(macCatalyst)
+            MacReaderReset(part: isPDF ? .pdf : .manga)
+            #endif
         }
-        .settingsPage(isPDF ? "PDF" : "Manga", systemImage: isPDF ? "doc" : "book")
+        .settingsPage(Platform.isMac ? "Reader" : isPDF ? "PDF" : "Manga", systemImage: isPDF ? "doc" : "book")
     }
 
     private static let pagedOnly = " Works in the paged reader only."
@@ -477,38 +512,38 @@ private struct PageDefaultsPage: View {
                            options: Self.options(PictureSettings.brightnessSteps,
                                                  current: settings.wrappedValue.picture.brightness),
                            systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
-                .accessibilityIdentifier("readerDefaults.brightness")
+                .settingsRow("readerDefaults.brightness")
             SettingsPicker(PictureMenuItem.contrast.title, selection: settings.picture.contrast,
                            options: Self.options(PictureSettings.contrastSteps,
                                                  current: settings.wrappedValue.picture.contrast),
                            systemImage: "circle.righthalf.filled") { PictureSettings.contrastLabel($0) }
-                .accessibilityIdentifier("readerDefaults.contrast")
+                .settingsRow("readerDefaults.contrast")
             SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
                            options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
-                .accessibilityIdentifier("readerDefaults.color")
+                .settingsRow("readerDefaults.color")
             SettingsPicker(PictureMenuItem.tint.title, selection: settings.picture.tint,
                            options: PageTint.allCases, systemImage: "drop.halffull",
                            footnote: PictureFootnotes.tint) { $0.title }
-                .accessibilityIdentifier("readerDefaults.tint")
+                .settingsRow("readerDefaults.tint")
                 .settingsHelp(PictureMenuItem.tint.title, PictureFootnotes.tint)
             SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
                            options: PictureTone.allCases, systemImage: "doc.plaintext",
                            footnote: PictureFootnotes.tone) { $0.title }
-                .accessibilityIdentifier("readerDefaults.tone")
+                .settingsRow("readerDefaults.tone")
                 .settingsHelp(PictureMenuItem.tone.title, PictureFootnotes.tone + Self.pagedOnly)
             SettingsPicker(PictureMenuItem.denoise.title, selection: settings.picture.denoise,
                            options: PictureDenoise.allCases, systemImage: "aqi.medium",
                            footnote: PictureFootnotes.denoise) { $0.title }
-                .accessibilityIdentifier("readerDefaults.denoise")
+                .settingsRow("readerDefaults.denoise")
                 .settingsHelp(PictureMenuItem.denoise.title, PictureFootnotes.denoise + Self.pagedOnly)
             SettingsPicker(PictureMenuItem.sharpen.title, selection: settings.picture.sharpen,
                            options: PictureSharpen.allCases, systemImage: "wand.and.stars") { $0.title }
-                .accessibilityIdentifier("readerDefaults.sharpen")
+                .settingsRow("readerDefaults.sharpen")
                 .settingsHelp(PictureMenuItem.sharpen.title, "Makes line art and lettering crisper." + Self.pagedOnly)
             SettingsPicker(PictureMenuItem.upscaling.title, selection: settings.picture.upscaling,
                            options: PictureUpscaling.allCases,
                            systemImage: "arrow.up.left.and.arrow.down.right.magnifyingglass") { $0.title }
-                .accessibilityIdentifier("readerDefaults.upscaling")
+                .settingsRow("readerDefaults.upscaling")
                 .settingsHelp(PictureMenuItem.upscaling.title, PictureFootnotes.upscaling + Self.pagedOnly)
         } header: {
             SettingsHeader("Picture", systemImage: ReaderMenuGroup.picture.icon)
@@ -522,11 +557,11 @@ private struct PageDefaultsPage: View {
             SettingsPicker(ReaderMenuItem.webtoonWidth.title, selection: settings.webtoonWidth,
                            options: Self.options(Self.widths, current: settings.wrappedValue.webtoonWidth),
                            systemImage: "arrow.left.and.right") { Self.percent($0) }
-                .accessibilityIdentifier("readerDefaults.webtoonWidth")
+                .settingsRow("readerDefaults.webtoonWidth")
             SettingsPicker(Platform.isTV || Platform.isMac ? "Scroll per Click" : "Scroll per Tap", selection: settings.webtoonScrollStep,
                            options: Self.options(Self.steps, current: settings.wrappedValue.webtoonScrollStep),
                            systemImage: "arrow.down.to.line") { "\(Self.percent($0)) of the screen" }
-                .accessibilityIdentifier("readerDefaults.webtoonScrollStep")
+                .settingsRow("readerDefaults.webtoonScrollStep")
         } header: {
             SettingsHeader(ReaderMenuSection.verticalScroll.title, systemImage: "square.grid.3x1.below.line.grid.1x2")
         }
@@ -550,23 +585,27 @@ private struct BookDefaultsPage: View {
 
     var body: some View {
         SettingsForm {
+            #if targetEnvironment(macCatalyst)
+            MacReaderPartPicker()
+            booksSection
+            #endif
             Section {
                 bookDirectionRow
                 SettingsPicker("Word by Word Speed",
                                selection: Binding(get: { model.bookSettings.wordsPerMinute },
                                                   set: { var s = model.bookSettings; s.wordsPerMinute = $0; model.setBookSettings(s) }),
                                options: WordByWord.speeds, systemImage: "text.word.spacing") { "\($0) wpm" }
-                    .accessibilityIdentifier("readerDefaults.wordsPerMinute")
+                    .settingsRow("readerDefaults.wordsPerMinute")
                 Toggle("Timing by Word Length",
                        isOn: Binding(get: { model.bookSettings.timesWordLength },
                                      set: { var s = model.bookSettings; s.timesWordLength = $0; model.setBookSettings(s) }))
-                    .accessibilityIdentifier("readerDefaults.timesWordLength")
+                    .settingsRow("readerDefaults.timesWordLength")
                 #if os(iOS)
                 SettingsPicker("Book Writing",
                                selection: Binding(get: { model.bookSettings.writing },
                                                   set: { var s = model.bookSettings; s.writing = $0; model.setBookSettings(s) }),
                                options: BookWriting.allCases, systemImage: "character.textbox") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.bookWriting")
+                    .settingsRow("readerDefaults.bookWriting")
                 #endif
             } header: {
                 SettingsHeader("Reading", systemImage: "book")
@@ -574,9 +613,12 @@ private struct BookDefaultsPage: View {
                 SettingsFooter("Automatic follows a book's own direction and writing. Word by Word shows a book one word at a time.")
             }
 
-            booksSection
+            if !Platform.isMac { booksSection }
+            #if targetEnvironment(macCatalyst)
+            MacReaderReset(part: .books)
+            #endif
         }
-        .settingsPage("Books", systemImage: "character.book.closed")
+        .settingsPage(Platform.isMac ? "Reader" : "Books", systemImage: "character.book.closed")
     }
 
     /// Books (EPUB and text) keep their own default direction: Left to
@@ -586,7 +628,7 @@ private struct BookDefaultsPage: View {
                        selection: Binding(get: { model.bookSettings.direction },
                                           set: { var s = model.bookSettings; s.direction = $0; model.setBookSettings(s) }),
                        options: BookDirection.allCases, systemImage: "arrow.left.arrow.right") { $0.title }
-            .accessibilityIdentifier("readerDefaults.bookDirection")
+            .settingsRow("readerDefaults.bookDirection")
             .settingsHelp("Book Direction", "Automatic follows a book's own direction.")
     }
 
@@ -594,32 +636,35 @@ private struct BookDefaultsPage: View {
     /// of the same names.
     private var booksSection: some View {
         Section {
+            #if targetEnvironment(macCatalyst)
+            MacBookTextRows()
+            #endif
             SettingsPicker("Theme", selection: book(\.themeChoice), options: BookThemeChoice.allCases,
                            systemImage: "circle.lefthalf.filled") { $0.title }
-                .accessibilityIdentifier("readerDefaults.bookTheme")
+                .settingsRow("readerDefaults.bookTheme")
                 .settingsHelp("Theme", "Automatic follows the app's look.")
             if model.bookSettings.automaticTheme {
                 SettingsPicker("Light Theme", selection: book(\.lightTheme), options: BookTheme.lightThemes,
                                systemImage: "sun.max") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.bookLightTheme")
+                    .settingsRow("readerDefaults.bookLightTheme")
                 SettingsPicker("Dark Theme", selection: book(\.darkTheme), options: BookTheme.darkThemes,
                                systemImage: "moon") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.bookDarkTheme")
+                    .settingsRow("readerDefaults.bookDarkTheme")
             }
             Toggle("Bold Text", isOn: book(\.boldText))
-                .accessibilityIdentifier("readerDefaults.bookBoldText")
+                .settingsRow("readerDefaults.bookBoldText")
             Toggle("Publisher Styles", isOn: book(\.publisherStyles))
-                .accessibilityIdentifier("readerDefaults.bookPublisherStyles")
+                .settingsRow("readerDefaults.bookPublisherStyles")
                 .settingsHelp("Publisher Styles", "The book's own look.")
             SettingsPicker("Margins", selection: book(\.margins), options: BookMargins.allCases,
                            systemImage: "arrow.left.and.right") { $0.title }
-                .accessibilityIdentifier("readerDefaults.bookMargins")
+                .settingsRow("readerDefaults.bookMargins")
             SettingsPicker("First-line Indent", selection: book(\.firstLineIndent), options: BookIndent.allCases,
                            systemImage: "text.alignleft") { $0.title }
-                .accessibilityIdentifier("readerDefaults.bookIndent")
+                .settingsRow("readerDefaults.bookIndent")
                 .settingsHelp("First-line Indent", "Automatic follows the book.")
             Toggle("Hyphenation", isOn: book(\.hyphenation))
-                .accessibilityIdentifier("readerDefaults.bookHyphenation")
+                .settingsRow("readerDefaults.bookHyphenation")
         } header: {
             SettingsHeader("Text", systemImage: "textformat.size.larger")
         } footer: {
@@ -650,7 +695,7 @@ private struct PreloadSettingsSection: View {
                 if !on { cache?.removeAll() }
                 refresh()
             }))
-            .accessibilityIdentifier("readerDefaults.preload")
+            .settingsRow("readerDefaults.preload")
             .settingsHelp("Preload Chapters", Self.preloadHelp)
             .onAppear(perform: refresh)
             SettingsPicker("Preload Cache", selection: Binding(get: { settings.cacheLimitMB }, set: { mb in
@@ -662,7 +707,7 @@ private struct PreloadSettingsSection: View {
                 ChapterPreloadSettings.label(forLimit: $0)
             }
             .disabled(!settings.enabled)
-            .accessibilityIdentifier("readerDefaults.preloadCache")
+            .settingsRow("readerDefaults.preloadCache")
             .settingsHelp("Preload Cache", usageHelp)
         } header: {
             SettingsHeader("Preloading", systemImage: "internaldrive")
