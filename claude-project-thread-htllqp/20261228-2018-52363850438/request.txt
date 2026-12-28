@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: BookPageBarUITests/testHoldMenuShots
+Commit: fe7d3db06446fa1135ece00ca052a6ffa983bdeb
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52363850438
+Tests passed: yes
