@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: WordByWordUITests
+Commit: 0281b6e364ee4f505ad7bb0cbc85367298cea8a4
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52246291157
+Tests passed: yes

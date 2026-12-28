@@ -1,4 +1,0 @@
-Query chain:
- →Find: Target Application 'com.rustedimac.MangaReader'
-  ↪︎Find: Descendants matching type Any
-    ↪︎Find: Elements matching predicate '"lookup.panel" IN identifiers'
