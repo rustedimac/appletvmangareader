@@ -131,7 +131,7 @@ struct CategorySelectionView: View {
                     }
                     .accessibilityIdentifier("categories.contentFilters")
                     #else
-                    NavigationLink {
+                    SettingsLink {
                         CategoryLevelsView(server: server)
                     } label: {
                         HStack {

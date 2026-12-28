@@ -146,6 +146,6 @@ struct NotificationSettingsRow: View {
             SettingsValueLabel("Notifications", panelImage: "bell",
                                value: notifier.settings.isOn ? notifier.settings.mode.title : "Off")
         }
-        .accessibilityIdentifier("settings.notifications")
+        .settingsRow("settings.notifications")
     }
 }

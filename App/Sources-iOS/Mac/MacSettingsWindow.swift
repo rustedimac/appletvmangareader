@@ -5,7 +5,12 @@ import MangaCore
 /// The Settings window's sidebar. Each opens the iPad's pages and rows of
 /// the same subject (`IOSSettingsRoot.macPage`).
 enum MacSettingsPage: String, CaseIterable, Identifiable {
-    case servers, reader, display, history, content, sync, files, about
+    case servers, reader, display
+    /// Saved under the part's first name.
+    case profile = "content"
+    case history, sync, files, about
+    /// Not in the sidebar: opened from Help, with Option held.
+    case diagnostics
 
     /// The page the window shows, kept for next time.
     static let key = "mac.settingsPage"
@@ -18,10 +23,11 @@ enum MacSettingsPage: String, CaseIterable, Identifiable {
         case .reader: "Reader"
         case .display: "Display"
         case .history: HistoryPrivacyPage.title
-        case .content: "Content"
+        case .profile: "Profile"
         case .sync: "Cloud Sync and Backup"
         case .files: "Files"
         case .about: "About"
+        case .diagnostics: "Diagnostics"
         }
     }
 
@@ -31,16 +37,17 @@ enum MacSettingsPage: String, CaseIterable, Identifiable {
         case .reader: "book"
         case .display: "sun.max"
         case .history: "clock"
-        case .content: "lock"
+        case .profile: "person"
         case .sync: "icloud"
         case .files: "folder"
         case .about: "info.circle"
+        case .diagnostics: "gauge.with.dots.needle.50percent"
         }
     }
 
     /// A guest can't change servers, logins, sync or backups.
     static func available(isGuest: Bool) -> [MacSettingsPage] {
-        isGuest ? [.reader, .display, .content, .about] : allCases
+        isGuest ? [.reader, .display, .profile, .about] : allCases.filter { $0 != .diagnostics }
     }
 }
 
@@ -51,6 +58,14 @@ final class MacServerSettings {
     static let shared = MacServerSettings()
     struct Request: Equatable { let server: ServerConfig.ID? }
     var request: Request?
+}
+
+/// What's typed in the Settings window's search.
+@MainActor @Observable
+final class MacSettingsFinder {
+    var text = ""
+    /// Command-F: each ask gives the field the keys.
+    var asks = 0
 }
 
 /// Settings in a window of its own (⌘,), so it stays open beside the page
@@ -64,21 +79,33 @@ struct MacSettingsWindow: View {
     @State private var session: UISceneSession?
     @State private var isOnFirstPage = true
     @State private var server: ServerConfig.ID?
+    @State private var finder = MacSettingsFinder()
+    @AppStorage(MacReaderPartPicker.key) private var readerPart = ReaderPart.allReaders
 
     private var pages: [MacSettingsPage] { MacSettingsPage.available(isGuest: model.isGuest) }
-    private var page: MacSettingsPage { saved.flatMap { pages.contains($0) ? $0 : nil } ?? .reader }
+    private var page: MacSettingsPage { saved.flatMap { pages.contains($0) || $0 == .diagnostics ? $0 : nil } ?? .reader }
 
     var body: some View {
         NavigationSplitView {
-            List(pages, selection: Binding(get: { page }, set: { if let new = $0 { saved = new } })) { page in
-                MacSidebarRow(title: page.title, image: page.symbolName, isSelected: page == self.page)
-                    .tag(page)
-                    .accessibilityIdentifier("mac.settings.\(page.rawValue)")
+            List(selection: Binding(get: { page }, set: { if let new = $0 { saved = new } })) {
+                if finder.text.isEmpty {
+                    ForEach(pages) { page in
+                        MacSidebarRow(title: page.title, image: page.symbolName, isSelected: page == self.page)
+                            .tag(page)
+                            .accessibilityIdentifier("mac.settings.\(page.rawValue)")
+                    }
+                } else {
+                    results
+                }
             }
             .listStyle(.sidebar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                MacSettingsField(text: $finder.text, submit: { if let first = found.first { open(first) } }, asks: finder.asks)
+                    .padding(.horizontal, Space.l)
+                    .padding(.top, MacWindowMetrics.settingsFieldTop) // under the window's buttons
+                    .padding(.bottom, Space.s)
+            }
             .environment(\.defaultMinListRowHeight, MacWindowMetrics.sidebarRow)
-            // Under the window's buttons: with nothing in it, the bar takes no room.
-            .contentMargins(.top, MacWindowMetrics.settingsRowsTop, for: .scrollContent)
             .toolbar(removing: .sidebarToggle)
             // Last: with a modifier after it, the system's own width came back.
             .navigationSplitViewColumnWidth(MacWindowMetrics.settingsSidebar)
@@ -103,12 +130,14 @@ struct MacSettingsWindow: View {
             .onChange(of: page) { if $1 != .servers { server = nil } }
             // A form keeps its own margins here, never the reading column's.
             .environment(\.pageWidth, .infinity)
+            .modifier(MacPageNotice())
         }
         .id("\(model.activeProfile.id)|\(model.isGuest)")
         .navigationSplitViewStyle(.balanced)
         .sharesTitleBar()
         .windowMinimum(CGSize(width: MacWindowMetrics.settings.width, height: 480), fixesWidth: true)
         .windowTitle((page ?? .reader).title)
+        .focusedSceneValue(\.macSettings, finder)
         .background(SceneSessionReader(session: $session))
         .onChange(of: MacServerSettings.shared.request, initial: true) {
             guard let request = $1 else { return }
@@ -122,6 +151,48 @@ struct MacSettingsWindow: View {
             if scenePhase == .active { openWindow(id: MacWindow.main, value: MacWindow.main) }
             close()
         }
+    }
+
+    private var found: [MacSettingsEntry] { MacSettingsEntry.found(finder.text, isGuest: model.isGuest) }
+
+    /// Under the name of their part, the best fit's part first.
+    @ViewBuilder private var results: some View {
+        let found = found
+        let places = found.map(\.place).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        if found.isEmpty {
+            Text("No settings found").font(TextStyle.detail).foregroundStyle(Color(uiColor: .secondaryLabel)).padding(.horizontal, Space.m)
+        }
+        ForEach(places, id: \.self) { place in
+            Group {
+                Text(place)
+                    .font(TextStyle.detail)
+                    .foregroundStyle(Color(uiColor: .secondaryLabel))
+                    .padding(.horizontal, Space.m)
+                    .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow, alignment: .bottomLeading)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(found.filter { $0.place == place }) { entry in
+                    Button { open(entry) } label: {
+                        Text(entry.title)
+                            .lineLimit(1) // full-text: tooltip
+                            .padding(.horizontal, Space.m)
+                            .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow, alignment: .leading)
+                            .hoverFill(RoundedRectangle(cornerRadius: Radius.small))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(entry.title)
+                    .accessibilityIdentifier("mac.settings.found.\(entry.id)")
+                }
+            }
+            .listRowInsets(EdgeInsets())
+        }
+    }
+
+    private func open(_ entry: MacSettingsEntry) {
+        if let part = entry.reader { readerPart = part }
+        if entry.part == .servers { server = nil }
+        saved = entry.part
+        MacSettingsReveal.shared.show(entry)
     }
 
     /// None once it's removed, which closes its page.

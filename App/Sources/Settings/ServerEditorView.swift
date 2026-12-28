@@ -238,7 +238,7 @@ struct ServerEditorView: View {
             // On iPhone and iPad the device is the keyboard (docs/IOS.md §1).
             #if os(tvOS)
             Section {
-                NavigationLink {
+                SettingsLink {
                     PhoneSetupView(context: PhoneSetupHTTP.Context(draft: draft, kindLocked: editing != nil),
                                    saveLabel: editing == nil ? "Add Server" : "Save",
                                    receive: receiveFromPhone)

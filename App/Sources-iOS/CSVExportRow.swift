@@ -21,7 +21,7 @@ struct CSVExportRow: View {
         } label: {
             Label("Export \(name)", panelImage: "square.and.arrow.up")
         }
-        .accessibilityIdentifier(id)
+        .settingsRow(id)
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
                       document: exporting, contentType: .commaSeparatedText,
                       defaultFilename: "\(AppName.written) \(name) \(Date().formatted(.iso8601.year().month().day()))") { outcome in

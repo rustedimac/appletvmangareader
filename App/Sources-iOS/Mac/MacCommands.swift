@@ -10,6 +10,8 @@ extension FocusedValues {
     @Entry var macWord: MacAction?
     /// The open chapter's ink.
     @Entry var macInk: ReaderAnnotations?
+    /// The Settings window's search, while that window is in front.
+    @Entry var macSettings: MacSettingsFinder?
 }
 
 extension UIResponder {
@@ -144,6 +146,7 @@ struct MacCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.readingWindow) private var window
     @FocusedValue(\.macTab) private var tab
+    @FocusedValue(\.macSettings) private var settings
     @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
 
     // The main window's, while it's in front (`tab`).
@@ -183,12 +186,13 @@ struct MacCommands: Commands {
         CommandGroup(after: .pasteboard) {
             Divider()
             Button("Find…") {
-                if reader != nil { window?.find() }
+                if let settings { settings.asks += 1 }
+                else if reader != nil { window?.find() }
                 else if let search = MacPages.shared.front(MacSearch.self) { search.focus() }
                 else { tab?.wrappedValue = "search" }
             }
             .macKey(.find)
-            .disabled(reader.map { !$0.canFind } ?? (tab == nil))
+            .disabled(settings == nil && reader.map { !$0.canFind } ?? (tab == nil))
         }
         SidebarCommands()
         CommandGroup(after: .sidebar) {
@@ -257,9 +261,7 @@ struct MacCommands: Commands {
         CommandMenu("Reader") {
             MacReaderItems(window: window)
         }
-        CommandGroup(replacing: .help) {
-            Button("Keyboard Shortcuts") { openWindow(id: MacWindow.shortcuts, value: MacWindow.shortcuts) }
-        }
+        CommandGroup(replacing: .help) {} // `SyncAppDelegate`: SwiftUI has no Option items
     }
 
     private func browse(_ choice: WritableKeyPath<BrowsePreferences, Bool>) -> Binding<Bool> {

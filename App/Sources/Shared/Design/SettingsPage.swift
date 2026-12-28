@@ -43,8 +43,10 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .formStyle(.grouped)
             .formRowTrailingLine()
             #if targetEnvironment(macCatalyst)
-            // The Mac's own style sets icons 4 pt from their names.
-            .labelStyle(.settingsRow)
+            // Every row's name on one line: some had icons, some none.
+            .labelStyle(.titleOnly)
+            .listSectionSpacing(MacWindowMetrics.settingsGroups)
+            .modifier(MacSettingsScroll())
             // On every page: a list resets it for the pages its rows open.
             .environment(\.defaultMinListRowHeight, MacWindowMetrics.settingsRow)
             #endif
@@ -223,6 +225,47 @@ extension View {
         #endif
     }
 }
+
+extension View {
+    /// Names a row of Settings. The Mac's search finds it by that name
+    /// (`MacSettingsEntry`), scrolls to it and lights it up.
+    @ViewBuilder func settingsRow(_ identifier: String) -> some View {
+        #if targetEnvironment(macCatalyst)
+        accessibilityIdentifier(identifier).modifier(MacSettingsRow(row: identifier))
+        #else
+        accessibilityIdentifier(identifier)
+        #endif
+    }
+}
+
+/// A settings row that opens a page. The Mac draws its arrow: the system's is
+/// white there in Dark. Elsewhere it's a plain `NavigationLink`.
+/// `isAction`: it does something ("Add Server…"), so no arrow there.
+struct SettingsLink<Page: View, Row: View>: View {
+    var isAction = false
+    @ViewBuilder let destination: () -> Page
+    @ViewBuilder let label: () -> Row
+
+    var body: some View {
+        #if targetEnvironment(macCatalyst)
+        NavigationLink(destination: destination) { if isAction { label() } else { label().macLinkArrow() } }
+            .navigationLinkIndicatorVisibility(.hidden)
+        #else
+        NavigationLink(destination: destination, label: label)
+        #endif
+    }
+}
+
+#if targetEnvironment(macCatalyst)
+extension View {
+    func macLinkArrow() -> some View {
+        HStack(spacing: Space.s) {
+            frame(maxWidth: .infinity, alignment: .leading)
+            SettingsChevron(inButton: true)
+        }
+    }
+}
+#endif
 
 extension SettingsPage where Hero == SettingsHeroSymbol {
     init(_ title: String, systemImage: String, @ViewBuilder content: () -> Content) {
@@ -522,9 +565,13 @@ extension View {
     /// (DESIGN_GUIDE "Information isn't focusable").
     func settingsInfoText() -> some View {
         fixedSize(horizontal: false, vertical: true)
+            .macTextRow()
             .listRowBackground(Color.clear)
             .focusable(false)
     }
+
+    /// Room over and under a row that is text: the Mac's rows have none of their own.
+    func macTextRow() -> some View { padding(.vertical, Platform.isMac ? Space.xs : 0) }
 
     /// Like `settingsInfoText()`, for text below a page's last control
     /// (credits, licenses). tvOS only scrolls a form by moving focus, so on
@@ -533,6 +580,7 @@ extension View {
     /// Nothing changes on iOS, where the form scrolls by touch.
     func settingsTrailingInfoText() -> some View {
         fixedSize(horizontal: false, vertical: true)
+            .macTextRow()
             .listRowBackground(Color.clear)
             .tvFocusable()
     }
@@ -563,8 +611,12 @@ private struct SettingsTitleMode: ViewModifier {
             // Every pushed page: the small title in the bar beside Back,
             // never a large title under it (John 2026-12-08). A long title
             // is cut short by the bar and VoiceOver reads it whole.
+            #if targetEnvironment(macCatalyst)
+            content.macSettingsTitle(title)
+            #else
             content
                 .navigationBarTitleDisplayMode(.inline)
+            #endif
         }
     }
 }
@@ -586,6 +638,8 @@ struct RowActionLabel: View {
     var body: some View {
         #if os(tvOS)
         Label(title, panelImage: systemImage)
+        #elseif targetEnvironment(macCatalyst)
+        Text(title).foregroundStyle(.tint)
         #else
         Label {
             Text(title).foregroundStyle(Color(uiColor: .label))

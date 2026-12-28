@@ -20,7 +20,7 @@ public enum DeviceName {
     /// says "click" for "tap".
     public static func words(_ text: String) -> String {
         guard isMac else { return text }
-        return [("Double tap", "Double-click"), ("old a finger on", "old a click on"), ("Tap", "Click"), ("tap", "click")]
+        return [("Double tap", "Double-click"), ("his device", "his Mac"), ("old a finger on", "old a click on"), ("Tap", "Click"), ("tap", "click")]
             .reduce(text) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
     }
 

@@ -75,7 +75,7 @@ extension ShortcutRouter {
         guard model.showsProfiles, model.state.profiles.count > 1 else {
             return .unavailable(model.perAppleTVUser
                 ? "Profiles here follow the Apple TV user that's signed in. Switch users in Control Center."
-                : "There's only one profile. Add one in Settings, or turn on Shared Device in Settings > Advanced.")
+                : "There's only one profile. Add one in Settings, or turn on Shared Device in Settings > \(Platform.isMac ? "Profile" : "Advanced").")
         }
         // A guest session ends, as with a Top Shelf link.
         if model.isGuest { model.endGuestSession(showPicker: false) }

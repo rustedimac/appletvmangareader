@@ -191,7 +191,7 @@ enum OnDeckError: LocalizedError {
         switch self {
         case .chapterGone: return "This chapter is no longer on the server. Open the series to pick another."
         case .serverMissed(let reason):
-            return "It's marked read on this device and will reach the server when it can be reached. (\(reason))"
+            return DeviceName.words("It's marked read on this device and will reach the server when it can be reached. (\(reason))")
         }
     }
 }

@@ -438,13 +438,15 @@ enum MacWindowMetrics {
     static let sidebarWidths: ClosedRange<CGFloat> = 170...300
     static let sidebarRow: CGFloat = 28
     static let sidebarSections: CGFloat = 10
-    static let settingsRow: CGFloat = 38
+    static let settingsRow: CGFloat = 32
+    /// Between groups; with the heading's own room it stands 24 pt under what's above.
+    static let settingsGroups: CGFloat = Space.l
     static let main = CGSize(width: 1280, height: 820)
     static let mainMinimum = CGSize(width: 800, height: 600)
     static let settingsSidebar: CGFloat = 216
     /// The line under the covers.
     static let countLine: CGFloat = 28
-    static let settingsRowsTop: CGFloat = 36
+    static let settingsFieldTop: CGFloat = Space.l
     /// A page this wide splits the series page.
     static let widePage: CGFloat = 900
     static let settings = CGSize(width: 720, height: 640)

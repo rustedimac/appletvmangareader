@@ -40,7 +40,7 @@ struct DownloadSettingsRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .accessibilityIdentifier("settings.downloads")
+            .settingsRow("settings.downloads")
         }
     }
 }
@@ -58,20 +58,20 @@ struct DownloadSettingsSection: View {
                                      set: { downloads.settings.allowsCellular = $0 })) {
                     Text(Platform.isMac ? "Download over Personal Hotspot" : "Download over Cellular")
                 }
-                .accessibilityIdentifier("settings.downloads.cellular")
+                .settingsRow("settings.downloads.cellular")
                 SettingsPicker("Storage Limit", selection: Binding(get: { downloads.settings.limitMB },
                                                                    set: { downloads.settings.limitMB = $0 }),
                                options: Self.limits(current: downloads.settings.limitMB), systemImage: "internaldrive") {
                     DownloadSettings.label(forLimit: $0)
                 }
-                .accessibilityIdentifier("settings.downloads.limit")
+                .settingsRow("settings.downloads.limit")
                 LabeledContent("Storage") {
                     Text(storageText(downloads.downloadedBytes))
                 }
                 .accessibilityIdentifier("settings.downloads.storage")
                 Button("Delete All Downloads", role: .destructive) { confirmsDeleteAll = true }
                     .disabled(downloads.index.entries.isEmpty)
-                    .accessibilityIdentifier("settings.downloads.deleteAll")
+                    .settingsRow("settings.downloads.deleteAll")
             } header: {
                 SettingsHeader(Platform.isMac ? "This Mac" : "This Device")
             } footer: {
@@ -94,7 +94,7 @@ struct DownloadSettingsSection: View {
                                options: LookAheadCache.choices, systemImage: "binoculars") {
                     LookAheadCache.title($0)
                 }
-                .accessibilityIdentifier("settings.downloads.lookAheadCache")
+                .settingsRow("settings.downloads.lookAheadCache")
                 if model.lookAheadCacheCount != LookAheadCache.off {
                     LabeledContent("Cached Now") {
                         Text(DownloadSize.label(downloads.lookAheadCacheBytes))
@@ -116,13 +116,13 @@ struct DownloadSettingsSection: View {
                 SettingsPicker("Remove After Reading", selection: Binding(get: { model.removeAfterReadingDefault },
                                                                           set: { model.setRemoveAfterReadingDefault($0) }),
                                options: RemoveAfterReading.allCases, systemImage: "trash") { $0.title }
-                    .accessibilityIdentifier("settings.downloads.removeAfterReading")
+                    .settingsRow("settings.downloads.removeAfterReading")
                 SettingsPicker("Keep Next Chapters Downloaded", selection: Binding(get: { model.keepNextUnreadDefault },
                                                                       set: { model.setKeepNextUnreadDefault($0) }),
                                options: KeepNextUnread.choices, systemImage: "arrow.down.circle") {
                     KeepNextUnread.title($0)
                 }
-                .accessibilityIdentifier("settings.downloads.keepNextUnread")
+                .settingsRow("settings.downloads.keepNextUnread")
             } header: {
                 SettingsHeader("For New Downloads")
             } footer: {
@@ -134,7 +134,7 @@ struct DownloadSettingsSection: View {
                                      set: { model.setAutoDownloadNewDefault($0) })) {
                     Text("Auto-Download New Chapters")
                 }
-                .accessibilityIdentifier("settings.downloads.autoNew")
+                .settingsRow("settings.downloads.autoNew")
             } header: {
                 SettingsHeader("Favorites")
             } footer: {

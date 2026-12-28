@@ -14,7 +14,7 @@ struct GuidesPage: View {
                 AnnotationGesturesRow()
             }
             Section {
-                NavigationLink {
+                SettingsLink {
                     AwayFromHomeView()
                 } label: {
                     Label("Reading Away from Home", panelImage: "house")

@@ -13,7 +13,7 @@ struct IOSServersPage: View {
         Form {
             Section {
                 ForEach(model.remoteServers) { server in
-                    NavigationLink {
+                    SettingsLink {
                         ServerSettingsGate(server: server)
                     } label: {
                         IOSServerRow(server: server, status: model.connectionStatus(for: server),
@@ -22,22 +22,7 @@ struct IOSServersPage: View {
                     }
                     .accessibilityIdentifier("settings.server.\(server.name)")
                 }
-                NavigationLink {
-                    PINGate(reason: "Enter the parental PIN to add a server.") {
-                        ServerEditorView(editing: nil)
-                    }
-                } label: {
-                    RowActionLabel("Add Server", systemImage: "plus")
-                }
-                .accessibilityIdentifier("settings.addServer")
-                if !model.state.hasFreeLibrary {
-                    Button {
-                        model.restoreFreeLibrary()
-                    } label: {
-                        RowActionLabel("Add the Free Library", systemImage: FreeLibrarySymbol.name)
-                    }
-                    .accessibilityIdentifier("settings.addFreeLibrary")
-                }
+                if !Platform.isMac { addRows }
             } footer: {
                 if model.remoteServers.isEmpty {
                     SettingsFooter("Add a Kavita, Komga or Suwayomi server to start reading.")
@@ -45,6 +30,8 @@ struct IOSServersPage: View {
                     SettingsFooter("Pull down to check again.")
                 }
             }
+
+            if Platform.isMac { Section { addRows } }
 
             // Only while a server can't be reached: then it's needed.
             if let away = model.remoteServers.first(where: { model.connectionStatus(for: $0).cantConnect }) {
@@ -56,6 +43,25 @@ struct IOSServersPage: View {
         }
         .refreshable { await model.reloadHome() }
         .settingsPage("Servers", systemImage: "server.rack")
+    }
+
+    @ViewBuilder private var addRows: some View {
+        SettingsLink(isAction: true) {
+            PINGate(reason: "Enter the parental PIN to add a server.") {
+                ServerEditorView(editing: nil)
+            }
+        } label: {
+            RowActionLabel(Platform.isMac ? "Add Server…" : "Add Server", systemImage: "plus")
+        }
+        .settingsRow("settings.addServer")
+        if !model.state.hasFreeLibrary {
+            Button {
+                model.restoreFreeLibrary()
+            } label: {
+                RowActionLabel("Add the Free Library", systemImage: FreeLibrarySymbol.name)
+            }
+            .settingsRow("settings.addFreeLibrary")
+        }
     }
 }
 
@@ -253,7 +259,7 @@ private struct AwayFromHomeNote: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                NavigationLink {
+                SettingsLink {
                     AwayFromHomeView()
                 } label: {
                     Text("How to Set Up Tailscale")
@@ -262,7 +268,7 @@ private struct AwayFromHomeNote: View {
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
-                .accessibilityIdentifier("settings.servers.awayFromHome")
+                .settingsRow("settings.servers.awayFromHome")
             }
             .padding(.vertical, Space.xs)
         } header: {

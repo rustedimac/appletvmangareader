@@ -18,7 +18,6 @@ struct IOSSettingsRoot: View {
     #if targetEnvironment(macCatalyst)
     /// The part of Settings picked in the window's sidebar.
     var macPage = MacSettingsPage.reader
-    @AppStorage(MacReadingWindowModel.keepsSmallOnTopKey) private var keepsSmallOnTop = true
 
     @ViewBuilder var body: some View {
         switch macPage {
@@ -27,34 +26,32 @@ struct IOSSettingsRoot: View {
         case .display:
             form {
                 DisplaySection()
-                Section(settingsHeader: "Pages") {
+                Section {
                     homeRow
                     libraryDefaultsRow
-                    if !model.isGuest {
-                        searchRow
-                        listsRow
-                    }
+                    // A guest gets none of these, as in Files before.
+                    if !model.isGuest { NotificationSettingsRow() }
+                }
+                if !model.isGuest {
+                    SearchSettingsSection()
+                    ListsSettingsSection()
                 }
             }
         case .history: HistoryPrivacyPage()
-        case .content:
+        case .profile:
             form {
                 profileSection
                 if !model.isGuest {
-                    Section(settingsHeader: "Content") { contentRows }
+                    Section { contentRows }
                     advancedSection
                 }
             }
         case .sync: syncPage
         case .files:
             form {
-                Section(settingsHeader: "Reading Windows") {
-                    Toggle("Keep Small Windows on Top", isOn: $keepsSmallOnTop)
-                }
                 Section {
                     foldersRow
                     DownloadSettingsRow()
-                    NotificationSettingsRow()
                 }
             }
         case .about:
@@ -62,6 +59,8 @@ struct IOSSettingsRoot: View {
                 helpSection
                 aboutSections
             }
+        case .diagnostics:
+            form { diagnosticsSection }
         }
     }
 
@@ -117,18 +116,20 @@ struct IOSSettingsRoot: View {
     private var helpSection: some View {
         // Every how-to in one place (John 2026-12-08): the
         // annotation gestures and reading away from home.
-        Section(settingsHeader: "Help") {
+        Section {
             SettingsRootLink {
                 GuidesPage()
             } label: {
                 Label("Guides", panelImage: "questionmark.circle")
             }
-            .accessibilityIdentifier("settings.guides")
+            .settingsRow("settings.guides")
+            if Platform.isMac { acknowledgementsRow }
+        } header: {
+            if !Platform.isMac { SettingsHeader("Help") }
         }
     }
 
-    @ViewBuilder
-    private var aboutSections: some View {
+    private var diagnosticsSection: some View {
         // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
         Section {
             // An icon like the row under it, so both labels start
@@ -148,26 +149,23 @@ struct IOSSettingsRoot: View {
             }
             .accessibilityIdentifier("settings.homeLoading")
         } header: {
-            SettingsHeader("Diagnostics")
+            if !Platform.isMac { SettingsHeader("Diagnostics") }
         } footer: {
             SettingsFooter(FrameMeter.isAvailable
                 ? "Frame Rate Meter shows at the top of the vertical reader. Home Loading lists how long each server and row took."
                 : "Home Loading lists how long each server and row took to load.")
         }
+    }
+
+    @ViewBuilder
+    private var aboutSections: some View {
+        // On the Mac a page of its own, from the Help menu (`SyncAppDelegate`).
+        if !Platform.isMac { diagnosticsSection }
 
         // Credits for everything the app uses from others
         // (docs/CREDITS.md), for guests too.
-        Section(settingsHeader: "About") {
-            SettingsRootLink {
-                AcknowledgementsView()
-            } label: {
-                Label("Acknowledgements", panelImage: "info.circle")
-                    // One long word: smaller at the largest text, not broken.
-                    .lineLimit(1) // full-text: fixed label
-                    .minimumScaleFactor(0.7)
-            }
-            .accessibilityIdentifier("settings.acknowledgements")
-        }
+        // The Mac's page is About already: the row stands with Guides.
+        if !Platform.isMac { Section(settingsHeader: "About") { acknowledgementsRow } }
 
         // Which build this is, last on the page (John, 2026-11-29).
         Section {} footer: {
@@ -178,6 +176,18 @@ struct IOSSettingsRoot: View {
                 .textSelection(.enabled)
                 .accessibilityIdentifier("settings.version")
         }
+    }
+
+    private var acknowledgementsRow: some View {
+        SettingsRootLink {
+            AcknowledgementsView()
+        } label: {
+            Label("Acknowledgements", panelImage: "info.circle")
+                // One long word: smaller at the largest text, not broken.
+                .lineLimit(1) // full-text: fixed label
+                .minimumScaleFactor(0.7)
+        }
+        .settingsRow("settings.acknowledgements")
     }
 
     private var readingSection: some View {
@@ -201,7 +211,7 @@ struct IOSSettingsRoot: View {
         } label: {
             Label("Customize Home", panelImage: "house")
         }
-        .accessibilityIdentifier("settings.customizeHome")
+        .settingsRow("settings.customizeHome")
     }
 
     private var libraryDefaultsRow: some View {
@@ -210,7 +220,7 @@ struct IOSSettingsRoot: View {
         } label: {
             Label("Library Defaults", panelImage: "square.grid.3x3")
         }
-        .accessibilityIdentifier("settings.libraryDefaults")
+        .settingsRow("settings.libraryDefaults")
     }
 
     @ViewBuilder
@@ -223,7 +233,7 @@ struct IOSSettingsRoot: View {
             SettingsValueLabel(ContentSettingsView.title, panelImage: "eye",
                                value: model.hasContentFilter ? "Filtered" : "None")
         }
-        .accessibilityIdentifier("settings.content")
+        .settingsRow("settings.content")
 
         // No admin to unlock it: an administrator login for a
         // Kavita or Komga server resets it (docs/PIN_AND_AGE_GATING.md).
@@ -233,7 +243,7 @@ struct IOSSettingsRoot: View {
             } label: {
                 Label("Forgot Parental PIN?", panelImage: "questionmark.circle")
             }
-            .accessibilityIdentifier("settings.forgotPIN")
+            .settingsRow("settings.forgotPIN")
         }
     }
 
@@ -271,7 +281,7 @@ struct IOSSettingsRoot: View {
         } label: {
             SettingsValueLabel("Folders", panelImage: "folder", value: FoldersPage.summary(model.folderServers.count))
         }
-        .accessibilityIdentifier("settings.folders")
+        .settingsRow("settings.folders")
     }
 
     private var searchRow: some View {
@@ -338,7 +348,7 @@ struct IOSSettingsRoot: View {
             Toggle(isOn: Binding(get: { model.sharedDevice }, set: { model.setSharedDevice($0) })) {
                 Label("Shared Device", panelImage: "person.2")
             }
-            .accessibilityIdentifier("settings.sharedDevice")
+            .settingsRow("settings.sharedDevice")
             if showsInAppProfiles {
                 ProfileSwitchRows()
             }
@@ -435,7 +445,12 @@ struct SettingsRootLink<Page: View, Row: View>: View {
             }
             .buttonStyle(.plain)
         } else {
+            #if targetEnvironment(macCatalyst)
+            NavigationLink(value: SettingsRootPage(id: id) { AnyView(page()) }) { label().macLinkArrow() }
+                .navigationLinkIndicatorVisibility(.hidden)
+            #else
             NavigationLink(value: SettingsRootPage(id: id) { AnyView(page()) }, label: label)
+            #endif
         }
     }
 }
@@ -451,7 +466,7 @@ struct TrackersSettingsRow: View {
             } label: {
                 Label(TrackersSettingsView.title, panelImage: "list.bullet")
             }
-            .accessibilityIdentifier("settings.trackers")
+            .settingsRow("settings.trackers")
         }
     }
 }
@@ -487,7 +502,7 @@ private struct ProfileCardRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityHint("Edit name and picture")
         .fullTextMenu(model.activeProfile.name, subtitle)
-        .accessibilityIdentifier("settings.profileCard")
+        .settingsRow("settings.profileCard")
     }
 
     /// "2 servers · 248 series"; the series only once every server has
@@ -532,7 +547,7 @@ struct ProfileSwitchRows: View {
                 }
             }
         }
-        .accessibilityIdentifier("settings.switchProfile")
+        .settingsRow("settings.switchProfile")
         .fullTextMenu(model.activeProfile.name)
 
         SettingsRootLink {
@@ -540,7 +555,7 @@ struct ProfileSwitchRows: View {
         } label: {
             Label("Manage Profiles", panelImage: "person.2")
         }
-        .accessibilityIdentifier("settings.manageProfiles")
+        .settingsRow("settings.manageProfiles")
     }
 }
 

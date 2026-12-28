@@ -29,7 +29,7 @@ struct FreeLibrarySettingsView: View {
             }
 
             Section {
-                NavigationLink {
+                SettingsLink {
                     CategorySelectionView(server: server)
                 } label: {
                     Label("Choose Collections", panelImage: "checklist")

@@ -281,6 +281,12 @@ extension View {
         #endif
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// A page inside the Mac's Settings: the window's own title, a small arrow
+    /// before it.
+    func macSettingsTitle(_ title: String) -> some View { modifier(MacSettingsTitle(title: title)) }
+    #endif
+
     /// A browse bar without actions: no trailing item at all.
     func browseBar(_ title: String, titled: Bool = false) -> some View {
         browseBar(title, titled: titled, showsActions: false) { EmptyView() }
@@ -296,6 +302,20 @@ extension View {
         #endif
     }
 }
+
+#if targetEnvironment(macCatalyst)
+private struct MacSettingsTitle: ViewModifier {
+    let title: String
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(BrowseBar(title: title, alwaysTitled: true, actionCount: 0, showsActions: false, actions: EmptyView(),
+                                center: Optional<EmptyView>.none, largeTitle: true, goBack: { dismiss() }))
+            .navigationBarBackButtonHidden()
+    }
+}
+#endif
 
 #if os(iOS)
 private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
@@ -323,6 +343,8 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     var showsTitle = true
     var showsMark = false
     var largeTitle = false
+    /// A small arrow before the title instead of the bar's Back (`macSettingsTitle`).
+    var goBack: (() -> Void)?
     var largestTitleSize: DynamicTypeSize = .accessibility5
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
@@ -401,7 +423,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     // tab rule: the top row never repeats the tab's name).
                     if showsTitle, center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
                         BarTitle(title: title, isLarge: !alwaysTitled || largeTitle, room: room, showsMark: showsMark,
-                                 largestSize: largestTitleSize)
+                                 goBack: goBack, largestSize: largestTitleSize)
                     }
                     if let center {
                         ToolbarItem(placement: .principal) { center }
@@ -563,6 +585,7 @@ private struct BarTitle: ToolbarContent {
     /// title is one short word and is never capped (`.infinity`).
     let room: CGFloat
     var showsMark = false
+    var goBack: (() -> Void)?
     let largestSize: DynamicTypeSize
 
     var body: some ToolbarContent {
@@ -571,7 +594,7 @@ private struct BarTitle: ToolbarContent {
     }
 
     private var label: some View {
-        BarTitleLabel(title: title, isLarge: isLarge, room: room, showsMark: showsMark)
+        BarTitleLabel(title: title, isLarge: isLarge, room: room, showsMark: showsMark, goBack: goBack)
             .dynamicTypeSize(...largestSize)
     }
 }
@@ -597,6 +620,7 @@ private struct BarTitleLabel: View {
     let isLarge: Bool
     let room: CGFloat
     var showsMark = false
+    var goBack: (() -> Void)?
     @State private var shift: CGFloat = 0
     /// The Mac shows a page at once: its title waits for its place, a frame
     /// later, instead of jumping there.
@@ -611,7 +635,22 @@ private struct BarTitleLabel: View {
     private static let markHeight: CGFloat = 26
 
     var body: some View {
-        if showsMark { placed(mark) } else { placed(text) }
+        if showsMark { placed(mark) } else if let goBack {
+            placed(HStack(spacing: Space.s) {
+                Button(action: goBack) {
+                    Image(panelName: "chevron.left")
+                        .foregroundStyle(.secondary)
+                        .frame(width: Size.icon, height: Size.icon)
+                        .contentShape(Rectangle())
+                        .hoverFill(RoundedRectangle(cornerRadius: Radius.small))
+                }
+                .buttonStyle(.plain)
+                .help("Back")
+                .accessibilityLabel("Back")
+                .accessibilityIdentifier("settings.back")
+                text
+            })
+        } else { placed(text) }
     }
 
     /// The ato。 mark where the title would be, its "a" on the content

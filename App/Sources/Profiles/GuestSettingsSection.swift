@@ -12,7 +12,7 @@ struct GuestStartSection: View {
             } label: {
                 RowActionLabel("Read as Guest", systemImage: GuestSession.profile.symbol)
             }
-            .accessibilityIdentifier("settings.startGuest")
+            .settingsRow("settings.startGuest")
         } header: {
             SettingsHeader("Guest")
         } footer: {
@@ -38,7 +38,7 @@ struct GuestSessionSection: View {
                     }
                 }
             }
-            .accessibilityIdentifier("settings.endGuest")
+            .settingsRow("settings.endGuest")
         } header: {
             SettingsHeader("Profile")
         } footer: {

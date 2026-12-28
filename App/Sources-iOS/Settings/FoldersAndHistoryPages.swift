@@ -12,7 +12,7 @@ struct FoldersPage: View {
         Form {
             Section {
                 ForEach(model.folderServers) { folder in
-                    NavigationLink {
+                    SettingsLink {
                         ServerSettingsGate(server: folder)
                     } label: {
                         Label {
@@ -34,14 +34,14 @@ struct FoldersPage: View {
                     .fullTextMenu(folder.name, Self.place(of: folder))
                     .accessibilityIdentifier("settings.folder.\(folder.name)")
                 }
-                NavigationLink {
+                SettingsLink(isAction: true) {
                     PINGate(reason: "Enter the parental PIN to add a folder.") {
                         ServerEditorView(editing: nil, kind: .folder)
                     }
                 } label: {
-                    RowActionLabel("Add Folder", systemImage: "plus")
+                    RowActionLabel(Platform.isMac ? "Add Folder…" : "Add Folder", systemImage: "plus")
                 }
-                .accessibilityIdentifier("settings.addFolder")
+                .settingsRow("settings.addFolder")
             } footer: {
                 SettingsFooter(Platform.isMac ? "Folders are read in place, on this Mac or a network share. Nothing is uploaded."
                     : "Folders are read in place from Files or a network share. Nothing is uploaded.")
@@ -75,7 +75,7 @@ struct FoldersPage: View {
 /// clearing History and Stats lives on its own page and asks first, so a
 /// tap on the Settings root never clears anything.
 struct HistoryPrivacyPage: View {
-    static let title = "History and Privacy"
+    static let title = Platform.isMac ? "History and Stats" : "History and Privacy"
 
     var body: some View {
         Form {

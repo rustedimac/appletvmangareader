@@ -58,7 +58,7 @@ struct BrowseSettingsView: View {
             Section {
                 SettingsPicker("Continue Reading", selection: binding(\.home.continueReadingStyle),
                                options: ContinueReadingStyle.allCases, systemImage: "book") { $0.title }
-                    .accessibilityIdentifier("homeLayout.continueStyle")
+                    .settingsRow("homeLayout.continueStyle")
             } header: {
                 SettingsHeader("Row Style")
             }
@@ -79,7 +79,7 @@ struct BrowseSettingsView: View {
             Section {
                 SettingsPicker("Server Rows", selection: binding(\.home.serverRows),
                                options: HomeServerRows.allCases, systemImage: "server.rack") { $0.title }
-                    .accessibilityIdentifier("homeLayout.serverRows")
+                    .settingsRow("homeLayout.serverRows")
             } header: {
                 SettingsHeader("Servers on Home")
             } footer: {
@@ -91,16 +91,16 @@ struct BrowseSettingsView: View {
             Section {
                 SettingsPicker("Server Name", selection: binding(\.home.serverLabel),
                                options: PosterServerLabel.allCases) { $0.title }
-                    .accessibilityIdentifier("homeLayout.serverLabel")
+                    .settingsRow("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
                                options: GridDensity.posterSizes) { $0.sizeTitle }
-                    .accessibilityIdentifier("browse.density")
+                    .settingsRow("browse.density")
                 Toggle("Show Percentage Read", isOn: binding(\.showsProgressPercent))
-                    .accessibilityIdentifier("browse.showsPercent")
+                    .settingsRow("browse.showsPercent")
                 Toggle("Show Author", isOn: binding(\.showsAuthor))
-                    .accessibilityIdentifier("browse.showsAuthor")
+                    .settingsRow("browse.showsAuthor")
                 Toggle("Show Favorite Mark", isOn: binding(\.showsFavoriteMark))
-                    .accessibilityIdentifier("browse.showsFavoriteMark")
+                    .settingsRow("browse.showsFavoriteMark")
             } header: {
                 SettingsHeader("Posters")
             } footer: {
@@ -113,7 +113,7 @@ struct BrowseSettingsView: View {
                 Toggle("Fill Release Gaps", isOn: Binding(
                     get: { model.fillsReleaseGapsDefault },
                     set: { model.setFillsReleaseGapsDefault($0) }))
-                    .accessibilityIdentifier("browse.fillReleaseGaps")
+                    .settingsRow("browse.fillReleaseGaps")
                 let choices = model.seriesReleaseChoiceCount
                 Button("Reset Series Releases") {
                     model.resetSeriesReleases()
@@ -125,7 +125,7 @@ struct BrowseSettingsView: View {
                     get: { model.browsePreferences.bookmarksSection },
                     set: { value in model.updateBrowse { $0.setBookmarksSectionDefault(value) } }),
                                options: SectionDisclosure.allCases, systemImage: "bookmark") { $0.title }
-                    .accessibilityIdentifier("browse.bookmarksSection")
+                    .settingsRow("browse.bookmarksSection")
                 let overrides = model.browsePreferences.seriesBookmarksSection.count
                 Button("Reset Series Bookmarks") {
                     model.updateBrowse { $0.seriesBookmarksSection = [:] }
@@ -136,7 +136,7 @@ struct BrowseSettingsView: View {
                 Toggle("Group by Volume", isOn: Binding(
                     get: { model.browsePreferences.groupsByVolume },
                     set: { value in model.updateBrowse { $0.groupsByVolume = value } }))
-                    .accessibilityIdentifier("browse.groupByVolume")
+                    .settingsRow("browse.groupByVolume")
                 let grouping = model.browsePreferences.seriesGroupsByVolume.count
                 Button("Reset Series Grouping") {
                     model.updateBrowse { $0.seriesGroupsByVolume = [:] }
@@ -152,7 +152,7 @@ struct BrowseSettingsView: View {
             }
 
             Section {
-                NavigationLink {
+                SettingsLink {
                     LibraryDefaultsView()
                 } label: {
                     LabeledContent("Library Defaults",
@@ -208,7 +208,7 @@ struct BrowseSettingsView: View {
                 SettingsPicker("Continue Reading", selection: binding(\.home.continueReadingStyle),
                                options: ContinueReadingStyle.allCases, systemImage: "book",
                                footnote: Self.continueStyleFootnote) { $0.title }
-                    .accessibilityIdentifier("homeLayout.continueStyle")
+                    .settingsRow("homeLayout.continueStyle")
                 PanelFootnote(Self.continueStyleFootnote)
 
                 Text("Servers on Home")
@@ -216,7 +216,7 @@ struct BrowseSettingsView: View {
                     .padding(.top, Space.m)
                 SettingsPicker("Server Rows", selection: binding(\.home.serverRows),
                                options: HomeServerRows.allCases, systemImage: "server.rack") { $0.title }
-                    .accessibilityIdentifier("homeLayout.serverRows")
+                    .settingsRow("homeLayout.serverRows")
                 PanelFootnote(layout.serverRows == .merged
                               ? "Each row mixes series from every server, newest first."
                               : "Recently Updated and Newly Added get a row per server. Continue Reading stays one row.")
@@ -227,24 +227,24 @@ struct BrowseSettingsView: View {
                 SettingsPicker("Server Name", selection: binding(\.home.serverLabel),
                                options: PosterServerLabel.allCases, systemImage: "tag",
                                footnote: "Shows which server a series is from where servers mix.") { $0.title }
-                    .accessibilityIdentifier("homeLayout.serverLabel")
+                    .settingsRow("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
                                options: GridDensity.posterSizes, systemImage: "square.grid.3x2",
                                footnote: "A library can show a list instead, from its own page.") { $0.sizeTitle }
-                    .accessibilityIdentifier("browse.density")
+                    .settingsRow("browse.density")
                 let showsPercent = model.browsePreferences.showsProgressPercent
                 PanelValueRow(title: "Show Percentage Read", isOn: showsPercent) {
                     model.updateBrowse { $0.showsProgressPercent.toggle() }
                 }
-                .accessibilityIdentifier("browse.showsPercent")
+                .settingsRow("browse.showsPercent")
                 PanelValueRow(title: "Show Author", isOn: model.browsePreferences.showsAuthor) {
                     model.updateBrowse { $0.showsAuthor.toggle() }
                 }
-                .accessibilityIdentifier("browse.showsAuthor")
+                .settingsRow("browse.showsAuthor")
                 PanelValueRow(title: "Show Favorite Mark", isOn: model.browsePreferences.showsFavoriteMark) {
                     model.updateBrowse { $0.showsFavoriteMark.toggle() }
                 }
-                .accessibilityIdentifier("browse.showsFavoriteMark")
+                .settingsRow("browse.showsFavoriteMark")
                 PanelFootnote("Server Name shows where servers mix, the percentage on posters you've started, and the author in Library and Collection.")
 
                 Text("Series Pages")
@@ -253,7 +253,7 @@ struct BrowseSettingsView: View {
                 PanelValueRow(title: "Fill Release Gaps", isOn: model.fillsReleaseGapsDefault) {
                     model.setFillsReleaseGapsDefault(!model.fillsReleaseGapsDefault)
                 }
-                .accessibilityIdentifier("browse.fillReleaseGaps")
+                .settingsRow("browse.fillReleaseGaps")
                 Button("Reset Series Releases") {
                     model.resetSeriesReleases()
                 }
@@ -263,7 +263,7 @@ struct BrowseSettingsView: View {
                 PanelValueRow(title: "Group by Volume", isOn: model.browsePreferences.groupsByVolume) {
                     model.updateBrowse { $0.groupsByVolume.toggle() }
                 }
-                .accessibilityIdentifier("browse.groupByVolume")
+                .settingsRow("browse.groupByVolume")
                 Button("Reset Series Grouping") {
                     model.updateBrowse { $0.seriesGroupsByVolume = [:] }
                 }
@@ -276,7 +276,7 @@ struct BrowseSettingsView: View {
                 Text("Libraries")
                     .sectionLabelStyle()
                     .padding(.top, Space.m)
-                NavigationLink {
+                SettingsLink {
                     LibraryDefaultsView()
                 } label: {
                     SettingsValueRow(title: "Library Defaults",
@@ -305,7 +305,7 @@ struct BrowseSettingsView: View {
             get: { model.browsePreferences.chapterLayout },
             set: { value in model.updateBrowse { $0.setChapterLayoutDefault(value) } }),
                        options: [HomeGridLayout.list, .grid], systemImage: "square.grid.2x2") { $0.title }
-            .accessibilityIdentifier("browse.chapterLayout")
+            .settingsRow("browse.chapterLayout")
         let layouts = model.browsePreferences.seriesChapterLayout.count
         Button("Reset Series Chapter Layouts") {
             model.updateBrowse { $0.seriesChapterLayout = [:] }
@@ -318,7 +318,7 @@ struct BrowseSettingsView: View {
             get: { model.browsePreferences.chaptersOldestFirst },
             set: { value in model.updateBrowse { $0.chaptersOldestFirst = value } }),
                        options: [false, true], systemImage: "arrow.up.arrow.down") { $0 ? "Oldest First" : "Newest First" }
-            .accessibilityIdentifier("browse.chapterOrder")
+            .settingsRow("browse.chapterOrder")
     }
 
     /// Under Chapter Layout and Chapter Order.

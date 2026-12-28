@@ -36,20 +36,20 @@ struct LookupSettingsView: View {
 
             Section {
                 if model.isReady {
-                    NavigationLink {
+                    SettingsLink {
                         LookupMeaningsPage()
                     } label: {
                         Label("Meanings in Other Languages", panelImage: "globe")
                     }
                     .accessibilityIdentifier("lookupSettings.meanings")
                 }
-                NavigationLink {
+                SettingsLink {
                     KoreanDictionaryPage()
                 } label: {
                     Label("Korean Dictionary", panelImage: "character.book.closed")
                 }
                 .accessibilityIdentifier("lookupSettings.korean")
-                NavigationLink {
+                SettingsLink {
                     LookupSourcesView()
                 } label: {
                     Label("Dictionary Sources", panelImage: "panel.dictionary")
