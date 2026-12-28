@@ -256,7 +256,7 @@ struct BookReaderView: View {
                                                 && !session.isPictureZoomed
                                                 && !session.isSelectingText)
                     .ignoresSafeArea()
-                    .clearsDockedBars()
+                    .clearsDockedBars(inFullScreen: true)
                     #endif
                     #if targetEnvironment(macCatalyst)
                     // Under One Word and One Sentence the pages keep a page's
@@ -285,7 +285,7 @@ struct BookReaderView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .allowsHitTesting(false)
                     .ignoresSafeArea()
-                    .clearsDockedBars()
+                    .clearsDockedBars(inFullScreen: true)
                 #if targetEnvironment(macCatalyst)
                 Color.clear
                     .allowsHitTesting(false)
@@ -297,13 +297,13 @@ struct BookReaderView: View {
                         }
                     }
                     .ignoresSafeArea()
-                    .clearsDockedBars()
+                    .clearsDockedBars(inFullScreen: true)
                 #endif
                 // Pictures lift out of the page over everything, bars too.
                 BookPictureViewerLayer(viewer: pictureViewer, session: session,
                                        canStart: !showsWords(session) && !session.isMenuPresented && session.panel == nil)
                     .ignoresSafeArea()
-                    .clearsDockedBars()
+                    .clearsDockedBars(inFullScreen: true)
                 #endif
             } else if unsupported {
                 VStack(spacing: 20) {
@@ -358,6 +358,9 @@ struct BookReaderView: View {
                                   onPanelDismiss: { session.panel = nil },
                                   // Light and Sepia pages wash out glass.
                                   opaqueOptions: !session.settings.theme.isDark)
+                    #if targetEnvironment(macCatalyst)
+                    .transition(ReaderStrips(reduceMotion: reduceMotion))
+                    #endif
             } else if session == nil {
                 // While the book opens, and when it can't.
                 ReaderTouchChrome(title: series.title, subtitle: start.title, onClose: closeBook)
@@ -387,7 +390,7 @@ struct BookReaderView: View {
                 ReaderPanelSlot(panel: session.note.map { AnyView(BookNoteCard(session: session, note: $0)) })
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     #if os(iOS)
-                    .clearsDockedBars()
+                    .clearsDockedBars(inFullScreen: true)
                     #endif
             }
             #if !targetEnvironment(macCatalyst)
@@ -405,7 +408,7 @@ struct BookReaderView: View {
                 })
                 .frame(maxHeight: .infinity, alignment: .bottom)
                     #if os(iOS)
-                    .clearsDockedBars()
+                    .clearsDockedBars(inFullScreen: true)
                     #endif
             }
             #endif
@@ -824,9 +827,17 @@ private struct BookReaderSurface: View {
                     Spacer()
                     if session.loadState == .loaded, !session.positionLineCovered, !isPicking {
                         BookPositionLine(session: session)
+                            #if targetEnvironment(macCatalyst)
+                            .frame(height: ReaderBarMetrics.dockedHeight)
+                            #endif
                     }
                 }
+                // The Mac, in full screen: in the lower strip's room, under the text.
+                #if targetEnvironment(macCatalyst)
+                .padding(.bottom, -ReaderBarMetrics.dockedHeight)
+                #else
                 .padding(.bottom, 44)
+                #endif
                 BookLoadStateView(session: session)
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -973,7 +984,8 @@ private struct BookPositionLine: View {
         guard count > 0 else { return "\(session.percent)%" }
         // The printed book's page when it has them, else the screen's in its section.
         let page = session.printPage.map { "p. \($0)" } ?? "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
-        let line = "\(page) · \(session.percent)%"
+        // The Mac's bottom bar takes this line's place: one number for both.
+        let line = "\(page) · \(Platform.isMac ? BookScrubber.percent(session.bookPosition) : session.percent)%"
         return session.timeLeftLabel.map { "\(line) · \($0)" } ?? line
     }
 }

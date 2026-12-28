@@ -264,7 +264,7 @@ final class MacReadingWindowModel {
     @ObservationIgnored var closeCard: ((_ isOnPage: Bool) -> Void)?
 
     func pressed(_ at: CGPoint, in size: CGSize) {
-        let bar = docksBars ? ReaderBarMetrics.dockedHeight : 0
+        let bar = barsAreRows ? ReaderBarMetrics.dockedHeight : 0
         let page = CGRect(x: sides.leading, y: bar, width: size.width - sides.width, height: size.height - bar - (isSmall ? 0 : bar))
         closeCard?(page.contains(at))
     }
@@ -298,6 +298,8 @@ final class MacReadingWindowModel {
     /// The bars are rows beside the page (`readerBarsDocked`). In full screen
     /// only while a panel is open: they stay then, and would cover the page.
     var docksBars: Bool { (!isFullScreen || !panels.isEmpty) && !space.isWords }
+    /// In full screen they lie over the page as they come, a book's text clear of them.
+    var barsAreRows: Bool { docksBars || isFullScreen && !space.isWords }
     @ObservationIgnored private var fullScreenBars = FullScreenBars(pointer: .zero)
 
     private var spaceKey: String { "mac.space.\(series)" }
@@ -434,12 +436,12 @@ final class MacReadingWindowModel {
     }
 
     private var isOnBar: Bool {
-        isPointer(within: isFullScreen ? 2 * ReaderBarMetrics.height : ReaderBarMetrics.dockedHeight)
+        isPointer(within: ReaderBarMetrics.dockedHeight)
     }
 
     /// Full screen: a drag here is the slider's, not the text's under it.
     var isOnBarOverPage: Bool {
-        isFullScreen && bars > 0 && isPointer(within: ReaderBarMetrics.height + Space.s)
+        isFullScreen && bars > 0 && isPointer(within: ReaderBarMetrics.dockedHeight)
     }
 
     /// Of the top, or of the bottom, where a small window has no bar.
@@ -558,6 +560,7 @@ struct MacReadingWindow: View {
         .environment(\.readerIsInWindow, true)
         .environment(\.readerBarIsSmall, window.isSmall)
         .environment(\.readerBarsDocked, window.docksBars)
+        .environment(\.readerBarsAreRows, window.barsAreRows)
         // A small window reads as an iPhone does, a larger one as an iPad.
         .environment(\.horizontalSizeClass, window.isSmall ? .compact : .regular)
         .focusedSceneValue(\.readingWindow, window)

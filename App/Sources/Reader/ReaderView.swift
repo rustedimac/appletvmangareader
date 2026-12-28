@@ -280,6 +280,9 @@ struct ReaderView: View {
                              ? CGFloat(session.layoutSettings.clampedWebtoonWidth) : nil)
                 .staysWhileLookupRaisesPage()
                 .environment(annotations)
+                #if targetEnvironment(macCatalyst)
+                .transition(ReaderStrips(reduceMotion: reduceMotion))
+                #endif
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)
