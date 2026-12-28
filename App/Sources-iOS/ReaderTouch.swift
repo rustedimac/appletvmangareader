@@ -95,7 +95,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     @Environment(\.readerScheme) private var readerScheme
     @Environment(\.readerIsInWindow) private var isInWindow
     @Environment(\.readerBarIsSmall) private var isSmall
-    @Environment(\.readerBarsDocked) private var isDocked
+    @Environment(\.readerBarsAreRows) private var isDocked
 
     var body: some View {
         ZStack {
@@ -126,6 +126,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                     ReaderPanelSlot(panel: panel)
                     bottom(bottomOptions)
                 }
+                // It has no room for the title.
+                .help([title, subtitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
             } else {
                 VStack(spacing: 0) {
                     HStack(spacing: Space.s) {
@@ -136,12 +138,14 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                     .padding(.leading, besideWindowButtons)
                     .padding(.trailing, Space.s)
                     .frame(height: ReaderBarMetrics.dockedHeight)
+                    .modifier(RowEdge(.top))
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("reader.chrome")
                     Spacer(minLength: 0)
                     ReaderPanelSlot(panel: panel)
                         .zIndex(-1)
                     bottom(bottomOptions)
+                        .modifier(RowEdge(.bottom))
                 }
             }
         }
@@ -599,7 +603,9 @@ extension View {
 
     /// The Mac: keeps the page between the bars' rows (`readerBarsDocked`) and
     /// the panels beside it.
-    func clearsDockedBars() -> some View { modifier(ClearsDockedBars()) }
+    /// `inFullScreen`: a book's text is clear of the strips there too, whether
+    /// they show or not, so no line ever moves.
+    func clearsDockedBars(inFullScreen: Bool = false) -> some View { modifier(ClearsDockedBars(inFullScreen: inFullScreen)) }
 
     /// The options popover / sheet: the system's glass with the reader's
     /// dark plate inside it, or a solid dark ground when `opaque`. Values there are white
@@ -694,7 +700,7 @@ private struct ReaderBottomBarPlacement: ViewModifier {
 private struct ReaderBarSurface: ViewModifier {
     let leading: CGFloat
     let trailing: CGFloat
-    @Environment(\.readerBarsDocked) private var isDocked
+    @Environment(\.readerBarsAreRows) private var isDocked
     @Environment(\.readerBarIsSmall) private var isSmall
 
     func body(content: Content) -> some View {
@@ -742,7 +748,9 @@ struct ReaderShape: ViewModifier {
 }
 
 private struct ClearsDockedBars: ViewModifier {
-    @Environment(\.readerBarsDocked) private var isDocked
+    let inFullScreen: Bool
+    @Environment(\.readerBarsDocked) private var isInWindow
+    @Environment(\.readerBarsAreRows) private var hasRows
     @Environment(\.readerBarIsSmall) private var isSmall
     #if targetEnvironment(macCatalyst)
     @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
@@ -757,11 +765,35 @@ private struct ClearsDockedBars: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        let isDocked = isInWindow || inFullScreen && hasRows
         content
             .padding(.leading, sides.leading)
             .padding(.trailing, sides.trailing)
             .padding(.top, isDocked ? ReaderBarMetrics.dockedHeight : 0)
             .padding(.bottom, isDocked && !isSmall ? ReaderBarMetrics.dockedHeight : 0)
+    }
+}
+
+/// The Mac in full screen: each row comes in from its own edge.
+struct ReaderStrips: Transition {
+    let reduceMotion: Bool
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .environment(\.readerRowsAreAway, !phase.isIdentity && !reduceMotion)
+            .opacity(phase.isIdentity || !reduceMotion ? 1 : 0)
+    }
+}
+
+private struct RowEdge: ViewModifier {
+    let edge: VerticalEdge
+    @Environment(\.readerRowsAreAway) private var isAway
+
+    init(_ edge: VerticalEdge) { self.edge = edge }
+
+    func body(content: Content) -> some View {
+        // One piece: the title stood at its place while the row still came.
+        content.geometryGroup().offset(y: isAway ? (edge == .top ? -1 : 1) * (ReaderBarMetrics.dockedHeight + 1) : 0)
     }
 }
 
@@ -772,14 +804,33 @@ private struct DockedBarGround: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            row.overlay(alignment: .bottom) { Divider() }
+            row.overlay(alignment: .bottom) { Divider() }.modifier(RowEdge(.top))
             Spacer(minLength: 0)
-            if hasBottom { row.overlay(alignment: .top) { Divider() } }
+            if hasBottom { row.overlay(alignment: .top) { Divider() }.modifier(RowEdge(.bottom)) }
         }
     }
 
     private var row: some View {
         ground.frame(height: ReaderBarMetrics.dockedHeight)
+    }
+}
+
+/// A small window's bar has no room for a slider: a thin line says how far.
+struct SmallBarProgress: ViewModifier {
+    let fraction: Double
+    let isMirrored: Bool
+    @Environment(\.readerBarsAreRows) private var isDocked
+    @Environment(\.readerBarIsSmall) private var isSmall
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .bottom) {
+            if isDocked, isSmall {
+                Rectangle().fill(AppColor.progress)
+                    .scaleEffect(x: min(max(fraction, 0), 1), anchor: isMirrored ? .trailing : .leading)
+                    .frame(height: 2)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 
@@ -811,7 +862,7 @@ struct DockedTurnButton: View {
     let symbol: String
     let label: String
     let action: () -> Void
-    @Environment(\.readerBarsDocked) private var isDocked
+    @Environment(\.readerBarsAreRows) private var isDocked
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
@@ -889,7 +940,7 @@ struct ReaderPageBar: View {
     /// The drawing tools, first in the bar.
     var ink: AnyView? = nil
     @Environment(\.readerBarIsSmall) private var isSmall
-    @Environment(\.readerBarsDocked) private var isDocked
+    @Environment(\.readerBarsAreRows) private var isDocked
     @Environment(\.readerIsInWindow) private var isInWindow
     /// The slider's value while a finger is on it; the page jumps on release.
     @State private var dragging: Double?
@@ -978,7 +1029,7 @@ struct ReaderPageBar: View {
             turnButton(back: true)
             PageCounter(page: page + 1, count: count, words: isInWindow ? counter(page, count) : nil,
                         hasTwo: isInWindow && session.navigator.layout.spreads.contains { $0.pages.count > 1 })
-                .padding(mirrored ? .trailing : .leading, Space.xs)
+                .padding(mirrored ? .trailing : .leading, isDocked ? 0 : Space.xs)
             turnButton(back: false)
             if let options {
                 options
@@ -986,6 +1037,8 @@ struct ReaderPageBar: View {
         }
         .readerBarSurface(leading: mirrored ? end : ReaderBarMetrics.groupedEndInset,
                           trailing: mirrored ? ReaderBarMetrics.groupedEndInset : end)
+        .modifier(SmallBarProgress(fraction: count > 1 ? Double(page) / Double(count - 1) : 0,
+                                   isMirrored: session.settings.mode == .paged && session.settings.direction == .rightToLeft))
         // While the slider moves, the page it would open.
         .overlay(alignment: .top) {
             if let dragging {
@@ -1051,7 +1104,7 @@ struct PageCounter: View {
 
     var body: some View {
         if let words {
-            ZStack(alignment: .trailing) {
+            ZStack {
                 // As wide as two pages' counter gets, so the slider stays put.
                 let widest = String(repeating: "8", count: String(count).count)
                 Text(verbatim: hasTwo ? "\(widest)–\(widest) of \(widest)" : "\(widest) of \(widest)").hidden()

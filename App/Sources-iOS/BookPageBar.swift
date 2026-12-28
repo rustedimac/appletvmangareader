@@ -26,7 +26,7 @@ struct BookPageBar: View {
     /// Reader Options, at the bar's right end (from `ReaderTouchChrome`).
     var options: AnyView? = nil
     @Environment(\.readerBarIsSmall) private var isSmall
-    @Environment(\.readerBarsDocked) private var isDocked
+    @Environment(\.readerBarsAreRows) private var isDocked
     @Environment(\.readerIsInWindow) private var isInWindow
     #if targetEnvironment(macCatalyst)
     @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
@@ -80,7 +80,7 @@ struct BookPageBar: View {
             }
             turnButton(.left)
             counter(percent: BookScrubber.percent(position))
-                .padding(mirrored ? .trailing : .leading, Space.xs)
+                .padding(mirrored ? .trailing : .leading, isDocked ? 0 : Space.xs)
             turnButton(.right)
             if let options {
                 options
@@ -88,6 +88,7 @@ struct BookPageBar: View {
         }
         .readerBarSurface(leading: mirrored ? end : ReaderBarMetrics.groupedEndInset,
                           trailing: mirrored ? ReaderBarMetrics.groupedEndInset : end)
+        .modifier(SmallBarProgress(fraction: position, isMirrored: session.readingDirection == .rightToLeft))
         // While the slider moves, the place it would open.
         .overlay(alignment: .top) {
             if let dragging {
@@ -209,7 +210,8 @@ private struct BookBarCounter: View {
     let widest: String
 
     var body: some View {
-        ZStack(alignment: .trailing) {
+        // Between the Mac's arrows in the middle.
+        ZStack(alignment: Platform.isMac ? .center : .trailing) {
             Text(verbatim: "100%").hidden()
             Text(verbatim: widest).hidden()
             // VoiceOver says "35%" as "35 percent" by itself; a longer

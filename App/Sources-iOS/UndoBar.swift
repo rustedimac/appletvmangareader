@@ -62,6 +62,10 @@ struct UndoBar: View {
 extension View {
     /// Shows the Undo notice at the bottom of this view's safe area.
     func undoBar(clearance: CGFloat = 0) -> some View {
+        #if targetEnvironment(macCatalyst)
+        modifier(MacPageNotice()) // Edit > Undo; a line only says what happened
+        #else
         overlay(alignment: .bottom) { UndoBar(clearance: clearance).onTabsHalf() }
+        #endif
     }
 }

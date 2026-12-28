@@ -25,6 +25,21 @@ final class ContinueCardStore {
 
     func detail(for key: Key) -> SeriesDetail? { details[key] }
 
+    /// The Mac's covers: each series as Home had it when its place was last known.
+    @ObservationIgnored private var known: [Key: SeriesSummary] = [:]
+
+    /// Whether to ask for `series`' place: there is none yet, or a Home reload
+    /// changed the series (its last-read time moves with every device's reading).
+    func needsPlace(_ series: SeriesSummary, for key: Key) -> Bool {
+        let before = known.updateValue(series, forKey: key)
+        return details[key] == nil || before.map { $0 != series } ?? false
+    }
+
+    /// A series loaded for something else: a card that shows it is current.
+    func note(_ detail: SeriesDetail, for key: Key) {
+        if let shown = details[key], shown != detail { details[key] = detail }
+    }
+
     /// Loads (or reloads) `key`'s detail, or waits for the load already
     /// under way. A failure keeps what's there: the card then shows the
     /// series without its chapter line.

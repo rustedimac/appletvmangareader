@@ -71,12 +71,12 @@ struct ContinueReadingCards: View {
 
     var body: some View {
         let width = ContinueCardMetrics.width(available: available)
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Platform.isMac ? Space.xs : 8) {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: ContinueCardMetrics.spacing) {
                     ForEach(series) { item in
-                        ContinueReadingCard(series: item, width: width, showsServer: showsServer,
+                        ContinueReadingCard(series: item, width: width, showsServer: showsServer && (!Platform.isMac || series.hasTwin(of: item)),
                                             onRemove: { onRemove(item) },
                                             onOpenSeries: { onOpenSeries(item) }, onResume: onResume)
                     }
@@ -99,6 +99,9 @@ struct ContinueReadingCards: View {
             }
             .scrollIndicators(.never)
             .scrollClipDisabled()
+            #if targetEnvironment(macCatalyst)
+            .macRowArrows(step: width + ContinueCardMetrics.spacing, middle: Space.s + ContinueCardMetrics.padding + ContinueCardMetrics.coverHeight / 2)
+            #endif
         }
         // minWidth 0: takes the width it's offered, never the cards' own.
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -334,6 +337,7 @@ struct ContinueReadingCard: View {
     /// Under the title: the chapter and page, or, until that's known, the
     /// server and library like a Home poster.
     private func placeLine(_ card: ContinueCard?) -> String {
+        if Platform.isMac { return detail?.placeLine() ?? " " }
         if let card { return card.place }
         let server = model.posterServerLabel == .off ? nil : model.state.server(series.ref.serverID)?.name
         let library = model.libraryNames.name(server: series.ref.serverID, library: series.libraryID)

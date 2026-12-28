@@ -261,6 +261,13 @@ final class MacSeriesPage {
         if isLooking, keysAtChapters { selection.tookKeys() }
     }
 
+    /// From a cover's menu, also while it shows another one.
+    func look(at slot: MacSlot) {
+        if !selection.isSelected(slot) { selection.press(slot, [], isSecondary: true) }
+        lookIndex = 0
+        if !isLooking { look() }
+    }
+
     func step(_ input: String, _ extending: Bool, _ view: UIView) {
         if keysAtChapters {
             switch input {
@@ -737,15 +744,54 @@ private struct MacCountLine: View {
 
 struct MacCountText: View {
     let text: String
+    @Environment(MacPageNotice.Lines.self) private var lines: MacPageNotice.Lines?
 
     var body: some View {
-        Text(text)
+        MacNoticeLine(text: text)
+            .onAppear { lines?.count += 1 }
+            .onDisappear { lines?.count -= 1 }
+    }
+}
+
+/// The notice at the bottom edge of a page without a line of its own (`undoBar`,
+/// and the series page).
+struct MacPageNotice: ViewModifier {
+    /// The pages here that have one.
+    @MainActor @Observable
+    final class Lines { var count = 0 }
+
+    @State private var lines = Lines()
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content
+            .environment(lines)
+            .overlay(alignment: .bottom) {
+                if model.undoCenter.notice != nil, lines.count == 0 { MacNoticeLine(text: "").background(.background) }
+            }
+    }
+}
+
+private struct MacNoticeLine: View {
+    let text: String
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        // For a moment what a change did, with its Undo (`UndoCenter`).
+        let center = model.undoCenter
+        HStack(spacing: Space.s) {
+            Text(center.notice?.text ?? text)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("mac.count")
+            if center.offersNotice {
+                Button("Undo") { center.undo() }
+                    .accessibilityIdentifier("mac.undo")
+            }
+        }
             .font(TextStyle.detail)
-            .foregroundStyle(.secondary)
             .padding(.horizontal, Space.l + Space.xs) // the covers' margin
             .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.countLine, alignment: .leading)
             .overlay(alignment: .top) { Divider() }
-            .accessibilityIdentifier("mac.count")
     }
 }
 

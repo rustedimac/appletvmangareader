@@ -133,22 +133,23 @@ struct IOSMainTabs: View {
             .onChange(of: ShortcutRouter.shared.collectionRequest) { _, request in
                 if request?.wordTag != nil { onDeckRoute = nil }
             }
-            .background { OnDeckPlace(bottom: usesMenu || Platform.isMac ? bottom : nil) }
+            .background { OnDeckPlace(bottom: usesMenu ? bottom : nil) }
     }
 
     // MARK: On Deck
 
     /// The entry the bar shows, or nil: none on deck, or the keyboard is up
-    /// (the bar goes with the tab bar, as in Apple Music).
+    /// (the bar goes with the tab bar, as in Apple Music). The Mac has no bar:
+    /// File > Open Recent and Home's first row are there (`MacRecents`).
     private var onDeckShown: OnDeckEntry? {
-        bottom.keyboardShown ? nil : model.onDeckEntry
+        bottom.keyboardShown || Platform.isMac ? nil : model.onDeckEntry
     }
 
     /// The entry the tab bar's accessory shows. Not while a page selects: its
     /// actions take the tab bar's place, and hiding the tab bar leaves its
     /// accessory.
     private var phoneOnDeckEntry: OnDeckEntry? {
-        usesMenu || Platform.isMac || selectionChrome.isSelecting ? nil : onDeckShown
+        usesMenu || selectionChrome.isSelecting ? nil : onDeckShown
     }
 
     /// Opens the reader at the bar's chapter: it grows out of the bar as
@@ -156,8 +157,8 @@ struct IOSMainTabs: View {
     private func openOnDeck(_ entry: OnDeckEntry) {
         let route = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil), continues: true)
         // A series that asks for the PIN opens as before (the PIN screen
-        // isn't the reader), and so does Reduce Motion. The Mac opens a window.
-        if Platform.isMac || reduceMotion || model.asksPIN(toOpen: model.onDeckSummary(entry)) {
+        // isn't the reader), and so does Reduce Motion.
+        if reduceMotion || model.asksPIN(toOpen: model.onDeckSummary(entry)) {
             onDeckRoute = route
         } else {
             OnDeckZoom.open(entry, model: model) { onDeckRoute = route }
@@ -165,15 +166,11 @@ struct IOSMainTabs: View {
     }
 
     /// The hold menu's Go to Series: the series page over the tabs, with
-    /// a ✕, as from Siri or a link. On the Mac it's the window's next page.
+    /// a ✕, as from Siri or a link.
     private func openOnDeckSeries(_ entry: OnDeckEntry) {
-        #if targetEnvironment(macCatalyst)
-        MacSeriesRequest.shared.open(model.onDeckSummary(entry), profile: model.activeProfile.id)
-        #else
         var route = DeepLinkRoute(link: .series(entry.series, profile: nil))
         route.seriesZoomSource = OnDeckZoom.source
         onDeckRoute = route
-        #endif
     }
 
     @ViewBuilder private var floatingOnDeck: some View {
@@ -192,10 +189,6 @@ struct IOSMainTabs: View {
                 .matchedTransitionSource(id: OnDeckZoom.source, in: seriesZoom)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
-                #if targetEnvironment(macCatalyst)
-                // Above the line that counts the covers.
-                .padding(.bottom, MacWindowMetrics.countLine)
-                #endif
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .ignoresSafeArea(.keyboard)
         }
@@ -229,12 +222,11 @@ struct IOSMainTabs: View {
     }
 
     #if targetEnvironment(macCatalyst)
-    /// The sidebar and the page beside it, On Deck at the page's bottom
-    /// leading corner.
+    /// The sidebar and the page beside it. A server that didn't answer has its
+    /// mark in the sidebar.
     private var tabs: some View {
         MacMainView(tab: $tab) { place, view in
-            screen(place.tab) { view.overlay(alignment: .bottom) { if place == .home { slowServersNote } } }
-                .overlay { floatingOnDeck }
+            screen(place.tab) { view }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bottom.fill($0) }
         }
         // `body` tells a tab view it's compact.
@@ -307,8 +299,7 @@ struct IOSMainTabs: View {
         }
         // iPad: stacked on the menu, its trailing edge on the menu's, the
         // menu's own gap between them. iPhone: centred over the tab bar.
-        // Mac: over On Deck.
-        .padding(.bottom, usesMenu || (Platform.isMac && onDeckShown != nil) ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap : Space.s)
+        .padding(.bottom, usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap : Space.s)
         .padding(.horizontal, usesMenu ? IPadTabMenuMetrics.edge : Space.l) // margin-ok: floating note lines up with the menu or the tab bar
         .animation(.easeOut(duration: 0.3), value: note.names)
         .onTabsHalf()
@@ -318,7 +309,6 @@ struct IOSMainTabs: View {
     /// bar's, which its safe area leaves out while the tabs are folded.
     private var clearance: CGFloat {
         if usesMenu { return IPadTabMenuMetrics.clearance }
-        if Platform.isMac { return onDeckShown == nil ? 0 : IPadTabMenuMetrics.clearance }
         return phoneOnDeckEntry == nil ? 0 : OnDeckMetrics.phoneHeight + OnDeckMetrics.phoneGapAboveTabBar
     }
 
@@ -340,7 +330,7 @@ struct IOSMainTabs: View {
             // 6 s). On iPad the menu row (and On Deck beside it) floats over
             // the safe area, so the notice stacks above it with the menu's
             // own gap, like the slow-servers note.
-            .undoBar(clearance: usesMenu || (Platform.isMac && onDeckShown != nil) ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.groupGap : 0)
+            .undoBar(clearance: usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.groupGap : 0)
     }
 }
 

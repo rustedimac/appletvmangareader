@@ -177,7 +177,7 @@ struct WordListSection: View {
                 guard let tag = renaming else { return }
                 let old = words.list
                 words.renameTag(tag, to: newName)
-                model.offerUndo("Renamed \u{201C}\(tag.name)\u{201D}") { words.setList(old) }
+                model.offerUndo("Renamed \u{201C}\(tag.name)\u{201D}", as: "Rename Tag", while: { words.list }) { words.setList(old) }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -418,12 +418,13 @@ struct WordListSection: View {
         guard !entries.isEmpty else { return }
         if let old = openPlaylist.flatMap(words.list.playlist) {
             words.change { list in entries.forEach { list.setEntry($0.id, in: old.id, false) } }
-            return model.offerUndo("Removed \(entries.count == 1 ? "\u{201C}\(entries[0].text)\u{201D}" : "\(entries.count.formatted()) words") from the playlist") {
+            return model.offerUndo("Removed \(entries.count == 1 ? "\u{201C}\(entries[0].text)\u{201D}" : "\(entries.count.formatted()) words") from the playlist", as: "Remove from Playlist", while: { words.list }) {
                 words.change { $0.putBack(Set(entries.map(\.id)), in: old) }
             }
         }
         words.change { list in entries.forEach { list.remove($0.id) } }
-        model.offerUndo(entries.count == 1 ? "Removed \u{201C}\(entries[0].text)\u{201D}" : "Removed \(entries.count.formatted()) words") { words.restore(entries) }
+        model.offerUndo(entries.count == 1 ? "Removed \u{201C}\(entries[0].text)\u{201D}" : "Removed \(entries.count.formatted()) words",
+                        as: entries.count == 1 ? "Remove Word" : "Remove Words", while: { words.list }) { words.restore(entries) }
     }
     #endif
 
@@ -522,7 +523,7 @@ struct WordListSection: View {
             Spacer(minLength: 0)
             Button("Clear", role: .destructive) {
                 let old = words.clearRecent()
-                model.offerUndo("Cleared Recently Looked Up and Its Stats") { words.setRecent(old) }
+                model.offerUndo("Cleared Recently Looked Up and Its Stats", as: "Clear Recently Looked Up", while: { words.recent }) { words.setRecent(old) }
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("wordList.recent.clear")
@@ -557,7 +558,7 @@ struct WordListSection: View {
                     Button(role: .destructive) {
                         let old = words.list
                         words.change { $0.removePlaylist(list.id) }
-                        model.offerUndo("Deleted \u{201C}\(list.name)\u{201D}") { words.setList(old) }
+                        model.offerUndo("Deleted \u{201C}\(list.name)\u{201D}", as: "Delete Playlist", while: { words.list }) { words.setList(old) }
                     } label: {
                         Label("Delete Playlist", panelImage: "trash")
                     }
@@ -581,7 +582,7 @@ struct WordListSection: View {
         if let id = naming.id {
             let old = words.list
             words.change { $0.renamePlaylist(id, to: name) }
-            model.offerUndo("Renamed \u{201C}\(name)\u{201D}") { words.setList(old) }
+            model.offerUndo("Renamed \u{201C}\(name)\u{201D}", as: "Rename Playlist", while: { words.list }) { words.setList(old) }
             return
         }
         var made: UUID?
@@ -599,7 +600,7 @@ struct WordListSection: View {
                 let isIn = list.entryIDs.contains(entry.id)
                 Button {
                     words.change { $0.setEntry(entry.id, in: list.id, !isIn) }
-                    if isIn { model.offerUndo("Took \u{201C}\(entry.text)\u{201D} out of \(list.name)") { words.change { $0.putBack([entry.id], in: list) } } }
+                    if isIn { model.offerUndo("Took \u{201C}\(entry.text)\u{201D} out of \(list.name)", as: "Remove from Playlist", while: { words.list }) { words.change { $0.putBack([entry.id], in: list) } } }
                 } label: {
                     if isIn { Label(list.name, panelImage: "checkmark") } else { Text(list.name) }
                 }
@@ -718,7 +719,7 @@ struct WordListSection: View {
                 Picker("Status", selection: Binding(get: { entry.status ?? .new }, set: { status in
                     let old = words.list
                     words.setStatus(status, for: entry.id)
-                    model.offerUndo("Marked \u{201C}\(entry.text)\u{201D} \(status.title)") { words.setList(old) }
+                    model.offerUndo("Marked \u{201C}\(entry.text)\u{201D} \(status.title)", as: "Mark as \(status.title)", while: { words.list }) { words.setList(old) }
                 })) {
                     ForEach(WordStatus.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
@@ -764,7 +765,7 @@ struct WordListSection: View {
             Divider()
             Button(role: .destructive) {
                 words.remove(entry.id)
-                model.offerUndo("Removed \u{201C}\(entry.text)\u{201D}") { words.restore([entry]) }
+                model.offerUndo("Removed \u{201C}\(entry.text)\u{201D}", as: "Remove Word", while: { words.list }) { words.restore([entry]) }
             } label: {
                 Label("Remove", panelImage: "trash")
             }

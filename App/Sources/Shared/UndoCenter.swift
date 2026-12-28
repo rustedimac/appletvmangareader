@@ -22,13 +22,7 @@ final class UndoCenter {
         static func == (a: Notice, b: Notice) -> Bool { a.id == b.id }
     }
 
-    private(set) var notice: Notice? {
-        didSet {
-            #if targetEnvironment(macCatalyst)
-            UIMenuSystem.main.setNeedsRebuild() // Edit > Undo (`SyncAppDelegate`)
-            #endif
-        }
-    }
+    private(set) var notice: Notice?
     /// The notice's height as `UndoBar` draws it, for what makes room.
     var barHeight: CGFloat = 0
     @ObservationIgnored private var undoAction: (@MainActor () -> Void)?
@@ -39,25 +33,77 @@ final class UndoCenter {
         ? .seconds(20) : .seconds(6)
 
     #if targetEnvironment(macCatalyst)
+    /// What Edit > Undo takes back: the last change, for as long as nothing
+    /// newer touched what it would write (`isStill`). Where that can't be
+    /// told, only as long as the notice on the other devices.
+    private struct Offer {
+        let id: UUID
+        let name: String
+        let isStill: (@MainActor () -> Bool)?
+        let undo: @MainActor () -> Void
+    }
+    @ObservationIgnored private var offer: Offer? {
+        didSet { if (offer == nil) != (oldValue == nil) { UIMenuSystem.main.setNeedsRebuild() } } // `SyncAppDelegate`
+    }
+    /// The page's bottom line says it for about four seconds.
+    private static let said: Duration = .seconds(4)
+
+    var hasOffer: Bool { offer != nil }
+
+    /// "Mark as Read", while it can be taken back.
+    var name: String? {
+        guard let offer else { return nil }
+        guard offer.isStill?() != false else { self.offer = nil; return nil }
+        return offer.name
+    }
+
     /// The Undos of the changes made in `asOne`.
-    @ObservationIgnored private var collected: [@MainActor () -> Void]?
+    @ObservationIgnored private var collected: [Offer]?
 
     /// Several changes that each offer Undo, with one for all of them.
-    func asOne(_ text: String, _ changes: () -> Void) {
+    func asOne(_ text: String, as name: String, _ changes: () -> Void) {
         collected = []
         changes()
         let all = collected ?? []
         collected = nil
-        if !all.isEmpty { post(text) { all.reversed().forEach { $0() } } }
+        guard !all.isEmpty else { return }
+        let checks = all.compactMap(\.isStill)
+        let isStill: @MainActor () -> Bool = { checks.allSatisfy { $0() } }
+        post(text, as: name, isStill: checks.count == all.count ? isStill : nil) { for one in all.reversed() { one.undo() } }
+    }
+
+    /// Only said, with nothing to take back.
+    func say(_ text: String) { show(Notice(text: text, systemImage: "")) }
+
+    /// The notice is about the change Undo takes back, not an older one.
+    var offersNotice: Bool { notice != nil && notice?.id == offer?.id }
+
+    private func show(_ notice: Notice) {
+        self.notice = notice
+        UIAccessibility.post(notification: .announcement, argument: notice.text)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.said)
+            if self?.notice?.id == notice.id { self?.notice = nil }
+        }
     }
     #endif
 
-    func post(_ text: String, systemImage: String = "arrow.uturn.backward",
+    /// `name`: after "Undo" in the Mac's Edit menu. `isStill`: nothing newer
+    /// touched what `undo` writes (the Mac, where it has no time limit).
+    func post(_ text: String, as name: String, isStill: (@MainActor () -> Bool)? = nil, systemImage: String = "arrow.uturn.backward",
               undo: @escaping @MainActor () -> Void) {
-        #if targetEnvironment(macCatalyst)
-        guard collected == nil else { collected?.append(undo); return }
-        #endif
         let notice = Notice(text: text, systemImage: systemImage)
+        #if targetEnvironment(macCatalyst)
+        let offer = Offer(id: notice.id, name: name, isStill: isStill, undo: undo)
+        guard collected == nil else { collected?.append(offer); return }
+        self.offer = offer
+        show(notice)
+        guard isStill == nil else { return }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.duration)
+            if self?.offer?.id == notice.id { self?.offer = nil }
+        }
+        #else
         self.notice = notice
         undoAction = undo
         #if os(iOS)
@@ -67,10 +113,15 @@ final class UndoCenter {
             try? await Task.sleep(for: Self.duration)
             if self?.notice?.id == notice.id { self?.dismiss() }
         }
+        #endif
     }
 
     func undo() {
+        #if targetEnvironment(macCatalyst)
+        let action = name == nil ? nil : offer?.undo
+        #else
         let action = undoAction
+        #endif
         dismiss()
         action?()
     }
@@ -78,46 +129,110 @@ final class UndoCenter {
     func dismiss() {
         notice = nil
         undoAction = nil
+        #if targetEnvironment(macCatalyst)
+        offer = nil
+        #endif
     }
 }
 
 extension AppModel {
-    /// Offers Undo for a change on iPhone and iPad. Apple TV shows no
+    /// Offers Undo for a change on iPhone, iPad and Mac. Apple TV shows no
     /// notice (see `UndoCenter`), so there this does nothing.
-    func offerUndo(_ text: String, undo: @escaping @MainActor () -> Void) {
+    /// `value`: what the change left and Undo writes over. Changed again by
+    /// anything since, the Mac's Undo is gone. Nil: it can't be told.
+    func offerUndo<Value: Equatable>(_ text: String, as name: String, while value: (@MainActor () -> Value)?,
+                                     undo: @escaping @MainActor () -> Void) {
         #if os(iOS)
-        undoCenter.post(text, undo: undo)
+        let left = value?()
+        undoCenter.post(text, as: name, isStill: value.map { value in { value() == left } }, undo: undo)
         #endif
     }
 
-    /// A series' local progress for this profile, kept to put it back.
-    struct ProgressSnapshot {
+    /// Read marks of one series, kept to take them back.
+    struct ReadMark {
         let ref: SeriesRef
         let profile: UUID
         let progress: SeriesProgress?
+        let libraryID: String?
+        let undo: ReadMarkUndo
     }
 
-    func progressSnapshot(_ ref: SeriesRef) -> ProgressSnapshot {
-        ProgressSnapshot(ref: ref, profile: activeProfile.id, progress: state.progress(ref, profile: activeProfile.id))
+    /// Before the marks are made. `ids`: what they mark, when that's more than
+    /// the `chapters` they change.
+    func readMark(_ kind: ReadMarkUndo.Kind, _ chapters: [Chapter], ids: Set<String>? = nil, of ref: SeriesRef, libraryID: String?) -> ReadMark {
+        let profile = activeProfile.id
+        return ReadMark(ref: ref, profile: profile, progress: state.progress(ref, profile: profile), libraryID: libraryID,
+                        undo: ReadMarkUndo(kind, chapters: chapters, ids: ids, of: ref, in: state, profile: profile))
     }
 
-    /// Undo for a bulk read-state change: local progress (read chapters,
+    private func isStill(_ mark: ReadMark) -> Bool {
+        activeProfile.id == mark.profile && mark.undo.isStill(in: state, of: mark.ref, profile: mark.profile)
+    }
+
+    /// One Undo for the marks of one or more series. `first` runs at once,
+    /// `then` when they're back.
+    func offerUndo(_ text: String, of marks: [ReadMark], first: @escaping @MainActor () -> Void = {},
+                   then: @escaping @MainActor () async -> Void = {}) {
+        guard !Platform.isTV, let kind = marks.first?.undo.kind else { return }
+        // A series read on since loses only its own part.
+        undoCenter.post(text, as: kind == .read ? "Mark as Read" : "Mark as Unread",
+                        isStill: { [weak self] in marks.contains { self?.isStill($0) == true } }) { [weak self] in
+            first()
+            Task {
+                #if targetEnvironment(macCatalyst)
+                await self?.takeBack(marks, then: then)
+                #else
+                for mark in marks { await self?.restoreReadState(mark) }
+                #endif
+                await then()
+            }
+        }
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// Asks the server first: he may have read on there with another app. What
+    /// changed there or here since stays; what a server doesn't answer for can
+    /// be tried again.
+    private func takeBack(_ marks: [ReadMark], then: @escaping @MainActor () async -> Void) async {
+        var waiting: [ReadMark] = [], isBack = false
+        for mark in marks where isStill(mark) {
+            if syncsProgress(to: mark.ref.serverID), let client = client(for: mark.ref) {
+                guard let detail = try? await client.seriesDetail(mark.ref.seriesID) else { waiting.append(mark); continue }
+                guard mark.undo.isStill(on: detail.chapters), isStill(mark) else { continue }
+            }
+            await restoreReadState(mark)
+            isBack = true
+        }
+        // Locked meanwhile, or someone else reads: it says nothing to them.
+        guard !isPickingProfile, activeProfile.id == marks.first?.profile else { return }
+        if let first = waiting.first {
+            let text = "Not undone: \(state.server(first.ref.serverID)?.name ?? "the server") didn\u{2019}t answer"
+            // Another change meanwhile has the Undo.
+            if undoCenter.hasOffer { undoCenter.say(text) } else { offerUndo(text, of: waiting, then: then) }
+        } else if !isBack {
+            undoCenter.say("Not undone: read further since")
+        }
+    }
+    #endif
+
+    /// Undo for a read-state change: local progress (read chapters,
     /// the resume chapter and page) goes back exactly, and on a server this
     /// profile syncs to, each changed chapter gets its earlier read mark
-    /// again. `chapters` are the changed chapters as they were before.
-    func restoreReadState(_ snapshot: ProgressSnapshot, chapters: [Chapter], libraryID: String?) async {
-        update { $0.restoreProgress(snapshot.ref, snapshot.progress, profile: snapshot.profile) }
-        if syncsProgress(to: snapshot.ref.serverID), let client = client(for: snapshot.ref) {
+    /// again.
+    private func restoreReadState(_ mark: ReadMark) async {
+        let chapters = mark.undo.chapters
+        update { $0.restoreProgress(mark.ref, mark.progress, profile: mark.profile) }
+        if syncsProgress(to: mark.ref.serverID), let client = client(for: mark.ref) {
             let read = chapters.filter(\.isRead)
             let unread = chapters.filter { !$0.isRead }
-            if !read.isEmpty { try? await client.markRead(chapters: read, libraryID: libraryID) }
+            if !read.isEmpty { try? await client.markRead(chapters: read, libraryID: mark.libraryID) }
             if !unread.isEmpty { try? await client.markUnread(chapters: unread) }
             // A half-read chapter gets its page back too.
             for chapter in unread where chapter.lastPageRead > 0 {
-                try? await client.saveProgress(chapter: chapter, libraryID: libraryID,
+                try? await client.saveProgress(chapter: chapter, libraryID: mark.libraryID,
                                                page: chapter.lastPageRead, completed: false)
             }
         }
-        await refreshUnreadCount(snapshot.ref)
+        await refreshUnreadCount(mark.ref)
     }
 }

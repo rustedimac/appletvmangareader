@@ -342,7 +342,8 @@ extension AppModel {
         Haptics.stateChanged()
         if !favorite, !old.isEmpty {
             let text = old.count == 1 ? "Removed from Favorites" : "Removed \(old.count) from Favorites"
-            offerUndo(text) { [weak self] in
+            offerUndo(text, as: "Remove from Favorites",
+                      while: { [weak self] in old.map { self?.state.isFavorite($0.series.ref, profile: profile) } }) { [weak self] in
                 self?.update { state in
                     for item in old { state.restoreFavorite(item, profile: profile) }
                 }

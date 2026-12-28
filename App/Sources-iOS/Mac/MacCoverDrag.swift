@@ -85,7 +85,8 @@ extension AppModel {
             let new = picked(series, notIn: Set(state.favorites(profile: profile).map(\.series.ref)))
             guard !new.isEmpty else { return }
             setFavorites(new, true)
-            offerUndo("Added \(new.count == 1 ? "" : "\(new.count) ")to Favorites") { [weak self] in
+            offerUndo("Added \(new.count == 1 ? "" : "\(new.count) ")to Favorites", as: "Add to Favorites",
+                      while: { [weak self] in new.map { self?.state.isFavorite($0.ref, profile: profile) } }) { [weak self] in
                 self?.update { state in for item in new { state.setFavorite(item, false, profile: profile) } }
                 for item in new { self?.forgetAutoDownload(item.ref) }
             }
@@ -94,7 +95,8 @@ extension AppModel {
             let new = picked(series, notIn: Set(list.items.map(\.ref)))
             guard !new.isEmpty else { return }
             addSeries(new, toList: id)
-            offerUndo("Added \(new.count == 1 ? "" : "\(new.count) ")to \u{201C}\(list.name)\u{201D}") { [weak self] in
+            offerUndo("Added \(new.count == 1 ? "" : "\(new.count) ")to \u{201C}\(list.name)\u{201D}", as: "Add to \u{201C}\(list.name)\u{201D}",
+                      while: { [weak self] in self?.listed(new, in: id, profile: profile) }) { [weak self] in
                 self?.update { state in for item in new { state.setSeries(item, inReadingList: id, false, profile: profile) } }
             }
         default: break

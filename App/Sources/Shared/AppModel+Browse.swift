@@ -147,7 +147,8 @@ extension AppModel {
         let profile = activeProfile.id
         let old = browsePreferences.dismissedContinueReading[ref.storageKey]
         updateBrowse { $0.dismissFromContinueReading(ref, at: Date()) }
-        offerUndo("Removed from \(row.title)") { [weak self] in
+        offerUndo("Removed from \(row.title)", as: "Remove from \(row.title)",
+                  while: { [weak self] in self?.browsePreferences.dismissedContinueReading[ref.storageKey] }) { [weak self] in
             self?.update { $0.updateBrowse(profile: profile) { $0.dismissedContinueReading[ref.storageKey] = old } }
         }
     }
@@ -175,6 +176,9 @@ extension AppModel {
         count.authors = detail.authors
         seriesCounts.record(count, for: summary.ref)
         noteProgress(of: detail, for: summary.ref)
+        #if targetEnvironment(macCatalyst)
+        continueCards.note(detail, for: .init(profile: activeProfile.id, series: summary.ref))
+        #endif
         var prefs = browsePreferences
         let before = prefs.caughtUp
         prefs.noteCaughtUp(detail, summary: summary, now: Date())

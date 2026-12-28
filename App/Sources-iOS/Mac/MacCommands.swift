@@ -377,7 +377,7 @@ private struct MacReaderItems: View {
             // Not on a chapter's cards, where there is no page to draw on.
             .disabled(reader?.isReady != true || ink?.session == nil
                 || ink?.isAnnotating != true && reader?.isBookmarked == nil)
-        Button("Highlight") { reader?.highlight() }
+        Button("Highlight") { if case .pages = reader { window?.highlight?() } else { reader?.highlight() } }
             .macKey(.highlight)
             .disabled(reader?.canHighlight != true)
         Button("Look Up") { window?.lookUp?() }
@@ -480,7 +480,10 @@ enum MacReader {
     }
 
     var canHighlight: Bool {
-        if case .book(let session) = self { session.textSelection?.start != nil } else { false }
+        switch self {
+        case .pages(let session): session.lookup.pdfText?.picked != nil
+        case .book(let session): session.textSelection?.start != nil
+        }
     }
 
     func highlight() {
@@ -518,7 +521,9 @@ enum MacReader {
 
     func zoom(_ zoom: Zoom) {
         switch self {
-        case .pages(let session): session.zoomTo?(zoom)
+        case .pages(let session):
+            session.lookup.dismiss() // the card points at a word that moves
+            session.zoomTo?(zoom)
         case .book(let session):
             switch zoom {
             case .closer: session.updateSettings(session.saved.larger())

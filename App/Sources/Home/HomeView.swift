@@ -210,7 +210,7 @@ struct HomeView: View {
             if !favorites.isEmpty {
                 let row = HomeRowCap.shelf(favorites, hasMore: false, limit: rowLimit)
                 SeriesShelf(title: kind.title, series: row.shown, identifier: "favorites", showsServer: isMultiServer,
-                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
+                            showsPlace: true, caption: macCaption(in: row.shown), onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
                     // Every poster here is a favorite: no heart.
                     .environment(\.hidesFavoriteMark, true)
             }
@@ -220,14 +220,14 @@ struct HomeView: View {
                 let row = HomeRowCap.shelf(waiting, hasMore: false, limit: rowLimit)
                 SeriesShelf(title: kind.title, series: row.shown, identifier: "pickUpAgain", showsServer: isMultiServer,
                             showsPlace: true, onRemove: { model.removeFromContinueReading($0.ref, row: kind) },
-                            removesFrom: kind, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
+                            removesFrom: kind, caption: macCaption(in: row.shown), onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries
             if !caughtUp.isEmpty {
                 let row = HomeRowCap.shelf(caughtUp, hasMore: false, limit: rowLimit)
                 SeriesShelf(title: kind.title, series: row.shown, identifier: "caughtUp", showsServer: isMultiServer,
-                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
+                            showsPlace: true, caption: macCaption(in: row.shown), onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .continueReading, .recentlyUpdated, .newlyAdded:
             if let feed = kind.feed, mergesServers(kind) {
@@ -248,7 +248,8 @@ struct HomeView: View {
                         SeriesShelf(title: kind.title, series: row.shown, identifier: feed.rawValue,
                                     showsServer: isMultiServer, showsPlace: true,
                                     onRemove: feed == .continueReading ? removeFromContinueReading : nil,
-                                    onSeeAll: onSeeAll)
+                                    caption: macCaption(in: row.shown, isContinue: feed == .continueReading),
+                                    onShow: feed == .continueReading ? loadPlace : nil, onSeeAll: onSeeAll)
                     }
                 }
             } else if let feed = kind.feed {
@@ -264,12 +265,43 @@ struct HomeView: View {
                         } else {
                             SeriesShelf(title: title, series: row.shown, identifier: identifier, showsPlace: true,
                                         onRemove: feed == .continueReading ? removeFromContinueReading : nil,
-                                        onSeeAll: onSeeAll)
+                                        caption: macCaption(in: row.shown, isContinue: feed == .continueReading),
+                                        onShow: feed == .continueReading ? loadPlace : nil, onSeeAll: onSeeAll)
                         }
                     }
                 }
             }
         }
+    }
+
+    /// The Mac's line under a cover: where he is in Continue Reading (blank until
+    /// it's known), else the author. The server only where two have the title.
+    private func macCaption(in row: [SeriesSummary], isContinue: Bool = false) -> ((SeriesSummary) -> String?)? {
+        guard Platform.isMac else { return nil }
+        return { [model] series in
+            let server = row.hasTwin(of: series) ? model.state.server(series.ref.serverID)?.name : nil
+            if isContinue, !model.asksPIN(toOpen: series),
+               let detail = model.continueCards.detail(for: .init(profile: model.activeProfile.id, series: series.ref)) {
+                return detail.filtered(by: model.releaseChoice(for: series.ref)).placeLine(server: server)
+            }
+            let line = isContinue ? nil : series.authorLine
+            return [line, server].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+    }
+
+    /// Asked for a cover that comes on screen, and again only once Home's own
+    /// reload says the series was read on (`needsPlace`); between those it
+    /// follows what else loads the series (`noteSeriesDetail`).
+    private var loadPlace: ((SeriesSummary) -> Void)? {
+        #if targetEnvironment(macCatalyst)
+        return { [model] series in
+            let key = ContinueCardStore.Key(profile: model.activeProfile.id, series: series.ref)
+            guard !model.asksPIN(toOpen: series), model.continueCards.needsPlace(series, for: key) else { return }
+            Task { await model.continueCards.refresh(key) { try await model.peek(series.ref) } }
+        }
+        #else
+        return nil
+        #endif
     }
 
     /// Apple TV rows stop at 15 series and end with the See All tile;

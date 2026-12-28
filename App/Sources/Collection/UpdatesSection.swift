@@ -19,7 +19,7 @@ extension AppModel {
     /// Marks the new chapters of `updates` read, with one Undo for all of
     /// them on iPhone and iPad. Older unread chapters stay unread.
     func markNewChaptersRead(_ updates: [FavoriteUpdate]) async throws {
-        var marked: [(snapshot: ProgressSnapshot, chapters: [Chapter], libraryID: String?)] = []
+        var marked: [ReadMark] = []
         var failure: Error?
         let profile = activeProfile.id
         for update in updates {
@@ -33,7 +33,7 @@ extension AppModel {
                 let libraryID = update.series.libraryID ?? detail.summary.libraryID
                 // Kept before the server call: a mark the server missed is
                 // still on this device, and can still be undone.
-                marked.append((progressSnapshot(ref), chapters, libraryID))
+                marked.append(readMark(.read, chapters, of: ref, libraryID: libraryID))
                 try await markRead(chapters, in: ref, libraryID: libraryID)
             } catch {
                 failure = failure ?? error
@@ -41,15 +41,9 @@ extension AppModel {
         }
         // Nor would the notice be theirs.
         guard activeProfile.id == profile else { return }
-        let count = marked.reduce(0) { $0 + $1.chapters.count }
+        let count = marked.reduce(0) { $0 + $1.undo.chapters.count }
         if count > 0 {
-            offerUndo("Marked \(count == 1 ? "1 chapter" : "\(count.formatted()) chapters") read") { [weak self, marked] in
-                Task {
-                    for mark in marked {
-                        await self?.restoreReadState(mark.snapshot, chapters: mark.chapters, libraryID: mark.libraryID)
-                    }
-                }
-            }
+            offerUndo("Marked \(count == 1 ? "1 chapter" : "\(count.formatted()) chapters") read", of: marked)
         }
         if let failure { throw failure }
     }

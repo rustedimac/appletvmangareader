@@ -17,7 +17,7 @@ struct ReaderDefaultsView: View {
         }
         let previous = model.readerDefaults
         model.readerDefaults = ReaderDefaults()
-        model.undoCenter.post("Reader settings reset to defaults") { [model] in
+        model.offerUndo("Reader settings reset to defaults", as: "Reset to Defaults", while: { [model] in model.readerDefaults }) { [model] in
             model.readerDefaults = previous
         }
     }

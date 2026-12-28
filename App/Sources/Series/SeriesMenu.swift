@@ -91,10 +91,10 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
         if let page, let block, page.selection.isSelected(MacSlot(block: block, ref: series.ref, item: item)), page.selectedCount > 1 {
             SelectedSeriesMenuItems(page: page, series: page.selected)
         } else {
-            if let page, block != nil {
+            if let page, let block {
                 Button { page.read(series) } label: { Label("Read", panelImage: "book") }
                 Button { page.showDetails(series) } label: { Label("Show Details", panelImage: "info.circle") }
-                Button { page.look() } label: { Label("Quick Look", panelImage: "eye") }
+                Button { page.look(at: MacSlot(block: block, ref: series.ref, item: item)) } label: { Label("Quick Look", panelImage: "eye") }
                 Divider()
             }
             ownItems
@@ -220,7 +220,7 @@ extension AppModel {
     /// ones that couldn't be marked; they don't stop the rest.
     func markWholeSeries(_ series: [SeriesSummary], read: Bool) async -> [(title: String, error: Error)] {
         let profile = activeProfile.id
-        var marked: [(before: ProgressSnapshot, changed: [Chapter], libraryID: String?)] = []
+        var marked: [ReadMark] = []
         var failed: [(title: String, error: Error)] = []
         for item in series {
             // Someone else is reading now.
@@ -245,7 +245,7 @@ extension AppModel {
             let libraryID = item.libraryID ?? detail.summary.libraryID
             // Marked on this device first: Undo is offered even when only the
             // server call fails.
-            marked.append((progressSnapshot(ref), changed, libraryID))
+            marked.append(readMark(read ? .read : .seriesUnread, changed, of: ref, libraryID: libraryID))
             do {
                 if read { try await markRead(changed, in: ref, libraryID: libraryID) } else { try await markSeriesUnread(ref) }
             } catch {
@@ -255,11 +255,7 @@ extension AppModel {
         // Someone else is reading now: the notice would show to them.
         guard !marked.isEmpty, activeProfile.id == profile else { return failed }
         let what = marked.count == 1 ? "the series" : "\(marked.count.formatted()) series"
-        offerUndo("Marked \(what) \(read ? "read" : "unread")") { [weak self] in
-            Task {
-                for one in marked { await self?.restoreReadState(one.before, chapters: one.changed, libraryID: one.libraryID) }
-            }
-        }
+        offerUndo("Marked \(what) \(read ? "read" : "unread")", of: marked)
         return failed
     }
 }
