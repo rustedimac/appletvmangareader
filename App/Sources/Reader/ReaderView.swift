@@ -63,6 +63,7 @@ struct ReaderView: View {
     /// Takes this whole reader off the screen, bars included.
     @State private var closeDrag = ReaderCloseDrag()
     #endif
+    @Environment(\.readerIsInWindow) private var isInWindow
     #if targetEnvironment(macCatalyst)
     @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
     @Environment(\.readerBarsDocked) private var barsDocked
@@ -135,14 +136,7 @@ struct ReaderView: View {
                     .readerPageMenu(session: session, annotations: annotations)
                     .environment(annotations)
                     .ignoresSafeArea()
-                    // Portrait: single pages, full-width column (ReaderTouch).
-                    .onGeometryChange(for: Bool.self, of: { [strip = session.settings.mode == .webtoon] in
-                        Platform.isMac
-                            ? ReaderTouch.isOnePageWindow(width: $0.size.width, height: $0.size.height, strip: strip)
-                            : $0.size.height > $0.size.width
-                    }) { portrait in
-                        session.isPortrait = portrait
-                    }
+                    .modifier(ReaderShape(session: session))
                     .clearsDockedBars()
                     #endif
             } else {
@@ -216,6 +210,14 @@ struct ReaderView: View {
                     .transition(.opacity)
                     .zIndex(20)
             }
+            #if targetEnvironment(macCatalyst)
+            if let session, let window {
+                MacSidePanels(window: window, reader: .pages(session)) {
+                    ReaderMenu(session: session).environment(model).opensSeriesWords(model: model, closeReader: closeReader)
+                }
+                .environment(annotations)
+            }
+            #endif
             if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating {
                 // On a chapter's start or end card the top bar is Close and
                 // the title only: no Bookmark, Annotate or Options there
@@ -268,7 +270,7 @@ struct ReaderView: View {
                                   showsOptions: !onCard || session.isMenuPresented,
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
-                                  panel: session.isMenuPresented && session.overlay == .scrubber
+                                  panel: !isInWindow && session.isMenuPresented && session.overlay == .scrubber
                                       ? AnyView(ReaderPagePanel(session: session).environment(annotations)) : nil,
                                   // A tap outside the panel only closes it.
                                   onPanelDismiss: { session.isMenuPresented = false })
@@ -277,6 +279,7 @@ struct ReaderView: View {
                 .environment(\.readerColumnFraction, session.settings.mode == .webtoon
                              ? CGFloat(session.layoutSettings.clampedWebtoonWidth) : nil)
                 .staysWhileLookupRaisesPage()
+                .environment(annotations)
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)
@@ -337,7 +340,7 @@ struct ReaderView: View {
         .readerSystemOverlays(visible: chromeVisible)
         #if targetEnvironment(macCatalyst)
         .background {
-            ReaderChangeWatcher(value: { window?.space == .twoPages && session != nil }, initial: true) { asks in
+            ReaderChangeWatcher(value: { window?.asksTwoPages == true && session != nil }, initial: true) { asks in
                 session?.windowAsksTwoPages = asks
             }
             ReaderChangeWatcher(value: { session?.settings.mode == .webtoon }, initial: true) {
@@ -349,7 +352,7 @@ struct ReaderView: View {
         .focusedSceneValue(\.macInk, annotations)
         #endif
         .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs, yieldsKeys: annotations.isAnnotating,
-                                 chromeVisible: $chromeVisible, onClose: closeReader)
+                                 chromeVisible: $chromeVisible, onClose: closeTop)
         .readerOrientationLock(session?.settings.orientationLock)
         // The page background fills in under a page raised for Look Up.
         .readerLookup(session: session, backdrop: backdrop)
@@ -658,6 +661,14 @@ struct ReaderView: View {
         }
     }
     #endif
+
+    /// Escape with nothing over the page: a panel beside it, then the reader.
+    private func closeTop() {
+        #if targetEnvironment(macCatalyst)
+        if window?.closeLastPanel() == true { return }
+        #endif
+        closeReader()
+    }
 
     private func closeReader() {
         let close = {

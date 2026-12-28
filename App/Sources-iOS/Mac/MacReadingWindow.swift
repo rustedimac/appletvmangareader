@@ -84,8 +84,10 @@ final class MacReadingWindowModel {
     /// Settings > Files > Keep Small Windows on Top.
     static let keepsSmallOnTopKey = "mac.keepsSmallWindowsOnTop"
 
-    private(set) var space: ReadingSpace
+    private(set) var space: ReadingSpace { didSet { placePanels() } }
     private(set) var isOnTop: Bool
+    /// The Two Pages space asks for them, until a Page Layout is picked in it.
+    var asksTwoPages = false
     /// Too narrow or too short for two bars.
     var isSmall = false { didSet { applyButtons() } }
     /// The space Back to the Page goes to from One Word and One Sentence.
@@ -99,6 +101,110 @@ final class MacReadingWindowModel {
     }
 
     enum Content { case pages, strip, book }
+
+    /// The panels beside the page (`MacSidePanels`), as left on this Mac.
+    private(set) var panels: [ReaderPanel] = []
+    /// Contents shows Find instead of its tabs.
+    var finds = false
+    var contentsTab = UserDefaults.standard.string(forKey: "mac.contentsTab").flatMap(ContentsTab.init) ?? .pages {
+        didSet { UserDefaults.standard.set(contentsTab.rawValue, forKey: "mac.contentsTab") }
+    }
+    /// Also those without room now. The one opened last is at the end.
+    @ObservationIgnored private var openPanels = (UserDefaults.standard.stringArray(forKey: "mac.readerPanels") ?? [])
+        .compactMap(ReaderPanel.init) {
+        didSet {
+            UserDefaults.standard.set(openPanels.map(\.rawValue), forKey: "mac.readerPanels")
+            placePanels()
+        }
+    }
+    @ObservationIgnored var width: CGFloat = 0 { didSet { placePanels() } }
+
+    /// How wide the panels are to the page: only once a drag ends, as a book sets
+    /// its text again for every width.
+    /// A closed panel keeps its last one.
+    private(set) var widths: [ReaderPanel: Double] = [:]
+    /// Opened before. Kept from then on, outside the window while closed:
+    /// building one again took two frames.
+    private(set) var built: Set<ReaderPanel> = []
+    /// The one being dragged, over the page meanwhile.
+    private(set) var dragged: [ReaderPanel: Double] = [:]
+
+    func placePanels() {
+        let now = holdsPanels ? ReaderPanel.beside(openPanels, width: width) : []
+        if now != panels { panels = now }
+        if !built.isSuperset(of: now) { built.formUnion(now) }
+        let wide = widths.merging(ReaderPanel.widths(now, window: width) { ReaderPanelWidths.shared.wanted[$0] ?? $0.width }) { $1 }
+        if wide != widths { widths = wide }
+    }
+
+    func shownWidth(_ panel: ReaderPanel) -> Double { dragged[panel] ?? widths[panel] ?? panel.width }
+
+    func drag(_ panel: ReaderPanel, to width: Double) {
+        let others = panels.filter { $0 != panel }.reduce(0) { $0 + shownWidth($1) }
+        let new = panel.width(wanted: width, others: others, window: self.width)
+        if new != shownWidth(panel) { dragged[panel] = new }
+    }
+
+    func endDrag(_ panel: ReaderPanel) {
+        guard let width = dragged[panel] else { return }
+        ReaderPanelWidths.shared.wanted[panel] = width
+        placePanels()
+        dragged = [:]
+    }
+
+    private var holdsPanels: Bool { !space.isWords && space != .mini }
+
+    var sides: ReaderSides {
+        ReaderSides(leading: panels.contains(.contents) ? widths[.contents] ?? 0 : 0,
+                    trailing: panels.contains(.options) ? widths[.options] ?? 0 : 0)
+    }
+
+    /// Beside the page, not as a popover.
+    func fits(_ panel: ReaderPanel) -> Bool { holdsPanels && !ReaderPanel.beside([panel], width: width).isEmpty }
+
+    /// The last one used, where this reader has it.
+    func contentsTab(of reader: MacReader) -> ContentsTab { reader.tabs.contains(contentsTab) ? contentsTab : reader.tabs[0] }
+
+    func isOpen(_ panel: ReaderPanel) -> Bool { panels.contains(panel) || !fits(panel) && reader?.popover == panel }
+
+    func toggle(_ panel: ReaderPanel) {
+        if isOpen(panel) { close(panel) } else { open(panel) }
+    }
+
+    func open(_ panel: ReaderPanel) {
+        guard fits(panel) else { return reader?.setPopover(panel) ?? () }
+        if !panels.contains(panel) { openPanels = openPanels.filter { $0 != panel } + [panel] }
+        if isFullScreen { showBars?(true) }
+    }
+
+    private func close(_ panel: ReaderPanel) {
+        if panel == .contents { finds = false }
+        if panels.contains(panel) { openPanels.removeAll { $0 == panel } } else { reader?.setPopover(nil) }
+    }
+
+    /// Escape: out of Find, then the panel opened last. False with none beside the page.
+    func closeLastPanel() -> Bool {
+        guard let last = panels.last else { return false }
+        if last == .contents, finds {
+            finds = false
+            return true
+        }
+        close(last)
+        return true
+    }
+
+    /// The key that opens a tab closes it.
+    func toggleContents(_ tab: ContentsTab) {
+        if isOpen(.contents), !finds, let reader, contentsTab(of: reader) == tab { return close(.contents) }
+        finds = false
+        contentsTab = tab
+        open(.contents)
+    }
+
+    func find() {
+        finds = true
+        open(.contents)
+    }
 
     /// Counts the times this window came to the front. What goes to the reader
     /// opened last (a game controller, Siri's commands) follows.
@@ -115,6 +221,8 @@ final class MacReadingWindowModel {
     var reader: MacReader?
     /// Share Page was picked in the page's menu.
     var sharesPage = false
+    /// Share Book…, the whole file.
+    var sharesBook = false
     @ObservationIgnored var close: (() -> Void)?
     /// At the pointer: Look Up and Read Aloud from Here.
     @ObservationIgnored var lookUp: (() -> Void)?
@@ -134,7 +242,7 @@ final class MacReadingWindowModel {
     static let clickTurnsKey = "mac.clickTurnsPages"
 
     /// The series, for the Window menu and Mission Control.
-    @ObservationIgnored var title = "" {
+    var title = "" {
         didSet { if window != nil { scene?.title = title } }
     }
 
@@ -145,8 +253,9 @@ final class MacReadingWindowModel {
     @ObservationIgnored private var window: NSObject?
     @ObservationIgnored private var bars = 0
     private(set) var isFullScreen = false
-    /// The bars are rows beside the page (`readerBarsDocked`).
-    var docksBars: Bool { !isFullScreen && !space.isWords }
+    /// The bars are rows beside the page (`readerBarsDocked`). In full screen
+    /// only while a panel is open: they stay then, and would cover the page.
+    var docksBars: Bool { (!isFullScreen || !panels.isEmpty) && !space.isWords }
     @ObservationIgnored private var fullScreenBars = FullScreenBars(pointer: .zero)
 
     private var spaceKey: String { "mac.space.\(series)" }
@@ -157,6 +266,8 @@ final class MacReadingWindowModel {
         self.space = space
         pageSpace = UserDefaults.standard.string(forKey: "mac.pageSpace.\(series)").flatMap(ReadingSpace.init) ?? .onePage
         isOnTop = Self.startsOnTop(space)
+        asksTwoPages = space == .twoPages
+        placePanels()
     }
 
     private static func startsOnTop(_ space: ReadingSpace) -> Bool {
@@ -188,6 +299,7 @@ final class MacReadingWindowModel {
         let again = new == space
         if !space.isWords { pageSpace = space }
         space = new
+        asksTwoPages = new == .twoPages
         UserDefaults.standard.set(new.rawValue, forKey: spaceKey)
         if !again { isOnTop = Self.startsOnTop(new) }
         place(usesSaved: !again)
@@ -247,7 +359,8 @@ final class MacReadingWindowModel {
         showBars?(!isFull)
     }
 
-    private func show(_ bars: Bool?) { if let bars { showBars?(bars) } }
+    /// They stay while a panel is open.
+    private func show(_ bars: Bool?) { if let bars { showBars?(bars || !panels.isEmpty) } }
 
     /// A click on the page that turns nothing. In a window the bars are
     /// always there.
@@ -386,6 +499,7 @@ struct MacReadingWindow: View {
         // Its smallest size is set in `attach`: SwiftUI would add the title bar.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: Bool.self) { MacReadingWindowModel.isSmall($0.size) } action: { window.isSmall = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { window.width = $0 }
         // The reader's top bar takes the title bar's place.
         .ignoresSafeArea(.container, edges: .top)
         .environment(window)
@@ -396,6 +510,8 @@ struct MacReadingWindow: View {
         // A small window reads as an iPhone does, a larger one as an iPad.
         .environment(\.horizontalSizeClass, window.isSmall ? .compact : .regular)
         .focusedSceneValue(\.readingWindow, window)
+        // Else the options beside the page name the window.
+        .navigationTitle(window.title)
         .onContinuousHover(coordinateSpace: .global) { phase in
             switch phase {
             case .active(let point): window.pointerMoved(to: point)

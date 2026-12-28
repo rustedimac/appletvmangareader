@@ -35,23 +35,7 @@ struct TextSearchPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            TextField(placeholder, text: $text)
-                .font(SettingsFieldFont.text)
-                .autocorrectionDisabled()
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .textFieldStyle(.roundedBorder)
-                .submitLabel(.search)
-                #endif
-                .focused($fieldFocused)
-                .onSubmit { submitted = true; search(text) }
-                // Without waiting for the keyboard's Search key.
-                .task(id: text) {
-                    submitted = false
-                    try? await Task.sleep(for: .milliseconds(300))
-                    if !Task.isCancelled, !submitted, BookSearch.normalized(text) ?? "" != query { search(text) }
-                }
-                .accessibilityIdentifier("\(identifier).field")
+            field
             if let status {
                 Text(status)
                     .font(AppFont.ui(.callout))
@@ -59,7 +43,13 @@ struct TextSearchPane: View {
                     .accessibilityIdentifier("\(identifier).status")
             }
             if scrolls {
+                #if targetEnvironment(macCatalyst)
+                // The scroll bar at the panel's edge, not over the words.
+                ScrollView { places.padding(.vertical, Space.xs).padding(.trailing, Space.l) }
+                    .padding(.trailing, -Space.l)
+                #else
                 ScrollView { places.padding(.vertical, Space.xs) }
+                #endif
             } else {
                 places
             }
@@ -70,6 +60,40 @@ struct TextSearchPane: View {
             if hits.isEmpty { fieldFocused = true }
             #endif
         }
+    }
+
+    private var field: some View {
+        #if targetEnvironment(macCatalyst)
+        HStack(spacing: Space.xs) {
+            Image(panelName: "magnifyingglass").foregroundStyle(.secondary)
+            textField.textFieldStyle(.plain)
+        }
+        .macSearchBox(height: MacOptionMetrics.row)
+        #else
+        textField
+        #endif
+    }
+
+    private var textField: some View {
+        TextField(placeholder, text: $text)
+            .font(SettingsFieldFont.text)
+            .autocorrectionDisabled()
+            #if os(iOS)
+            .textInputAutocapitalization(.never)
+            #if !targetEnvironment(macCatalyst)
+            .textFieldStyle(.roundedBorder)
+            #endif
+            .submitLabel(.search)
+            #endif
+            .focused($fieldFocused)
+            .onSubmit { submitted = true; search(text) }
+            // Without waiting for the keyboard's Search key.
+            .task(id: text) {
+                submitted = false
+                try? await Task.sleep(for: .milliseconds(300))
+                if !Task.isCancelled, !submitted, BookSearch.normalized(text) ?? "" != query { search(text) }
+            }
+            .accessibilityIdentifier("\(identifier).field")
     }
 
     private var places: some View {
