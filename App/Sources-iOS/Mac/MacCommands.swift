@@ -100,7 +100,7 @@ final class MacSeriesActions: MacPageActions {
     @ObservationIgnored var newList: (() -> Void)?
 
     /// "Mark Series as Read", "Mark 3 Series as Read".
-    var series: String { shown.count > 1 ? "\(shown.count) Series" : "Series" }
+    var series: String { shown.count > 1 ? "\(shown.count.formatted()) Series" : "Series" }
 }
 
 extension MacKey {

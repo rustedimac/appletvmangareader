@@ -98,6 +98,7 @@ struct NotificationSettingsPage: View {
             .accessibilityLabel("Days")
             .accessibilityValue(notifier.settings.daysTitle)
             .accessibilityIdentifier("settings.notifications.days")
+            .formRowMenu()
         }
     }
 

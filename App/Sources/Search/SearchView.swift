@@ -806,7 +806,7 @@ private struct SearchSuggestionsList: View {
                     Button { open(RecentSearch(kind: .person, text: person.name)) } label: {
                         SearchRow(entry: RecentSearch(kind: .person, text: person.name),
                                   detail: MetaLine.join([person.roles.isEmpty ? "" : BrowseListView.roleLine(person.roles),
-                                                         person.seriesCount == 1 ? "1 series" : "\(person.seriesCount) series"]))
+                                                         LibraryStats.seriesLabel(person.seriesCount)]))
                     }
                     .accessibilityIdentifier("search.suggestion.person.\(person.name)")
                 }

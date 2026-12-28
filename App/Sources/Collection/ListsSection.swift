@@ -95,7 +95,7 @@ struct ListsSection: View {
 
     private func row(_ list: ReadingList) -> some View {
         let count = model.listCount(list.id)
-        let label = count == 0 && model.smartListIsCounting(list.id) ? "Counting\u{2026}" : "\(count) series"
+        let label = count == 0 && model.smartListIsCounting(list.id) ? "Counting\u{2026}" : LibraryStats.seriesLabel(count)
         let cover = model.listCover(list.id)
         return Button {
             open(list)
@@ -366,7 +366,7 @@ struct ListPage: View {
                     .fullTextMenu(list.name)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("list.title")
-                Text(count == 1 ? "1 series" : "\(count) series")
+                Text(LibraryStats.seriesLabel(count))
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
@@ -445,7 +445,7 @@ struct ListPage: View {
                         .accessibilityIdentifier("list.smart")
                 }
                 if !Platform.isMac {
-                    Text(count == 1 ? "1 series" : "\(count) series")
+                    Text(LibraryStats.seriesLabel(count))
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .lineLimit(1) // full-text: fixed label

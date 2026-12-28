@@ -47,7 +47,7 @@ code; this page lists only what differs.
 - **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
   part shows the iPad's own pages and rows (`IOSSettingsRoot.macPage`), so a new
   setting goes in the iPad's row and shows here too. Always 720 pt
-  wide with a 208 pt sidebar; only its height changes, as in System Settings.
+  wide with a 216 pt sidebar; only its height changes, as in System Settings.
 - Each page draws its **own bar**, as on iPad (`preferredBehavioralStyle = .pad`,
   `PageTitleAppearance`), under a title bar with no text. In the window's
   toolbar, titles can't find their content line, a linked page keeps the main
@@ -98,9 +98,15 @@ code; this page lists only what differs.
   behind and under a cover. The system's is the accent in front and grey
   elsewhere, and it replaces a `listRowBackground` once a row is picked.
 - The pointer tints what it's over: `hoverFill` in the shared button styles
-  (rows, chips, posters, bar icons) and sidebar rows, `FormRowHover` for every
-  Settings form. A new control that isn't one of these styles needs it too. A
-  pressed control dims to 0.6 (`pressDim`).
+  (rows, chips, posters, bar icons) and sidebar rows. A new control that isn't
+  one of these styles needs it too. A pressed control dims to 0.6 (`pressDim`).
+- In a grouped form (`formRowTrailingLine`) a click anywhere in a row does what
+  the row does (`FormRowButtonStyle`, `FormRowToggleStyle`), and only such a row
+  lights up, in the shape its cell has (`FormRowHover`). SwiftUI hears no click
+  in a row's margins, so `FormRowHover` passes those on. A control that shares
+  its row with others sets `.borderless` itself, as on iPad.
+- A `Picker` in a `Menu` needs `.pickerStyle(.inline)`: here the default puts
+  the choices in a submenu.
 - A full-screen cover fades in place (`FadingCover`, in every `fullScreenCover`
   here; `clearCover` for one the page shows through); the system's slides over
   the whole window. One that animates itself
@@ -233,6 +239,10 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - Covers dragged onto a row stay in the app (`MacCoverDrag`). Which rows take
   them, and what a drop adds, is MangaCore's `CoverDrop`.
 
+- Every row has a right-click menu, made of what exists already: the settings
+  pages' own question (`confirmRemoval`), Updates' and Downloads' own items. A
+  guest gets no settings and no Remove; with a parental PIN Remove goes to the
+  server's settings, which ask for it.
 - Under a server's libraries stand its reading lists, collections and smart
   filters, only the kinds it has any of (`macRows`, asked for with the libraries).
 
@@ -350,6 +360,11 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - It loads 250 ms after the selection rests. Until then it shows what the cover
   in the grid knows.
 - A page narrower than `MacSeriesPage.roomWidth` has no room for it.
+- Its edge can be dragged (`DetailsEdge`): 280 to 600 pt, 400 to start with, one
+  width for every page of covers on this Mac. The covers keep 440 pt, so a
+  narrow page shows less without changing the width (`DetailsBeside`).
+- Over the chapters stand the first lines of the description and a line of
+  genres; they leave when the chapters would have fewer than six rows.
 - A series behind the parental PIN shows what its cover shows, no more.
 
 ## What the Mac leaves out

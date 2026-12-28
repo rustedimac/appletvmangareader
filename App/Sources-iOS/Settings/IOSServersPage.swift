@@ -146,7 +146,7 @@ private struct IOSServerRow: View {
         if server.kind == .freeLibrary { return "Public-domain classics · No setup" }
         var parts = [server.kind.displayName]
         if let seriesCount {
-            parts.append(seriesCount == 1 ? "1 series" : "\(seriesCount) series")
+            parts.append(LibraryStats.seriesLabel(seriesCount))
         } else {
             parts.append(server.baseURL.host ?? server.baseURL.absoluteString)
         }

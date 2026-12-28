@@ -34,7 +34,7 @@ public extension Chapter {
     /// The right-hand text of a chapter row: the read state, or the page
     /// count of an unread chapter when the server knows it.
     var rowDetail: String {
-        if readState == .unread, pageCount > 0, format?.isText != true { return pageCount == 1 ? "1 page" : "\(pageCount) pages" }
+        if readState == .unread, pageCount > 0, format?.isText != true { return pageCount == 1 ? "1 page" : "\(pageCount.formatted()) pages" }
         return readLabel
     }
 

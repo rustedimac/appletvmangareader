@@ -84,6 +84,7 @@ struct SmartListEditor: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("smartList.add")
+                .formRowMenu()
                 #endif
             } header: {
                 SettingsHeader("Rules")
@@ -106,10 +107,10 @@ struct SmartListEditor: View {
         } label: {
             SettingsValueRow(title: rule.field.title, value: value)
                 .contentShape(Rectangle())
+                #if os(iOS)
+                .foregroundStyle(Color.primary)
+                #endif
         }
-        #if os(iOS)
-        .foregroundStyle(.primary)
-        #endif
         .accessibilityIdentifier("smartList.rule.\(rule.field.rawValue)")
         .accessibilityLabel(rule.field.title)
         .accessibilityValue(value)

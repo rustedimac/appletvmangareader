@@ -437,7 +437,7 @@ enum MacWindowMetrics {
     static let settingsRow: CGFloat = 38
     static let main = CGSize(width: 1280, height: 820)
     static let mainMinimum = CGSize(width: 800, height: 600)
-    static let settingsSidebar: CGFloat = 208
+    static let settingsSidebar: CGFloat = 216
     /// The line under the covers.
     static let countLine: CGFloat = 28
     static let settingsRowsTop: CGFloat = 36

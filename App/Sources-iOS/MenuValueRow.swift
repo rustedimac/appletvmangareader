@@ -64,6 +64,7 @@ struct MenuValueRow<ID: Hashable>: View {
                 menu {
                     row.frame(maxWidth: .infinity)
                 }
+                .formRowMenu()
             }
         } else {
             ValueRowStack {
@@ -110,6 +111,9 @@ struct MenuValueRow<ID: Hashable>: View {
                         .selectionDisabled(!choice.isEnabled)
                 }
             }
+            #if targetEnvironment(macCatalyst)
+            .pickerStyle(.inline) // Else the choices are one menu further in.
+            #endif
         } label: {
             label()
                 .frame(minHeight: Size.minTarget)
@@ -205,6 +209,12 @@ struct FormRowToggleStyle: ToggleStyle {
                 .frame(height: Platform.isMac ? nil : 0)
                 .padding(.trailing, FormRowMetrics.switchInset)
         }
+        #if targetEnvironment(macCatalyst)
+        // A click anywhere in the row.
+        .background { FormRowClick { configuration.isOn.toggle() } }
+        .contentShape(Rectangle())
+        .onTapGesture { configuration.isOn.toggle() }
+        #endif
     }
 }
 
@@ -214,6 +224,19 @@ extension View {
     /// the link chevrons and checkmarks (`FormRowToggleStyle`).
     func formRowTrailingLine() -> some View {
         toggleStyle(FormRowToggleStyle())
+            #if targetEnvironment(macCatalyst)
+            .buttonStyle(FormRowButtonStyle())
+            .background { FormRowHover() }
+            #endif
+    }
+
+    /// The menu that is a form's row: on the Mac it opens from the row's margins too.
+    @ViewBuilder func formRowMenu() -> some View {
+        #if targetEnvironment(macCatalyst)
+        background { FormRowClick() }
+        #else
+        self
+        #endif
     }
 
     /// A 44 pt touch target for a control in a `Form` row that doesn't make

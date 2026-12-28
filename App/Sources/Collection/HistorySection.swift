@@ -135,7 +135,7 @@ struct HistorySection: View {
     private func detail(_ entry: HistoryEntry) -> String {
         var parts: [String] = []
         if entry.chaptersRead > 0 {
-            parts.append(entry.chaptersRead == 1 ? "1 chapter read" : "\(entry.chaptersRead) chapters read")
+            parts.append(entry.chaptersRead == 1 ? "1 chapter read" : "\(entry.chaptersRead.formatted()) chapters read")
         } else {
             parts.append("Started")
         }

@@ -48,6 +48,7 @@ struct FilesBackupView: View {
         .iPadReadingFormColumn()
         .navigationTitle("Back Up and Restore")
         .navigationBarTitleDisplayMode(.inline)
+        .formRowTrailingLine()
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
                       document: exporting, contentType: .json,
                       defaultFilename: "\(AppName.written) Backup \(Date().formatted(.iso8601.year().month().day()))") { outcome in

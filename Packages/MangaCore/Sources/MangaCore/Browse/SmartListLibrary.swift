@@ -42,8 +42,8 @@ public struct SmartListMatches: Codable, Equatable, Sendable {
     /// The Rules page's live count: "43 series", "About 43 series", or
     /// "100 of 312 series" when the limit cuts it.
     public static func label(total: Int, limit: Int?, isEstimate: Bool = false) -> String {
-        if let limit, total > limit { return "\(limit) of \(isEstimate ? "about " : "")\(total) series" }
-        return "\(isEstimate ? "About " : "")\(total) series"
+        if let limit, total > limit { return "\(limit) of \(isEstimate ? "about " : "")\(total.formatted()) series" }
+        return "\(isEstimate ? "About " : "")\(total.formatted()) series"
     }
 
     /// "Not included: Attic (didn't answer)." Nil with every server in.
