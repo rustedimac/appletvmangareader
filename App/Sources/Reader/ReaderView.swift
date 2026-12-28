@@ -346,8 +346,8 @@ struct ReaderView: View {
             ReaderChangeWatcher(value: { window?.asksTwoPages == true && session != nil }, initial: true) { asks in
                 session?.windowAsksTwoPages = asks
             }
-            ReaderChangeWatcher(value: { session?.settings.mode == .webtoon }, initial: true) {
-                window?.content = $0 ? .strip : .pages
+            ReaderChangeWatcher(value: { session?.settings.mode }, initial: true) { mode in
+                if let mode { window?.content = mode == .webtoon ? .strip : .pages }
             }
         }
         .onChange(of: window?.timesInFront) { if let session, tutorialMode == nil { takeControls(session) } }

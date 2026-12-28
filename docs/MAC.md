@@ -170,7 +170,7 @@ pages of text and cards keep the iPad's 700 pt column.
 
 ## Reading spaces
 
-A reading window's size and place, picked from the Space button in the reader's
+A reading window's size and place, picked from the Window Size button in the reader's
 bar or the View menu (`ReadingSpace`). The window can be dragged to any size
 from there. Each series remembers its space, and its size and place in it.
 
@@ -179,7 +179,7 @@ from there. Each series remembers its space, and its size and place in it.
 | One Word (books) | ⌥⌘1 | 380 × 116, on top of other apps | 220 × 84 |
 | One Sentence (books) | ⌥⌘2 | 540 × 164, on top of other apps | 300 × 120 |
 | Mini | ⌥⌘3 | 300 × 427, on top of other apps | 220 × 300 |
-| Tall | ⌥⌘4 | 380 wide, the screen's height | 280 × 300 |
+| Tall (vertical reading and books) | ⌥⌘4 | 380 wide, the screen's height | 280 × 300 |
 | One Page | ⌥⌘5 | 596 × 848 | 280 × 300 |
 | Two Pages (not for vertical reading) | ⌥⌘6 | 1192 × 848 | 280 × 300 |
 
@@ -191,6 +191,9 @@ from there. Each series remembers its space, and its size and place in it.
   One Page's size, so the saved place moves as in the page. The sentence it was
   left at is kept too, for the same page (`BookWordByWord.placeKey`). A
   sentence shrinks until all of it shows.
+- **Page Layout** for manga is the Mac's own (`AppModel.macLayout`): it starts
+  on Automatic, two pages in a wide window, and never goes into the profile,
+  which would take it to the iPhone. A series' own layout is shared as before.
 - Two pages show only while both fit the window's height
   (`ReaderTouch.isOnePageWindow`). Two Pages shows them whatever the series'
   Page Layout is.
@@ -198,7 +201,7 @@ from there. Each series remembers its space, and its size and place in it.
   app in full screen. Settings > Reader > All Readers > Keep Small Windows on Top is what a
   small space starts with.
 - Under 520 pt wide or 420 pt tall the two rows become one, along the top
-  beside the window's buttons, with the Space button in place of Play and Pages.
+  beside the window's buttons, with the Window Size button in place of Play and Pages.
 - Window level, saved frames, the window's buttons and full screen go through
   `MacBridge.bundle` (`App/MacBridge`), because Mac Catalyst can't call AppKit.
 

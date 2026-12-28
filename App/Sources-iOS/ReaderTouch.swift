@@ -521,7 +521,7 @@ struct ReaderSpaceButton: View {
                     Label("Full Screen", panelImage: "arrow.up.left.and.arrow.down.right")
                 }
             } label: {
-                Image(panelName: "pip")
+                Image(panelName: "macwindow")
                     .font(AppFont.ui(.body, weight: .semibold))
                     .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                     .contentShape(Rectangle())
@@ -532,8 +532,8 @@ struct ReaderSpaceButton: View {
             .menuIndicator(.hidden)
             // A small window has no Contents button.
             .modifier(SmallContentsPopover(window: window))
-            .help("Space")
-            .accessibilityLabel("Space")
+            .help("Window Size")
+            .accessibilityLabel("Window Size")
             .accessibilityIdentifier("reader.chrome.space")
         }
     }
