@@ -466,6 +466,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌘4 to ⌘9 | The sidebar's Collection rows, from the top |
 | ⌘← or ⌘[ | Back a page (⌘[ is Previous Chapter in a reading window) |
 | ⌘R | Refresh a library, Favorites or Updates |
+| File > Open Recent, Continue Reading | The ten last read, and the last one, where they were left; the Dock menu has the first five |
 | ⌘N | New List, with the selected covers; its name is typed in the sidebar |
 | Return, in the sidebar | Rename the list; a double-click does too |
 | Delete, in a list | Take the selected covers out of it, with Undo |
@@ -478,7 +479,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌘+ ⌘- | Bigger or smaller covers, one column at a time |
 | Letters | Go to the next title that starts with them, in covers and tables; those typed within a second are one word |
 | ⌘I | Show or hide the details beside the covers; without room for them, the series page |
-| ⌘Z | Undo, while the notice at the bottom offers it; typed text first |
+| ⌘Z | Undo the last change, named in the Edit menu, until something newer touches it; typed text and ink first |
 | ⌘L, ⇧⌘U, ⇧⌘D | The selected covers, or a series page: Favorite, Mark as Read or Unread, Download Next 5 Unread of each (more than 25 chapters ask first) |
 | ⌘, ⌃⌘S | Settings; the sidebar |
 
@@ -709,6 +710,8 @@ else. Menu copy items say "Copy Text" (or "Copy Word"), never plain "Copy":
 on iOS 27 a plain Copy makes iOS add an Ask Siri item to the menu.
 
 ## Undo and confirmations (every screen)
+
+The Mac shows no notice and has no time limit: Edit > Undo ([MAC.md](MAC.md), "Undo").
 
 A feature you didn't ask for should never act on you (audit 2026-12-04).
 One rule for actions that change or remove saved things:

@@ -158,7 +158,7 @@ public enum ReaderControls {
             Entry("⌘N", "New list, with the selected covers; its name is typed in the sidebar"),
             Entry("Drag to the sidebar", "Add covers to a list or Favorites, make a list on Lists, download on Downloads"),
             Entry("Delete, in a list", "Take the selected covers out of it"),
-            Entry("⌘Z", "Undo, while it's offered"),
+            Entry("⌘Z", "Undo the last change"),
             Entry("⌃⌘S", "Show or hide the sidebar"),
             Entry("⌘,", "Settings"),
         ]),

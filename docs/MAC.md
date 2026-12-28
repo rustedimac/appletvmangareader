@@ -28,10 +28,9 @@ code; this page lists only what differs.
 - **Main window** (`MacMainView`): a sidebar with Home, the servers, the
   Collection sections and the lists, and the page beside it, instead of the
   iPad's floating menu. Pages use the iPad's regular-width layout at every size (1280 × 820 to
-  start, 800 × 600 at the smallest). On Deck floats at the page's bottom
-  leading corner, and the search field ends every page's bar. There is one: File > Main
-  Window brings it back after it was closed.
-  Links (a click on the widget) and opened files always go to it.
+  start, 800 × 600 at the smallest). The search field ends every page's bar.
+  There is one: File > Main Window brings it back after it was closed. Links (a
+  click on the widget) and opened files always go to it.
 - A window's smallest size comes from `windowMinimum`: `.defaultSize` alone
   makes that size the largest one too.
 - The **series page** shows the chapters beside the details once the page is
@@ -68,11 +67,13 @@ code; this page lists only what differs.
   38 pt rows above and below it, always there, on the page's own background;
   the top one is the window's title bar. The spaces that fit a page count the
   rows in. A small window has one row, on top, without the slider.
-- **In full screen** the page has the whole screen. The bars come over it when
+- **In full screen** a manga page has the whole screen. The same rows come over
+  it from the top and bottom edge (`ReaderStrips`, `readerBarsAreRows`) when
   the pointer moves (more than the few points of a click) and go two seconds
   after it rests, unless it's on one. A page turn sends them away at once. A
   click on the page keeps them up until the next one
-  (MangaCore `FullScreenBars`).
+  (MangaCore `FullScreenBars`). A book's text always keeps clear of both rows, so
+  no line moves as they come and go; its page number stands in the lower one's room.
 - **A click turns no page.** Settings > Reader > Click to Turn Manga Pages
   brings the click zones back for manga, never for books, on this Mac only
   (`ReaderSettings.activeTapZones`). While it's off a double-click zooms
@@ -392,7 +393,6 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   Suwayomi for a chapter it hasn't downloaded (it would ask the source), nor over
   OPDS (some servers count the page as read), nor where a page means the whole
   book (Calibre, folders, PDFs). The series' cover stays otherwise.
-- `UndoCenter.asOne` makes one Undo of several changes.
 - `MacColumn.layout` has the columns' widths, for the header and the rows. In a
   narrow window the last columns go first.
 - A header sorts with the page's own sort. One the server can't sort by is plain
@@ -415,6 +415,41 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - Over the chapters stand the first lines of the description and a line of
   genres; they leave when the chapters would have fewer than six rows.
 - A series behind the parental PIN shows what its cover shows, no more.
+
+## Undo
+
+- Edit > Undo names the last change ("Undo Mark as Read") and has no time limit
+  (`UndoCenter`, `SyncAppDelegate.validate`). There is no floating notice: for four
+  seconds the line under the covers says what happened, with Undo beside it. A page
+  without that line has it at its bottom edge (`MacPageNotice`).
+- It never puts something older over something newer. Each change says what it left
+  (`offerUndo(_:as:while:)`); once that is anything else, the Undo is gone. This is
+  checked as the menu opens and again before it runs.
+- Read marks compare what was read, not dates (MangaCore `ReadMarkUndo`), and ask the
+  server first: he may have read on there with another app. If it doesn't answer,
+  nothing is written, the line says so and the Undo stays for another try.
+- A removed bookmark that was sent to a server can't be compared there: it keeps the
+  six seconds of the other devices.
+- `UndoCenter.asOne` makes one Undo of several changes.
+
+## Open Recent and the Dock
+
+- File > Open Recent has the ten last read, File > Continue Reading the first of them,
+  the Dock menu the first five (`MacRecents`). There is no On Deck bar on the Mac.
+- Entries and order are History's. The chapter's title comes from `RecentTitles`, kept
+  on this Mac only and gone with its entry; without one the series stands alone.
+  Two entries with the same title from two servers name their server.
+- The menu items are named as the menu opens. The Dock shows an app's quick actions
+  (`shortcutItems`), filled when a book opens or closes and as the app is left.
+- A server Home stopped waiting for at launch has its mark in the sidebar.
+
+## Home
+
+- A row that runs on has arrows while the pointer is over it (`macRowArrows`): a click
+  moves by the covers that fit, less one. A heading opens everything in its row.
+- Continue Reading says where he is ("Chapter 3, page 14 of 20", MangaCore `placeLine`),
+  the other rows the author. The server is named only where two have the same title.
+  Each cover asks for its place once (`peek`); after that it follows what else loads it.
 
 ## What the Mac leaves out
 
