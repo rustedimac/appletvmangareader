@@ -56,6 +56,8 @@ final class WordByWordUITests: XCTestCase {
         speed.tap()
         let fast = app.buttons["350 wpm"]
         XCTAssertTrue(fast.waitForExistence(slow: 5), "No speeds in the menu")
+        XCTAssertTrue(app.buttons["Default: 300 wpm"].isSelected, "The default speed isn't checked")
+        shot("word-by-word-speeds")
         fast.tap()
         XCTAssertNotEqual(speed.value as? String, before, "Picking a speed didn't change it")
         // Back and Play sit on the bar's centre line.
