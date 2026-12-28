@@ -155,7 +155,8 @@ struct KoreanDictionaryPage: View {
                         .padding(.vertical, Space.xs)
                 }
             } footer: {
-                SettingsFooter("Every word of the Basic Korean Dictionary, with definitions, examples, level and hanja. The first time you hold Korean text, Look Up offers this download.")
+                let ask = Platform.isMac ? "look up" : "hold"
+                SettingsFooter("Every word of the Basic Korean Dictionary, with definitions, examples, level and hanja. The first time you \(ask) Korean text, Look Up offers this download.")
             }
             Section {
                 ForEach(codes, id: \.self) { code in row(code) }

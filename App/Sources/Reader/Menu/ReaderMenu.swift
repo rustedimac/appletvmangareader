@@ -52,6 +52,9 @@ struct ReaderMenu: View {
     // Read Aloud's settings are the whole app's, not the series'.
     @AppStorage(LookupVoices.rateKey) private var speechRate = 1.0
     @AppStorage(ReadAloudHighlight.key) private var highlight = ReadAloudHighlight.sentences.rawValue
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
     /// Bumped by a Voice pick, whose key depends on the language.
     @State private var voicePicks = 0
     #endif
@@ -86,6 +89,15 @@ struct ReaderMenu: View {
 
 
     private var settings: ReaderSettings { session.settings }
+
+    /// `settings` as the page follows them: the Mac's Two Pages space asks for two
+    /// pages whatever is saved. For what the rows show, never for saving.
+    private var shownSettings: ReaderSettings {
+        #if targetEnvironment(macCatalyst)
+        if session.windowAsksTwoPages { return settings.with(\.layout, .double) }
+        #endif
+        return settings
+    }
 
     var body: some View {
         #if os(iOS)
@@ -257,6 +269,8 @@ struct ReaderMenu: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: MenuMetrics.sectionSpacing) {
+                    // The Mac: the title is in the top bar, the tabs are in Contents.
+                    if !Platform.isMac {
                     header
                         .id(Self.topID)
                         // Up from any tab lands on Bookmark This Page, even
@@ -268,6 +282,7 @@ struct ReaderMenu: View {
                                   identifier: { "reader.menu.tab.\($0.rawValue)" },
                                   focus: $focus, focusKey: { "tab.\($0.rawValue)" },
                                   trackIdentifier: "reader.menu.tabs")
+                    }
                     switch tab {
                     case .settings:
                         settingsPane
@@ -292,6 +307,9 @@ struct ReaderMenu: View {
                 .padding(.leading, MenuMetrics.leadingInset)
                 .padding(.trailing, MenuMetrics.trailingInset)
                 .padding(.vertical, MenuMetrics.verticalInset)
+                #if targetEnvironment(macCatalyst)
+                .environment(\.isReaderOptions, true)
+                #endif
             }
             // An open list of choices belongs to the Settings tab.
             .onChange(of: tab) { _, _ in session.menuPicker = nil }
@@ -327,16 +345,16 @@ struct ReaderMenu: View {
     /// iPhone sheet and iPad popover (iOS form margins, 44 pt targets).
     /// Steppers must fit a 375 pt phone: the Page Timer row is the widest.
     enum MenuMetrics {
-        static let leadingInset = platformValue(tv: Space.xl, touch: 20)
+        static let leadingInset = platformValue(tv: Space.xl, touch: Platform.isMac ? Space.l : 20)
         /// Help text under a row starts where the row titles do: the text
         /// line inside the platter on tvOS; on iPhone and iPad the rows
         /// have no platter, so their titles (and the Page Timer note) sit
         /// on the edge, and the help text does too.
         static let footnoteLeading = platformValue(tv: RowMetrics.textLeading, touch: 0)
-        static let trailingInset = platformValue(tv: Layout.safeSide, touch: 20)
+        static let trailingInset = platformValue(tv: Layout.safeSide, touch: Platform.isMac ? Space.l : 20)
         static let verticalInset = platformValue(tv: Layout.safeTop, touch: Space.m)
         static let sectionSpacing = platformValue(tv: 32, touch: Space.l)
-        static let paneTop = platformValue(tv: 20, touch: Space.xs)
+        static let paneTop = platformValue(tv: 20, touch: Platform.isMac ? 0 : Space.xs) // the Mac's first heading, as in a book
         static let titleToControl = platformValue(tv: 14, touch: Space.xs)
         static let stepperSpacing = platformValue(tv: 28, touch: Space.s)
         static let stepperButton = platformValue(tv: 50, touch: Size.minTarget)
@@ -447,8 +465,8 @@ struct ReaderMenu: View {
     /// On iPhone and iPad, column width, auto-scroll and contrast are
     /// − value + steppers; on Apple TV they open their choices like the rest.
     private var settingsPane: some View {
-        let plan = ReaderMenuOptions.plan(for: settings, touch: !Platform.isTV, koma: session.offersKoma)
-        return VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
+        let plan = ReaderMenuOptions.plan(for: shownSettings, touch: !Platform.isTV, koma: session.offersKoma)
+        return VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Platform.isMac ? 0 : Space.s)) {
             // The first screen: what people change while reading. The rest
             // sits in groups that open in place (John, 2026-12-04), the
             // same on Apple TV, iPhone and iPad.
@@ -459,7 +477,7 @@ struct ReaderMenu: View {
                 row(item)
             }
             ReaderSeriesWordsRow(series: session.series.ref) { session.isMenuPresented = false }
-            Divider().padding(.vertical, Space.s)
+            if !Platform.isMac { Divider().padding(.vertical, Space.s) }
             #else
             SettingsCard {
                 ForEach(plan.everyday) { item in
@@ -485,8 +503,7 @@ struct ReaderMenu: View {
             if let pdf = session.readAloudPDF {
                 groupSection(.readAloud, changed: false) {
                     pickerRow(.readAloud(.voice))
-                    PanelFootnote("Reads in \(pdf.languageName). Each language keeps its own voice; more in Settings > Accessibility > Read & Speak > Voices.",
-                                  leading: MenuMetrics.footnoteLeading)
+                    helpText("Reads in \(pdf.languageName). Each language keeps its own voice; more in Settings > Accessibility > Read & Speak > Voices.")
                     pickerRow(.readAloud(.speechRate))
                     pickerRow(.readAloud(.highlight))
                 }
@@ -495,7 +512,7 @@ struct ReaderMenu: View {
             // The tutorial saves no settings, so no Set as Default there.
             if !session.isTutorial {
                 #if os(iOS)
-                Divider().padding(.vertical, Space.s)
+                if !Platform.isMac { Divider().padding(.vertical, Space.s) }
                 #endif
                 defaultsSection
                     // Apple TV only (iPhone and iPad offer Undo instead).
@@ -510,7 +527,8 @@ struct ReaderMenu: View {
             #if os(iOS)
             // Only what's connected, closed like the other groups (John,
             // 2026-12-25).
-            if ReaderControlsLegend.hasSomethingToShow {
+            // The Mac: Help > Keyboard Shortcuts.
+            if ReaderControlsLegend.hasSomethingToShow, !Platform.isMac {
                 Divider().padding(.vertical, Space.s)
                 groupSection(.controls, changed: false) { ReaderControlsLegend(mode: settings.mode) }
             }
@@ -575,10 +593,18 @@ struct ReaderMenu: View {
         let isOpen = openGroups.contains(group.rawValue)
         let marked = changed && !session.isTutorial
         let title = group.title(touch: !Platform.isTV)
-        return Button {
+        let toggle = {
             if isOpen { openGroups.remove(group.rawValue) } else { openGroups.insert(group.rawValue) }
             ReaderMenuGroups.save(openGroups)
-        } label: {
+        }
+        #if targetEnvironment(macCatalyst)
+        return MacOptionHeading(title: title, isOpen: isOpen, isChanged: marked, toggle: toggle)
+            .padding(.top, Space.s)
+            .accessibilityLabel(title)
+            .accessibilityValue((isOpen ? "Open" : "Closed") + (marked ? ", changed for this series" : ""))
+            .accessibilityIdentifier(ReaderMenuGroups.identifier(group))
+        #else
+        return Button(action: toggle) {
             HStack(spacing: Space.s) {
                 // The title sits on the rows' text line.
                 Image(panelName: group.icon)
@@ -614,6 +640,7 @@ struct ReaderMenu: View {
         .accessibilityLabel(title)
         .accessibilityValue((isOpen ? "Open" : "Closed") + (marked ? ", changed for this series" : ""))
         .accessibilityIdentifier(ReaderMenuGroups.identifier(group))
+        #endif
     }
 
     #if os(tvOS)
@@ -626,12 +653,42 @@ struct ReaderMenu: View {
     private func row(_ item: ReaderMenuItem) -> some View {
         #if os(tvOS)
         control(item).accessibilityHint(item.help(in: settings) ?? "")
+        #elseif targetEnvironment(macCatalyst)
+        let help = item.help(in: settings)
+        control(item).help(help ?? "")
+        if let help, showsHelp(item) {
+            MacOptionHelp(help).accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
+        }
         #else
         control(item)
         if let help = item.help(in: settings) {
             PanelFootnote(help, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
                 .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
         }
+        #endif
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// Under the row only while it says something about the value it's on;
+    /// the rest is the row's tooltip.
+    private func showsHelp(_ item: ReaderMenuItem) -> Bool {
+        switch item {
+        case .fourKoma: session.komaIsOn
+        case .splitWidePages: settings.splitWidePages
+        case .dimInDarkMode: settings.dimsInDarkMode
+        case .lookUp: settings.lookUp
+        case .doubleTapZoom: true
+        default: false
+        }
+    }
+    #endif
+
+    /// Help for a row that isn't a `ReaderMenuItem`.
+    private func helpText(_ text: String) -> some View {
+        #if targetEnvironment(macCatalyst)
+        MacOptionHelp(text)
+        #else
+        PanelFootnote(text, leading: MenuMetrics.footnoteLeading)
         #endif
     }
 
@@ -691,6 +748,20 @@ struct ReaderMenu: View {
         case .webtoonWidth, .autoScroll:
             #if os(tvOS)
             pickerRow(.setting(item))
+            #elseif targetEnvironment(macCatalyst)
+            if item == .autoScroll {
+                MacOptionSlider(title: autoScrollTitle, steps: WebtoonAutoScroll.steps.count,
+                                index: WebtoonAutoScroll.stepIndex(session.autoScrollLevel),
+                                label: WebtoonAutoScroll.label(session.autoScrollLevel), identifier: "reader.menu.autoScroll") {
+                    session.setAutoScrollLevel(WebtoonAutoScroll.steps[$0])
+                }
+            } else {
+                MacOptionSlider(title: item.title, steps: ReaderMenuOptions.webtoonWidths.count,
+                                index: ReaderMenuOptions.nearestWidthIndex(settings.webtoonWidth),
+                                label: ReaderMenuOptions.widthLabel(settings.webtoonWidth), identifier: "reader.menu.webtoonWidth") {
+                    set(\.webtoonWidth, ReaderMenuOptions.webtoonWidths[$0])
+                }
+            }
             #else
             stepperSection(item == .autoScroll ? autoScrollTitle : item.title) {
                 if item == .autoScroll { playControls } else { widthStepper }
@@ -790,7 +861,13 @@ struct ReaderMenu: View {
                             selected: settings.mode) { set(\.mode, $0) }
             case .layout:
                 return spec(item, PageLayout.options(touch: !Platform.isTV).map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.layout) { set(\.layout, $0) }
+                            selected: shownSettings.layout) {
+                    #if targetEnvironment(macCatalyst)
+                    window?.asksTwoPages = false
+                    session.windowAsksTwoPages = false
+                    #endif
+                    set(\.layout, $0)
+                }
             case .direction:
                 return spec(item, ReadingDirection.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.direction) { set(\.direction, $0) }
@@ -897,7 +974,9 @@ struct ReaderMenu: View {
             let presets = model.picturePresets
             let match = PicturePreset.matching(picture, in: presets)
             var choices = presets.map { PanelChoice(id: $0.id, title: $0.name) }
-            if match == nil { choices.insert(PanelChoice(id: Self.customPreset, title: "Custom"), at: 0) }
+            // On the Mac Original until something is changed.
+            let own = Platform.isMac && picture.onThisDevice.isDefault ? "Original" : "Custom"
+            if match == nil { choices.insert(PanelChoice(id: Self.customPreset, title: own), at: 0) }
             return PickerSpec(key: "picture.preset", title: "Preset", choices: choices,
                               selected: match?.id ?? Self.customPreset,
                               footnote: "Picking a preset copies its picture settings to this series.",
@@ -960,6 +1039,9 @@ struct ReaderMenu: View {
     /// title's line, on the rows' trailing line (Reset to Default at the
     /// bottom clears it). Never in the tutorial, which saves nothing.
     private func sectionTitle(_ title: String, identifier: String, changed: Bool = false) -> some View {
+        #if targetEnvironment(macCatalyst)
+        MacOptionHeading(title: title, isChanged: changed && !session.isTutorial).accessibilityIdentifier(identifier)
+        #else
         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
             Text(title)
                 .font(AppFont.ui(.headline))
@@ -976,6 +1058,7 @@ struct ReaderMenu: View {
                     .accessibilityIdentifier("\(identifier).changed")
             }
         }
+        #endif
     }
 
     /// The defaults this series' settings are compared with ("This Series").
@@ -1095,6 +1178,14 @@ struct ReaderMenu: View {
     }
 
     private var defaultsSection: some View {
+        #if targetEnvironment(macCatalyst)
+        macDefaults
+        #else
+        allDefaults
+        #endif
+    }
+
+    private var allDefaults: some View {
         let profileDefault = model.libraryDefaultReaderSettings(for: session.series)
         return VStack(alignment: .leading, spacing: 18) {
             #if os(tvOS)
@@ -1182,7 +1273,7 @@ struct ReaderMenu: View {
     /// rest and covered by Set as Default.
     private func annotationsPane(_ annotations: ReaderAnnotations) -> some View {
         let _ = annotations.revision
-        return VStack(alignment: .leading, spacing: Space.s) {
+        return VStack(alignment: .leading, spacing: Platform.isMac ? 0 : Space.s) {
             groupSection(.annotations,
                          changed: ReaderMenuOptions.differs(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad),
                                                             settings: settings, defaults: seriesDefaults)) {
@@ -1192,8 +1283,11 @@ struct ReaderMenu: View {
                 .accessibilityIdentifier("reader.menu.showAnnotations")
                 PanelValueRow(title: "Layers", value: annotations.layersSummary) { pages.append(.layers) }
                     .accessibilityIdentifier("reader.menu.layers")
-                PanelValueRow(title: "Show Annotation Gestures", value: "") { annotations.showsDemo = true }
-                    .accessibilityIdentifier("reader.menu.annotationGestures")
+                // What fingers do.
+                if !Platform.isMac {
+                    PanelValueRow(title: "Show Annotation Gestures", value: "") { annotations.showsDemo = true }
+                        .accessibilityIdentifier("reader.menu.annotationGestures")
+                }
                 ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
                     pickerRow(.setting(item))
                     PanelFootnote("While Annotating draws only when Annotate is on.",
@@ -1213,7 +1307,7 @@ struct ReaderMenu: View {
     /// Brightness, contrast, color, sharpening and upscaling, below the
     /// layout settings in the same pane.
     private var picturePane: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
+        VStack(alignment: .leading, spacing: Platform.isMac ? 0 : Space.s) {
             groupSection(.picture, changed: picture.onThisDevice != seriesDefaults.picture.onThisDevice) {
                 if featureAccess.isUnlocked(.picturePresets) {
                     pickerRow(.picturePreset)
@@ -1224,6 +1318,9 @@ struct ReaderMenu: View {
                 ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: false)) { item in
                     pictureRow(item)
                 }
+                #if targetEnvironment(macCatalyst)
+                pictureButtons
+                #else
                 if featureAccess.isUnlocked(.picturePresets), !session.isTutorial {
                     pictureActionButton("Save as Preset…", key: "picture.savePreset") { savesPreset = true }
                 }
@@ -1249,10 +1346,67 @@ struct ReaderMenu: View {
                     // the defaults buttons further down.
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .tvFocusSection()
+                #endif
             }
         }
         .picturePresetNamePrompt(isPresented: $savesPreset, picture: picture)
     }
+
+    #if targetEnvironment(macCatalyst)
+    private var pictureButtons: some View {
+        let isChanged = !picture.onThisDevice.isDefault
+        return VStack(alignment: .leading, spacing: Space.s) {
+            CompareButton(session: session).disabled(!isChanged)
+            if isChanged {
+                HStack(spacing: Space.s) {
+                    if featureAccess.isUnlocked(.picturePresets), !session.isTutorial {
+                        Button("Save as Preset…") { savesPreset = true }.accessibilityIdentifier("reader.menu.picture.savePreset")
+                    }
+                    Button("Reset Picture") {
+                        // The value saved for Apple TV stays as it is.
+                        var reset = PictureSettings.default
+                        reset.brightness = picture.brightness
+                        set(\.picture, reset)
+                    }
+                    .accessibilityIdentifier("reader.menu.picture.reset")
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+        .controlSize(.small)
+        .padding(.top, Space.xs)
+    }
+
+    /// The last line. Its buttons only when the series has something of its own.
+    @ViewBuilder
+    private var macDefaults: some View {
+        let mine = model.libraryDefaultReaderSettings(for: session.series)
+        VStack(alignment: .leading, spacing: Space.s) {
+            if let replaced = replacedDefault {
+                HStack(spacing: Space.s) {
+                    Text("Now the default for every \(defaultScope).").foregroundStyle(.secondary)
+                    Button("Undo") {
+                        model.readerDefaults = replaced
+                        replacedDefault = nil
+                    }
+                    .accessibilityIdentifier("reader.menu.undoDefault")
+                }
+            } else if mine == settings {
+                Text("These are your defaults.").foregroundStyle(.secondary).accessibilityIdentifier("reader.menu.isDefault")
+            } else {
+                HStack(spacing: Space.xs) {
+                    Text("For this series.").foregroundStyle(.secondary)
+                    Button("Use My Defaults") { session.updateSettings(mine) }.accessibilityIdentifier("reader.menu.resetToDefault")
+                }
+                Button("Set as Default for Every \(defaultScope == "PDF" ? "PDF" : "Series")") { makeDefault() }
+                    .accessibilityIdentifier("reader.menu.makeDefault")
+            }
+        }
+        .font(TextStyle.detail)
+        .buttonStyle(MacLinkStyle())
+        .padding(.top, Space.l)
+    }
+    #endif
 
     /// A text button in the Picture group, styled like Reset Picture.
     private func pictureActionButton(_ title: String, key: String, action: @escaping () -> Void) -> some View {
@@ -1268,6 +1422,36 @@ struct ReaderMenu: View {
 
     @ViewBuilder
     private func pictureRow(_ item: PictureMenuItem) -> some View {
+        #if targetEnvironment(macCatalyst)
+        if item == .contrast {
+            MacOptionSlider(title: item.title, steps: PictureSettings.contrastSteps.count,
+                            index: PictureSettings.nearestIndex(picture.contrast, in: PictureSettings.contrastSteps),
+                            label: PictureSettings.contrastLabel(picture.contrast), identifier: "reader.menu.picture.contrast") {
+                set(\.picture.contrast, PictureSettings.contrastSteps[$0])
+            }
+        } else {
+            pickerRow(.picture(item))
+            if let help = pictureHelp(item) { MacOptionHelp(help) }
+        }
+        #else
+        pictureControl(item)
+        #endif
+    }
+
+    /// The value it's on, and nothing about the other rows.
+    private func pictureHelp(_ item: PictureMenuItem) -> String? {
+        switch item {
+        case .tint: picture.tint == .warm ? "Soft cream paper." : picture.tint == .sepia ? "Browner, like an old print." : nil
+        case .tone: picture.tone == .whitenPaper ? "Clears yellowed or gray paper."
+            : picture.tone == .restoreFaded ? "Clears the paper and darkens faded ink." : nil
+        case .denoise: picture.denoise == .off ? nil : PictureFootnotes.denoise
+        case .upscaling: picture.upscaling == .lanczos ? "Enlarges low-resolution scans with crisper line art." : nil
+        default: nil
+        }
+    }
+
+    @ViewBuilder
+    private func pictureControl(_ item: PictureMenuItem) -> some View {
         switch item {
         case .contrast:
             #if os(tvOS)
@@ -1774,7 +1958,8 @@ extension ReaderMenuItem {
         case .dimInDarkMode:
             return "Pages are a little darker while the app is dark."
         case .lookUp:
-            return "Hold Japanese or Korean text on a page to look up its words."
+            return Platform.isMac ? "Right-click Japanese or Korean text on a page, or point at it and press ⌃⌘D."
+                : "Hold Japanese or Korean text on a page to look up its words."
         case .autoScroll:
             let webtoon = settings.mode == .webtoon
             if Platform.isTV {

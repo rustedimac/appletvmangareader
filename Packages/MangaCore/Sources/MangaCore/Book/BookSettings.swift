@@ -377,6 +377,14 @@ public struct BookSettings: Codable, Hashable, Sendable {
         return s
     }
 
+    /// Everything of the series' own on the default again, but its language and
+    /// its speed in Word by Word.
+    public func withoutSeriesStyle(for series: SeriesRef) -> BookSettings {
+        var s = self
+        s.seriesStyles[Self.seriesKey(series)] = nil
+        return s.withDirection(nil, for: series).withWriting(nil, for: series)
+    }
+
     /// These settings as a series reads them: its own values over the
     /// defaults, and `theme` set for the app's look. For drawing, never for
     /// saving: the series' values would become the profile's.
