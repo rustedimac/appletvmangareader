@@ -497,7 +497,7 @@ private struct ProfileCardRow: View {
         var parts = [servers.count == 1 ? "1 server" : "\(servers.count) servers"]
         let totals = servers.map { model.libraryStats(for: $0)?.totalSeries }
         if !servers.isEmpty, totals.allSatisfy({ $0 != nil }) {
-            parts.append("\(totals.compactMap { $0 }.reduce(0, +)) series")
+            parts.append(LibraryStats.seriesLabel(totals.compactMap { $0 }.reduce(0, +)))
         }
         return parts.joined(separator: " · ")
     }

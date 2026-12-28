@@ -59,7 +59,7 @@ struct LibrarySelectionBar: ViewModifier {
                 model.addSeries(pending, toList: list.id)
                 session.end()
             }
-            .confirmDestructive(pending.count == 1 ? "Mark 1 series as unread?" : "Mark \(pending.count) series as unread?",
+            .confirmDestructive(pending.count == 1 ? "Mark 1 series as unread?" : "Mark \(pending.count.formatted()) series as unread?",
                                 isPresented: $confirmsUnread, action: "Mark as Unread",
                                 actionID: "select.unread.confirm",
                                 message: "Every chapter shows as unread and your place in each series is cleared.") {

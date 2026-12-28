@@ -80,7 +80,7 @@ private struct MacHistory: View {
 
     private func text(_ column: MacColumn, _ entry: HistoryEntry, _ isDated: Bool) -> String? {
         switch column {
-        case .read: entry.chaptersRead == 0 ? "Started" : entry.chaptersRead == 1 ? "1 chapter" : "\(entry.chaptersRead) chapters"
+        case .read: entry.chaptersRead == 0 ? "Started" : entry.chaptersRead == 1 ? "1 chapter" : "\(entry.chaptersRead.formatted()) chapters"
         case .lastRead: TableDay.text(entry.readAt, underHeading: isDated)
         case .server: server(entry)
         default: nil

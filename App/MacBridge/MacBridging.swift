@@ -30,6 +30,8 @@ import Foundation
     func drag(_ window: NSObject)
     /// The pointer's shape: the I-beam over text, or the arrow.
     func setTextPointer(_ isOverText: Bool)
+    /// The arrows of an edge that is dragged left and right.
+    func setResizePointer()
 
     func toggleFullScreen(_ window: NSObject)
 

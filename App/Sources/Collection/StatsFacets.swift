@@ -97,7 +97,7 @@ struct StatsFacets: View {
                         ForEach(rows) { row in
                             StatsBarRow(name: row.name, seconds: row.reading.seconds,
                                         share: longest > 0 ? row.reading.seconds / longest : 0,
-                                        spokenDetail: row.series == 1 ? "1 series" : "\(row.series) series",
+                                        spokenDetail: LibraryStats.seriesLabel(row.series),
                                         identifier: "stats.facet.\(row.id)")
                         }
                     }

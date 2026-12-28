@@ -44,6 +44,15 @@ enum MacSettingsPage: String, CaseIterable, Identifiable {
     }
 }
 
+/// What the Settings window's Servers page is asked to show: a server's
+/// settings, or none, which closes the ones it asked for. The window takes it.
+@MainActor @Observable
+final class MacServerSettings {
+    static let shared = MacServerSettings()
+    struct Request: Equatable { let server: ServerConfig.ID? }
+    var request: Request?
+}
+
 /// Settings in a window of its own (⌘,), so it stays open beside the page
 /// it changes.
 struct MacSettingsWindow: View {
@@ -54,6 +63,7 @@ struct MacSettingsWindow: View {
     @State private var pinLocks = 0
     @State private var session: UISceneSession?
     @State private var isOnFirstPage = true
+    @State private var server: ServerConfig.ID?
 
     private var pages: [MacSettingsPage] { MacSettingsPage.available(isGuest: model.isGuest) }
     private var page: MacSettingsPage { saved.flatMap { pages.contains($0) ? $0 : nil } ?? .reader }
@@ -83,10 +93,14 @@ struct MacSettingsWindow: View {
                     .onAppear { isOnFirstPage = true }
                     .onDisappear { isOnFirstPage = false }
                     .navigationDestination(for: SettingsRootPage.self) { $0.view() }
+                    .navigationDestination(item: shownServer) { id in
+                        if let server = model.state.server(id) { ServerSettingsGate(server: server).id(id) }
+                    }
             }
             // A lock also closes what the parental PIN had opened.
             .id("\(page.rawValue)|\(pinLocks)")
             .onChange(of: model.lockGeneration) { if model.hasParentalPIN { pinLocks += 1 } }
+            .onChange(of: page) { if $1 != .servers { server = nil } }
             // A form keeps its own margins here, never the reading column's.
             .environment(\.pageWidth, .infinity)
         }
@@ -96,6 +110,11 @@ struct MacSettingsWindow: View {
         .windowMinimum(CGSize(width: MacWindowMetrics.settings.width, height: 480), fixesWidth: true)
         .windowTitle((page ?? .reader).title)
         .background(SceneSessionReader(session: $session))
+        .onChange(of: MacServerSettings.shared.request, initial: true) {
+            guard let request = $1 else { return }
+            server = request.server
+            MacServerSettings.shared.request = nil
+        }
         // "Who's reading?" picks whose settings these are. It's in the main
         // window, which Switch Profile here may find closed.
         .onChange(of: model.isPickingProfile && session != nil) { _, picking in
@@ -103,6 +122,11 @@ struct MacSettingsWindow: View {
             if scenePhase == .active { openWindow(id: MacWindow.main, value: MacWindow.main) }
             close()
         }
+    }
+
+    /// None once it's removed, which closes its page.
+    private var shownServer: Binding<ServerConfig.ID?> {
+        Binding { page == .servers ? server.flatMap { model.state.server($0)?.id } : nil } set: { server = $0 }
     }
 
     /// Not `dismissWindow`: it does nothing while this is the only window.

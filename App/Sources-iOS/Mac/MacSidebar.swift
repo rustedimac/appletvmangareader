@@ -49,6 +49,7 @@ struct MacSidebar: View {
     /// The servers whose libraries show, by id with a comma between them.
     @AppStorage("mac.openServers") private var openServers = ""
     @State private var deleting: ReadingList?
+    @State private var removing: ServerConfig?
     @State private var listPrompt: ListNamePrompt?
     /// Downloads what's dropped on Downloads, with a page's own question.
     @State private var downloading = MacSeriesPage()
@@ -61,10 +62,8 @@ struct MacSidebar: View {
                     // By place: a row with a badge is picked by its id, not its tag.
                     ForEach(model.servers, id: \.macPlace, content: serverRows)
                 } header: {
-                    header("Servers", adds: "Add Server", id: "addServer", model.isGuest ? nil : {
-                        settingsPage = .servers
-                        openWindow(id: MacWindow.settings, value: MacWindow.settings)
-                    })
+                    header("Servers", adds: "Add Server", id: "addServer", model.isGuest ? nil : { openSettings(nil) })
+                        .background { MacHeaderMenu(items: model.isGuest ? [] : [("Add Server…", { openSettings(nil) })]) }
                 }
                 Section {
                     ForEach(CollectionView.sections(model), id: \.macPlace) { section in
@@ -78,6 +77,7 @@ struct MacSidebar: View {
                                 model.dropCovers(series, on: .collection(section))
                             }
                         }
+                        .contextMenu { collectionMenu(section) }
                     }
                 } header: {
                     header("Collection")
@@ -91,11 +91,9 @@ struct MacSidebar: View {
                     header("Lists", adds: "New List", id: "newList", takes: .newList, drop: {
                         MacLists.shared.make(with: $0, offersUndo: true, model)
                     }) { MacLists.shared.make(model) }
-                        .contextMenu {
-                            Button("New List") { MacLists.shared.make(model) }
-                            if featureAccess.isUnlocked(.smartLists) {
-                                Button("New Smart List…") { listPrompt = .newSmart }
-                            }
+                        .background {
+                            MacHeaderMenu(items: [("New List", { MacLists.shared.make(model) })]
+                                + (featureAccess.isUnlocked(.smartLists) ? [("New Smart List…", { listPrompt = .newSmart })] : []))
                         }
                 }
             }
@@ -118,6 +116,10 @@ struct MacSidebar: View {
         }
         .deleteListAlert($deleting)
         .background { Color.clear.accessibilityHidden(true).modifier(MacPageAlerts(page: downloading)) }
+        .background {
+            Color.clear.accessibilityHidden(true)
+                .confirmRemoval(of: removing, isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }))
+        }
         .background {
             // Apart from the delete question: of two on one view only one shows.
             Color.clear.accessibilityHidden(true)
@@ -151,10 +153,25 @@ struct MacSidebar: View {
         MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen ? rows : []),
                       count: model.libraryStats(for: server)?.totalSeries, issue: issue,
                       isOpen: rows.isEmpty ? nil : isOpen) {
-            if isOpen { openServers = opened.filter { $0 != server.id }.map(\.uuidString).joined(separator: ",") } else { open(server.id) }
+            toggle(server, isOpen)
         }
         .help(issue.map { "\($0.title). \($0.message)" } ?? server.name)
         .tag(server.macPlace)
+        .contextMenu {
+            Button("Open") { place = server.macPlace }
+            if !rows.isEmpty { Button("\(isOpen ? "Hide" : "Show") \(server.kind.categoryNoun)") { toggle(server, isOpen) } }
+            Button("Refresh") { refresh(server) }
+            if !model.isGuest {
+                let kind = server.kind == .folder ? "Folder" : "Server"
+                let isBuiltIn = server.kind == .freeLibrary || BooksLibrary.isBooks(server)
+                Divider()
+                Button("\(kind) Settings…") { openSettings(server) }
+                // Behind the parental PIN the server's settings ask for it first.
+                Button("Remove \(isBuiltIn ? server.name : kind)…", role: .destructive) {
+                    if model.hasParentalPIN { openSettings(server) } else { removing = server }
+                }
+            }
+        }
         .accessibilityIdentifier("mac.sidebar.\(server.name)")
         // Again when it's back.
         .task(id: "\(model.libraryStatsTaskID(for: server))#\(model.serverHealth.isConfirmedDown(server.id))") { await model.loadMacLibraries(server) }
@@ -175,6 +192,10 @@ struct MacSidebar: View {
         MacSidebarRow(title: title, image: image, isSelected: place == own, count: count, isInside: true)
             .help(title)
             .tag(own)
+            .contextMenu {
+                Button("Open") { place = own }
+                Button("Refresh") { refresh(server) }
+            }
             .accessibilityIdentifier("mac.sidebar.\(server.name).\(title)")
     }
 
@@ -193,7 +214,49 @@ struct MacSidebar: View {
         if !opened.contains(id) { openServers = (opened + [id]).map(\.uuidString).joined(separator: ",") }
     }
 
+    private func toggle(_ server: ServerConfig, _ isOpen: Bool) {
+        if isOpen { openServers = opened.filter { $0 != server.id }.map(\.uuidString).joined(separator: ",") } else { open(server.id) }
+    }
+
+    /// Its libraries, lists and counts again. With its page open, as Refresh there does.
+    private func refresh(_ server: ServerConfig) {
+        switch place {
+        case .server(server.id), .library(server.id, _):
+            if let page = MacPages.shared.front(MacAction.self) { return page.run() }
+        default: break
+        }
+        model.forgetLists(from: server)
+        Task { await model.loadMacLibraries(server, recounts: true) }
+    }
+
+    /// `server`: nil for the Servers page, where one is added.
+    private func openSettings(_ server: ServerConfig?) {
+        settingsPage = .servers
+        MacServerSettings.shared.request = .init(server: server?.id)
+        openWindow(id: MacWindow.settings, value: MacWindow.settings)
+    }
+
     // MARK: Rows
+
+    /// Open, and what the page's own menu offers without the page.
+    @ViewBuilder
+    private func collectionMenu(_ section: CollectionSection) -> some View {
+        Button("Open") { place = .collection(section) }
+        switch section {
+        case .updates:
+            Divider()
+            UpdatesMenuItems(updates: model.newChapters, run: { action in
+                Task {
+                    do { try await action() } catch {
+                        downloading.failure = SelectionFailure(title: "Something went wrong", message: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
+                    }
+                }
+            }) { Task { await model.refreshStaleFavorites(maxAge: 0) } }
+        case .favorites: Button("Refresh") { Task { await model.refreshStaleFavorites(maxAge: 0) } }
+        case .downloads: DownloadsMenuItems()
+        default: EmptyView()
+        }
+    }
 
     private func row(_ place: MacPlace, _ title: String, _ image: String, count: Int? = nil, takes: CoverDrop = .other,
                      drop: @escaping ([SeriesSummary]) -> Void = { _ in }) -> some View {
@@ -209,6 +272,30 @@ struct MacSidebar: View {
                         drop: @escaping ([SeriesSummary]) -> Void = { _ in }, _ add: (() -> Void)? = nil) -> some View {
         MacDropRow(takes: takes, drop: drop) { MacSidebarHeader(title: title, adds: adds, isLit: $0, add: add) }
             .accessibilityIdentifier("mac.sidebar.\(id)")
+    }
+}
+
+/// A right-click menu for a section's header, where the list shows no `contextMenu`.
+private struct MacHeaderMenu: UIViewRepresentable {
+    let items: [(title: String, run: () -> Void)]
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.addInteraction(UIContextMenuInteraction(delegate: context.coordinator))
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) { context.coordinator.items = items }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator: NSObject, UIContextMenuInteractionDelegate {
+        var items: [(title: String, run: () -> Void)] = []
+
+        func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+            guard !items.isEmpty else { return nil }
+            let actions = items.map { item in UIAction(title: item.title) { _ in item.run() } }
+            return UIContextMenuConfiguration(actionProvider: { _ in UIMenu(children: actions) })
+        }
     }
 }
 
@@ -381,6 +468,12 @@ struct MacServerListPage: View {
     }
 }
 
+/// Its own view: the queue changes with every page that comes in.
+private struct DownloadsMenuItems: View {
+    @Environment(AppModel.self) private var model
+    var body: some View { MacQueueButton(queue: model.downloads?.queue ?? []) }
+}
+
 extension AppModel {
     /// What a server has under its row: its libraries, when there are several,
     /// then the kinds of lists it has any of.
@@ -412,7 +505,7 @@ extension AppModel {
         libraryNames.keep(kinds, of: server.id, key: key)
     }
 
-    func loadMacLibraries(_ server: ServerConfig) async {
+    func loadMacLibraries(_ server: ServerConfig, recounts: Bool = false) async {
         let key = clientKey(for: server)
         // Home's checks decide whether it's down (`ServerHealth`): two in a row,
         // so they're asked for here too. Then the row's task runs again.
@@ -421,7 +514,7 @@ extension AppModel {
                 let list = try await client(for: server).categories().sorted { ($0.order, $0.name) < ($1.order, $1.name) }
                 guard !Task.isCancelled else { return }
                 libraryNames.keep(list, of: server.id, key: key)
-                refreshLibraryStats(for: server, categories: list)
+                refreshLibraryStats(for: server, categories: list, force: recounts)
                 return await loadMacLists(server)
             } catch {
                 guard !Task.isCancelled else { return }

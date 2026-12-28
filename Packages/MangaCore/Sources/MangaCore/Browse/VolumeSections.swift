@@ -25,9 +25,9 @@ public struct VolumeSection: Identifiable, Equatable, Sendable {
     public var progressLine: String {
         let n = chapters.count
         let read = readCount
-        if read == 0 { return n == 1 ? "1 chapter" : "\(n) chapters" }
+        if read == 0 { return n == 1 ? "1 chapter" : "\(n.formatted()) chapters" }
         if read == n { return "All read" }
-        return "\(read) of \(n) read"
+        return "\(read.formatted()) of \(n.formatted()) read"
     }
 }
 

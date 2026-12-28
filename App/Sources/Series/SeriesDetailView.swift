@@ -158,7 +158,7 @@ struct SeriesDetailContent: View {
             }
         }
 
-        static func chapters(_ n: Int) -> String { n == 1 ? "1 chapter" : "\(n) chapters" }
+        static func chapters(_ n: Int) -> String { n == 1 ? "1 chapter" : "\(n.formatted()) chapters" }
 
         var notice: String {
             switch self {
@@ -519,7 +519,7 @@ struct SeriesDetailContent: View {
         let snapshot = model.progressSnapshot(series.ref)
         if read { markRead(changed) } else { markUnread(changed) }
         let libraryID = summary.libraryID
-        let what = changed.count == 1 ? "the chapter" : "\(changed.count) chapters"
+        let what = changed.count == 1 ? "the chapter" : "\(changed.count.formatted()) chapters"
         model.offerUndo("Marked \(what) \(read ? "read" : "unread")") { [model] in
             Task {
                 await model.restoreReadState(snapshot, chapters: changed, libraryID: libraryID)
@@ -1098,7 +1098,7 @@ struct SeriesDetailContent: View {
         // describes (John, 2026-11-29), when Show Percentage Read is on.
         // With one release picked, counts its chapters (gaps filled).
         let shown = shown(detail)
-        var read = "\(shown.readCount) of \(shown.chapters.count) read"
+        var read = "\(shown.readCount.formatted()) of \(shown.chapters.count.formatted()) read"
         if model.browsePreferences.showsProgressPercent,
            let percent = PosterBadges.readPercent(detail: detail, summary: series) {
             read += " (\(percent))"

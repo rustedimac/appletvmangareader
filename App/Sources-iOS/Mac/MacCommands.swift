@@ -100,7 +100,7 @@ final class MacSeriesActions: MacPageActions {
     @ObservationIgnored var newList: (() -> Void)?
 
     /// "Mark Series as Read", "Mark 3 Series as Read".
-    var series: String { shown.count > 1 ? "\(shown.count) Series" : "Series" }
+    var series: String { shown.count > 1 ? "\(shown.count.formatted()) Series" : "Series" }
 }
 
 extension MacKey {
@@ -267,6 +267,7 @@ struct MacCommands: Commands {
 
     private func openSettings(_ page: MacSettingsPage?) {
         if let page { settingsPage = page }
+        if page == .servers { MacServerSettings.shared.request = .init(server: nil) }
         openWindow(id: MacWindow.settings, value: MacWindow.settings)
     }
 
