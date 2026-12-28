@@ -261,6 +261,13 @@ final class MacSeriesPage {
         if isLooking, keysAtChapters { selection.tookKeys() }
     }
 
+    /// From a cover's menu, also while it shows another one.
+    func look(at slot: MacSlot) {
+        if !selection.isSelected(slot) { selection.press(slot, [], isSecondary: true) }
+        lookIndex = 0
+        if !isLooking { look() }
+    }
+
     func step(_ input: String, _ extending: Bool, _ view: UIView) {
         if keysAtChapters {
             switch input {

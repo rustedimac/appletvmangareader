@@ -970,6 +970,10 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     #endif
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        #if targetEnvironment(macCatalyst)
+        // The card points at a word that moves away.
+        if scrollView.contentOffset.y != lastScrollY, session.lookup.isPanelPresented { session.lookup.dismiss() }
+        #endif
         noteScrolled(to: scrollView.contentOffset.y)
         updateVisible()
     }

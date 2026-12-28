@@ -91,10 +91,12 @@ final class PDFTextSelection {
         // `selectionForWord` stops the app there (macOS 26.6): it calls a
         // method Mac Catalyst doesn't have.
         let index = page.characterIndex(at: point)
-        guard index >= 0, let text = page.string, let at = Range(NSRange(location: index, length: 1), in: text) else { return nil }
+        guard index >= 0, let text = page.string, let at = Range(NSRange(location: index, length: 1), in: text),
+              // A drag may begin on the space before a word.
+              let start = text[at.lowerBound...].firstIndex(where: { !$0.isWhitespace }) else { return nil }
         let words = NLTokenizer(unit: .word)
         words.string = text
-        return page.selection(for: NSRange(words.tokenRange(at: at.lowerBound), in: text))
+        return page.selection(for: NSRange(words.tokenRange(at: start), in: text))
         #else
         page.selectionForWord(at: point)
         #endif
@@ -110,7 +112,9 @@ final class PDFTextSelection {
     func begin(_ word: PDFSelection, page: PDFPage, point: CGPoint, spot: LookupSession.Spot) {
         // Another pick: the Mac's card is the one before's.
         if lookUp != nil { lookUp = nil }
-        anchor = (word, page, point, spot)
+        // Begun on the space before it (the Mac), the pick starts at the word.
+        let box = word.bounds(for: page)
+        anchor = (word, page, Platform.isMac && !box.contains(point) ? CGPoint(x: box.minX + 1, y: box.midY) : point, spot)
         isSelecting = true
         show(word, page: page, spot: spot)
     }

@@ -257,6 +257,8 @@ final class MacReadingWindowModel {
     @ObservationIgnored var lookUp: (() -> Void)?
     /// A click with Look Up's card open.
     @ObservationIgnored var lookUpNext: (() -> Void)?
+    /// Highlights the words picked in a PDF.
+    @ObservationIgnored var highlight: (() -> Void)?
     /// Closes a card at a word (`macWordCard`): a highlight's at every click, Look
     /// Up's at one beside the page. On the page it may go on to another word.
     @ObservationIgnored var closeCard: ((_ isOnPage: Bool) -> Void)?
@@ -455,7 +457,8 @@ final class MacReadingWindowModel {
     func empty() {
         rest?.cancel()
         reader = nil
-        (close, lookUp, lookUpNext, closeCard, readAloud, showBars, isText) = (nil, nil, nil, nil, nil, nil, nil)
+        (close, lookUp, lookUpNext, highlight, closeCard) = (nil, nil, nil, nil, nil)
+        (readAloud, showBars, isText) = (nil, nil, nil)
     }
 
     private func applyButtons() {

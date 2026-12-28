@@ -72,6 +72,11 @@ private struct ReaderPageMenu: ViewModifier {
             .onAppear {
                 window?.lookUp = { lookUpAtPointer() }
                 window?.lookUpNext = { lookUpAtPointer(orCloses: true) }
+                window?.highlight = {
+                    guard let picked = pdf.picked else { return }
+                    pdf.clear()
+                    highlight(picked)
+                }
                 window?.closeCard = { [session, pdf] isOnPage in
                     pdf.openHighlight = nil
                     guard !isOnPage else { return }

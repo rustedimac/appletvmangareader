@@ -91,10 +91,10 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
         if let page, let block, page.selection.isSelected(MacSlot(block: block, ref: series.ref, item: item)), page.selectedCount > 1 {
             SelectedSeriesMenuItems(page: page, series: page.selected)
         } else {
-            if let page, block != nil {
+            if let page, let block {
                 Button { page.read(series) } label: { Label("Read", panelImage: "book") }
                 Button { page.showDetails(series) } label: { Label("Show Details", panelImage: "info.circle") }
-                Button { page.look() } label: { Label("Quick Look", panelImage: "eye") }
+                Button { page.look(at: MacSlot(block: block, ref: series.ref, item: item)) } label: { Label("Quick Look", panelImage: "eye") }
                 Divider()
             }
             ownItems
