@@ -50,9 +50,9 @@ def main():
     rows, problems = set(), []
     for page in PAGES:
         for number, line in enumerate(open(os.path.join(ROOT, page)), 1):
-            rows.update(re.findall(r'(?:\.settingsRow\(|CSVExportRow\(.*id: )"(%s)"\)' % PREFIX, line))
+            rows.update(re.findall(r'(?:\.settingsRow\(|MacSettingsRow\(row: |CSVExportRow\(.*id: )"(%s)"\)' % PREFIX, line))
             for name in re.findall(r'\.accessibilityIdentifier\("(%s)"\)' % PREFIX, line):
-                if name not in NOT_FOUND:
+                if name not in NOT_FOUND | entries:
                     problems.append(f"{page}:{number}: {name} is a plain identifier; use .settingsRow and add it to {LIST}")
     problems += [f"{name} is a row, but not in {LIST}" for name in sorted(rows - entries)]
     problems += [f"{name} is in {LIST}, but no row has that name" for name in sorted(entries - rows)]

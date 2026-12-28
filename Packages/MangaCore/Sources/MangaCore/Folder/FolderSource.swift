@@ -207,7 +207,7 @@ public enum FolderSources {
         case "file":
             guard let folder = LocalFolderAccess.resolve(config) else {
                 if BooksLibrary.isBooks(config) { return UnavailableFolderSource(reason: BooksLibrary.elsewhereReason) }
-                return UnavailableFolderSource(reason: DeviceName.words("This folder isn't on this device. Folders picked in the Files app open only on the device they were picked on; pick it again in Settings → Servers if it moved."))
+                return UnavailableFolderSource(reason: DeviceName.words("This folder isn't on this device. Folders picked in the Files app open only on the device they were picked on; pick it again in \(DeviceName.isMac ? "Settings > Files > Folders" : "Settings → Servers") if it moved."))
             }
             return LocalFolderSource(root: folder)
         case "smb":

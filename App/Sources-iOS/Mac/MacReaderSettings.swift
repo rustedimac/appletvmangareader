@@ -189,8 +189,8 @@ struct MacBookTextRows: View {
             Stepper("Text Size", onIncrement: settings.canGrow ? { model.setBookSettings(settings.larger()) } : nil,
                     onDecrement: settings.canShrink ? { model.setBookSettings(settings.smaller()) } : nil)
                 .labelsHidden()
-                .settingsRow("readerDefaults.textSize")
         }
+        .settingsRow("readerDefaults.textSize")
         SettingsPicker("Line Spacing", selection: Binding(get: { model.bookSettings.lineSpacing },
                                                           set: { var s = model.bookSettings; s.lineSpacing = $0; model.setBookSettings(s) }),
                        options: BookLineSpacing.allCases) { $0.title }

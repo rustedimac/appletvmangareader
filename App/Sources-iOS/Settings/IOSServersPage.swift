@@ -259,7 +259,7 @@ private struct AwayFromHomeNote: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                SettingsLink {
+                SettingsLink(isAction: true) {
                     AwayFromHomeView()
                 } label: {
                     Text("How to Set Up Tailscale")
@@ -268,9 +268,13 @@ private struct AwayFromHomeNote: View {
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
-                .settingsRow("settings.servers.awayFromHome")
+                .accessibilityIdentifier("settings.servers.awayFromHome")
             }
             .padding(.vertical, Space.xs)
+            #if targetEnvironment(macCatalyst)
+            // On the whole row: a search lights that up, not the button in it.
+            .modifier(MacSettingsRow(row: "settings.servers.awayFromHome"))
+            #endif
         } header: {
             SettingsHeader("Away from Home?")
         } footer: {

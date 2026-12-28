@@ -202,7 +202,12 @@ final class MacSettingsReveal {
     fileprivate(set) var asks = 0
     @ObservationIgnored fileprivate(set) var entry: MacSettingsEntry?
     fileprivate(set) var lit: String?
+    /// Counts the pages that didn't have the row: the window goes back to the
+    /// part's first page, which takes `entry` then.
+    fileprivate(set) var misses = 0
     @ObservationIgnored fileprivate var present: Set<String> = []
+
+    func forget() { entry = nil }
 
     func show(_ entry: MacSettingsEntry) {
         self.entry = entry
@@ -218,7 +223,11 @@ final class MacSettingsReveal {
         self.entry = nil
         for row in [entry.under, entry.row].compactMap({ $0 }) { page.scrollTo(row, anchor: .center) }
         try? await Task.sleep(for: .milliseconds(120))
-        let row = present.contains(entry.row) ? entry.row : entry.under ?? entry.row
+        guard let row = [entry.row, entry.under].compactMap({ $0 }).first(where: present.contains) else {
+            self.entry = entry
+            misses += 1
+            return
+        }
         lit = row
         try? await Task.sleep(for: .seconds(1.2))
         if lit == row { lit = nil }

@@ -76,6 +76,8 @@ struct MacSettingsWindow: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(MacSettingsPage.key) private var saved: MacSettingsPage?
     @State private var pinLocks = 0
+    /// Counts the searches that led from a page inside back to its part.
+    @State private var returns = 0
     @State private var session: UISceneSession?
     @State private var isOnFirstPage = true
     @State private var server: ServerConfig.ID?
@@ -127,9 +129,12 @@ struct MacSettingsWindow: View {
                     }
             }
             // A lock also closes what the parental PIN had opened.
-            .id("\(page.rawValue)|\(pinLocks)")
+            .id("\(page.rawValue)|\(pinLocks)|\(returns)")
             .onChange(of: model.lockGeneration) { if model.hasParentalPIN { pinLocks += 1 } }
             .onChange(of: page) { if $1 != .servers { server = nil } }
+            .onChange(of: MacSettingsReveal.shared.misses) {
+                if isOnFirstPage { MacSettingsReveal.shared.forget() } else { returns += 1 }
+            }
             // A form keeps its own margins here, never the reading column's.
             .environment(\.pageWidth, .infinity)
             .modifier(MacPageNotice())
