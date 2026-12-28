@@ -28,6 +28,12 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
 
+    /// Nil while it asks who's reading, or for a PIN: the menus name and
+    /// change nothing then.
+    private var model: AppModel? {
+        ShortcutRouter.shared.model.flatMap { $0.isPickingProfile ? nil : $0 }
+    }
+
     /// While typing or drawing, ⌘Z is the text's or the ink's.
     private var typed: UndoManager? {
         let first = UIResponder.withTheKeys
@@ -39,7 +45,7 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     @objc private func undoLast() {
-        if let typed { typed.undo() } else { ShortcutRouter.shared.model?.undoCenter.undo() }
+        if let typed { typed.undo() } else { model?.undoCenter.undo() }
     }
 
     func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
@@ -55,7 +61,7 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
     private var recents: [(target: ContinueTarget, label: String)] = []
 
     @objc private func openRecent(_ command: UICommand) {
-        guard let model = ShortcutRouter.shared.model, !model.isPickingProfile else { return }
+        guard let model else { return }
         let index = command.propertyList as? Int ?? 0
         if recents.indices.contains(index) { MacRecents.open(recents[index].target, model) }
     }
@@ -64,7 +70,7 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
         let index = command.propertyList as? Int ?? 0
         // The list's first item, or Continue Reading: the menu opened.
         if index == 0 {
-            recents = ShortcutRouter.shared.model.map { $0.isPickingProfile ? [] : MacRecents.targets($0) } ?? []
+            recents = model.map(MacRecents.targets) ?? []
         }
         let isThere = recents.indices.contains(index)
         if command.propertyList is Int { command.title = isThere ? recents[index].label : "Nothing Read Yet" }
@@ -76,7 +82,7 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
         super.validate(command)
         if command.action == #selector(openRecent) { return validateRecent(command) }
         guard command.action == #selector(undoLast) else { return }
-        let name = typed.map(\.undoActionName) ?? ShortcutRouter.shared.model?.undoCenter.name
+        let name = typed.map(\.undoActionName) ?? model?.undoCenter.name
         command.title = ["Undo", name ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
         command.attributes = typed?.canUndo ?? (name != nil) ? [] : .disabled
     }

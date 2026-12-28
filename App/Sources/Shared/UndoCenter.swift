@@ -203,6 +203,8 @@ extension AppModel {
             await restoreReadState(mark)
             isBack = true
         }
+        // Locked meanwhile, or someone else reads: it says nothing to them.
+        guard !isPickingProfile, activeProfile.id == marks.first?.profile else { return }
         if let first = waiting.first {
             let text = "Not undone: \(state.server(first.ref.serverID)?.name ?? "the server") didn\u{2019}t answer"
             // Another change meanwhile has the Undo.

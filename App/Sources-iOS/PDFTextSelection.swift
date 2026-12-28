@@ -80,20 +80,20 @@ final class PDFTextSelection {
         guard let page = page(for: spot, in: session) else { return nil }
         let point = Self.pagePoint(x: spot.x, y: spot.y, on: page)
         // PDFKit may answer with the nearest word: only one under the finger counts.
-        guard let word = Self.word(on: page, at: point), word.bounds(for: page).insetBy(dx: -8, dy: -8).contains(point),
+        guard let word = Self.word(on: page, at: point, skipsSpace: true), word.bounds(for: page).insetBy(dx: -8, dy: -8).contains(point),
               !(word.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         return (word, page, point)
     }
 
-    /// PDFKit's word there, or the nearest one.
-    private static func word(on page: PDFPage, at point: CGPoint) -> PDFSelection? {
+    /// PDFKit's word there, or the nearest one. `skipsSpace` (the Mac): on the
+    /// space before a word, that word, as a drag may begin there.
+    private static func word(on page: PDFPage, at point: CGPoint, skipsSpace: Bool = false) -> PDFSelection? {
         #if targetEnvironment(macCatalyst)
         // `selectionForWord` stops the app there (macOS 26.6): it calls a
         // method Mac Catalyst doesn't have.
         let index = page.characterIndex(at: point)
         guard index >= 0, let text = page.string, let at = Range(NSRange(location: index, length: 1), in: text),
-              // A drag may begin on the space before a word.
-              let start = text[at.lowerBound...].firstIndex(where: { !$0.isWhitespace }) else { return nil }
+              let start = text[at.lowerBound...].firstIndex(where: { !$0.isWhitespace }), skipsSpace || start == at.lowerBound else { return nil }
         let words = NLTokenizer(unit: .word)
         words.string = text
         return page.selection(for: NSRange(words.tokenRange(at: start), in: text))
