@@ -148,9 +148,6 @@ struct MacSettingsWindow: View {
             .id("\(page.rawValue)|\(pinLocks)|\(returns)")
             .onChange(of: model.lockGeneration) { if model.hasParentalPIN { pinLocks += 1 } }
             .onChange(of: page) { if $1 != .servers { server = nil } }
-            .onChange(of: MacSettingsReveal.shared.misses) {
-                if isOnFirstPage { MacSettingsReveal.shared.forget() } else { returns += 1 }
-            }
             // A form keeps its own margins here, never the reading column's.
             .environment(\.pageWidth, .infinity)
             .modifier(MacPageNotice())
@@ -164,7 +161,6 @@ struct MacSettingsWindow: View {
         .windowTitle((page ?? .reader).title)
         .focusedSceneValue(\.macSettings, finder)
         .onChange(of: finder.text) { openedResult = nil }
-        .onChange(of: saved) { showsDiagnostics = false } // a menu's item asked for a part
         .onChange(of: scenePhase != .background && MacServerSettings.shared.asksDiagnostics, initial: true) {
             guard $1 else { return }
             showsDiagnostics = true
@@ -174,7 +170,7 @@ struct MacSettingsWindow: View {
         // Not a closed window's: it still listens, and took what was for this one.
         .onChange(of: scenePhase == .background ? nil : MacServerSettings.shared.request, initial: true) {
             guard let request = $1 else { return }
-            showsDiagnostics = false
+            showsDiagnostics = false // a menu's item may ask for the part saved already
             server = request.server
             MacServerSettings.shared.request = nil
         }
@@ -234,6 +230,7 @@ struct MacSettingsWindow: View {
         if let part = entry.reader { readerPart = part }
         if entry.part == .servers { server = nil }
         show(entry.part)
+        if !isOnFirstPage { returns += 1 } // the rows are the first page's
         openedResult = entry.id
         MacSettingsReveal.shared.show(entry)
     }

@@ -488,6 +488,7 @@ struct ServerLibraryView: View {
             }
             Button("Library Defaults…") {
                 settingsPage = .display
+                MacServerSettings.shared.request = .init(server: nil)
                 openWindow(id: MacWindow.settings, value: MacWindow.settings)
             }
         } label: {

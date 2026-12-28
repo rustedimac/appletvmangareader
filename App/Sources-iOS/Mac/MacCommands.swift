@@ -275,8 +275,10 @@ struct MacCommands: Commands {
     }
 
     private func openSettings(_ page: MacSettingsPage?) {
-        if let page { settingsPage = page }
-        if page == .servers { MacServerSettings.shared.request = .init(server: nil) }
+        if let page {
+            settingsPage = page
+            MacServerSettings.shared.request = .init(server: nil)
+        }
         openWindow(id: MacWindow.settings, value: MacWindow.settings)
     }
 

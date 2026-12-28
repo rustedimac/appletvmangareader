@@ -206,12 +206,7 @@ final class MacSettingsReveal {
     fileprivate(set) var asks = 0
     @ObservationIgnored fileprivate(set) var entry: MacSettingsEntry?
     fileprivate(set) var lit: String?
-    /// Counts the pages that didn't have the row: the window goes back to the
-    /// part's first page, which takes `entry` then.
-    fileprivate(set) var misses = 0
     @ObservationIgnored fileprivate var present: Set<String> = []
-
-    func forget() { entry = nil }
 
     func show(_ entry: MacSettingsEntry) {
         self.entry = entry
@@ -227,11 +222,7 @@ final class MacSettingsReveal {
         self.entry = nil
         for row in [entry.under, entry.row].compactMap({ $0 }) { page.scrollTo(row, anchor: .center) }
         try? await Task.sleep(for: .milliseconds(120))
-        guard let row = [entry.row, entry.under].compactMap({ $0 }).first(where: present.contains) else {
-            self.entry = entry
-            misses += 1
-            return
-        }
+        guard let row = [entry.row, entry.under].compactMap({ $0 }).first(where: present.contains) else { return }
         lit = row
         try? await Task.sleep(for: .seconds(1.2))
         if lit == row { lit = nil }
@@ -241,11 +232,14 @@ final class MacSettingsReveal {
 /// On a form: scrolls to what a search asked for.
 struct MacSettingsScroll: ViewModifier {
     @Environment(\.isMacSettings) private var isMacSettings
+    @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         if isMacSettings {
+            // A closed window's pages still listen.
+            let asks = scenePhase == .background ? nil : MacSettingsReveal.shared.asks
             ScrollViewReader { page in
-                content.task(id: MacSettingsReveal.shared.asks) { await MacSettingsReveal.shared.scroll(page) }
+                content.task(id: asks) { if asks != nil { await MacSettingsReveal.shared.scroll(page) } }
             }
         } else { content }
     }
