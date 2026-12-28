@@ -35,11 +35,15 @@ struct TapZonesPage: View {
         self.mode = mode
         self.defaults = defaults
         self.inReader = inReader
-        _preview = State(initialValue: mode == .webtoon ? .vertical : direction == .rightToLeft ? .rightToLeft : .leftToRight)
+        _preview = State(initialValue: Preview(mode: mode, direction: direction))
     }
 
     enum Preview: String, CaseIterable {
         case leftToRight, rightToLeft, vertical
+
+        init(mode: ReadingMode, direction: ReadingDirection) {
+            self = mode == .webtoon ? .vertical : direction == .rightToLeft ? .rightToLeft : .leftToRight
+        }
 
         var title: String {
             switch self {

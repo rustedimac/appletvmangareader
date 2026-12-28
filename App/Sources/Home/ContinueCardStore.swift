@@ -32,7 +32,7 @@ final class ContinueCardStore {
     /// changed the series (its last-read time moves with every device's reading).
     func needsPlace(_ series: SeriesSummary, for key: Key) -> Bool {
         let before = known.updateValue(series, forKey: key)
-        return details[key] == nil || before.map { $0 != series } ?? false
+        return details[key] == nil || before != series
     }
 
     /// A series loaded for something else: a card that shows it is current.
@@ -52,6 +52,7 @@ final class ContinueCardStore {
             let detail = try? await load()
             guard let self else { return }
             self.loads[key] = nil
+            if detail == nil { self.known[key] = nil } // asked again
             if let detail, self.details[key] != detail { self.details[key] = detail }
         }
         loads[key] = task

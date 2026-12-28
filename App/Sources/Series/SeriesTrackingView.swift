@@ -26,21 +26,23 @@ struct SeriesTrackingView: View {
         #endif
     }
 
+    private static let place = Platform.isMac ? "Settings > Servers > Trackers" : "Settings → Sync and Backup → Trackers"
+
     @ViewBuilder
     private func section(_ service: TrackerService) -> some View {
         let account = model.trackerAccount(service)
         let link = model.trackerLinks(series.ref)[service]
         Section {
             if account == nil || account?.needsSignIn == true {
-                Text(account == nil ? "Not signed in. Sign in under Settings → Sync and Backup → Trackers."
-                                    : "\(service.displayName) signed you out. Sign in again under Settings → Sync and Backup → Trackers.")
+                Text(account == nil ? "Not signed in. Sign in under \(Self.place)."
+                                    : "\(service.displayName) signed you out. Sign in again under \(Self.place).")
                     .foregroundStyle(.secondary)
                     .settingsInfoText()
                     .accessibilityIdentifier("tracking.\(service.rawValue).signedOut")
             } else if let link {
                 LabeledContent("Linked To", value: link.title.isEmpty ? "#\(link.mediaID)" : link.title)
                     .accessibilityIdentifier("tracking.\(service.rawValue).linked")
-                NavigationLink {
+                SettingsLink {
                     TrackerSearchView(service: service, series: series, done: { dismiss() })
                 } label: {
                     Label("Change", panelImage: "arrow.triangle.2.circlepath")
@@ -51,7 +53,7 @@ struct SeriesTrackingView: View {
                 }
                 .accessibilityIdentifier("tracking.\(service.rawValue).unlink")
             } else {
-                NavigationLink {
+                SettingsLink {
                     TrackerSearchView(service: service, series: series, done: { dismiss() })
                 } label: {
                     Label("Find on \(service.displayName)", panelImage: "magnifyingglass")

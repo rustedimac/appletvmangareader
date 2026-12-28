@@ -61,7 +61,7 @@ struct ICloudSyncView: View {
                 SettingsPicker("Sync With", selection: Binding(get: { sync.service }, set: { pick($0) }),
                                options: [nil] + sync.services.map(Optional.some), systemImage: "icloud") { $0?.title ?? "Off" }
                     .disabled(sync.services.isEmpty || signingIn)
-                    .accessibilityIdentifier("sync.service")
+                    .settingsRow("sync.service")
                 if sync.service == .googleDrive, let account = sync.drive?.current {
                     LabeledContent("Google Account", value: account.email ?? "Signed in")
                         .accessibilityIdentifier("googleDrive.account")
@@ -101,11 +101,11 @@ struct ICloudSyncView: View {
                 if sync.service != nil, sync.phase != .noAccount, sync.phase != .dataDeleted {
                     Button("Sync Now") { sync.syncNow() }
                         .disabled(sync.phase == .syncing)
-                        .accessibilityIdentifier("icloud.syncNow")
+                        .settingsRow("icloud.syncNow")
                 }
                 if sync.service == .googleDrive, sync.drive?.current != nil {
                     Button("Sign Out", role: .destructive) { confirmsSignOut = true }
-                        .accessibilityIdentifier("googleDrive.signOut")
+                        .settingsRow("googleDrive.signOut")
                         .confirmDestructive("Sign Out of Google Drive?", isPresented: $confirmsSignOut,
                                             action: "Sign Out", actionID: "googleDrive.confirmSignOut",
                                             message: "Sync stops here. Your data stays on this \(Platform.deviceName) and in Google Drive.") {
@@ -121,14 +121,16 @@ struct ICloudSyncView: View {
 
             Section {
                 Text("Profiles, server addresses, favorites, reading progress, library choices and reader settings.")
-                Text("Logins and API keys stay on this \(Platform.isTV ? "Apple TV" : "device"), and so does a server with a login or key in its address. Enter them once on each device.")
+                    .macTextRow()
+                Text("Logins and API keys stay on this \(Platform.isTV ? "Apple TV" : Platform.isMac ? "Mac" : "device"), and so does a server with a login or key in its address. Enter them once on each device.")
+                    .macTextRow()
                     .foregroundStyle(.secondary)
             } header: {
                 SettingsHeader("What Syncs")
             }
 
             Section {
-                NavigationLink {
+                SettingsLink {
                     #if os(tvOS)
                     WiFiBackupView()
                     #else
@@ -141,7 +143,7 @@ struct ICloudSyncView: View {
                     Label("Back Up and Restore", panelImage: "arrow.up.arrow.down.circle")
                     #endif
                 }
-                .accessibilityIdentifier("icloud.backup")
+                .settingsRow("icloud.backup")
                 if let date = sync.backupDate {
                     Button {
                         restored = nil

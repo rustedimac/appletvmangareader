@@ -142,7 +142,7 @@ struct CategoryLevelsView: View {
     }
 
     private var untrackedFooter: String {
-        "Reading here isn't counted, synced or marked read, and stays out of History and Continue Reading. Your page is still kept on this device."
+        DeviceName.words("Reading here isn't counted, synced or marked read, and stays out of History and Continue Reading. Your page is still kept on this device.")
     }
 
     private func load() async {

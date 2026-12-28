@@ -65,7 +65,7 @@ struct SettingsView: View {
                                 }
                             }
                         }
-                        .accessibilityIdentifier("settings.content")
+                        .settingsRow("settings.content")
 
                         // No admin to unlock it: an administrator login for a
                         // Kavita or Komga server resets it (docs/PIN_AND_AGE_GATING.md).
@@ -75,7 +75,7 @@ struct SettingsView: View {
                             } label: {
                                 Label("Forgot Parental PIN?", panelImage: "questionmark.circle")
                             }
-                            .accessibilityIdentifier("settings.forgotPIN")
+                            .settingsRow("settings.forgotPIN")
                         }
                     }
 
@@ -84,14 +84,14 @@ struct SettingsView: View {
                     } label: {
                         Label("Customize Home", panelImage: "rectangle.grid.1x2")
                     }
-                    .accessibilityIdentifier("settings.customizeHome")
+                    .settingsRow("settings.customizeHome")
 
                     NavigationLink {
                         LibraryDefaultsView()
                     } label: {
                         Label("Library Defaults", panelImage: "square.grid.3x3")
                     }
-                    .accessibilityIdentifier("settings.libraryDefaults")
+                    .settingsRow("settings.libraryDefaults")
 
                     // The remote's help page; touch controls are on screen.
                     #if os(tvOS)
@@ -143,7 +143,7 @@ struct SettingsView: View {
                     } label: {
                         Label("Acknowledgements", panelImage: "info.circle")
                     }
-                    .accessibilityIdentifier("settings.acknowledgements")
+                    .settingsRow("settings.acknowledgements")
                 }
 
                 // Which build this is, last on the page (John, 2026-11-29).
@@ -193,7 +193,7 @@ struct SettingsView: View {
                 } label: {
                     Label(TrackersSettingsView.title, panelImage: "chart.line.uptrend.xyaxis")
                 }
-                .accessibilityIdentifier("settings.trackers")
+                .settingsRow("settings.trackers")
             }
         }
 
@@ -231,7 +231,7 @@ struct SettingsView: View {
                 }
             }
         }
-        .accessibilityIdentifier("settings.switchProfile")
+        .settingsRow("settings.switchProfile")
         .fullTextMenu(model.activeProfile.name)
 
         NavigationLink {
@@ -239,7 +239,7 @@ struct SettingsView: View {
         } label: {
             Label("Manage Profiles", panelImage: "person.2")
         }
-        .accessibilityIdentifier("settings.manageProfiles")
+        .settingsRow("settings.manageProfiles")
     }
 
     /// In-app profiles are the fallback when there are no Apple TV users.
@@ -302,14 +302,14 @@ struct ServersSection: View {
             } label: {
                 Label("Add Server", panelImage: "plus")
             }
-            .accessibilityIdentifier("settings.addServer")
+            .settingsRow("settings.addServer")
             if !model.state.hasFreeLibrary {
                 Button {
                     model.restoreFreeLibrary()
                 } label: {
                     RowActionLabel("Add the Free Library", systemImage: FreeLibrarySymbol.name)
                 }
-                .accessibilityIdentifier("settings.addFreeLibrary")
+                .settingsRow("settings.addFreeLibrary")
             }
         } header: {
             SettingsHeader("Servers")
@@ -456,19 +456,14 @@ struct HistorySettingsSection: View {
 
     var body: some View {
         Section {
-            NavigationLink {
-                ClearHistoryView()
-            } label: {
-                Label("Clear History & Stats", panelImage: "clock.arrow.circlepath")
-            }
-            .accessibilityIdentifier("settings.clearHistory")
+            if !Platform.isMac { clearRow }
             if featureAccess.isUnlocked(.statsGoals) {
-                NavigationLink {
+                SettingsLink {
                     ReadingGoalsView()
                 } label: {
                     Label("Reading Goals", panelImage: "target")
                 }
-                .accessibilityIdentifier("settings.readingGoals")
+                .settingsRow("settings.readingGoals")
             }
             #if os(iOS)
             // CSV files through the export sheet; Apple TV has none.
@@ -481,15 +476,29 @@ struct HistorySettingsSection: View {
             #endif
             Toggle("Show Stats", isOn: Binding(get: { !model.statsPreferences.hidesSection },
                                                set: { model.statsPreferences.hidesSection = !$0 }))
-                .accessibilityIdentifier("settings.showStats")
+                .settingsRow("settings.showStats")
             Toggle("Pause Stats", isOn: Binding(get: { model.statsPreferences.pausesRecording },
                                                 set: { model.statsPreferences.pausesRecording = $0 }))
-                .accessibilityIdentifier("settings.pauseStats")
+                .settingsRow("settings.pauseStats")
         } header: {
-            SettingsHeader("History and Stats")
+            if !Platform.isMac { SettingsHeader("History and Stats") }
         } footer: {
             SettingsFooter("Pause Stats still keeps your place.\(Self.exportNote)")
         }
+        if Platform.isMac { Section { clearRow } }
+    }
+
+    private var clearRow: some View {
+        SettingsLink(isAction: true) {
+            ClearHistoryView()
+        } label: {
+            if Platform.isMac {
+                Text("Clear History and Stats…").foregroundStyle(.red)
+            } else {
+                Label("Clear History & Stats", panelImage: "clock.arrow.circlepath")
+            }
+        }
+        .settingsRow("settings.clearHistory")
     }
 }
 
@@ -505,17 +514,17 @@ struct SearchSettingsSection: View {
             SettingsPicker("Results", selection: Binding(get: { model.searchPreferences.mergesServers },
                                                          set: { model.setMergesSearchResults($0) }),
                            options: [false, true], systemImage: "square.stack") { $0 ? "Merged" : "By Server" }
-                .accessibilityIdentifier("settings.searchResults")
+                .settingsRow("settings.searchResults")
             Toggle("Keep Recent Searches", isOn: Binding(get: { model.searchPreferences.keepsRecents },
                                                          set: { model.setKeepsRecentSearches($0) }))
-                .accessibilityIdentifier("settings.keepRecentSearches")
+                .settingsRow("settings.keepRecentSearches")
             #if os(iOS)
-            NavigationLink {
+            SettingsLink {
                 SearchFiltersPage()
             } label: {
                 Text("Search Filters")
             }
-            .accessibilityIdentifier("settings.searchFilters")
+            .settingsRow("settings.searchFilters")
             #endif
         } header: {
             SettingsHeader("Search")
@@ -543,7 +552,7 @@ struct ListsSettingsSection: View {
             }), options: ReadingListSortKey.offered(smart: false), systemImage: "arrow.up.arrow.down") {
                 $0.title(smart: false)
             }
-            .accessibilityIdentifier("settings.lists.sort")
+            .settingsRow("settings.lists.sort")
             if sort.key.hasDirection {
                 SettingsPicker("Order", selection: Binding(get: { sort.ascending }, set: { ascending in
                     let current = model.listDefaultSort
@@ -551,17 +560,17 @@ struct ListsSettingsSection: View {
                 }), options: [true, false], systemImage: "list.number") {
                     ReadingListSort(key: sort.key, ascending: $0).directionLabel ?? ""
                 }
-                .accessibilityIdentifier("settings.lists.order")
+                .settingsRow("settings.lists.order")
             }
             Toggle("Start Reading Skips Finished Series",
                    isOn: Binding(get: { model.listDefaultSkipsFinished }, set: { model.setListDefaultSkipsFinished($0) }))
-                .accessibilityIdentifier("settings.lists.skipsFinished")
+                .settingsRow("settings.lists.skipsFinished")
             SettingsPicker("Next Series After", selection: Binding(get: { model.listDefaultMoveOnAfter },
                                                                    set: { model.setListDefaultMoveOnAfter($0) }),
                            options: [ListMoveOn.afterLastChapter] + ListMoveOn.choices, systemImage: "forward.end") {
                 ListMoveOn.label($0)
             }
-            .accessibilityIdentifier("settings.lists.moveOnAfter")
+            .settingsRow("settings.lists.moveOnAfter")
         } header: {
             SettingsHeader("Lists")
         } footer: {
@@ -570,7 +579,7 @@ struct ListsSettingsSection: View {
         Section {
             Toggle("Ask to Add to Favorites",
                    isOn: Binding(get: { model.listOffersFavorites }, set: { model.setListOffersFavorites($0) }))
-                .accessibilityIdentifier("settings.lists.offersFavorites")
+                .settingsRow("settings.lists.offersFavorites")
         } header: {
             SettingsHeader("Adding to a List")
         } footer: {
@@ -595,15 +604,15 @@ struct DisplaySection: View {
             SettingsPicker("Appearance", selection: $appearance, options: AppAppearance.allCases,
                            systemImage: "circle.lefthalf.filled",
                            footnote: Self.note) { $0.title }
-                .accessibilityIdentifier("settings.appearance")
+                .settingsRow("settings.appearance")
             // No icon: the Appearance row above shows none, so the two
             // labels start on the same line.
             Toggle("Moving Backdrop", isOn: $backdropMoves)
-            .accessibilityIdentifier("settings.backdropMotion")
+            .settingsRow("settings.backdropMotion")
             #if os(iOS)
             SettingsPicker("Keep Screen On", selection: $keepScreenOn, options: ReaderScreenSleep.allCases,
                            systemImage: "sun.max") { $0.title }
-                .accessibilityIdentifier("settings.keepScreenOn")
+                .settingsRow("settings.keepScreenOn")
             #endif
         } header: {
             // The Mac's Settings window shows this page under the same title.

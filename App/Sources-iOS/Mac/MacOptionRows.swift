@@ -95,22 +95,32 @@ struct MacOptionMenu<ID: Hashable>: View {
                 }
                 .pickerStyle(.inline)
             } label: {
-                HStack(spacing: Space.xs) {
-                    Text(choices.first { $0.id == selected }?.title ?? "").lineLimit(1) // full-text: the menu lists every choice
-                    Image(panelName: "chevron.up.chevron.down").imageScale(.small).foregroundStyle(.secondary)
-                }
-                .padding(.leading, Space.s)
-                .padding(.trailing, Space.xs)
-                .frame(height: MacOptionMetrics.popUp)
-                .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: Radius.small))
-                .contentShape(Rectangle())
-                .hoverFill(RoundedRectangle(cornerRadius: Radius.small))
-                .transaction { $0.animation = nil }
+                MacPopUpValue(value: choices.first { $0.id == selected }?.title ?? "")
+                    .contentShape(Rectangle())
+                    .hoverFill(RoundedRectangle(cornerRadius: Radius.small))
+                    .transaction { $0.animation = nil }
             }
             .buttonStyle(.plain) // Any system style draws only the label's first text.
             .accessibilityLabel(title)
             .accessibilityValue(choices.first { $0.id == selected }?.title ?? "")
         }
+    }
+}
+
+/// The value of a pop-up button, here and in Settings (`MenuValueRow`).
+struct MacPopUpValue: View {
+    let value: String
+
+    var body: some View {
+        HStack(spacing: Space.xs) {
+            Text(value).lineLimit(1) // full-text: the menu lists every choice
+            Image(panelName: "chevron.up.chevron.down").imageScale(.small).foregroundStyle(.secondary)
+        }
+        .foregroundStyle(Color.primary)
+        .padding(.leading, Space.s)
+        .padding(.trailing, Space.xs)
+        .frame(height: MacOptionMetrics.popUp)
+        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: Radius.small))
     }
 }
 

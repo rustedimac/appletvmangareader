@@ -107,7 +107,7 @@ private struct AcknowledgementActions: View {
 
     var body: some View {
         if let licenceText = item.licenceText {
-            NavigationLink {
+            SettingsLink {
                 LicenceTextView(title: item.title, text: licenceText)
             } label: {
                 Label("\(item.title) Licence", panelImage: "doc")
@@ -116,7 +116,7 @@ private struct AcknowledgementActions: View {
         }
         #if os(iOS)
         if item.opens == "dictionary-sources" {
-            NavigationLink {
+            SettingsLink {
                 LookupSourcesView()
             } label: {
                 Label("Dictionary Sources", panelImage: "panel.dictionary")

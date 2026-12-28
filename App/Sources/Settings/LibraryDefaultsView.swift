@@ -29,7 +29,7 @@ struct LibraryDefaultsView: View {
                 SettingsPicker("Sort By", selection: Binding(get: { defaults.sort.field }, set: { field in
                     model.updateLibraryDefaults { $0.sort = $0.sort.selecting(field) }
                 }), options: LibrarySort.fields, systemImage: "arrow.up.arrow.down") { $0.title }
-                    .accessibilityIdentifier("libraryDefaults.sort")
+                    .settingsRow("libraryDefaults.sort")
                 if defaults.sort.directionLabel != nil {
                     SettingsPicker("Order", selection: Binding(get: { defaults.sort }, set: { sort in
                         model.updateLibraryDefaults { $0.sort = sort }
@@ -47,14 +47,20 @@ struct LibraryDefaultsView: View {
                                   change: { change in model.updateLibraryDefaults { change(&$0.filter) } })
 
             Section {
+                #if targetEnvironment(macCatalyst)
+                SettingsPicker("Shelf Direction", selection: Binding(get: { defaults.gridOrder }, set: { order in model.updateLibraryDefaults { $0.gridOrder = order } }),
+                               options: GridOrder.allCases) { $0.title }
+                    .settingsRow("libraryDefaults.gridOrder")
+                #else
                 ForEach(GridOrder.allCases) { order in
                     ChoiceRow(title: order.title, isSelected: defaults.gridOrder == order,
                               identifier: "libraryDefaults.gridOrder.\(order.rawValue)") {
                         model.updateLibraryDefaults { $0.gridOrder = order }
                     }
                 }
+                #endif
             } header: {
-                SettingsHeader("Shelf Direction")
+                if !Platform.isMac { SettingsHeader("Shelf Direction") }
             } footer: {
                 SettingsFooter("Right to left starts each shelf at the top right, like manga.")
             }

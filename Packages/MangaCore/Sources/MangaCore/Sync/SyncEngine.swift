@@ -313,7 +313,7 @@ public actor SyncEngine {
         case .notSignedIn?: return "Not signed in to \(service)."
         case .quotaExceeded?: return "\(service) storage is full."
         case .tokenExpired?, .zoneMissing?: return "\(service) data was reset. Sync will start over."
-        case .syncedDataDeleted?: return "The synced data was deleted from \(service). Sync is off on this device."
+        case .syncedDataDeleted?: return DeviceName.words("The synced data was deleted from \(service). Sync is off on this device.")
         case .other(let message)?: return message
         case nil: return error.localizedDescription
         }

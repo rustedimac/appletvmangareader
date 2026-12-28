@@ -20,12 +20,26 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
         })
         let reading = UICommand(title: "Continue Reading", action: #selector(openRecent), propertyList: "last")
         builder.insertSibling(UIMenu(options: .displayInline, children: [recents, reading]), beforeMenu: .close)
+        // With Option held: what only matters when something is slow.
+        builder.replaceChildren(ofMenu: .help) { $0 + [
+            UICommand(title: "Keyboard Shortcuts", action: #selector(showShortcuts),
+                      alternates: [UICommandAlternate(title: "Diagnostics…", action: #selector(showDiagnostics), modifierFlags: .alternate)])
+        ] }
         // While there is a change to take back (`UndoCenter` builds the menus again).
         if ShortcutRouter.shared.model?.undoCenter.hasOffer == true {
             let undo = UIKeyCommand(title: "Undo", action: #selector(undoLast), input: "z", modifierFlags: .command)
             undo.image = UIImage(systemName: "arrow.uturn.backward") // system-symbol: beside the system's own Redo
             builder.replaceChildren(ofMenu: .undoRedo) { [undo] + $0.dropFirst() }
         }
+    }
+
+    @objc private func showShortcuts() { MacRecents.openWindow?(id: MacWindow.shortcuts, value: MacWindow.shortcuts) }
+
+    @objc private func showDiagnostics() {
+        // It names the servers: first who's reading, in the main window.
+        guard model != nil else { MacRecents.openWindow?(id: MacWindow.main, value: MacWindow.main); return }
+        MacServerSettings.shared.asksDiagnostics = true
+        MacRecents.openWindow?(id: MacWindow.settings, value: MacWindow.settings)
     }
 
     /// Nil while it asks who's reading, or for a PIN: the menus name and

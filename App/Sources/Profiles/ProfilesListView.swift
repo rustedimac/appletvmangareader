@@ -9,7 +9,7 @@ struct ProfilesListView: View {
         Form {
             Section {
                 ForEach(model.state.profiles) { profile in
-                    NavigationLink {
+                    SettingsLink {
                         PINGate(reason: "Enter the parental PIN to edit this profile.") {
                             ProfileEditorView(editing: profile)
                         }
@@ -34,7 +34,7 @@ struct ProfilesListView: View {
             }
 
             Section {
-                NavigationLink {
+                SettingsLink {
                     // One parental PIN for everything, no admin profile
                     // (docs/PIN_AND_AGE_GATING.md).
                     PINGate(reason: "Enter the parental PIN to add a profile.") {

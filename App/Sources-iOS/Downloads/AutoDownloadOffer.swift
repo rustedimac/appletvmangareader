@@ -18,7 +18,7 @@ struct AutoDownloadOfferSheet: View {
             VStack(spacing: Space.s) {
                 Text("Download new chapters of your favorites automatically?")
                     .font(AppFont.ui(.title3, weight: .semibold))
-                Text("New chapters download as they come out, so they're ready offline. You can change this in Settings > Downloads, or for one series in its Download menu.")
+                Text("New chapters download as they come out, so they're ready offline. You can change this in Settings > \(Platform.isMac ? "Files > " : "")Downloads, or for one series in its Download menu.")
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
             }

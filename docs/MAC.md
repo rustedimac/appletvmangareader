@@ -44,9 +44,10 @@ code; this page lists only what differs.
   hidden the page's bar starts after them (`MacBarPlace`, which moves the bar
   itself: UIKit has no margin that moves the sidebar button and not the page).
 - **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
-  part shows the iPad's own pages and rows (`IOSSettingsRoot.macPage`), so a new
+  part shows the iPad's own rows (`IOSSettingsRoot.macPage`), so a new
   setting goes in the iPad's row and shows here too. Always 720 pt
   wide with a 216 pt sidebar; only its height changes, as in System Settings.
+  See "Settings".
 - Each page draws its **own bar**, as on iPad (`preferredBehavioralStyle = .pad`,
   `PageTitleAppearance`), under a title bar with no text. In the window's
   toolbar, titles can't find their content line, a linked page keeps the main
@@ -158,7 +159,7 @@ Mac by hand.
 
 11 pt is the smallest: the Mac's own footnotes are 10 pt, too small under a
 cover. The text of a book's page has its own size setting and isn't part of
-this. Rows follow the text: 28 pt in a sidebar, 38 pt in Settings
+this. Rows follow the text: 28 pt in a sidebar, 32 pt in Settings
 (`MacWindowMetrics`, set on every page: a list resets it for the pages it
 opens). A sidebar's headers are 11 pt semibold, smaller than its
 rows. Section tabs and filter chips are 28 pt tall.
@@ -194,7 +195,7 @@ from there. Each series remembers its space, and its size and place in it.
   (`ReaderTouch.isOnePageWindow`). Two Pages shows them whatever the series'
   Page Layout is.
 - **Keep on Top** (⌥⌘T) floats a window above other apps, but not above another
-  app in full screen. Settings > Files > Keep Small Windows on Top is what a
+  app in full screen. Settings > Reader > All Readers > Keep Small Windows on Top is what a
   small space starts with.
 - Under 520 pt wide or 420 pt tall the two rows become one, along the top
   beside the window's buttons, with the Space button in place of Play and Pages.
@@ -452,6 +453,30 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   Each cover asks for its place once (`peek`), and again when Home's reload brings the
   series back changed, as after reading on another device. In between it follows what
   else loads it.
+
+## Settings
+
+- The parts hold other rows than the iPad's groups: Profile has the profile, Content
+  Filters, the PIN and Shared Device; Notifications, Search and Lists are in Display.
+  Only the place differs: every setting keeps its key and its value.
+- **Rows** are 32 pt, with a pop-up for three or more choices (`MacPopUpValue`), no
+  icons, and every control on one right edge. `SettingsLink` draws the arrow of a row
+  that opens a page; `isAction` rows ("Add Server…") have none. Lists of servers and
+  the profile are taller. A page inside keeps the window's title, with a small arrow
+  before it (`macSettingsTitle`).
+- **Reader** is one page with its part on top (`MacReaderPartPicker`). Each part's last
+  row resets what that part shows and nothing else (MangaCore `ReaderPart`), with Undo.
+  Look Up and preloading aren't reset, nor what a series set for itself. An open
+  book or chapter follows a change at once (`MacReadingWindow`).
+- **Click Zones** open under their switch (`MacClickZones`). The layout is every
+  device's, the switch this Mac's. With the layout Disabled elsewhere no card is lit,
+  and nothing is written until one is picked.
+- **Search** (⌘F, `MacSettingsSearch`): a row is named with `.settingsRow("…")` and
+  listed in `MacSettingsEntry.all` under that name, with other words for it.
+  tools/check_settings_search.py fails when a row is missing. A row that isn't there
+  now (a switch is off, it's on a page inside) leads to the one that brings it.
+- **Diagnostics** is in the Help menu while Option is held (`SyncAppDelegate`: SwiftUI
+  has no such items), not in the sidebar.
 
 ## What the Mac leaves out
 

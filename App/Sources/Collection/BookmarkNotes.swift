@@ -88,6 +88,7 @@ struct NoteEditor: View {
                         .font(SettingsFieldFont.text)
                         .characterLimit(.bookmarkNote, text: $text, identifier: "\(identifier).field")
                         .accessibilityIdentifier("\(identifier).field")
+                        .macTextRow()
                 } header: {
                     SettingsHeader(header)
                 } footer: {
