@@ -86,13 +86,16 @@ public enum BookSearch {
     }
 
     /// About `radius` characters each side of the match, from its own
-    /// paragraph only, with "…" where that was cut.
+    /// paragraph only, with "…" where that was cut. It begins at a whole word,
+    /// where there are spaces (not in Japanese or Chinese).
     static func snippet(_ text: String, around range: Range<String.Index>, radius: Int = 40) -> (before: String, after: String) {
         let start = text.index(range.lowerBound, offsetBy: -radius, limitedBy: text.startIndex) ?? text.startIndex
         let end = text.index(range.upperBound, offsetBy: radius, limitedBy: text.endIndex) ?? text.endIndex
         var before = text[start..<range.lowerBound], after = text[range.upperBound..<end]
         var cutsBefore = start > text.startIndex, cutsAfter = end < text.endIndex
         if let line = before.lastIndex(where: \.isNewline) { (before, cutsBefore) = (before[before.index(after: line)...], false) }
+        if cutsBefore, !text[text.index(before: before.startIndex)].isWhitespace,
+           let space = before.prefix(radius / 2).firstIndex(where: \.isWhitespace) { before = before[space...] }
         if let line = after.firstIndex(where: \.isNewline) { (after, cutsAfter) = (after[..<line], false) }
         return ((cutsBefore ? "…" : "") + before.drop(while: \.isWhitespace), after + (cutsAfter ? "…" : ""))
     }

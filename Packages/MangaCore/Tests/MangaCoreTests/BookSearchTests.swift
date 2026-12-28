@@ -17,6 +17,16 @@ final class BookSearchTests: XCTestCase {
         XCTAssertTrue(BookSearch.snippet(text, around: range, radius: 4) == ("…ite ", " ran…"))
     }
 
+    func testSnippetBeginsAtAWholeWord() {
+        func before(_ text: String, _ match: String) -> String { BookSearch.snippet(text, around: text.range(of: match)!).before }
+        XCTAssertEqual(before("She was considering picking the daisies, when suddenly a White Rabbit ran", "Rabbit"),
+                       "…the daisies, when suddenly a White ")
+        XCTAssertEqual(before("One two three four five six seven eight nine ten Rabbit", "Rabbit"), "…four five six seven eight nine ten ")
+        let japanese = String(repeating: "吾輩は猫である。", count: 8)
+        XCTAssertEqual(before(japanese + "名前", "名前"), "…" + japanese.suffix(40), "no spaces: as long as before")
+        XCTAssertEqual(before(japanese + "\u{3000}吾輩は猫である。名前", "名前").count, 41, "one space near the match cuts nothing")
+    }
+
     /// Two matches in one sentence: each hit marks its own, and names the
     /// chapter it's in when a section holds several.
     func testEachHitHasItsOwnMatchAndChapter() {
