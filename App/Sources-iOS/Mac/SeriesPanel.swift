@@ -21,7 +21,7 @@ struct SeriesPanel: View {
                 SeveralSeriesPanel(page: page, series: selected)
             } else if let series = selected.first {
                 if model.asksPIN(toOpen: series) {
-                    LockedSeriesPanel(series: series)
+                    LockedSeriesPanel(page: page, series: series)
                 } else {
                     SeriesDetailContent(series: series, panel: page)
                 }
@@ -39,7 +39,6 @@ struct SeriesPanel: View {
                     .padding(Space.l)
             }
         }
-        .frame(width: SeriesPanelMetrics.width)
         // A new series is a new panel: nothing of the last one stays.
         .id(selected.count > 1 ? nil : selected.first?.ref)
         .task(id: page.selected) {
@@ -53,10 +52,82 @@ struct SeriesPanel: View {
     }
 }
 
+/// The width the details were dragged to, the same on every page of covers.
+@MainActor @Observable
+final class DetailsWidth {
+    static let shared = DetailsWidth()
+    private static let key = "mac.detailsWidth"
+    var wanted = UserDefaults.standard.object(forKey: key) as? Double ?? DetailsBeside.start
+
+    func save() { UserDefaults.standard.set(wanted, forKey: Self.key) }
+
+    func shown(on page: MacSeriesPage) -> Double { DetailsBeside.width(wanted: wanted, page: page.width) }
+}
+
+/// The details with the edge that is dragged. Only this view follows the width.
+struct DetailsColumn: View {
+    let page: MacSeriesPage
+
+    var body: some View {
+        let width = DetailsWidth.shared.shown(on: page)
+        SeriesPanel(page: page)
+            .frame(width: width)
+            .overlay(alignment: .leading) { DetailsEdge(page: page).offset(x: -DetailsEdge.width / 2) }
+            .onChange(of: (width / 40).rounded(.down) * 40, initial: true) { page.besideStep = $1 }
+    }
+}
+
+/// The line between the covers and the details, 8 pt wide to the pointer.
+private struct DetailsEdge: View {
+    static let width: CGFloat = 8
+    let page: MacSeriesPage
+    /// How wide they were when the drag began.
+    @State private var from: Double?
+    @State private var isOver = false
+
+    var body: some View {
+        Color.clear
+            .frame(width: Self.width)
+            .contentShape(Rectangle())
+            .onContinuousHover { hover in
+                if case .active = hover { isOver = true } else { isOver = false }
+                point()
+            }
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .onChanged { drag in
+                    let from = from ?? DetailsWidth.shared.shown(on: page)
+                    self.from = from
+                    set(from - drag.translation.width)
+                    point()
+                }
+                .onEnded { _ in
+                    from = nil
+                    DetailsWidth.shared.save()
+                    point()
+                })
+            .gesture(MacDoubleClick {
+                set(DetailsBeside.start)
+                DetailsWidth.shared.save()
+            })
+            .accessibilityElement()
+            .accessibilityLabel("Width of the details")
+            .accessibilityValue("\(Int(DetailsWidth.shared.shown(on: page))) points")
+            .accessibilityAdjustableAction { direction in
+                set(DetailsWidth.shared.shown(on: page) + (direction == .increment ? 40 : -40))
+                DetailsWidth.shared.save()
+            }
+            .accessibilityIdentifier("beside.edge")
+    }
+
+    private func set(_ width: Double) { DetailsWidth.shared.wanted = DetailsBeside.width(wanted: width, page: page.width) }
+
+    private func point() {
+        if isOver || from != nil { MacBridge.shared?.setResizePointer() } else { MacBridge.shared?.setTextPointer(false) }
+    }
+}
+
 enum SeriesPanelMetrics {
-    static let width: CGFloat = 320
     static let edge: CGFloat = Space.l
-    static let cover: CGFloat = 96
     static let row: CGFloat = 28
     static let button: CGFloat = 30
     static let footer: CGFloat = MacWindowMetrics.countLine
@@ -65,18 +136,20 @@ enum SeriesPanelMetrics {
 /// Cover, title and what the grid already knows about the series.
 private struct PanelHead: View {
     @Environment(AppModel.self) private var model
+    let page: MacSeriesPage
     let series: SeriesSummary
     var author: Text?
     /// Status and format; blank until they're known, so nothing moves.
     var kind = ""
     var read = ""
+    var server: String?
+    /// Not behind the parental PIN.
+    var enlarges = false
+    @State private var showsCover = false
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.m) {
-            PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
-                        blurred: model.isBlurred(series))
-                .coverSize(SeriesPanelMetrics.cover)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+            cover
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(series.title)
                     .font(AppFont.title(.title2, for: series.title))
@@ -88,6 +161,7 @@ private struct PanelHead: View {
                 Group {
                     Text(kind.isEmpty ? " " : kind)
                     Text(read.isEmpty ? " " : read).accessibilityIdentifier("beside.read")
+                    if let server { Text(server).lineLimit(1).help(server) } // full-text: tooltip
                 }
                 .foregroundStyle(.secondary)
             }
@@ -96,14 +170,37 @@ private struct PanelHead: View {
         }
         .padding([.horizontal, .top], SeriesPanelMetrics.edge)
     }
+
+    @ViewBuilder private var cover: some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.cover)
+        let image = PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
+                                blurred: model.isBlurred(series))
+            .coverSize(DetailsBeside.cover(width: DetailsWidth.shared.shown(on: page)))
+            .clipShape(shape)
+        if enlarges {
+            Button { showsCover = true } label: { image.hoverFill(shape) }
+                .buttonStyle(.plain)
+                .help("Show the cover larger")
+                .accessibilityLabel("Cover")
+                .accessibilityHint("Shows the cover larger")
+                .accessibilityIdentifier("beside.cover")
+                .coverViewer(isPresented: $showsCover, url: series.coverURL,
+                             server: model.client(for: series.ref), title: series.title)
+                // The covers have the keys again.
+                .onChange(of: showsCover) { if !$1 { page.selection.tookKeys() } }
+        } else {
+            image
+        }
+    }
 }
 
 /// A series behind the parental PIN: what its cover in the grid shows, no more.
 private struct LockedSeriesPanel: View {
+    let page: MacSeriesPage
     let series: SeriesSummary
 
     var body: some View {
-        PanelHead(series: series)
+        PanelHead(page: page, series: series)
         Text("This series asks for the parental PIN. Open its page to enter it.")
             .font(AppFont.ui(.body))
             .foregroundStyle(.secondary)
@@ -134,10 +231,10 @@ private struct SeveralSeriesPanel: View {
             }
             .frame(height: 210)
             .accessibilityHidden(true)
-            Text("\(series.count) series").font(AppFont.title(.title2, for: "series"))
+            Text(LibraryStats.seriesLabel(series.count)).font(AppFont.title(.title2, for: "series"))
                 .accessibilityIdentifier("beside.several")
             // Only a whole count: some servers give it once a cover was on screen.
-            Text(unread.contains(nil) ? " " : "\(unread.compactMap { $0 }.reduce(0, +)) unread chapters").foregroundStyle(.secondary)
+            Text(unread.contains(nil) ? " " : "\(unread.compactMap { $0 }.reduce(0, +).formatted()) unread chapters").foregroundStyle(.secondary)
             VStack(spacing: Space.s) {
                 button("Mark as Read", "checkmark.circle") { page.mark(series, read: true, model) }
                 button(unfavorites ? "Remove from Favorites" : "Add to Favorites", unfavorites ? "heart.slash" : "heart") {
@@ -184,32 +281,44 @@ extension SeriesDetailContent {
     @ViewBuilder
     var panelPage: some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            PanelHead(series: summary, author: authorLinks, kind: kind, read: readLine)
+            if let panel {
+                PanelHead(page: panel, series: summary, author: authorLinks, kind: kind, read: readLine,
+                          server: model.state.server(series.ref.serverID)?.name, enlarges: true)
+            }
             panelActions
-            Picker("Show", selection: $panelTab) {
-                ForEach(PanelTab.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal, SeriesPanelMetrics.edge)
-            .accessibilityIdentifier("beside.tabs")
-            if let detail {
-                switch panelTab {
-                case .chapters: PanelChapters(content: self, detail: shown(detail))
-                case .details: panelDetails(detail)
+            VStack(alignment: .leading, spacing: Space.m) {
+                if panelTab == .chapters, let detail, let lines = panel?.descriptionLines, lines > 0 {
+                    PanelAbout(synopsis: plainSynopsis(detail), genres: detail.genres, lines: lines, more: { panelTab = .details }) {
+                        show(.genre($0, serverID: series.ref.serverID))
+                    }
                 }
-            } else if let errorMessage {
-                VStack(alignment: .leading, spacing: Space.s) {
-                    Text("Couldn't load this series").fontWeight(.semibold)
-                    Text(errorMessage).foregroundStyle(.secondary)
-                    Button("Try Again") { Task { await load() } }
+                Picker("Show", selection: $panelTab) {
+                    ForEach(PanelTab.allCases) { Text($0.rawValue).tag($0) }
                 }
-                .font(AppFont.ui(.body))
+                .pickerStyle(.segmented)
+                .labelsHidden()
                 .padding(.horizontal, SeriesPanelMetrics.edge)
-                Spacer(minLength: 0)
-            } else {
-                Spacer(minLength: 0)
+                .accessibilityIdentifier("beside.tabs")
+                if let detail {
+                    switch panelTab {
+                    case .chapters: PanelChapters(content: self, detail: shown(detail))
+                    case .details: panelDetails(detail)
+                    }
+                } else if let errorMessage {
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        Text("Couldn't load this series").fontWeight(.semibold)
+                        Text(errorMessage).foregroundStyle(.secondary)
+                        Button("Try Again") { Task { await load() } }
+                    }
+                    .font(AppFont.ui(.body))
+                    .padding(.horizontal, SeriesPanelMetrics.edge)
+                    Spacer(minLength: 0)
+                } else {
+                    Spacer(minLength: 0)
+                }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .onGeometryChange(for: Int.self) { DetailsBeside.descriptionLines(height: $0.size.height) } action: { panel?.descriptionLines = $0 }
         }
         .environment(\.openURL, OpenURLAction { url in
             guard let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first?.value else { return .systemAction }
@@ -240,12 +349,12 @@ extension SeriesDetailContent {
     private var readLine: String {
         if let detail {
             let shown = shown(detail)
-            return "\(shown.readCount) of \(shown.chapters.count) read"
+            return "\(shown.readCount.formatted()) of \(shown.chapters.count.formatted()) read"
         }
         // What its poster knows, until the chapters are here.
         let known = model.current(series)
         guard let count = known.chapterCount, let unread = known.unreadChapterCount, unread <= count else { return "" }
-        return "\(count - unread) of \(count) read"
+        return "\((count - unread).formatted()) of \(count.formatted()) read"
     }
 
     private var panelActions: some View {
@@ -299,11 +408,16 @@ extension SeriesDetailContent {
 
     // MARK: Details
 
+    private func plainSynopsis(_ detail: SeriesDetail) -> String? {
+        detail.synopsis.map(SeriesDetailView.plainText).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
     private func panelDetails(_ detail: SeriesDetail) -> some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: Space.m) {
-                if let synopsis = detail.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
-                    ExpandableText(text: synopsis, collapsedLines: 6, identifier: "beside.synopsis", uiFont: AppFont.uiFont(.body))
+                if let synopsis = plainSynopsis(detail) {
+                    SelectableText(text: synopsis, font: AppFont.uiFont(.body), color: .label, onTap: nil)
+                        .accessibilityIdentifier("beside.synopsis")
                 }
                 SwiftUI.Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Space.m, verticalSpacing: Space.s) {
                     fact("Status", detail.status)
@@ -313,6 +427,23 @@ extension SeriesDetailContent {
                     fact("Added", detail.serverAddedDate?.formatted(.dateTime.year().month().day()))
                     fact("Lists", model.readingLists.filter { $0.contains(series.ref) }.map(\.name).joined(separator: ", "))
                     fact("Language", detail.language.flatMap(SeriesFacts.languageName))
+                    fact("Year", detail.releaseYear.map(String.init))
+                    fact("Rating", detail.rating.map { "\($0.formatted(.number.precision(.fractionLength(0...1)))) of 5" })
+                    fact("Age Rating", detail.facts.ageRating)
+                    fact("Groups", ReleaseGroups.groups(in: detail.chapters).map(\.name).joined(separator: ", "))
+                    if !detail.webLinks.isEmpty {
+                        GridRow {
+                            Text("Links").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+                            VStack(alignment: .leading, spacing: Space.xxs) {
+                                ForEach(detail.webLinks, id: \.self) { url in
+                                    Button(url.host()?.replacing(/^www\./, with: "") ?? url.absoluteString) { UIApplication.shared.open(url) }
+                                        .buttonStyle(.plain)
+                                        .foregroundStyle(.tint)
+                                        .help(url.absoluteString)
+                                }
+                            }
+                        }
+                    }
                 }
                 if !detail.genres.isEmpty {
                     TagChips(tags: detail.genres) { show(.genre($0, serverID: series.ref.serverID)) }
@@ -336,6 +467,29 @@ extension SeriesDetailContent {
                 Text(name).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
                 Text(value).textSelection(.enabled)
             }
+        }
+    }
+}
+
+/// The start of the description and a line of genres, over the chapters.
+private struct PanelAbout: View {
+    let synopsis: String?
+    let genres: [String]
+    let lines: Int
+    let more: () -> Void
+    let pick: (String) -> Void
+
+    var body: some View {
+        if synopsis != nil || !genres.isEmpty {
+            VStack(alignment: .leading, spacing: Space.s) {
+                if let synopsis {
+                    ExpandableText(text: synopsis, collapsedLines: lines, identifier: "beside.about", uiFont: AppFont.uiFont(.body), onMore: more)
+                }
+                if !genres.isEmpty { TagChips(tags: genres, collapsedLimit: 8, onMore: more, onTap: pick) }
+            }
+            .font(AppFont.ui(.body))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, SeriesPanelMetrics.edge)
         }
     }
 }
@@ -469,12 +623,12 @@ private struct PanelChapterRow: View {
     private func severalMenu(_ page: MacSeriesPage, _ chapters: [Chapter]) -> some View {
         if chapters.contains(where: { $0.readState != .read }) {
             Button { content.markSelected(chapters, read: true) } label: {
-                Label("Mark \(chapters.count) Chapters as Read", panelImage: "checkmark.circle")
+                Label("Mark \(chapters.count.formatted()) Chapters as Read", panelImage: "checkmark.circle")
             }
         }
         if chapters.contains(where: { $0.readState != .unread }) {
             Button { content.markSelected(chapters, read: false) } label: {
-                Label("Mark \(chapters.count) Chapters as Unread", panelImage: "circle")
+                Label("Mark \(chapters.count.formatted()) Chapters as Unread", panelImage: "circle")
             }
         }
         if let downloads = model.downloads {
@@ -484,7 +638,7 @@ private struct PanelChapterRow: View {
             let here = chapters.filter { downloads.rowState(for: $0).isOnDevice }
             if !missing.isEmpty {
                 Button { downloads.download(missing, of: detail) } label: {
-                    Label(missing.count == 1 ? "Download 1 Chapter" : "Download \(missing.count) Chapters", panelImage: "arrow.down.circle")
+                    Label(missing.count == 1 ? "Download 1 Chapter" : "Download \(missing.count.formatted()) Chapters", panelImage: "arrow.down.circle")
                 }
             }
             if !here.isEmpty {

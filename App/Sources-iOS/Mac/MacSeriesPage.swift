@@ -340,6 +340,12 @@ final class MacSeriesPage {
     /// The narrowest page with room for the details.
     static let roomWidth: CGFloat = 760
     var hasRoom = true
+    /// Only the details follow it: every step of a window's edge sets it.
+    var width: CGFloat = 0
+    /// The details' width as the title row counts it, in steps as `barWidth`.
+    var besideStep: CGFloat = 0
+    /// Kept from one series to the next, so a new one doesn't jump.
+    var descriptionLines = 0
 
     /// One after another: each starts from what the one before left.
     @ObservationIgnored private var marking: Task<Void, Never>?
@@ -367,7 +373,7 @@ final class MacSeriesPage {
     }
 
     func deleteDownloads(_ count: Int, run: @escaping () -> Void) {
-        question = Question(title: count == 1 ? "Delete 1 downloaded chapter?" : "Delete \(count) downloaded chapters?",
+        question = Question(title: count == 1 ? "Delete 1 downloaded chapter?" : "Delete \(count.formatted()) downloaded chapters?",
                             message: "They can be downloaded again.", action: "Delete Downloads", role: .destructive, run: run)
     }
 
@@ -398,7 +404,7 @@ final class MacSeriesPage {
             let start = { for detail in details { downloads.download(choice, of: detail) } }
             // One alert at a time.
             if count > Self.mostUnasked {
-                question = Question(title: "Download \(count) chapters?", message: leftOut.map { $0.title + "." },
+                question = Question(title: "Download \(count.formatted()) chapters?", message: leftOut.map { $0.title + "." },
                                     action: "Download", run: start)
             } else {
                 start()
@@ -422,6 +428,7 @@ extension EnvironmentValues {
 struct MacDetailsButton {
     let isOn: Bool
     let isEnabled: Bool
+    let width: CGFloat
     let toggle: () -> Void
 }
 
@@ -568,10 +575,11 @@ struct MacSeriesPageHost: ViewModifier {
             }
             if isBeside {
                 Divider()
-                SeriesPanel(page: page)
+                DetailsColumn(page: page)
             }
         }
         .onGeometryChange(for: Bool.self) { $0.size.width >= MacSeriesPage.roomWidth } action: { page.hasRoom = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { page.width = $0 }
         .onPreferenceChange(MacPageCovered.self) {
             page.isCovered = $0
             // The keys went with what was over it.
@@ -597,7 +605,7 @@ struct MacSeriesPageHost: ViewModifier {
         if isCover { search?.cover = (ObjectIdentifier(page), details, layout) }
     }
 
-    private var details: MacDetailsButton { MacDetailsButton(isOn: isBeside, isEnabled: canShowDetails, toggle: toggleDetails) }
+    private var details: MacDetailsButton { MacDetailsButton(isOn: isBeside, isEnabled: canShowDetails, width: page.besideStep, toggle: toggleDetails) }
     private var layout: MacLayoutButton? { page.isTable.map { MacLayoutButton(isTable: $0, show: page.showTable) } }
 
     private var isBeside: Bool { !page.isCovered && page.hasRoom && showsDetails && canShowDetails }
