@@ -263,9 +263,10 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.ios) }}
     runs-on: xcode-27
-    # About 70 minutes of tests a piece on GitHub (waits scaled by CI_SLOW,
-    # one retry per failed test).
-    timeout-minutes: 150
+    # iPhone pieces take 125 to 150 minutes on GitHub (waits scaled by
+    # CI_SLOW, one retry per failed test). With a limit of 150, passing ones
+    # were cut before the end (December 25 and 26).
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
