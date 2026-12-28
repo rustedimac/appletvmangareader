@@ -93,6 +93,9 @@ struct MacMainView<Page: View>: View {
         .environment(\.macNamesListsInSidebar, true)
         .onChange(of: MacLists.shared.naming) { _, list in if list != nil { columns = .all } }
         .background { MacSceneReader { MacCommands.mainScene = $0 } }
+        // Read on, or another reader or filter: the Dock menu says it as he looks there.
+        .onChange(of: [model.activeProfile.id.uuidString, model.contentFilterKey], initial: true) { MacRecents.fillDock(model) }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("NSApplicationDidResignActiveNotification"))) { _ in MacRecents.fillDock(model) }
         // As in Safari and Finder, beside Go > Back's ⌘←. Here only: in a
         // reading window ⌘[ is Previous Chapter.
         .background {
@@ -102,6 +105,7 @@ struct MacMainView<Page: View>: View {
                 .accessibilityHidden(true)
         }
         .onAppear {
+            MacRecents.openWindow = openWindow
             MacBarPlace.inset = 0 // a new window view starts with its sidebar
             // Made again after a lock or a profile: `tab` alone doesn't say which server.
             // A section asked for from a reading window comes first.

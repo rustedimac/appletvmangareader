@@ -68,6 +68,11 @@ extension EnvironmentValues {
     /// The Mac, outside full screen: the bars are rows above and below the
     /// page, always there, and never cover it.
     @Entry var readerBarsDocked = false
+    /// The bars look like those rows: also in full screen, where they come in
+    /// over the page from its top and bottom edge (`ReaderStrips`).
+    @Entry var readerBarsAreRows = false
+    /// They're away, past those edges.
+    @Entry var readerRowsAreAway = false
     /// What those rows stand on: the page's own background.
     @Entry var readerBarGround = Color.clear
 }

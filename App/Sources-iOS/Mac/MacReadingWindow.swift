@@ -257,12 +257,14 @@ final class MacReadingWindowModel {
     @ObservationIgnored var lookUp: (() -> Void)?
     /// A click with Look Up's card open.
     @ObservationIgnored var lookUpNext: (() -> Void)?
+    /// Highlights the words picked in a PDF.
+    @ObservationIgnored var highlight: (() -> Void)?
     /// Closes a card at a word (`macWordCard`): a highlight's at every click, Look
     /// Up's at one beside the page. On the page it may go on to another word.
     @ObservationIgnored var closeCard: ((_ isOnPage: Bool) -> Void)?
 
     func pressed(_ at: CGPoint, in size: CGSize) {
-        let bar = docksBars ? ReaderBarMetrics.dockedHeight : 0
+        let bar = barsAreRows ? ReaderBarMetrics.dockedHeight : 0
         let page = CGRect(x: sides.leading, y: bar, width: size.width - sides.width, height: size.height - bar - (isSmall ? 0 : bar))
         closeCard?(page.contains(at))
     }
@@ -296,6 +298,8 @@ final class MacReadingWindowModel {
     /// The bars are rows beside the page (`readerBarsDocked`). In full screen
     /// only while a panel is open: they stay then, and would cover the page.
     var docksBars: Bool { (!isFullScreen || !panels.isEmpty) && !space.isWords }
+    /// In full screen they lie over the page as they come, a book's text clear of them.
+    var barsAreRows: Bool { docksBars || isFullScreen && !space.isWords }
     @ObservationIgnored private var fullScreenBars = FullScreenBars(pointer: .zero)
 
     private var spaceKey: String { "mac.space.\(series)" }
@@ -432,12 +436,12 @@ final class MacReadingWindowModel {
     }
 
     private var isOnBar: Bool {
-        isPointer(within: isFullScreen ? 2 * ReaderBarMetrics.height : ReaderBarMetrics.dockedHeight)
+        isPointer(within: ReaderBarMetrics.dockedHeight)
     }
 
     /// Full screen: a drag here is the slider's, not the text's under it.
     var isOnBarOverPage: Bool {
-        isFullScreen && bars > 0 && isPointer(within: ReaderBarMetrics.height + Space.s)
+        isFullScreen && bars > 0 && isPointer(within: ReaderBarMetrics.dockedHeight)
     }
 
     /// Of the top, or of the bottom, where a small window has no bar.
@@ -455,7 +459,8 @@ final class MacReadingWindowModel {
     func empty() {
         rest?.cancel()
         reader = nil
-        (close, lookUp, lookUpNext, closeCard, readAloud, showBars, isText) = (nil, nil, nil, nil, nil, nil, nil)
+        (close, lookUp, lookUpNext, highlight, closeCard) = (nil, nil, nil, nil, nil)
+        (readAloud, showBars, isText) = (nil, nil, nil)
     }
 
     private func applyButtons() {
@@ -488,6 +493,7 @@ private struct MacReaderHandover: ViewModifier {
     let bars: Binding<Bool>
     let close: () -> Void
     @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
         content
@@ -495,6 +501,9 @@ private struct MacReaderHandover: ViewModifier {
                 window?.reader = reader
                 window?.showBars = { bars.wrappedValue = $0 }
                 window?.close = close
+            }
+            .onChange(of: reader?.chapter.0.id, initial: true) {
+                if let reader { MacRecents.opened(reader.chapter.0, of: reader.chapter.0.seriesRef, model) }
             }
             // The + key without Shift: the menu has only ⌘+.
             .background {
@@ -551,6 +560,7 @@ struct MacReadingWindow: View {
         .environment(\.readerIsInWindow, true)
         .environment(\.readerBarIsSmall, window.isSmall)
         .environment(\.readerBarsDocked, window.docksBars)
+        .environment(\.readerBarsAreRows, window.barsAreRows)
         // A small window reads as an iPhone does, a larger one as an iPad.
         .environment(\.horizontalSizeClass, window.isSmall ? .compact : .regular)
         .focusedSceneValue(\.readingWindow, window)
@@ -565,6 +575,7 @@ struct MacReadingWindow: View {
         .background {
             MacSceneReader { scene in
                 MacReaders.shared.windowOpened(reading)
+                MacRecents.openWindow = openWindow
                 Task { await window.attach(scene) }
             }
         }
@@ -597,6 +608,7 @@ struct MacReadingWindow: View {
             for window in scene.windows { window.rootViewController = nil }
             self.window.empty()
             MacReaders.shared.windowClosed(reading)
+            MacRecents.fillDock(model)
         }
     }
 
