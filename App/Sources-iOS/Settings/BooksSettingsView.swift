@@ -21,7 +21,7 @@ struct BooksSettingsView: View {
                     .settingsInfoText()
                     .accessibilityIdentifier("books.about")
                 if let count {
-                    Text(count == 1 ? "1 book" : "\(count) books")
+                    Text(count == 1 ? "1 book" : "\(count.formatted()) books")
                         .foregroundStyle(.secondary)
                         .settingsInfoText()
                         .accessibilityIdentifier("books.summary")

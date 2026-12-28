@@ -367,7 +367,7 @@ struct UpdatesSection: View {
         let count = updates.chapterCount
         return HStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text("\(count == 1 ? "1 new chapter" : "\(count) new chapters") in \(updates.count) series")
+                Text("\(count == 1 ? "1 new chapter" : "\(count.formatted()) new chapters") in \(updates.count.formatted()) series")
                     .font(AppFont.ui(.headline))
                     .accessibilityIdentifier("updates.count")
                 Text(checkedLine)
@@ -511,7 +511,7 @@ struct UpdatesSection: View {
             let unfinished = downloads.entries(of: ref).filter { ids.contains($0.key.chapterID) && $0.state != .complete }
                 .map(\.key)
             let count = update.chapters.count
-            ChapterDownloadButton(title: "\(count == 1 ? "1 new chapter" : "\(count) new chapters") of \(update.series.title)",
+            ChapterDownloadButton(title: "\(count == 1 ? "1 new chapter" : "\(count.formatted()) new chapters") of \(update.series.title)",
                                   identifier: "updates.download.\(ref.seriesID)",
                                   state: .combined(downloadStates(update)),
                                   download: { run { try await model.downloadNewChapters([update]) } },

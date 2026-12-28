@@ -125,14 +125,14 @@ public struct ChapterNotification: Equatable, Sendable {
         guard let first = rows.first else { return nil }
         self.rows = rows
         let count = rows.reduce(0) { $0 + $1.chapters.count }
-        let chapters = count == 1 ? "1 new chapter" : "\(count) new chapters"
+        let chapters = count == 1 ? "1 new chapter" : "\(count.formatted()) new chapters"
         if rows.count == 1 {
             headline = chapters
             title = names ? first.series.title : chapters
             body = names ? first.summaryLine : "In one of your favorites"
             return
         }
-        headline = "\(chapters) in \(rows.count) series"
+        headline = "\(chapters) in \(rows.count.formatted()) series"
         title = headline
         let titles = rows.map(\.series.title)
         body = if !names { "In your favorites" }

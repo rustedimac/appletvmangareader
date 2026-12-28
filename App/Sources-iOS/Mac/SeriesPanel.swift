@@ -106,7 +106,7 @@ private struct DetailsEdge: View {
                     point()
                 })
             .gesture(MacDoubleClick {
-                set(DetailsBeside.start)
+                DetailsWidth.shared.wanted = DetailsBeside.start // whole, also on a page too narrow for it
                 DetailsWidth.shared.save()
             })
             .accessibilityElement()
@@ -428,14 +428,15 @@ extension SeriesDetailContent {
                     fact("Lists", model.readingLists.filter { $0.contains(series.ref) }.map(\.name).joined(separator: ", "))
                     fact("Language", detail.language.flatMap(SeriesFacts.languageName))
                     fact("Year", detail.releaseYear.map(String.init))
-                    fact("Rating", detail.rating.map { "\($0.formatted(.number.precision(.fractionLength(0...1)))) of 5" })
                     fact("Age Rating", detail.facts.ageRating)
                     fact("Groups", ReleaseGroups.groups(in: detail.chapters).map(\.name).joined(separator: ", "))
-                    if !detail.webLinks.isEmpty {
+                    // Some servers pass on any address, also another app's.
+                    let links = detail.webLinks.filter { ["http", "https"].contains($0.scheme?.lowercased()) }
+                    if !links.isEmpty {
                         GridRow {
                             Text("Links").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
                             VStack(alignment: .leading, spacing: Space.xxs) {
-                                ForEach(detail.webLinks, id: \.self) { url in
+                                ForEach(links, id: \.self) { url in
                                     Button(url.host()?.replacing(/^www\./, with: "") ?? url.absoluteString) { UIApplication.shared.open(url) }
                                         .buttonStyle(.plain)
                                         .foregroundStyle(.tint)

@@ -232,7 +232,7 @@ struct MacSidebar: View {
     /// `server`: nil for the Servers page, where one is added.
     private func openSettings(_ server: ServerConfig?) {
         settingsPage = .servers
-        MacServerSettings.shared.asked = server
+        MacServerSettings.shared.request = .init(server: server?.id)
         openWindow(id: MacWindow.settings, value: MacWindow.settings)
     }
 
