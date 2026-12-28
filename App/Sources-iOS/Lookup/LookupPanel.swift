@@ -165,7 +165,7 @@ struct LookupPanel: View {
                         Label(text(.shareText), panelImage: "square.and.arrow.up")
                     }
                     .accessibilityIdentifier("lookup.share.text")
-                    if !featureAccess.isUnlocked(.sharePanel) {
+                    if hasPagePicture, !featureAccess.isUnlocked(.sharePanel) {
                         Text("\(text(.sharePanel)): \(FeatureAccessChoice.lockedLabel)")
                             .accessibilityIdentifier("lookup.share.locked")
                     }
@@ -213,12 +213,15 @@ struct LookupPanel: View {
         }
     }
 
+    /// Text of a book or a PDF has no picture of its page to cut a panel from.
+    private var hasPagePicture: Bool { lookup.selection.map { lookup.picture(of: $0.page) != nil } ?? false }
+
     /// Share Panel (docs/LOOKUP.md, "Share Panel"): the panel around the
     /// bubble on a card. It asks the feature gate; where it's locked the
     /// button isn't shown and the sentence's menu says so in one line.
     @ViewBuilder
     private func sharePanelButton() -> some View {
-        if featureAccess.isUnlocked(.sharePanel) {
+        if hasPagePicture, featureAccess.isUnlocked(.sharePanel) {
             Button {
                 panelDraft = lookup.sharePanelDraft()
             } label: {
