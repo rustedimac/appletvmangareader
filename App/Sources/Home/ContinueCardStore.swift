@@ -25,6 +25,11 @@ final class ContinueCardStore {
 
     func detail(for key: Key) -> SeriesDetail? { details[key] }
 
+    /// A series loaded for something else: a card that shows it is current.
+    func note(_ detail: SeriesDetail, for key: Key) {
+        if let shown = details[key], shown != detail { details[key] = detail }
+    }
+
     /// Loads (or reloads) `key`'s detail, or waits for the load already
     /// under way. A failure keeps what's there: the card then shows the
     /// series without its chapter line.

@@ -176,6 +176,9 @@ extension AppModel {
         count.authors = detail.authors
         seriesCounts.record(count, for: summary.ref)
         noteProgress(of: detail, for: summary.ref)
+        #if targetEnvironment(macCatalyst)
+        continueCards.note(detail, for: .init(profile: activeProfile.id, series: summary.ref))
+        #endif
         var prefs = browsePreferences
         let before = prefs.caughtUp
         prefs.noteCaughtUp(detail, summary: summary, now: Date())

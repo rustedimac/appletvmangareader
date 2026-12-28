@@ -697,6 +697,8 @@ struct SeriesShelf: View {
     var removesFrom: HomeRowKind = .continueReading
     /// When set, the line under each title (`SeriesPoster.captionOverride`).
     var caption: ((SeriesSummary) -> String?)? = nil
+    /// A poster came on screen.
+    var onShow: ((SeriesSummary) -> Void)? = nil
     /// Lets the page move focus to a poster (the first search result).
     var focus: FocusState<SeriesRef?>.Binding? = nil
     /// When set, the row has See All, which opens the row as a grid: on
@@ -722,7 +724,8 @@ struct SeriesShelf: View {
         // as it's picked (Customize Home or a library's Sort & View).
         let density = model.gridDensity.fitting(textSize)
         let width = posterWidth(density, shelf: shelfWidth)
-        VStack(alignment: .leading, spacing: 8) {
+        // The Mac: 12 pt from the title to the covers, with the padding below.
+        VStack(alignment: .leading, spacing: Platform.isMac ? Space.xs : 8) {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
                 // The lead (Apple TV's wide Continue Reading card) sits
@@ -738,6 +741,7 @@ struct SeriesShelf: View {
                                          removesFrom: removesFrom,
                                          focus: focus, captionOverride: caption?(item))
                                 .modifier(MacShelfPoster { posterWidth(density, shelf: $0) })
+                                .onAppear { onShow?(item) }
                         }
                         #if os(tvOS)
                         if let onSeeAll {
@@ -758,6 +762,9 @@ struct SeriesShelf: View {
             }
             .scrollIndicators(.never)
             .scrollClipDisabled()
+            #if targetEnvironment(macCatalyst)
+            .modifier(MacShelfArrows(spacing: density.spacingPoints) { posterWidth(density, shelf: $0) })
+            #endif
             #if os(iOS)
             // Not on the Mac (`MacShelfPoster`).
             .onGeometryChange(for: CGFloat.self) { Platform.isMac ? 0 : $0.size.width } action: { shelfWidth = $0 }
@@ -809,6 +816,22 @@ private struct MacShelfPoster: ViewModifier {
     }
 }
 
+#if targetEnvironment(macCatalyst)
+/// `macRowArrows` for posters, whose width comes from the shelf's.
+private struct MacShelfArrows: ViewModifier {
+    let spacing: CGFloat
+    let width: (CGFloat) -> CGFloat
+    @State private var shelf: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        let poster = width(shelf)
+        content
+            .macRowArrows(step: poster + spacing, middle: Space.s + poster * 0.75)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { shelf = $0 }
+    }
+}
+#endif
+
 /// A row's title over its posters or cards. iPhone and iPad: when the row
 /// can open full screen, See All sits at the trailing edge, on the same
 /// line as the title and ending on the screen margin like the posters below
@@ -821,17 +844,44 @@ struct ShelfHeader: View {
     let identifier: String
     var onSeeAll: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var textSize
+    #if targetEnvironment(macCatalyst)
+    @State private var isPointedAt = false
+    #endif
+
+    private var text: some View {
+        Text(title)
+            .font(AppFont.ui(.headline))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("shelf.\(identifier)")
+    }
 
     var body: some View {
         let row = textSize.stacksRows
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.m))
         row {
-            Text(title)
-                .font(AppFont.ui(.headline)).foregroundStyle(.secondary)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("shelf.\(identifier)")
-            #if !os(tvOS)
+            #if targetEnvironment(macCatalyst)
+            // The heading opens everything in the row.
+            if let onSeeAll {
+                Button(action: onSeeAll) {
+                    HStack(spacing: Space.xs) {
+                        text
+                        Image(panelName: "chevron.right").imageScale(.small) // row-ok: a link on a row header, not a list row
+                    }
+                    .foregroundStyle(isPointedAt ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .onHover { isPointedAt = $0 }
+                .accessibilityLabel("See All \(title)")
+                .accessibilityIdentifier("shelf.seeAll.\(identifier)")
+            } else {
+                text.foregroundStyle(.secondary)
+            }
+            #else
+            text.foregroundStyle(.secondary)
+            #endif
+            #if !os(tvOS) && !targetEnvironment(macCatalyst)
             if let onSeeAll {
                 Spacer(minLength: 0)
                 seeAll(onSeeAll)
@@ -840,7 +890,7 @@ struct ShelfHeader: View {
         }
     }
 
-    #if !os(tvOS)
+    #if !os(tvOS) && !targetEnvironment(macCatalyst)
     @ViewBuilder private func seeAll(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Space.xs) {

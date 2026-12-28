@@ -41,6 +41,7 @@ struct HomeGlanceRow: View {
                     chips(glance, recap, updates, wraps: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, Platform.isMac ? Space.s : 0) // to the next heading as far as from a row of covers
             }
             #else
             chips(glance, recap, updates)
@@ -112,7 +113,9 @@ struct HomeGlanceRow: View {
         } label: {
             HStack(spacing: Space.xs) {
                 if let daily = glance.daily {
-                    ProgressRing(fraction: daily.fraction, diameter: HomeGlanceMetrics.ring)
+                    ProgressRing(fraction: daily.fraction, diameter: HomeGlanceMetrics.ring,
+                                 // The track is the pill's own grey.
+                                 track: Platform.isMac ? .primary.opacity(0.2) : AppColor.progressTrack)
                 }
                 // Wrapped, "3-day" stays on one line.
                 Text(wraps ? line.replacingOccurrences(of: "-", with: "\u{2011}") : line)

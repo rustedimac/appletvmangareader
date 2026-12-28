@@ -18,11 +18,12 @@ struct ProgressRing: View {
     var diameter: CGFloat = 14
     var lineWidth: CGFloat?
     var closesWithDot = false
+    var track = AppColor.progressTrack
 
     var body: some View {
         let line = lineWidth ?? diameter * CompletionMotion.lineWidth / CompletionMotion.diameter
         ZStack {
-            Circle().inset(by: line / 2).stroke(AppColor.progressTrack, lineWidth: line)
+            Circle().inset(by: line / 2).stroke(track, lineWidth: line)
             Circle().inset(by: line / 2)
                 .trim(from: 0, to: min(max(fraction, 0), 1))
                 .stroke(AppColor.progressOnPage, style: StrokeStyle(lineWidth: line, lineCap: .butt))
