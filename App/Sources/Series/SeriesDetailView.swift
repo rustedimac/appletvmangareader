@@ -2047,7 +2047,6 @@ struct SeriesDetailContent: View {
             undo = made(.unread, v.chapters.filter { $0.isRead || $0.lastPageRead > 0 }, ids: Set(v.chapters.map(\.id)))
             markUnread(v.chapters)
         }
-        guard !Platform.isTV else { return }
         model.offerUndo(mark.notice, of: [undo], then: load)
     }
 

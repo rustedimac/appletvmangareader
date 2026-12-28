@@ -449,7 +449,9 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   moves by the covers that fit, less one. A heading opens everything in its row.
 - Continue Reading says where he is ("Chapter 3, page 14 of 20", MangaCore `placeLine`),
   the other rows the author. The server is named only where two have the same title.
-  Each cover asks for its place once (`peek`); after that it follows what else loads it.
+  Each cover asks for its place once (`peek`), and again when Home's reload brings the
+  series back changed, as after reading on another device. In between it follows what
+  else loads it.
 
 ## What the Mac leaves out
 

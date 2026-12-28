@@ -741,7 +741,7 @@ struct SeriesShelf: View {
                                          removesFrom: removesFrom,
                                          focus: focus, captionOverride: caption?(item))
                                 .modifier(MacShelfPoster { posterWidth(density, shelf: $0) })
-                                .onAppear { onShow?(item) }
+                                .task(id: item) { onShow?(item) }
                         }
                         #if os(tvOS)
                         if let onSeeAll {

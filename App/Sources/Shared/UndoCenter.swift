@@ -173,7 +173,7 @@ extension AppModel {
     /// `then` when they're back.
     func offerUndo(_ text: String, of marks: [ReadMark], first: @escaping @MainActor () -> Void = {},
                    then: @escaping @MainActor () async -> Void = {}) {
-        guard let kind = marks.first?.undo.kind else { return }
+        guard !Platform.isTV, let kind = marks.first?.undo.kind else { return }
         // A series read on since loses only its own part.
         undoCenter.post(text, as: kind == .read ? "Mark as Read" : "Mark as Unread",
                         isStill: { [weak self] in marks.contains { self?.isStill($0) == true } }) { [weak self] in

@@ -282,20 +282,21 @@ struct HomeView: View {
             let server = row.hasTwin(of: series) ? model.state.server(series.ref.serverID)?.name : nil
             if isContinue, !model.asksPIN(toOpen: series),
                let detail = model.continueCards.detail(for: .init(profile: model.activeProfile.id, series: series.ref)) {
-                return detail.placeLine(server: server)
+                return detail.filtered(by: model.releaseChoice(for: series.ref)).placeLine(server: server)
             }
             let line = isContinue ? nil : series.authorLine
             return [line, server].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         }
     }
 
-    /// Asked once for each cover that comes on screen; after that it follows
-    /// what else loads the series (`noteSeriesDetail`).
+    /// Asked for a cover that comes on screen, and again only once Home's own
+    /// reload says the series was read on (`needsPlace`); between those it
+    /// follows what else loads the series (`noteSeriesDetail`).
     private var loadPlace: ((SeriesSummary) -> Void)? {
         #if targetEnvironment(macCatalyst)
         return { [model] series in
             let key = ContinueCardStore.Key(profile: model.activeProfile.id, series: series.ref)
-            guard !model.asksPIN(toOpen: series), model.continueCards.detail(for: key) == nil else { return }
+            guard !model.asksPIN(toOpen: series), model.continueCards.needsPlace(series, for: key) else { return }
             Task { await model.continueCards.refresh(key) { try await model.peek(series.ref) } }
         }
         #else
