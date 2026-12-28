@@ -72,57 +72,26 @@ struct DetailsColumn: View {
         let width = DetailsWidth.shared.shown(on: page)
         SeriesPanel(page: page)
             .frame(width: width)
-            .overlay(alignment: .leading) { DetailsEdge(page: page).offset(x: -DetailsEdge.width / 2) }
+            .overlay(alignment: .leading) { edge.offset(x: -MacDragEdge.width / 2) }
             .onChange(of: (width / 40).rounded(.down) * 40, initial: true) { page.besideStep = $1 }
     }
-}
 
-/// The line between the covers and the details, 8 pt wide to the pointer.
-private struct DetailsEdge: View {
-    static let width: CGFloat = 8
-    let page: MacSeriesPage
-    /// How wide they were when the drag began.
-    @State private var from: Double?
-    @State private var isOver = false
-
-    var body: some View {
-        Color.clear
-            .frame(width: Self.width)
-            .contentShape(Rectangle())
-            .onContinuousHover { hover in
-                if case .active = hover { isOver = true } else { isOver = false }
-                point()
-            }
-            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
-                .onChanged { drag in
-                    let from = from ?? DetailsWidth.shared.shown(on: page)
-                    self.from = from
-                    set(from - drag.translation.width)
-                    point()
-                }
-                .onEnded { _ in
-                    from = nil
-                    DetailsWidth.shared.save()
-                    point()
-                })
-            .gesture(MacDoubleClick {
-                DetailsWidth.shared.wanted = DetailsBeside.start // whole, also on a page too narrow for it
-                DetailsWidth.shared.save()
-            })
-            .accessibilityElement()
-            .accessibilityLabel("Width of the details")
-            .accessibilityValue("\(Int(DetailsWidth.shared.shown(on: page))) points")
-            .accessibilityAdjustableAction { direction in
-                set(DetailsWidth.shared.shown(on: page) + (direction == .increment ? 40 : -40))
-                DetailsWidth.shared.save()
-            }
-            .accessibilityIdentifier("beside.edge")
-    }
-
-    private func set(_ width: Double) { DetailsWidth.shared.wanted = DetailsBeside.width(wanted: width, page: page.width) }
-
-    private func point() {
-        if isOver || from != nil { MacBridge.shared?.setResizePointer() } else { MacBridge.shared?.setTextPointer(false) }
+    private var edge: some View {
+        let widths = DetailsWidth.shared
+        return MacDragEdge(label: "Width of the details") {
+            widths.shown(on: page)
+        } drag: {
+            // A page too narrow for the width shows less, and only a drag that
+            // changes something changes it.
+            let new = DetailsBeside.width(wanted: $0, page: page.width)
+            if new != widths.shown(on: page) { widths.wanted = new }
+        } end: {
+            widths.save()
+        } reset: {
+            widths.wanted = DetailsBeside.start
+            widths.save()
+        }
+        .accessibilityIdentifier("beside.edge")
     }
 }
 
