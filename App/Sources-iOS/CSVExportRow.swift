@@ -19,7 +19,7 @@ struct CSVExportRow: View {
             problem = nil
             exporting = CSVDocument(text: text())
         } label: {
-            Label("Export \(name)", panelImage: "square.and.arrow.up")
+            Label("Export \(name)\(Platform.isMac ? "…" : "")", panelImage: "square.and.arrow.up")
         }
         .settingsRow(id)
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),

@@ -80,6 +80,8 @@ struct MacSettingsWindow: View {
     @State private var isOnFirstPage = true
     @State private var server: ServerConfig.ID?
     @State private var finder = MacSettingsFinder()
+    /// The result that was opened, until the text changes.
+    @State private var openedResult: MacSettingsEntry.ID?
     @AppStorage(MacReaderPartPicker.key) private var readerPart = ReaderPart.allReaders
 
     private var pages: [MacSettingsPage] { MacSettingsPage.available(isGuest: model.isGuest) }
@@ -138,6 +140,7 @@ struct MacSettingsWindow: View {
         .windowMinimum(CGSize(width: MacWindowMetrics.settings.width, height: 480), fixesWidth: true)
         .windowTitle((page ?? .reader).title)
         .focusedSceneValue(\.macSettings, finder)
+        .onChange(of: finder.text) { openedResult = nil }
         .background(SceneSessionReader(session: $session))
         .onChange(of: MacServerSettings.shared.request, initial: true) {
             guard let request = $1 else { return }
@@ -160,27 +163,26 @@ struct MacSettingsWindow: View {
         let found = found
         let places = found.map(\.place).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         if found.isEmpty {
-            Text("No settings found").font(TextStyle.detail).foregroundStyle(Color(uiColor: .secondaryLabel)).padding(.horizontal, Space.m)
+            resultHeading("No settings found")
         }
         ForEach(places, id: \.self) { place in
             Group {
-                Text(place)
-                    .font(TextStyle.detail)
-                    .foregroundStyle(Color(uiColor: .secondaryLabel))
-                    .padding(.horizontal, Space.m)
-                    .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow, alignment: .bottomLeading)
-                    .accessibilityAddTraits(.isHeader)
+                resultHeading(place).accessibilityAddTraits(.isHeader)
                 ForEach(found.filter { $0.place == place }) { entry in
+                    let isOpened = entry.id == openedResult
                     Button { open(entry) } label: {
                         Text(entry.title)
                             .lineLimit(1) // full-text: tooltip
                             .padding(.horizontal, Space.m)
                             .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow, alignment: .leading)
+                            .foregroundStyle(isOpened ? AppColor.onTintSoft : Color(uiColor: .label))
+                            .background(isOpened ? AppColor.tintSoft : .clear, in: RoundedRectangle(cornerRadius: Radius.small))
                             .hoverFill(RoundedRectangle(cornerRadius: Radius.small))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .help(entry.title)
+                    .accessibilityAddTraits(isOpened ? .isSelected : [])
                     .accessibilityIdentifier("mac.settings.found.\(entry.id)")
                 }
             }
@@ -188,10 +190,20 @@ struct MacSettingsWindow: View {
         }
     }
 
+    private func resultHeading(_ text: String) -> some View {
+        Text(text)
+            .font(TextStyle.detail)
+            .foregroundStyle(Color(uiColor: .secondaryLabel))
+            .padding(.horizontal, Space.m)
+            .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow, alignment: .bottomLeading)
+            .listRowInsets(EdgeInsets())
+    }
+
     private func open(_ entry: MacSettingsEntry) {
         if let part = entry.reader { readerPart = part }
         if entry.part == .servers { server = nil }
         saved = entry.part
+        openedResult = entry.id
         MacSettingsReveal.shared.show(entry)
     }
 

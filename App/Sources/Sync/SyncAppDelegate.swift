@@ -36,6 +36,8 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
     @objc private func showShortcuts() { MacRecents.openWindow?(id: MacWindow.shortcuts, value: MacWindow.shortcuts) }
 
     @objc private func showDiagnostics() {
+        // It names the servers: first who's reading, in the main window.
+        guard model != nil else { MacRecents.openWindow?(id: MacWindow.main, value: MacWindow.main); return }
         UserDefaults.standard.set(MacSettingsPage.diagnostics.rawValue, forKey: MacSettingsPage.key)
         MacRecents.openWindow?(id: MacWindow.settings, value: MacWindow.settings)
     }

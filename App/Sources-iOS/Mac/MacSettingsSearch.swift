@@ -169,8 +169,8 @@ struct MacSettingsEntry: Identifiable {
 
     private static let rest = [
         owner(.history, "settings.readingGoals", "Reading Goals", "streak minutes daily"),
-        owner(.history, "settings.exportReadingLog", "Export Reading Log", "csv"),
-        owner(.history, "settings.exportFinishedBooks", "Export Finished Books", "csv storygraph"),
+        owner(.history, "settings.exportReadingLog", "Export Reading Log…", "csv"),
+        owner(.history, "settings.exportFinishedBooks", "Export Finished Books…", "csv storygraph"),
         owner(.history, "settings.showStats", "Show Stats", "statistics"),
         owner(.history, "settings.pauseStats", "Pause Stats", "statistics private incognito"),
         owner(.history, "settings.clearHistory", "Clear History and Stats…", "delete remove"),
@@ -210,10 +210,12 @@ final class MacSettingsReveal {
     }
 
     fileprivate func scroll(_ page: ScrollViewProxy) async {
-        guard let entry else { return }
-        self.entry = nil
-        // The page may have come a moment ago.
+        guard entry != nil else { return }
+        // The page may have come a moment ago; the one it replaces is cancelled
+        // meanwhile and must leave the request to it.
         try? await Task.sleep(for: .milliseconds(120))
+        guard !Task.isCancelled, let entry else { return }
+        self.entry = nil
         for row in [entry.under, entry.row].compactMap({ $0 }) { page.scrollTo(row, anchor: .center) }
         try? await Task.sleep(for: .milliseconds(120))
         let row = present.contains(entry.row) ? entry.row : entry.under ?? entry.row
