@@ -127,8 +127,9 @@ struct MacMainView<Page: View>: View {
                 follow(tab)
             }
         }
-        .onChange(of: place) { _, new in
+        .onChange(of: place) { old, new in
             guard let new else { return }
+            if old != .home { MacPages.shared.cameFromHome = false }
             // The page changes at once; its bar blurred the title away and back.
             UIView.setAnimationsEnabled(false)
             Task {

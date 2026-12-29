@@ -273,6 +273,10 @@ struct BookReaderView: View {
                             guard let session, let pictureViewer else { return false }
                             return session.isText(at: pictureViewer.convert($0, from: nil), in: pictureViewer)
                         }
+                        window?.highlightAtPointer = { [weak session, weak pictureViewer, weak window] in
+                            guard let session, let pictureViewer, let window else { return nil }
+                            return session.highlight(at: pictureViewer.convert(window.pointer, from: nil), in: pictureViewer)
+                        }
                         window?.readAloud = { atPointer { await session.readAloud(from: $0, in: pictureViewer) } }
                     }
                     #endif

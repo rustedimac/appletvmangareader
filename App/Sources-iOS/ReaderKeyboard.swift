@@ -24,8 +24,7 @@ extension View {
                     guard isActive else { return nil }
                     // The Mac has no tool picker, so the keys stay here: Escape
                     // stops annotating, before it would zoom out.
-                    if Platform.isMac, yieldsKeys, !covered {
-                        guard key == .escape else { return nil }
+                    if Platform.isMac, yieldsKeys, !covered, key == .escape {
                         onClose()
                         return .back
                     }
@@ -207,7 +206,8 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         view.pickedText = pickedText
         view.takeKeys()
         #if targetEnvironment(macCatalyst)
-        context.coordinator.cameToFront(context.environment[MacReadingWindowModel.self]?.timesInFront ?? 0)
+        view.reading = context.environment[MacReadingWindowModel.self]
+        context.coordinator.cameToFront(view.reading?.timesInFront ?? 0)
         #endif
     }
 
@@ -220,6 +220,9 @@ struct ReaderKeyCatcher: UIViewRepresentable {
     final class CatcherView: UIView {
         weak var coordinator: Coordinator?
         var takesKeys = true
+        #if targetEnvironment(macCatalyst)
+        weak var reading: MacReadingWindowModel?
+        #endif
 
         override init(frame: CGRect) {
             super.init(frame: frame)
@@ -283,6 +286,13 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         // The reader's keys stop here; any other key goes on up the chain.
         override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
             let others = presses.filter { press in
+                #if targetEnvironment(macCatalyst)
+                if let types = reading?.typesNumber, let key = press.key, key.modifierFlags.isDisjoint(with: [.command, .control, .alternate]),
+                   key.characters.count == 1, "0123456789.".contains(key.characters) {
+                    types(key.characters)
+                    return false
+                }
+                #endif
                 guard let key = press.key, let mapped = ReaderKeyboard.key(for: key) else { return true }
                 coordinator?.keyDown(mapped.key, shift: mapped.shift)
                 return false

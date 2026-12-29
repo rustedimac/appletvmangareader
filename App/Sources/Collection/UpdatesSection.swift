@@ -219,25 +219,36 @@ struct UpdatesSection: View {
         return MacTable(columns: [.series, .new] + (model.servers.count > 1 ? [.server] : []) + [.arrived], place: place,
                         lines: TableLine.make(lines, day: place.sorted == .arrived ? { $0.update.newestArrival } : nil)) { line, columns in
             if let chapter = line.chapter {
-                MacTableCells(columns: columns, height: MacTableMetrics.row, isSelected: false) { column in
-                    switch column {
-                    case .new: MacCellLink(title: chapter.title.isEmpty ? "Chapter" : chapter.title) { read(chapter, of: line.update) }
-                    case .arrived: Text(chapter.arrivedAt.map { TableDay.text($0, underHeading: place.sorted == .arrived) } ?? "")
-                    default: Text("")
-                    }
-                }
-                .accessibilityIdentifier("updates.chapter.\(chapter.id)")
+                var alone = line.update
+                let _ = alone.chapters = [chapter]
+                MacUpdatesChapter(update: alone, chapter: chapter, columns: columns,
+                                  when: chapter.arrivedAt.map { TableDay.text($0, underHeading: place.sorted == .arrived) } ?? "",
+                                  picked: { slots in
+                                      found.compactMap { update in
+                                          let items = slots.filter { $0.ref == update.id }.compactMap(\.item)
+                                          var some = update
+                                          if !items.contains("") { some.chapters = update.chapters.filter { items.contains($0.id) } }
+                                          return items.isEmpty ? nil : some
+                                      }
+                                  }, run: run) { read(chapter, of: line.update) }
             } else {
                 row(line.update, columns, isDated: place.sorted == .arrived)
             }
         }
-        .macBlock(found.map(\.series), isTable: true)
+        .macBlock(lines.map(\.update.series), items: lines.map { $0.chapter?.id ?? "" }, total: found.count, isTable: true)
+        .environment(\.macRows, MacRows(holdsChapters: true, open: { series, item in
+            if let line = lines.first(where: { $0.update.series.ref == series.ref && $0.chapter?.id == item }), let chapter = line.chapter {
+                read(chapter, of: line.update)
+            } else {
+                reading = PlayRequest(series: series)
+            }
+        }))
     }
 
     private func row(_ update: FavoriteUpdate, _ columns: [(column: MacColumn, width: CGFloat)], isDated: Bool) -> some View {
         let names = update.names, isOpen = opened.contains(update.id)
         let when = TableDay.text(update.newestArrival, underHeading: isDated)
-        return MacSeriesRow(series: update.series, columns: columns,
+        return MacSeriesRow(series: update.series, item: "", columns: columns,
                             spoken: [names.first + names.rest, server(update.series) ?? "", when],
                             identifier: "updates.\(update.series.ref.seriesID)") { column in
             switch column {
@@ -572,3 +583,59 @@ enum UpdatesMetrics {
     /// Rows under Likely Next.
     static let upcoming = 10
 }
+
+#if targetEnvironment(macCatalyst)
+/// One of the new chapters under its series: a row like the others.
+private struct MacUpdatesChapter: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.macSeriesPage) private var page
+    @Environment(\.macBlock) private var block
+    /// Only this chapter.
+    let update: FavoriteUpdate
+    let chapter: FavoriteUpdates.Item
+    let columns: [(column: MacColumn, width: CGFloat)]
+    let when: String
+    /// The new chapters of the rows selected; a series' own row has all of its.
+    let picked: (Set<MacSlot>) -> [FavoriteUpdate]
+    let run: (@escaping () async throws -> Void) -> Void
+    let read: () -> Void
+
+    var body: some View {
+        let title = chapter.title.isEmpty ? "Chapter" : chapter.title
+        let isSelected = block.map { page?.selection.isSelected(MacSlot(block: $0, ref: update.series.ref, item: chapter.id)) == true } ?? false
+        MacTableCells(columns: columns, height: MacTableMetrics.row, isSelected: isSelected) { column in
+            switch column {
+            case .new: MacCellLink(title: title, open: read)
+            case .arrived: Text(when)
+            default: Text("")
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title) of \(update.series.title)")
+        .accessibilityIdentifier("updates.chapter.\(chapter.id)")
+        .contextMenu { menu(title, isSelected).menuInk() }
+        .macSelectable(update.series, isRow: true, fill: AppColor.tintFill)
+        .environment(\.macItem, chapter.id)
+    }
+
+    @ViewBuilder private func menu(_ title: String, _ isSelected: Bool) -> some View {
+        if let page, isSelected, page.selectedCount > 1 {
+            let picked = picked(page.selection.selected), count = "\(picked.chapterCount.formatted()) Chapters"
+            actions(picked, mark: "Mark \(count) as Read", download: "Download \(count)")
+        } else {
+            FullTextSection(update.series.title, title)
+            Button(action: read) { Label("Read", panelImage: "book") }
+            MacGoToSeries(series: update.series)
+            Divider()
+            actions([update], mark: "Mark as Read", download: "Download")
+        }
+    }
+
+    @ViewBuilder private func actions(_ updates: [FavoriteUpdate], mark: String, download: String) -> some View {
+        Button { run { try await model.markNewChaptersRead(updates) } } label: { Label(mark, panelImage: "checkmark.circle") }
+        if model.downloads?.canDownload == true {
+            Button { run { try await model.downloadNewChapters(updates) } } label: { Label(download, panelImage: "arrow.down.circle") }
+        }
+    }
+}
+#endif

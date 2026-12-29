@@ -125,7 +125,10 @@ final class MacPages {
         if isDeep != (view.window == nil) { isDeep = view.window == nil }
     }
 
-    var canGoBack: Bool { isDeep || front(MacSearch.self).map { $0.showsAll || !$0.words.isEmpty } == true }
+    /// Updates or Stats was opened from Home's pills: Back leads there.
+    var cameFromHome = false
+
+    var canGoBack: Bool { isDeep || cameFromHome || front(MacSearch.self).map { $0.showsAll || !$0.words.isEmpty } == true }
 
     func front<Value: MacPageActions>(_ kind: Value.Type) -> Value? { shown.last { $0 is Value } as? Value }
 }
@@ -388,7 +391,11 @@ struct MacCommands: Commands {
         guard let root = window.rootViewController, root.presentedViewController == nil else { return }
         // A search over the page goes first.
         if let search = MacPages.shared.front(MacSearch.self), search.showsAll || !search.words.isEmpty { return search.end() }
-        pages(root)?.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
+        if let stack = pages(root) {
+            stack.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
+        } else if MacPages.shared.cameFromHome {
+            MacSeriesRequest.shared.place = .home
+        }
     }
 
     /// The row or the key of the place that's open: its first page, as it was left.
@@ -697,6 +704,32 @@ enum MacReader {
 
 }
 
+/// Right-click on a highlight, on the page and in Contents: what its card has.
+struct BookHighlightMenuItems: View {
+    let session: BookReaderSession
+    let highlight: BookHighlight
+    /// At the pointer: on the page only.
+    var lookUp: (() -> Void)?
+    /// Its card, for the note.
+    let edit: () -> Void
+
+    var body: some View {
+        ForEach(BookHighlightColor.allCases, id: \.self) { color in
+            Toggle(color.title, isOn: Binding(get: { highlight.color == color }, set: { _ in
+                var changed = highlight
+                changed.color = color
+                session.model.setBookHighlight(changed)
+            }))
+        }
+        Divider()
+        Button(highlight.note.isEmpty ? "Add Note…" : "Edit Note…", action: edit)
+        Button("Copy") { UIPasteboard.general.string = highlight.text }
+        if let lookUp, !highlight.text.contains(where: \.isWhitespace) { Button("Look Up", action: lookUp) }
+        Divider()
+        Button("Remove Highlight", role: .destructive) { session.model.removeBookHighlight(highlight) }
+    }
+}
+
 /// Right-click on a page.
 struct MacPageMenu: View {
     let window: MacReadingWindowModel
@@ -717,6 +750,8 @@ struct MacPageMenu: View {
                     Divider()
                     Button("Read Aloud from Here") { window.readAloud?() }
                 }
+            } else if case .book(let session) = reader, let marked = window.highlightAtPointer?() {
+                BookHighlightMenuItems(session: session, highlight: marked, lookUp: window.lookUp) { session.openHighlightID = marked.id }
             } else {
                 page(reader)
             }

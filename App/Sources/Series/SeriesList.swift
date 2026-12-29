@@ -364,10 +364,10 @@ struct SeriesListRow: View {
         case .unread(let n):
             // Information, not a control: plain secondary digits like a
             // mail count, no tinted capsule (the row itself is the button).
-            Text("\(n)")
+            Text(n.formatted())
                 .textStyle(.caption, digits: true)
                 .foregroundStyle(style)
-                .accessibilityLabel("\(n) unread")
+                .accessibilityLabel("\(n.formatted()) unread")
         case .finished:
             Image(panelName: "checkmark.circle.fill")
                 .foregroundStyle(style)

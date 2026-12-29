@@ -1069,7 +1069,7 @@ struct ReaderPageBar: View {
                                 label: isNext ? "Next Page" : "Previous Page") {
             if isStrip { session.scrollStep(forward: !back) } else { session.turn(back ? .left : .right) }
         }
-        .disabled(session.pageTurnsLocked)
+        .disabled(session.isHeld)
     }
 
     /// The bar is clear while the chapter loads and on its end cards; the

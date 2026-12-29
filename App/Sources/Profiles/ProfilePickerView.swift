@@ -9,6 +9,10 @@ struct ProfilePickerView: View {
     @State private var showingManage = false
     /// The profile waiting for its PIN before it opens.
     @State private var unlocking: Profile?
+    #if targetEnvironment(macCatalyst)
+    /// Edit… in a profile's menu.
+    @State private var editing: Profile?
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -56,6 +60,11 @@ struct ProfilePickerView: View {
             // Opened from Settings or Home, Back goes back there; at launch
             // it does nothing, so Back never leaves the app from here.
             .onRemoteExit(perform: backAction)
+            #if targetEnvironment(macCatalyst)
+            .navigationDestination(item: $editing) { profile in
+                PINGate(reason: "Enter the parental PIN to edit this profile.") { ProfileEditorView(editing: profile) }
+            }
+            #endif
             .navigationDestination(item: $unlocking) { profile in
                 ParentalPINEntry(message: "\(profile.name) asks for the parental PIN to open.", opening: profile.id) {
                     unlocking = nil
@@ -82,13 +91,7 @@ struct ProfilePickerView: View {
     @ViewBuilder
     private var profileTiles: some View {
             ForEach(model.state.profiles) { profile in
-                Button {
-                    if model.needsPINToOpen(profile.id) {
-                        unlocking = profile
-                    } else {
-                        open(profile)
-                    }
-                } label: {
+                Button { pick(profile) } label: {
                     VStack(spacing: ProfileTileMetrics.labelSpacing) {
                         ProfileAvatarView(profile: profile, size: ProfileTileMetrics.avatar)
                             #if os(iOS)
@@ -113,7 +116,11 @@ struct ProfilePickerView: View {
                 .buttonStyle(ProfileTileButtonStyle())
                 .focused($focused, equals: profile.id)
                 .accessibilityIdentifier("profilePicker.\(profile.name)")
+                #if targetEnvironment(macCatalyst)
+                .modifier(MacProfileMenu(profile: profile, open: { pick(profile) }) { editing = profile })
+                #else
                 .fullTextMenu(profile.name)
+                #endif
             }
             // Reads with the logins of the profile used last; see GuestSession.
             // Not offered when that profile asks for its PIN to open.
@@ -142,6 +149,10 @@ struct ProfilePickerView: View {
         case .close: return { model.cancelProfilePicker() }
         case .askPIN(let profile): return { unlocking = profile }
         }
+    }
+
+    private func pick(_ profile: Profile) {
+        if model.needsPINToOpen(profile.id) { unlocking = profile } else { open(profile) }
     }
 
     private func open(_ profile: Profile) {

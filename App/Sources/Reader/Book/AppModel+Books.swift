@@ -46,12 +46,13 @@ extension AppModel {
 
     /// Removes a highlight (its note goes with it), with Undo. The server's
     /// copy goes at once; Undo keeps it in the app, to be sent again.
-    func removeBookHighlight(_ highlight: BookHighlight) {
+    func removeBookHighlight(_ highlight: BookHighlight, offersUndo: Bool = true) {
         let profile = activeProfile.id
         update { $0.removeBookHighlight(highlight.id, profile: profile) }
         if let id = highlight.serverID, let sync = highlightSync(highlight) {
             Task { try? await sync.removeBookHighlight(serverID: id) }
         }
+        guard offersUndo else { return }
         offerUndo("Removed the highlight", as: "Remove Highlight",
                   while: { [weak self] in self?.state.bookHighlights(profile: profile).contains { $0.id == highlight.id } }) { [weak self] in
             var back = highlight

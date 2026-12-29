@@ -141,8 +141,14 @@ struct MacSettingsWindow: View {
     @State private var pinLocks = 0
     /// Counts the searches that led from a page inside back to its part.
     @State private var returns = 0
+    @State private var keyTurns = 0
     @State private var session: UISceneSession?
-    @State private var isOnFirstPage = true
+    /// The first page that's on screen. By its stack: another part's comes before
+    /// the last one's goes.
+    @State private var firstPage: String?
+    private var isOnFirstPage: Bool { firstPage != nil }
+    private var stack: String { "\(reader)|\(page.rawValue)|\(pinLocks)|\(returns)" }
+    private var reader: String { "\(model.activeProfile.id)|\(model.isGuest)" }
     @State private var server: ServerConfig.ID?
     @State private var addsServer = false
     @State private var finder = MacSettingsFinder()
@@ -182,6 +188,15 @@ struct MacSettingsWindow: View {
                 }
             }
             .listStyle(.sidebar)
+            // Up and down go through the parts, from a part's first page.
+            .background {
+                MacPageKeys(step: { input, _, _ in
+                    let at = pages.firstIndex(of: page).map { $0 + (input == UIKeyCommand.inputDownArrow ? 1 : input == UIKeyCommand.inputUpArrow ? -1 : 0) }
+                    if isOnFirstPage, let at, pages.indices.contains(at) { show(pages[at]) }
+                }, read: {}, clear: { if isOnFirstPage { close() } }, selectAll: {}, delete: {}, type: { _, _ in }, secondary: { _, _ in },
+                            hasCovers: { finder.text.isEmpty }, turns: keyTurns)
+                    .accessibilityHidden(true)
+            }
             .safeAreaInset(edge: .top, spacing: 0) {
                 MacSettingsField(text: $finder.text, submit: { if let first = found.first { leave { open(first) } } }, asks: finder.asks)
                     .padding(.horizontal, Space.l)
@@ -200,8 +215,8 @@ struct MacSettingsWindow: View {
                     // Not over a page opened here: Add Server may be half
                     // filled in. The first page keeps its shortcut under it.
                     .closesOnEscape { if isOnFirstPage { close() } }
-                    .onAppear { isOnFirstPage = true }
-                    .onDisappear { isOnFirstPage = false }
+                    .onAppear { [stack] in firstPage = stack }
+                    .onDisappear { [stack] in if firstPage == stack { firstPage = nil } }
                     .navigationDestination(for: SettingsRootPage.self) { $0.view() }
                     .navigationDestination(item: shownServer) { id in
                         if let server = model.state.server(id) { ServerSettingsGate(server: server).id(id) }
@@ -209,14 +224,19 @@ struct MacSettingsWindow: View {
                     .navigationDestination(isPresented: $addsServer) { AddServerPage() }
             }
             // A lock also closes what the parental PIN had opened.
-            .id("\(page.rawValue)|\(pinLocks)|\(returns)")
+            .id(stack)
             .onChange(of: model.lockGeneration) { if model.hasParentalPIN { pinLocks += 1 } }
-            .onChange(of: page) { if $1 != .servers { (server, addsServer) = (nil, false) } }
+            .onChange(of: page) {
+                keyTurns += 1 // the row that was clicked has the keys
+                if $1 != .servers { (server, addsServer) = (nil, false) }
+            }
             // A form keeps its own margins here, never the reading column's.
             .environment(\.pageWidth, .infinity)
             .modifier(MacPageNotice())
         }
-        .id("\(model.activeProfile.id)|\(model.isGuest)")
+        .id(reader)
+        // A page inside isn't for the next one who reads.
+        .onChange(of: reader) { (server, addsServer) = (nil, false) }
         .navigationSplitViewStyle(.balanced)
         // Here, not on the detail: pages opened in it get the split view's values.
         .environment(\.isMacSettings, true)

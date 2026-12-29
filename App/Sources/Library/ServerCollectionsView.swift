@@ -17,6 +17,9 @@ struct ServerCollectionsView: View {
     @State private var errorMessage: String?
     /// The grid's measured width (`PosterGridMetrics.fit`); 0 until laid out.
     @State private var gridWidth: CGFloat = 0
+    #if targetEnvironment(macCatalyst)
+    @State private var picks = MacSelection<String>()
+    #endif
 
     var body: some View {
         ScrollView(.vertical) {
@@ -56,8 +59,16 @@ struct ServerCollectionsView: View {
         return LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(items) { item in
                 CollectionPoster(collection: item, server: server, width: fit.posterWidth)
+                    #if targetEnvironment(macCatalyst)
+                    .macPicked(item.collectionID, picks)
+                    #endif
             }
         }
+        #if targetEnvironment(macCatalyst)
+        .modifier(MacKeyPicks(selection: picks, items: items.map { ($0.collectionID, $0.title) }, columns: fit.columns.count) { id in
+            if let item = items.first(where: { $0.collectionID == id }) { MacSeriesRequest.shared.open(item, profile: model.activeProfile.id) }
+        })
+        #endif
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         .padding(.vertical, Platform.isMac ? 0 : 30)
@@ -283,6 +294,7 @@ struct ReadingListView: View {
 
     #if targetEnvironment(macCatalyst)
     @Environment(\.openSeries) private var openSeries
+    @State private var picks = MacSelection<ReadingListEntry.ID>()
     #endif
 
     @State private var entries: [ReadingListEntry] = []
@@ -322,9 +334,17 @@ struct ReadingListView: View {
                     RowCard(tvSpacing: Space.s, separatorLeading: Size.icon + Space.m) {
                         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                             row(entry, position: index + 1)
+                                #if targetEnvironment(macCatalyst)
+                                .macPicked(entry.id, picks)
+                                #endif
                         }
                     }
                     .tvFocusSection()
+                    #if targetEnvironment(macCatalyst)
+                    .modifier(MacKeyPicks(selection: picks, items: entries.map { ($0.id, $0.title) }) { id in
+                        if let entry = entries.first(where: { $0.id == id }) { open(entry) }
+                    })
+                    #endif
                 }
             }
             .padding(.bottom, Space.xl)

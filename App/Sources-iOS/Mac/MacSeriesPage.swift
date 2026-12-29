@@ -232,6 +232,8 @@ final class MacSeriesPage {
 
     private var rows: MacRows? { shown.values.compactMap(\.rows).first }
     var removal: MacRows.Removal? { rows?.remove }
+    /// Updates: what a series' menus do would be more than was picked.
+    var selectsChapters: Bool { rows?.holdsChapters == true && selectedItems.contains { !$0.isEmpty } }
     /// Over the details of the one row selected.
     var aside: AnyView? {
         let items = selectedItems
@@ -325,6 +327,7 @@ final class MacSeriesPage {
     // MARK: Actions
 
     func read(_ series: SeriesSummary?) {
+        isLooking = false
         if let series { reading = PlayRequest(series: series) }
     }
 
@@ -935,8 +938,8 @@ private struct MacActionsOfSelected: View {
         let downloads = model.downloads
         return .init(count: selected.count, isFavorite: selected.allSatisfy { model.isFavorite($0.ref) },
                      isRead: selected.allSatisfy { model.current($0).unreadChapterCount == 0 },
-                     canMark: true,
-                     canDownload: downloads?.canDownload == true && selected.contains {
+                     canMark: !page.selectsChapters,
+                     canDownload: !page.selectsChapters && downloads?.canDownload == true && selected.contains {
                          !BooksLibrary.isBooks($0.ref.serverID) && downloads?.isShowingSavedCopy($0.ref) == false
                      },
                      details: details, isTable: page.isTable, canGrow: canGrow, canShrink: canShrink)

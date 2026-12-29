@@ -194,6 +194,12 @@ extension BookReaderSession {
                                       color: nextHighlightColor)
         model.setBookHighlight(highlight)
         #if targetEnvironment(macCatalyst)
+        // Until it has a note. As it is by then: a server may have it.
+        let now = { [weak model] in model?.bookHighlights(for: highlight.series.ref, chapterID: highlight.chapterID).first { $0.id == highlight.id } }
+        model.offerUndo("Highlighted the text", as: "Highlight", while: { now()?.note }) { [weak self, weak model] in
+            if self?.openHighlightID == highlight.id { self?.openHighlightID = nil }
+            if let made = now() { model?.removeBookHighlight(made, offersUndo: false) }
+        }
         openHighlightPlace = picked.bounds
         #endif
         clearTextSelection()

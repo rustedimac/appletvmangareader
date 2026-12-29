@@ -303,7 +303,11 @@ struct ReaderLayersPage: View {
             .accessibilityValue(isActive ? "active" : "")
             .accessibilityAddTraits(isActive ? .isSelected : [])
             .accessibilityIdentifier("reader.layers.layer.\(index)")
+            #if targetEnvironment(macCatalyst)
+            .help(layer.name) // the row has a menu
+            #else
             .fullTextMenu(layer.name)
+            #endif
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // No destructive role: that removes the row before the

@@ -61,6 +61,15 @@ extension ReaderSession {
         Haptics.stateChanged()
     }
 
+    /// Any page of the chapter, from its small picture.
+    func toggleBookmark(ofPage page: Int) {
+        if let bookmark = seriesBookmarks.first(where: { $0.chapterID == chapter.id && $0.page == page }) {
+            model.removeBookmark(bookmark, undoable: true)
+        } else {
+            model.addBookmark(series: series, chapter: chapter, page: page)
+        }
+    }
+
     /// Opens a bookmark: turns to its page, loading its chapter if needed.
     func open(_ bookmark: Bookmark) {
         isMenuPresented = false

@@ -452,7 +452,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌥⌘R | Read Aloud or pause, in books and PDFs |
 | ⌥⌘I | Open or close Options |
 | ⌘D | Bookmark this page |
-| ⇧⌘A | Annotate, or stop; Esc stops too |
+| ⇧⌘A | Annotate, or stop; Esc stops too. The arrows and Space turn the page meanwhile |
 | ⌃⌘H | Highlight the picked text |
 | ⌘C | Copy the picked text |
 | ⌃⌘D | Look Up at the pointer |
@@ -484,6 +484,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌘L, ⇧⌘U, ⇧⌘D | The selected covers, or a series page: Favorite, Mark as Read or Unread, Download Next 5 Unread of each (more than 25 chapters ask first) |
 | ⌘, ⌃⌘S | Settings; the sidebar |
 | ⌘F in Settings | The search field; Return opens the first setting found |
+| ↑ ↓ in Settings | The part before or after |
 | Help, with ⌥ held | Diagnostics… in place of Keyboard Shortcuts |
 
 **The Mac's reading window.** Contents and Options stand beside the page and stay
@@ -496,7 +497,7 @@ takes the run from the last clicked one, and a box dragged from empty space
 selects what it touches. A double-click reads. A right-click on a cover beside
 the selection selects it first; on a selected one the menu acts on all of them.
 The chapters beside the covers work the same way. A typed number goes to that
-chapter, there and on the series page. There is no Select mode, and
+chapter, there, on the series page and in a reading window's Contents > Chapters. There is no Select mode, and
 a click doesn't open the series page: the details beside the covers and every
 series menu have **Go to Series**. In History and Downloads a double-click reads
 too. An author is a link to their series; a right-click also searches the web.

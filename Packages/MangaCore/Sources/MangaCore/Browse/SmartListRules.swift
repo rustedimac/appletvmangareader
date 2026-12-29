@@ -461,7 +461,7 @@ public struct SmartListRules: Codable, Hashable, Sendable {
         let text = source + (parts.count == 1 || match == .all
             ? parts.joined(separator: " and ")
             : "any of: " + parts.joined(separator: "; "))
-        return limit.map { text + ", up to \($0) series" } ?? text
+        return limit.map { text + ", up to \($0.formatted()) series" } ?? text
     }
 
     /// Series with at least one of `including` and none of `excluding`, by

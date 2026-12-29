@@ -103,6 +103,8 @@ code; this page lists only what differs.
   behind and under a cover. The system's is the accent in front and grey
   elsewhere, and it replaces a `listRowBackground` once a row is picked.
 - The number in a sidebar row gives way first, then the name's middle.
+- The page has the arrow keys as soon as it opens (`MacPageKeys`), also one of tiles
+  or rows that a click opens (`MacKeyPicks`). In Settings they go through the parts.
 - Who is reading has a row under the list (`MacProfileRow`) when there's someone to
   switch to: more than one profile, or a guest. Its menu is File > Switch Profile's.
   A guest who read something is asked before the session ends.
@@ -239,8 +241,12 @@ and **Options** on the right (⌥⌘I). Find (⌘F) takes the place of Contents'
   room is a popover from its button; with room for one, the older one closes.
   One Word, One Sentence and Mini only have the popover.
 - One page or two is decided with the panels' width added back, so a panel makes
-  two pages smaller and never one. A book column still needs its 400 pt: in a
-  1280 pt window either panel leaves two columns, both leave one.
+  two pages smaller and never one. A book column needs 45 letters
+  (`BookLineLength.shortest`), 400 pt at most: in a 1280 pt window either panel
+  leaves two columns, both leave one.
+- Contents > Chapters has what's read by now (`MacChapterList`): the reader's own list
+  is as it opened. Digits typed while it shows go to that chapter
+  (`MacReadingWindowModel.typesNumber`).
 - An edge can be dragged (`MacDragEdge`): Contents 200 to 360 pt, Options 260 to
   400, a double-click for 220 and 280, the same in every reading window. The panel
   follows the pointer over the page; the page takes its new size when it's let go.

@@ -19,9 +19,12 @@ public enum BookLineLength {
         }
     }
 
+    /// The narrowest of two columns, where `line` is the widest that reads well.
+    public static func shortest(line: Double) -> Double { line * 45 / letters }
+
     /// Under about 45 letters a justified line has holes between its words.
     /// Japanese and Chinese have no spaces to widen, and are set flush at any width.
     public static func isJustified(column: Double, line: Double, script: BookScript) -> Bool {
-        !script.spacesWords || column >= line * 45 / letters
+        !script.spacesWords || column >= shortest(line: line)
     }
 }

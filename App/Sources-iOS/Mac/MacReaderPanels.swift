@@ -260,11 +260,11 @@ struct MacContents: View {
     @ViewBuilder private var tab: some View {
         switch (reader, window.contentsTab(of: reader)) {
         case (.pages(let session), .bookmarks): MacPageBookmarks(session: session)
-        case (.pages(let session), .chapters): MacChapterList(session: session)
+        case (.pages(let session), .chapters): MacChapterList(window: window, session: session)
         case (.pages(let session), _): MacPageGrid(session: session, width: width, isOpen: window.isOpen(.contents))
         case (.book(let session), .bookmarks): BookMarksList(session: session, isPanel: true)
         case (.book(let session), .images): MacImageGrid(session: session, width: width, isOpen: window.isOpen(.contents))
-        case (.book(let session), _): MacBookChapterList(session: session)
+        case (.book(let session), _): MacBookChapterList(session: session, isOpen: window.isOpen(.contents))
         }
     }
 }
@@ -353,6 +353,7 @@ private struct MacPageGrid: View {
                 // As they lie open: page 1 on the right in right-to-left manga.
                 .environment(\.layoutDirection, session.settings.mode == .paged && session.settings.direction == .rightToLeft
                              ? .rightToLeft : .leftToRight)
+                .padding(.top, Space.xs) // the first row's light
                 .padding(.bottom, ContentsMetrics.edge)
             }
             .onChange(of: isOpen, initial: true) {
@@ -376,11 +377,22 @@ private struct MacPageCell: View {
     let size: CGSize
     let bookmarked: Bool
     let annotated: Bool
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
 
     var body: some View {
         ReaderPageCell(session: session, page: page, size: size, isCurrent: session.visiblePages.contains(page),
                        bookmarked: bookmarked, annotated: annotated)
             .equatable()
+            .hoverFill(edge: EdgeInsets(top: -Space.xs, leading: -Space.xs, bottom: 0, trailing: -Space.xs))
+            .contextMenu {
+                Button("Go to Page \(page + 1)") { session.jump(toPage: page) }
+                Divider()
+                Button(bookmarked ? "Remove Bookmark" : "Bookmark This Page") { session.toggleBookmark(ofPage: page) }
+                Button("Share Page…") {
+                    window?.sharedPage = page
+                    window?.sharesPage = true
+                }
+            }
     }
 }
 
@@ -416,43 +428,14 @@ private struct MacImageGrid: View {
     }
 }
 
-/// A manga's chapters, a PDF's own ones first.
-private struct MacChapterList: View {
-    let session: ReaderSession
-
-    var body: some View {
-        let stops = session.hasOutline ? session.outlineStops : []
-        let stop = session.currentOutlineStop?.index ?? stops.first?.index
-        ContentsList(current: stops.isEmpty ? session.chapter.id : stop.map { "outline.\($0)" }) {
-            if !stops.isEmpty {
-                ContentsHeading("In This Book")
-                ForEach(stops, id: \.index) { item in
-                    ContentsRow(title: item.title, level: item.level, isCurrent: item.index == stop, detail: "\(item.page + 1)") {
-                        session.jump(toPage: item.page)
-                    }
-                    .id("outline.\(item.index)")
-                }
-                ContentsHeading("All Chapters")
-            }
-            ForEach(session.chapters) { chapter in
-                ContentsRow(title: chapter.title, isCurrent: chapter.id == session.chapter.id, isRead: chapter.isRead) {
-                    session.isMenuPresented = false // the popover's
-                    guard chapter.id != session.chapter.id else { return }
-                    Task { await session.load(chapter: chapter) }
-                }
-                .id(chapter.id)
-            }
-        }
-    }
-}
-
 private struct MacBookChapterList: View {
     let session: BookReaderSession
+    let isOpen: Bool
 
     var body: some View {
         let stops = session.chapterStops
         let current = session.currentChapterStop?.index ?? stops.first?.index
-        ContentsList(current: current.map { "\($0)" }) {
+        ContentsList(current: current.map { "\($0)" }, isOpen: isOpen) {
             ForEach(session.manifest?.landmarkEntries ?? []) { entry in
                 ContentsRow(title: entry.title) { open(entry) }
             }
@@ -509,8 +492,11 @@ private struct MacPageBookmarks: View {
 }
 
 /// Rows that keep `current` in view.
-private struct ContentsList<Rows: View>: View {
+struct ContentsList<Rows: View>: View {
     let current: String?
+    /// It stays built while the panel is closed.
+    var isOpen = true
+    var goesTo: Binding<String?> = .constant(nil)
     @ViewBuilder let rows: () -> Rows
 
     var body: some View {
@@ -520,13 +506,23 @@ private struct ContentsList<Rows: View>: View {
                     .padding(.horizontal, Space.s)
                     .padding(.bottom, Space.s)
             }
-            .onAppear { if let current { proxy.scrollTo(current, anchor: .center) } }
+            .onChange(of: isOpen, initial: true) {
+                guard $1, let current else { return }
+                proxy.scrollTo(current, anchor: .center)
+                // Rows never shown yet are only guessed at the first time, and may come after.
+                Task { proxy.scrollTo(current, anchor: .center) }
+            }
             .onChange(of: current) { if let now = $1 { proxy.scrollTo(now) } }
+            .onChange(of: goesTo.wrappedValue) {
+                guard let to = $1 else { return }
+                proxy.scrollTo(to, anchor: .center)
+                goesTo.wrappedValue = nil
+            }
         }
     }
 }
 
-private struct ContentsHeading: View {
+struct ContentsHeading: View {
     let title: String
     init(_ title: String) { self.title = title }
 
@@ -540,8 +536,8 @@ private struct ContentsHeading: View {
     }
 }
 
-/// The one you're in is bold and violet, with "Now".
-private struct ContentsRow: View {
+/// The one you're in is bold and violet, with its `detail` or "Now".
+struct ContentsRow: View {
     let title: String
     var level = 0
     var isCurrent = false
@@ -559,12 +555,10 @@ private struct ContentsRow: View {
                         .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : isRead ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                         .lineLimit(1) // full-text: tooltip
                     Spacer(minLength: Space.xs)
-                    if isCurrent {
-                        Text("Now").foregroundStyle(.tint)
-                    } else if let detail {
-                        Text(detail).monospacedDigit().foregroundStyle(.secondary)
-                    } else if isRead {
+                    if isRead, !isCurrent || detail == nil {
                         Image(panelName: "checkmark").imageScale(.small).foregroundStyle(.secondary).accessibilityLabel("Read")
+                    } else if isCurrent || detail != nil {
+                        Text(detail ?? "Now").monospacedDigit().foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     }
                 }
                 .frame(height: ContentsMetrics.row)

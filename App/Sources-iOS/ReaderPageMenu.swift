@@ -84,8 +84,7 @@ private struct ReaderPageMenu: ViewModifier {
                     session.lookup.dismiss()
                 }
             }
-            .modifier(PageSharing(session: session, asks: Binding(get: { window?.sharesPage == true },
-                                                                  set: { window?.sharesPage = $0 })))
+            .modifier(PageSharing(session: session, page: { window?.sharedPage }, asks: Binding(get: { window?.sharesPage == true }, set: { window?.sharesPage = $0 })))
             #endif
             // Simultaneous, so it fires as soon as the hold passes with the
             // finger still down: as a plain long press it waited for the
@@ -468,6 +467,8 @@ struct ReaderShareButton: View {
 /// Shares the page on screen when `asks` turns on.
 private struct PageSharing: ViewModifier {
     let session: ReaderSession
+    /// nil: the one on screen.
+    var page: () -> Int? = { nil }
     @Binding var asks: Bool
     @Environment(\.imagePipeline) private var pipeline
     /// The open chapter's ink; nil in the book reader.
@@ -484,8 +485,8 @@ private struct PageSharing: ViewModifier {
     }
 
     private func share() async {
+        let index = page() ?? session.currentPage
         defer { asks = false }
-        let index = session.currentPage
         guard let url = session.page(index)?.url else { return }
         let images = PageImages(pipeline: pipeline, server: session.server,
                                 targetSize: CGSize(width: 2048, height: 2048))

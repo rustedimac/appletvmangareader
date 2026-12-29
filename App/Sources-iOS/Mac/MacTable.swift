@@ -399,6 +399,8 @@ struct MacSeriesRow<Cell: View, Extras: View>: View {
 struct MacRows {
     /// "3 bookmarks, 1 selected"; one and several.
     var noun = ("series", "series")
+    /// Rows with an `item` are a chapter each.
+    var holdsChapters = false
     /// Return and a double-click, with the row's `item`; nil reads the series.
     var open: ((SeriesSummary, String?) -> Void)?
     /// The Delete key and the menu's last item.

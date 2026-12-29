@@ -32,7 +32,7 @@ struct SmartListEditor: View {
                     .accessibilityIdentifier("smartList.onlyFavorites")
                 SettingsPicker("Limit", selection: Binding(get: { rules.limit }, set: { limit in update { $0.limit = limit } }),
                                options: rules.limitChoices, systemImage: "list.number") { limit in
-                    limit.map { "\($0) Series" } ?? "No Limit"
+                    limit.map { "\($0.formatted()) Series" } ?? "No Limit"
                 }
                 .accessibilityIdentifier("smartList.limit")
                 SmartListMatchesRow(id: id)
@@ -83,6 +83,9 @@ struct SmartListEditor: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                 }
+                #if targetEnvironment(macCatalyst)
+                .buttonStyle(.plain) // As in `MenuValueRow`.
+                #endif
                 .accessibilityIdentifier("smartList.add")
                 .formRowMenu()
                 #endif

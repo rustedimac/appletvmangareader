@@ -157,7 +157,7 @@ final class ReaderSession {
     /// the page (John, 2026-12-07): not a tap zone, a swipe, a key, a page
     /// turner, a game controller or the page-turn timer. Set by ReaderView
     /// from `ReaderAnnotations.isAnnotating`. A page picked by hand (Pages)
-    /// still opens.
+    /// still opens. On the Mac keys turn too (`isHeld`).
     var pageTurnsLocked = false {
         didSet {
             guard pageTurnsLocked else { return }
@@ -167,6 +167,8 @@ final class ReaderSession {
             webtoonInput?.stickMoved(y: 0)
         }
     }
+    /// The Mac's pointer draws, but its keys, menus and arrows turn.
+    var isHeld: Bool { pageTurnsLocked && !Platform.isMac }
     var isAutoScrolling = false {
         didSet {
             guard isAutoScrolling != oldValue else { return }
@@ -854,7 +856,7 @@ final class ReaderSession {
     @discardableResult
     func turn(_ direction: ScreenDirection, stepsKoma: Bool = true) -> PageTurnResult {
         hideDirectionCue()
-        guard loadState == .loaded, !pageTurnsLocked else { return .none }
+        guard loadState == .loaded, !isHeld else { return .none }
         // A tap or key on a 4-koma page moves to its next panel pair first.
         if stepsKoma, komaStep?(direction) == true {
             // A step is a turn for the page timer and a held key.
@@ -866,8 +868,8 @@ final class ReaderSession {
         return result
     }
 
-    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked, !stepKoma(forward: true) else { return }; handle(navigator.forward()) }
-    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked, !stepKoma(forward: false) else { return }; handle(navigator.backward()) }
+    func forward() { hideDirectionCue(); guard loadState == .loaded, !isHeld, !stepKoma(forward: true) else { return }; handle(navigator.forward()) }
+    func backward() { hideDirectionCue(); guard loadState == .loaded, !isHeld, !stepKoma(forward: false) else { return }; handle(navigator.backward()) }
 
     /// The page timer (and anything else that reads on) steps through a
     /// 4-koma page's pairs before the page turns.
@@ -929,7 +931,7 @@ final class ReaderSession {
 
     /// The Mac's Home and End.
     func jumpToEnd(forward: Bool) {
-        if !pageTurnsLocked { jump(toPage: forward ? pageCount - 1 : 0) }
+        if !isHeld { jump(toPage: forward ? pageCount - 1 : 0) }
     }
 
     /// Opens a page of this chapter from the scrubber, in either reader,
@@ -1385,14 +1387,14 @@ final class ReaderSession {
     /// Vertical reader: one step down or up (touch tap zones).
     func scrollStep(forward: Bool) {
         hideDirectionCue()
-        guard loadState == .loaded, !pageTurnsLocked else { return }
+        guard loadState == .loaded, !isHeld else { return }
         webtoonInput?.scrollStep(forward: forward)
     }
 
     /// Vertical reader: the next or previous page's top to the top (keyboard).
     func jumpWebtoonPage(forward: Bool) {
         hideDirectionCue()
-        guard loadState == .loaded, !pageTurnsLocked else { return }
+        guard loadState == .loaded, !isHeld else { return }
         webtoonInput?.jumpPage(forward: forward)
     }
 
