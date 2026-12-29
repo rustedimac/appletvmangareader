@@ -267,11 +267,7 @@ final class BookWebSection: NSObject, BookPages {
 
     static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize, vertical: Bool = false,
                     rightToLeft: Bool = false) -> String {
-        #if targetEnvironment(macCatalyst)
-        let line = vertical ? .infinity : BookPageGeometry.readableLine(settings, script: script)
-        #else
-        let line = CGFloat.infinity
-        #endif
+        let line = BookPageGeometry.readableLine(settings, script: script, vertical: vertical)
         let geometry = BookPageGeometry.make(viewport: viewport,
                                              columns: vertical || rightToLeft ? 1 : settings.columns(width: viewport.width, height: viewport.height),
                                              margins: settings.margins, line: line)

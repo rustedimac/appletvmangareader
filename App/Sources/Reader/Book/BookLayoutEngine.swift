@@ -31,16 +31,16 @@ struct BookPageGeometry: Equatable {
         #endif
     }
 
-    #if targetEnvironment(macCatalyst)
-    /// `BookLineLength.letters` in the book's own font and size.
-    @MainActor static func readableLine(_ settings: BookSettings, script: BookScript) -> CGFloat {
+    /// `make`'s `line`: `BookLineLength.letters` in the book's own font and
+    /// size. The Mac only, and not for vertical text.
+    @MainActor static func readableLine(_ settings: BookSettings, script: BookScript, vertical: Bool) -> CGFloat {
+        guard Platform.isMac, !vertical else { return .infinity }
         let size = CGFloat(settings.fontSize) * textScale
         guard !script.isCJK else { return size * BookLineLength.fullWidthLetters }
         let sample = BookLineLength.sample as NSString
         let font = BookFontLibrary.shared.font(for: script, settings: settings, size: size)
         return sample.size(withAttributes: [.font: font]).width / CGFloat(sample.length) * BookLineLength.letters
     }
-    #endif
 
     /// iPhone and iPad: the side margin, growing with the screen. A phone
     /// held sideways keeps the text clear of the Dynamic Island.

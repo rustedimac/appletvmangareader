@@ -17,8 +17,8 @@ public enum SentenceEnd {
         let word = String(last.dropLast().drop { !$0.isLetter && !$0.isNumber })
         let before = words.dropLast().last
         if titles.contains(word) { return true }
-        // "in St. Louis", but "on Main St. Then".
-        if word == "St" { return before?.first?.isUppercase != true }
+        // "in St. Louis" and "In St. Louis", but "met on Main St. Then".
+        if word == "St" { return words.count <= 2 || before?.first?.isUppercase != true }
         if beforeNumber.contains(word) { return next.first?.isNumber == true }
         // "Chapter II." or "II." opening its paragraph is a heading's number.
         // Anywhere else it may well end a sentence: "It was I."

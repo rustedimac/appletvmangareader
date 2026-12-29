@@ -1723,11 +1723,7 @@ extension BookReaderSession {
         guard loadState == .loaded, edge == nil, !isMenuPresented, panel == nil, note == nil, openHighlightID == nil,
               let web = currentWebSection, picture(at: point, in: view) == nil, link(at: point, in: view) == nil else { return false }
         let size = web.viewport
-        #if targetEnvironment(macCatalyst)
-        let line = web.isVertical ? .infinity : BookPageGeometry.readableLine(layoutSettings, script: script)
-        #else
-        let line = CGFloat.infinity
-        #endif
+        let line = BookPageGeometry.readableLine(layoutSettings, script: script, vertical: web.isVertical)
         let columns = BookPageGeometry.make(viewport: size, columns: layoutSettings.columns(width: size.width, height: size.height),
                                             margins: settings.margins, line: line)
         let local = view.convert(point, to: web.webView)

@@ -18,6 +18,7 @@ final class SentenceEndTests: XCTestCase {
     func testShortFormsAndNumbersGoOn() {
         XCTAssertEqual(joined("Mr. ", "Darcy bowed to Mrs. ", "Long."), ["Mr. Darcy bowed to Mrs. Long."])
         XCTAssertEqual(joined("She lived in St. ", "Petersburg."), ["She lived in St. Petersburg."])
+        XCTAssertEqual(joined("In St. ", "Petersburg it snowed."), ["In St. Petersburg it snowed."])
         XCTAssertEqual(joined("It was cell No. ", "7."), ["It was cell No. 7."])
         XCTAssertEqual(joined("Chapter II. ", "The Pool of Tears"), ["Chapter II. The Pool of Tears"])
         XCTAssertEqual(joined("IV. ", "The Rabbit"), ["IV. The Rabbit"])

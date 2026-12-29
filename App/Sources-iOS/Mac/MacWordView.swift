@@ -110,6 +110,7 @@ struct MacWordView: View {
                     .scaledToFit()
                     .opacity(settings.pictureBrightness)
                     .padding(.top, Space.s)
+                    .frame(maxHeight: max(0, size.height - Self.row)) // over the controls
                     .accessibilityLabel("Picture")
             } else {
                 ProgressView()
