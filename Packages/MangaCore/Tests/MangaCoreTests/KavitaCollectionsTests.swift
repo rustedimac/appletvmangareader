@@ -167,6 +167,8 @@ final class KavitaCollectionsTests: XCTestCase {
         XCTAssertTrue(entries[0].isRead)
         XCTAssertEqual(entries[1].coverURL?.absoluteString,
                        "http://kavita.local:5000/api/Image/chapter-cover?chapterId=102")
+        XCTAssertEqual(entries[1].seriesSummary.coverURL?.absoluteString,
+                       "http://kavita.local:5000/api/Image/series-cover?seriesId=5", "kept with a favorite")
         XCTAssertTrue(mock.lastRequest(containing: "items")?.url?.absoluteString.contains("readingListId=3") == true)
         XCTAssertEqual(ReadingListEntry.resumeEntry(in: entries)?.itemID, "21")
         XCTAssertEqual(ReadingListEntry.resumeLabel(in: entries), "Continue")

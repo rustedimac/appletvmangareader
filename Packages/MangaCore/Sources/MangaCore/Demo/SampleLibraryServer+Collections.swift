@@ -68,7 +68,8 @@ extension SampleLibraryServer {
             let read = chapter.isRead ? chapter.pageCount : (chapter.lastPageRead > 0 ? chapter.lastPageRead + 1 : 0)
             return ReadingListEntry(itemID: "rl-1-\(index)", order: index, seriesRef: chapter.seriesRef,
                                     seriesTitle: Self.title(for: n), chapterID: chapter.id, libraryID: "all",
-                                    title: chapter.title, pageCount: chapter.pageCount, pagesRead: read)
+                                    title: chapter.title, pageCount: chapter.pageCount, pagesRead: read,
+                                    seriesCoverURL: summary(n).coverURL)
         }
     }
 }

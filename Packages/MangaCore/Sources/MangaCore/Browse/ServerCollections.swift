@@ -144,13 +144,15 @@ public struct ReadingListEntry: Codable, Hashable, Identifiable, Sendable {
     public var pageCount: Int
     public var pagesRead: Int
     public var format: ContentFormat?
+    /// The chapter's.
     public var coverURL: URL?
+    public var seriesCoverURL: URL?
 
     public var id: String { itemID }
 
     public init(itemID: String, order: Int, seriesRef: SeriesRef, seriesTitle: String, chapterID: String,
                 volumeID: String? = nil, libraryID: String? = nil, title: String, pageCount: Int, pagesRead: Int,
-                format: ContentFormat? = nil, coverURL: URL? = nil) {
+                format: ContentFormat? = nil, coverURL: URL? = nil, seriesCoverURL: URL? = nil) {
         self.itemID = itemID
         self.order = order
         self.seriesRef = seriesRef
@@ -163,6 +165,7 @@ public struct ReadingListEntry: Codable, Hashable, Identifiable, Sendable {
         self.pagesRead = pagesRead
         self.format = format
         self.coverURL = coverURL
+        self.seriesCoverURL = seriesCoverURL
     }
 
     public var isRead: Bool { pageCount > 0 && pagesRead >= pageCount }
@@ -173,9 +176,10 @@ public struct ReadingListEntry: Codable, Hashable, Identifiable, Sendable {
         return Double(pagesRead) / Double(pageCount)
     }
 
-    /// The series the entry belongs to, enough to open series detail.
+    /// The series the entry belongs to, enough to open series detail, and to
+    /// keep in Favorites or a list.
     public var seriesSummary: SeriesSummary {
-        SeriesSummary(ref: seriesRef, title: seriesTitle, coverURL: nil, libraryID: libraryID, format: format)
+        SeriesSummary(ref: seriesRef, title: seriesTitle, coverURL: seriesCoverURL, libraryID: libraryID, format: format)
     }
 
     /// The entry to continue a list from: the first one not finished, or

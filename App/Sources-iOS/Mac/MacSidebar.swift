@@ -469,6 +469,9 @@ struct MacServerListsPage: View {
     @State private var path = NavigationPath()
 
     var body: some View {
+        // Read here: else a page opened from the menu of a list's row came only
+        // with the next event.
+        let _ = path.count
         NavigationStack(path: $path) {
             ServerCollectionsView(server: server, kind: kind)
                 .browseBar(kind.title, titled: true, showsActions: false, largeTitle: true) { EmptyView() }

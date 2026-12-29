@@ -28,11 +28,12 @@ extension View {
     /// Adds the shared series long-press menu (see the top of this file).
     /// `title` is the menu's title lines (empty parts are left out);
     /// `listPrompt` hosts New List… elsewhere when this view can't (On Deck).
+    /// `isButton`: a click opens it, on a row's "…".
     func seriesMenu<Extras: View>(_ series: SeriesSummary, title: [String?], select: (() -> Void)? = nil,
-                                  listPrompt: Binding<ListNamePrompt?>? = nil,
+                                  listPrompt: Binding<ListNamePrompt?>? = nil, isButton: Bool = false,
                                   @ViewBuilder extras: () -> Extras = { EmptyView() }) -> some View {
         modifier(SeriesMenu(series: series, title: title, select: select, externalPrompt: listPrompt,
-                            extras: extras()))
+                            isButton: isButton, extras: extras()))
     }
 }
 
@@ -42,6 +43,7 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
     let title: [String?]
     let select: (() -> Void)?
     let externalPrompt: Binding<ListNamePrompt?>?
+    let isButton: Bool
     let extras: Extras
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSeriesPage) private var page
@@ -56,8 +58,9 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
     @State private var failure: String?
 
     func body(content: Content) -> some View {
-        content
-            .contextMenu { items }
+        Group {
+            if isButton { Menu { items } label: { content } } else { content.contextMenu { items } }
+        }
             .modifier(OwnPrompt(prompt: $ownPrompt, hosts: externalPrompt == nil))
             // An alert like the series page's own bulk marks (Apple TV only).
             .alert(confirmsMark == true ? "Mark the whole series as read?" : "Mark the whole series as unread?",

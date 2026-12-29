@@ -104,6 +104,10 @@ extension EnvironmentValues {
     /// Pushes a server's library page the same way (the series page's
     /// location line).
     @Entry var openServerLibrary: ((ServerLibraryRoute) -> Void)? = nil
+    #if targetEnvironment(macCatalyst)
+    /// Pushes a series' page, from the menu of a reading list's row.
+    @Entry var openSeries: ((SeriesSummary) -> Void)? = nil
+    #endif
 }
 
 /// A server's library page, opened on one of its libraries (the series
@@ -180,6 +184,7 @@ extension View {
         // one before had registered.
         .navigationDestination(for: ServerCollection.self) {
             MacServerListPage(list: $0)
+                .environment(\.openSeries) { path.wrappedValue.append($0) }
                 .environment(\.openSeriesQuery, open)
                 .environment(\.openServerLibrary, openLibrary)
         }
