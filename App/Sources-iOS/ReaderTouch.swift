@@ -274,7 +274,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     }
 
     /// The bottom bar's: none where the top bar has it.
-    private var bottomOptions: AnyView? { optionsInTopBar ? nil : AnyView(optionsButton) }
+    /// None on a chapter's cards in a large window: its place is the top bar.
+    private var bottomOptions: AnyView? { optionsInTopBar || isInWindow && !isSmall ? nil : AnyView(optionsButton) }
 
     /// Bookmark (or Undo, Redo and Layers while annotating), Annotate, and
     /// Options when it isn't in the bottom bar.
@@ -965,6 +966,7 @@ struct ReaderPageBar: View {
                             .contentShape(Rectangle())
                             .hoverFill(Circle())
                     }
+                    .disabled(session.edge != nil && !session.autoTurnCarriesOn) // the Mac's cards
                     .accessibilityLabel(playing ? "Pause" : (session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"))
                     .accessibilityIdentifier("reader.chrome.play")
                     if !isInWindow {
@@ -1065,9 +1067,10 @@ struct ReaderPageBar: View {
     }
 
     /// The bar is clear while the chapter loads and on its end cards; the
-    /// reader puts Options back in the top bar then.
+    /// reader puts Options back in the top bar then. The Mac's stays there on
+    /// the cards, so a click goes back.
     static func shows(_ session: ReaderSession) -> Bool {
-        session.loadState == .loaded && session.download == nil && session.edge == nil
+        session.loadState == .loaded && session.download == nil && (session.edge == nil || Platform.isMac)
     }
 
     private var playing: Bool { session.isAutoScrolling || session.isAutoTurning }

@@ -329,6 +329,8 @@ final class ReaderSession {
     /// The page the last `load` was asked to open at (nil resumes), so Try
     /// Again (`retry`) opens the chapter there.
     @ObservationIgnored private var requestedPage: Int?
+    /// The Mac's Go to Page asks for one.
+    var asksPage = false
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var lastSaved: SavedProgress?
@@ -1214,7 +1216,7 @@ final class ReaderSession {
     /// one. After the last chapter it stops on the series-finished card.
     /// Past the end card into the next chapter. Not where a list moves on
     /// to its next series: the timer stops there, as at a series' end.
-    private var autoTurnCarriesOn: Bool { edge == .end && chapter(across: .end) != nil && upNextSeries == nil }
+    var autoTurnCarriesOn: Bool { edge == .end && chapter(across: .end) != nil && upNextSeries == nil }
 
     /// A page turned or the speed changed while the timer runs: a full
     /// interval from now at the current speed.

@@ -20,7 +20,7 @@ import MangaCore
 ///   the percent; a tap on it is Go to Page.
 ///
 /// The bar is clear while the book loads and on the start and end cards,
-/// as the image readers' page bar is.
+/// as the image readers' page bar is (not on the Mac's cards).
 struct BookPageBar: View {
     let session: BookReaderSession
     /// Reader Options, at the bar's right end (from `ReaderTouchChrome`).
@@ -39,7 +39,7 @@ struct BookPageBar: View {
     static let steps: Double = 1000
 
     static func shows(_ session: BookReaderSession) -> Bool {
-        session.loadState == .loaded && session.edge == nil && session.sectionCount > 0
+        session.loadState == .loaded && (session.edge == nil || Platform.isMac) && session.sectionCount > 0
     }
 
     var body: some View {

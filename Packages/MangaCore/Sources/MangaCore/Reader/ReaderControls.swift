@@ -116,7 +116,7 @@ public enum ReaderControls {
             Entry("Space / ⇧Space", "Next or previous page"),
             Entry("Home / End", "First or last page"),
             Entry("⌘] / ⌘[", "Next or previous chapter"),
-            Entry("⌥⌘G", "Go to a printed page, in books that have them"),
+            Entry("⌥⌘G", "Go to a page; in books, a printed one where they have them"),
             Entry("⌥⌘P", "Open or close Contents"),
             Entry("⌥⌘B", "Bookmarks in Contents"),
             Entry("⌘F", "Find in a book or PDF"),

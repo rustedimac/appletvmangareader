@@ -444,7 +444,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | --- | --- |
 | Home, End | The chapter's first, last page; a book's |
 | ⌘] ⌘[ | Next, previous chapter: where it was left if it's half-read |
-| ⌥⌘G | Go to Page, in books with printed page numbers |
+| ⌥⌘G | Go to Page: of the chapter, or of the printed book in books that have its numbers |
 | ⌥⌘P | Open or close Contents: pages, chapters or a book's images, bookmarks |
 | ⌥⌘B | Bookmarks in Contents |
 | ⌘+ ⌘- ⌘0 | Zoom in, out, fit; in a book, bigger or smaller text |

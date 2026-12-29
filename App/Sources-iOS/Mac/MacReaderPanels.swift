@@ -77,6 +77,34 @@ final class ReaderPanelWidths {
     }
 }
 
+/// Reader > Go to Page… for manga and PDFs; a book's asks for the printed one
+/// (`BookPageBar`).
+private struct MacGoToPage: ViewModifier {
+    let reader: MacReader
+    @State private var typed = ""
+
+    func body(content: Content) -> some View {
+        if case .pages(let session) = reader {
+            let page = Int(typed.trimmingCharacters(in: .whitespaces))
+            content
+                .alert("Go to Page", isPresented: Binding(get: { session.asksPage }, set: { session.asksPage = $0 })) {
+                    TextField("Page", text: $typed)
+                        .font(SettingsFieldFont.text)
+                    Button("Cancel", role: .cancel) {}
+                    // Past the end is the last one.
+                    Button("Go") { if let page { session.jump(toPage: max(1, page) - 1) } }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(page == nil)
+                } message: {
+                    Text("The chapter's pages, 1 to \(session.pageCount).")
+                }
+                .onChange(of: session.asksPage) { _, asks in if asks { typed = "" } }
+        } else {
+            content
+        }
+    }
+}
+
 /// Over the page, between the bars. The page makes room (`readerSides`).
 struct MacSidePanels<Options: View>: View {
     let window: MacReadingWindowModel
@@ -111,6 +139,7 @@ struct MacSidePanels<Options: View>: View {
             reader.setPopover(nil)
             window.open(asked)
         }
+        .modifier(MacGoToPage(reader: reader))
         .bookShare($bookShare)
         .onChange(of: window.sharesBook) { _, asks in
             guard asks else { return }
@@ -177,7 +206,6 @@ struct MacContentsPopover: ViewModifier {
             if let reader = window.reader {
                 MacContents(window: window, reader: reader)
                     .frame(width: ContentsMetrics.popover, height: 520)
-                    .focusedSceneValue(\.readingWindow, window)
                     .environment(reader.model) // the bar has none to hand on
                     .environment(window)
                     .preferredColorScheme(readerScheme)

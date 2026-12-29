@@ -447,7 +447,7 @@ private struct MacReaderItems: View {
             reader?.goToPage()
         }
         .macKey(.goToPage)
-        .disabled(reader?.hasPrintPages != true)
+        .disabled(reader?.hasPages != true)
         Group {
             // One name, open or closed: a change here builds the menu bar again,
             // which took as long as the panel itself.
@@ -540,13 +540,20 @@ enum MacReader {
         }
     }
 
-    /// The printed book's pages, which only some books list.
-    var hasPrintPages: Bool {
-        if case .book(let session) = self { isReady && session.manifest?.details.pageList.isEmpty == false } else { false }
+    /// Pages with a number to go to: of a book the printed one's, which only
+    /// some list.
+    var hasPages: Bool {
+        switch self {
+        case .pages(let session): isReady && session.pageCount > 1
+        case .book(let session): isReady && session.manifest?.details.pageList.isEmpty == false
+        }
     }
 
     func goToPage() {
-        if case .book(let session) = self { session.asksPrintPage = true }
+        switch self {
+        case .pages(let session): session.asksPage = true
+        case .book(let session): session.asksPrintPage = true
+        }
     }
 
     var playTitle: String {
