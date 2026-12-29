@@ -496,7 +496,7 @@ selects what it touches. A double-click reads. A right-click on a cover beside
 the selection selects it first; on a selected one the menu acts on all of them.
 The chapters beside the covers work the same way. There is no Select mode, and
 a click doesn't open the series page: the details beside the covers have
-**Open Series Page**.
+**Go to Series**.
 
 **The Mac's filter.** A library's Filter button is a menu. What is on stands under
 the title; a click on its cross turns it off.

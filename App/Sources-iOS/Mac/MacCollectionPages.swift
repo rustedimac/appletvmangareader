@@ -22,10 +22,10 @@ struct MacCollectionPage: View {
 
     var body: some View {
         switch section {
-        case .history: MacHistory(path: $path, query: query)
+        case .history: MacHistory(query: query)
         case .updates: ScrollView { UpdatesSection(path: $path, query: query).frame(maxWidth: .infinity, alignment: .leading) }
-        case .bookmarks: MacBookmarks(path: $path, query: query)
-        case .downloads: MacDownloads(path: $path, query: query)
+        case .bookmarks: MacBookmarks(query: query)
+        case .downloads: MacDownloads(query: query)
         case .wordList: WordListSection(path: $path, macQuery: query)
         default: EmptyView()
         }
@@ -36,7 +36,6 @@ struct MacCollectionPage: View {
 /// when.
 private struct MacHistory: View {
     @Environment(AppModel.self) private var model
-    @Binding var path: NavigationPath
     let query: String
 
     var body: some View {
@@ -62,14 +61,12 @@ private struct MacHistory: View {
                                      identifier: "history.\(entry.series.ref.seriesID)") {
                             Text(text($0, entry, isDated) ?? "")
                         } extras: {
-                            Button("Go to Series") { path.append(entry.series) }
                             Button("Remove from History", role: .destructive) { model.hideFromHistory(entry.series.ref) }
                         }
                     }
                     .macBlock(found.map(\.series), isTable: true)
-                    .environment(\.macRows, MacRows(open: { [$path] series, _ in $path.wrappedValue.append(series) },
-                                                    remove: .init(title: { $0 == 1 ? "Remove from History" : "Remove \($0) from History" },
-                                                                  run: { [model] series, _ in model.hideFromHistory(series.map(\.ref)) })))
+                    .environment(\.macRows, MacRows(remove: .init(title: { $0 == 1 ? "Remove from History" : "Remove \($0) from History" },
+                                                                 run: { [model] series, _ in model.hideFromHistory(series.map(\.ref)) })))
                     if found.isEmpty { MacNoMatch(place: "History") }
                 }
             }

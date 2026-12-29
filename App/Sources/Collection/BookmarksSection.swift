@@ -255,7 +255,6 @@ struct BookmarksSection: View {
 /// what the headings are on iPhone and iPad.
 struct MacBookmarks: View {
     @Environment(AppModel.self) private var model
-    @Binding var path: NavigationPath
     let query: String
     @State private var reader: ReaderRoute?
     @State private var errorMessage: String?
@@ -328,7 +327,6 @@ struct MacBookmarks: View {
                             if let bookmark = model.bookmark(id: line.id) {
                                 Button(bookmark.note.isEmpty ? "Add Note…" : "Edit Note…") { noteTarget = BookmarkNoteTarget(bookmark: bookmark) }
                             }
-                            Button("Go to Series") { path.append(line.target.series) }
                             Button(line.highlight == nil ? "Remove Bookmark" : "Remove Highlight", role: .destructive) { remove([line.id]) }
                         }
                     }

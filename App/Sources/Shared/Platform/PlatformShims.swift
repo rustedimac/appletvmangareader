@@ -138,6 +138,16 @@ extension View {
         #endif
     }
 
+    /// A menu's items on the Mac: Apple's symbols in the text's colour, as the
+    /// app's own icons are there, not in the accent.
+    func menuInk() -> some View {
+        #if targetEnvironment(macCatalyst)
+        tint(.primary)
+        #else
+        self
+        #endif
+    }
+
     /// The Mac: a faint fill while the pointer is over it (`HoverFill`), `past`
     /// its sides so a row's text doesn't touch the fill's edge.
     /// `edge`: a selected cover's plate instead.

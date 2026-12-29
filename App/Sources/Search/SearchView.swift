@@ -256,9 +256,8 @@ struct SearchView: View {
                 }
                 VStack(spacing: 0) {
                     ForEach(model.recentSearches) { entry in
-                        Button { open(entry) } label: { SearchRow(entry: entry).frame(minHeight: MacWindowMetrics.sidebarRow).hoverFill() }
+                        Button { open(entry) } label: { SearchRow(entry: entry, remove: { model.removeRecentSearch(entry.id) }).frame(minHeight: MacWindowMetrics.sidebarRow).hoverFill() }
                             .buttonStyle(.plain)
-                            .contextMenu { Button("Remove", role: .destructive) { model.removeRecentSearch(entry.id) } }
                             .accessibilityIdentifier("search.recent.\(entry.text)")
                     }
                 }
@@ -866,12 +865,41 @@ private struct SearchSuggestionsList: View {
     }
 }
 
+#if targetEnvironment(macCatalyst)
+/// A series has its own menu, the rest their whole text.
+private struct MacSearchRowMenu: ViewModifier {
+    let entry: RecentSearch
+    let detail: String?
+    let remove: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if entry.kind == .series, let series = entry.series {
+            content.seriesMenu(series, title: [entry.text, detail]) {
+                MacGoToSeries(series: series)
+                removeItem
+            }
+        } else {
+            content.contextMenu {
+                FullTextSection(entry.text, detail)
+                removeItem
+            }
+        }
+    }
+
+    @ViewBuilder private var removeItem: some View {
+        if let remove { Button(role: .destructive, action: remove) { Label("Remove from Recent", panelImage: "trash") } }
+    }
+}
+#endif
+
 /// One recent entry or suggestion: an icon for its kind, the text, and a
 /// detail on the right (a series' server, a person's series count).
 private struct SearchRow: View {
     @Environment(AppModel.self) private var model
     let entry: RecentSearch
     var detail: String? = nil
+    /// The Mac: a recent one's Remove, in its menu.
+    var remove: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: Space.m) {
@@ -888,7 +916,11 @@ private struct SearchRow: View {
                     .fullTextOnFocus(1)
             }
         }
+        #if targetEnvironment(macCatalyst)
+        .modifier(MacSearchRowMenu(entry: entry, detail: detail ?? serverName, remove: remove))
+        #else
         .fullTextMenu(entry.text, detail ?? serverName)
+        #endif
         #if os(iOS)
         .foregroundStyle(Color(uiColor: .label))
         #endif

@@ -263,7 +263,6 @@ private struct DownloadedSeriesRow: View {
 /// finished series below, sorted by their headers.
 struct MacDownloads: View {
     @Environment(AppModel.self) private var model
-    @Binding var path: NavigationPath
     let query: String
     @State private var deleting: [SeriesRef] = []
     @State private var confirmsDelete = false
@@ -317,13 +316,11 @@ struct MacDownloads: View {
                                      identifier: "downloads.\(line.id)") { column in
                             cell(column, line)
                         } extras: {
-                            Button("Go to Series") { path.append(line.series) }
                             if case .waiting(let entry, _) = line { DownloadQueueRow(entry: entry, part: .menu) }
                         }
                     }
                     .macBlock((waiting + done).map(\.series), items: (waiting + done).map(\.id), isTable: true)
                     .environment(\.macRows, MacRows(noun: ("download", "downloads"),
-                                                    open: { [$path] series, _ in $path.wrappedValue.append(series) },
                                                     remove: .init { _, items in remove(items, waiting) }))
                     if waiting.isEmpty, done.isEmpty { MacNoMatch(place: "Downloads") }
                 }

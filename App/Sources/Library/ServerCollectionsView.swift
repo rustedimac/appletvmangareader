@@ -109,12 +109,16 @@ private struct CollectionPoster: View {
         #endif
     }
 
+    #if targetEnvironment(macCatalyst)
+    private func open() { MacSeriesRequest.shared.open(collection, profile: model.activeProfile.id) }
+    #endif
+
     private func link<Content: View>(@ViewBuilder label: () -> Content) -> some View {
         Group {
             #if targetEnvironment(macCatalyst)
             // In the stack's path (`MacServerListsPage`), so a search from the
             // page comes back to it.
-            Button { MacSeriesRequest.shared.open(collection, profile: model.activeProfile.id) } label: { label() }
+            Button(action: open) { label() }
             #else
             NavigationLink {
                 if collection.kind.holdsChapters {
@@ -132,7 +136,14 @@ private struct CollectionPoster: View {
         .accessibilityLabel(collection.title)
         .accessibilityValue(collection.caption ?? "")
         .accessibilityIdentifier("collection.\(collection.collectionID)")
+        #if targetEnvironment(macCatalyst)
+        .contextMenu {
+            FullTextSection(collection.title, collection.caption)
+            Button(action: open) { Label("Open", panelImage: collection.kind.symbolName) }
+        }
+        #else
         .fullTextMenu(collection.title, collection.caption)
+        #endif
     }
 
     private var cover: some View {

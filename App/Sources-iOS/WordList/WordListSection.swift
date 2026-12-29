@@ -403,7 +403,7 @@ struct WordListSection: View {
                 }
             } else {
                 Button { lookingUp = entry } label: { Label("Look Up", panelImage: "character.book.closed") }
-                menuItems(entry, recent: showsRecent)
+                menuItems(entry, recent: showsRecent).menuInk()
             }
         }
         .modifier(MacSelectable(selection: selection, id: entry.id, isRow: true, fill: AppColor.tintFill) { lookingUp = entry })

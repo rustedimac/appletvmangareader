@@ -389,7 +389,7 @@ private struct MacListRow: View {
                 ListMenuItems(id: list.id, rename: { MacLists.shared.naming = list.id }, open: { page in
                     open()
                     MacLists.shared.asked = (list.id, page)
-                }, delete: delete)
+                }, delete: delete).menuInk()
             }
             .accessibilityIdentifier("mac.sidebar.list.\(list.name)")
     }

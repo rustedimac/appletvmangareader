@@ -164,6 +164,7 @@ struct LookupPanel: View {
                     } label: {
                         Label(text(.shareText), panelImage: "square.and.arrow.up")
                     }
+                    .menuInk()
                     .accessibilityIdentifier("lookup.share.text")
                     if hasPagePicture, !featureAccess.isUnlocked(.sharePanel) {
                         Text("\(text(.sharePanel)): \(FeatureAccessChoice.lockedLabel)")

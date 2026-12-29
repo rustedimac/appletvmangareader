@@ -163,6 +163,10 @@ struct StatsSeriesRow: View {
         .accessibilityValue(hidesTitle ? "" : model.blurNote(series))
         // Apple TV: Play/Pause opens the reader, Select the series page.
         .playOpensReader(series)
+        #if targetEnvironment(macCatalyst)
+        .seriesMenu(series, title: hidesTitle ? [] : [title, detail]) { MacGoToSeries(series: series) }
+        #else
         .fullTextMenu(title, detail)
+        #endif
     }
 }

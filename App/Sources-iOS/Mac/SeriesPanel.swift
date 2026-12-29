@@ -25,7 +25,7 @@ struct SeriesPanel: View {
                 } else {
                     SeriesDetailContent(series: series, panel: page)
                 }
-                Button("Open Series Page") { page.openPage(series) }
+                Button("Go to Series") { page.openPage(series) }
                     .font(TextStyle.detail)
                     .foregroundStyle(.tint)
                     .frame(maxWidth: .infinity, minHeight: SeriesPanelMetrics.footer)
@@ -107,7 +107,9 @@ private struct PanelHead: View {
     @Environment(AppModel.self) private var model
     let page: MacSeriesPage
     let series: SeriesSummary
-    var author: Text?
+    /// Known once the series is loaded; then a click opens their series.
+    var credits: [SeriesCredit] = []
+    var show: (SeriesQuery) -> Void = { _ in }
     /// Status and format; blank until they're known, so nothing moves.
     var kind = ""
     var read = ""
@@ -125,8 +127,9 @@ private struct PanelHead: View {
                     .lineLimit(4) // full-text: tooltip
                     .fixedSize(horizontal: false, vertical: true)
                     .help(series.title)
+                    .seriesMenu(series, title: [series.title]) { MacGoToSeries(series: series) }
                     .accessibilityIdentifier("beside.title")
-                (author ?? Text(series.authorLine ?? " ")).foregroundStyle(.tint)
+                if credits.isEmpty { Text(series.authorLine ?? " ").foregroundStyle(.tint) } else { MacAuthors(credits: credits, show: show) }
                 Group {
                     Text(kind.isEmpty ? " " : kind)
                     Text(read.isEmpty ? " " : read).accessibilityIdentifier("beside.read")
@@ -153,12 +156,13 @@ private struct PanelHead: View {
                 .accessibilityLabel("Cover")
                 .accessibilityHint("Shows the cover larger")
                 .accessibilityIdentifier("beside.cover")
+                .seriesMenu(series, title: [series.title]) { MacGoToSeries(series: series) }
                 .coverViewer(isPresented: $showsCover, url: series.coverURL,
                              server: model.client(for: series.ref), title: series.title)
                 // The covers have the keys again.
                 .onChange(of: showsCover) { if !$1 { page.selection.tookKeys() } }
         } else {
-            image
+            image.seriesMenu(series, title: [series.title]) { MacGoToSeries(series: series) }
         }
     }
 }
@@ -251,7 +255,7 @@ extension SeriesDetailContent {
     var panelPage: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             if let panel {
-                PanelHead(page: panel, series: summary, author: authorLinks, kind: kind, read: readLine,
+                PanelHead(page: panel, series: summary, credits: detail?.credits ?? [], show: show, kind: kind, read: readLine,
                           server: model.state.server(series.ref.serverID)?.name, enlarges: true)
             }
             panelActions
@@ -289,24 +293,6 @@ extension SeriesDetailContent {
             .frame(maxHeight: .infinity, alignment: .top)
             .onGeometryChange(for: Int.self) { DetailsBeside.descriptionLines(height: $0.size.height) } action: { panel?.descriptionLines = $0 }
         }
-        .environment(\.openURL, OpenURLAction { url in
-            guard let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first?.value else { return .systemAction }
-            show(.search(name))
-            return .handled
-        })
-    }
-
-    /// Each author a link to their series.
-    private var authorLinks: Text? {
-        guard let credits = detail?.credits, !credits.isEmpty else { return nil }
-        var names = AttributedString()
-        for name in credits.flatMap(\.names) {
-            if !names.characters.isEmpty { names += AttributedString(", ") }
-            var link = AttributedString(name)
-            link.link = Self.lookupURL(name)
-            names += link
-        }
-        return Text(names)
     }
 
     private var kind: String {
@@ -564,7 +550,7 @@ private struct PanelChapterRow: View {
             .contentShape(Rectangle())
             .opacity(download?.isAvailable == false ? 0.45 : 1)
             .help(chapter.title)
-            .contextMenu { menu(page) }
+            .contextMenu { menu(page).menuInk() }
             .environment(\.chapterDownload, download)
             .gesture(MacPress { page.chapters.press(chapter.id, $1) } released: { page.chapters.release() })
             .gesture(MacDoubleClick { content.open(chapter) })
@@ -629,7 +615,7 @@ private struct PanelChapterRow: View {
                          markPreviousRead: {
                              content.bulk(.read(detail.chapters(before: chapter).filter { !$0.isRead }, previous: true))
                          },
-                         prefix: "chapter.menu")
+                         prefix: "chapter.menu", read: { content.open(chapter) })
     }
 
     /// "32 p", or "13 of 32" on the one being read.

@@ -737,6 +737,9 @@ struct SeriesDetailContent: View {
             .accessibilityLabel("Cover")
             .accessibilityHint("Shows the cover larger")
             .accessibilityIdentifier("series.cover")
+            #if targetEnvironment(macCatalyst)
+            .seriesMenu(summary, title: [summary.title])
+            #endif
             .coverViewer(isPresented: $showsCover, url: summary.coverURL,
                          server: model.client(for: series.ref), title: summary.title)
         #else
@@ -783,6 +786,14 @@ struct SeriesDetailContent: View {
         }
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
+        #if targetEnvironment(macCatalyst)
+        .seriesMenu(summary, title: [summary.title])
+        #endif
+        #if targetEnvironment(macCatalyst)
+        if let detail {
+            MacAuthors(credits: detail.credits, rest: metaDetails(detail), show: show).foregroundStyle(metaStyle)
+        }
+        #else
         // No long-press menu: a menu here lifted the whole header, so the
         // description couldn't be selected. The tap shows the whole title.
         if let line = metaText {
@@ -800,6 +811,7 @@ struct SeriesDetailContent: View {
                 }
                 .accessibilityIdentifier("series.meta")
         }
+        #endif
         #else
         // Click the title to search the app for it (John, 2026-11-29; no
         // web search since 2026-12-04). Plain text until it has focus.
@@ -1553,7 +1565,7 @@ struct SeriesDetailContent: View {
                                                markUnread: { markOne(chapter, read: false) },
                                                markPreviousRead: { bulk(.read(detail.chapters(before: chapter).filter { !$0.isRead }, previous: true)) },
                                                prefix: "chapter.menu",
-                                               select: selectAction(chapter)))
+                                               select: selectAction(chapter), read: { open(chapter) }))
                 #if os(iOS)
                 .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                 .selectable(in: chapterSelection, item: chapter, label: chapter.title,
@@ -2348,7 +2360,7 @@ private struct ChapterRow: View {
                 // The whole title and line, which the row can cut.
                 // Copies the series and chapter, never the date or pages (John, 2026-12-20).
                 FullTextSection(chapter.title, chapter.detailLine(group: group), copy: "\(seriesTitle) \(chapter.title)")
-                items(prefix: "chapter.menu")
+                items(prefix: "chapter.menu").menuInk()
             }
             #if os(tvOS)
             .modifier(OptionalFocus(binding: listFocus, value: chapter.id))
@@ -2401,7 +2413,7 @@ private struct ChapterRow: View {
     private func items(prefix: String) -> some View {
         ChapterMenuItems(chapter: chapter, hasUnreadBefore: hasUnreadBefore, markRead: markRead,
                          markUnread: markUnread, markPreviousRead: markPreviousRead, prefix: prefix,
-                         select: selectAction)
+                         select: selectAction, read: open)
     }
 
     /// The long-press menu's Select, where the page offers it.
@@ -2513,12 +2525,18 @@ struct ChapterMenuItems: View {
     let prefix: String
     /// Select: this chapter, then more (iPhone and iPad); nil for none.
     var select: (() -> Void)? = nil
+    /// The Mac: Read, on top.
+    var read: (() -> Void)? = nil
     #if os(iOS)
     @Environment(\.chapterDownload) private var download
     #endif
 
     @ViewBuilder
     var body: some View {
+        if Platform.isMac, let read {
+            Button(action: read) { Label("Read", panelImage: "book") }
+            Divider()
+        }
         if let select {
             SelectMenuItem(identifier: "\(prefix).select", select: select)
         }
