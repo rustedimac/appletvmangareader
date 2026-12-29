@@ -474,7 +474,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | Arrows, ⇧ with an arrow | Move the selection by cover and by row, extend it; they work as soon as a page opens |
 | Return | Read the selected series, or the chapter selected beside the covers |
 | Space, ⌘Y | Quick Look at the selected cover (File > Quick Look); the same keys or Esc close it, the arrows go on to the next cover |
-| ⌘A, Esc | Select all covers loaded so far, none |
+| ⌘A, Esc | Select all the line under the covers counts (loads the rest first; Esc or Stop ends that), none |
 | ⌥⌘← ⌥⌘→ | A library, Favorites or a list as covers, as a table (kept for each on this Mac) |
 | ⌘+ ⌘- | Bigger or smaller covers, one column at a time |
 | Letters | Go to the next title that starts with them, in covers and tables; those typed within a second are one word |

@@ -1253,6 +1253,7 @@ private struct CategoryGridView: View {
             if !loading { onReady() }
         }
         #if targetEnvironment(macCatalyst)
+        .macLoadsRest(isOn: !waits, of: $pager, loadMore: loadMore)
         .modifier(FindsTitles(isOn: !waits && sort.isTitleOrder) { word, isNew, view in
             jumpTask?.cancel()
             let selected = pager.items.firstIndex { $0.ref == macSeriesPage?.selection.rules.lead?.ref }

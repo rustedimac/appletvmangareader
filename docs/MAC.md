@@ -361,6 +361,9 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   `AlphabetIndex.starts`): there is no A–Z strip. A library in title order loads
   on until the title is there. Space counts only within a word.
 
+- Select All loads what the page hasn't yet, then selects (`macLoadsRest`): a page
+  of covers that loads in parts says how the next part comes.
+
 ## Cover size
 
 - The slider at the end of the line under the covers (`MacCoverSlider`) sets one
