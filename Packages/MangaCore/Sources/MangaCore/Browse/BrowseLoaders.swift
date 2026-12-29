@@ -402,6 +402,17 @@ public enum CrossServerSearch {
     static func words(of query: String, on server: MangaServer) async throws -> [SeriesSummary] {
         let words = query.split(whereSeparator: \.isWhitespace)
         guard words.count > 1, let longest = words.max(by: { $0.count < $1.count }) else { return [] }
+        // Kavita's search stops at 15 series, so the one with every word may not
+        // be among them. Its libraries' filter by title has no such limit.
+        if server.config.kind == .kavita {
+            var filter = LibraryFilter()
+            filter.title = query
+            var titled: [SeriesSummary] = []
+            for library in try await server.categories() {
+                titled += try await server.series(in: library, page: 1, pageSize: 60, sort: .titleAscending, filter: filter).items
+            }
+            if !titled.isEmpty { return SearchMatch.merge([], titled) }
+        }
         return try await server.search(String(longest)).filter { ListSearch.matches(query, in: [$0.title] + ($0.authors ?? [])) }
     }
 

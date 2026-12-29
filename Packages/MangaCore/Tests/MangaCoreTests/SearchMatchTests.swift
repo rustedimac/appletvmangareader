@@ -196,6 +196,23 @@ final class CrossServerSearchRankingTests: XCTestCase {
         XCTAssertTrue(one.isEmpty, "one word isn't asked for twice")
     }
 
+    /// Kavita's search stops at 15 series; its libraries' filter doesn't.
+    func testKavitaFindsWordsApartWithTheLibraryFilter() async throws {
+        let mock = MockTransport()
+        mock.on("GET", "api/Search/search", body: #"{"series":[]}"#)
+        mock.on("GET", "api/Library/libraries", body: #"[{"id":1,"name":"Manga","type":0},{"id":2,"name":"Hidden","type":0}]"#)
+        mock.on("POST", "api/Series/v2", body: #"[{"id":5,"name":"Harbor Chronicles 12","libraryId":1}]"#)
+        let server = KavitaClient(config: ServerConfig(kind: .kavita, name: "K", baseURL: URL(string: "http://k")!),
+                                  apiKey: "KEY", categoryScope: ["1"], transport: mock)
+        let results = await CrossServerSearch.run("harbor 12", on: [server])
+        XCTAssertEqual(results.flatMap(\.series).map(\.title), ["Harbor Chronicles 12"])
+        let filters = mock.requests.filter { $0.url?.path.hasSuffix("api/Series/v2") == true }
+        XCTAssertEqual(filters.count, 1, "only the libraries the profile picked")
+        let sent = String(decoding: try XCTUnwrap(filters.first?.httpBody), as: UTF8.self)
+        XCTAssertTrue(sent.contains("harbor") && sent.contains("\"12\""), sent)
+        XCTAssertEqual(mock.requests.filter { $0.url?.path.contains("Search") == true }.count, 1, "the longest word isn't asked for")
+    }
+
     func testEachServersResultsAreRanked() async throws {
         let mock = MockTransport()
         mock.onGraphQL("{title: {includesInsensitive", body: loadFixture("suwayomi-mangas-by-title"))
