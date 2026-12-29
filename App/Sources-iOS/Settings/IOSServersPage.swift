@@ -8,6 +8,9 @@ import MangaCore
 /// opens the same page. Folders have their own page (`FoldersPage`).
 struct IOSServersPage: View {
     @Environment(AppModel.self) private var model
+    #if targetEnvironment(macCatalyst)
+    @State private var removing: ServerConfig?
+    #endif
 
     var body: some View {
         Form {
@@ -21,6 +24,9 @@ struct IOSServersPage: View {
                                      syncs: model.syncsProgress(to: server.id))
                     }
                     .accessibilityIdentifier("settings.server.\(server.name)")
+                    #if targetEnvironment(macCatalyst)
+                    .contextMenu { MacServerMenuItems(server: server, removing: $removing) }
+                    #endif
                 }
                 if !Platform.isMac { addRows }
             } footer: {
@@ -42,18 +48,25 @@ struct IOSServersPage: View {
             #endif
         }
         .refreshable { await model.reloadHome() }
+        #if targetEnvironment(macCatalyst)
+        .confirmRemoval(of: removing, isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }))
+        #endif
         .settingsPage("Servers", systemImage: "server.rack")
     }
 
     @ViewBuilder private var addRows: some View {
+        #if targetEnvironment(macCatalyst)
+        // As "+" in the sidebar: one half filled in stays, whichever opened it.
+        Button { MacServerSettings.shared.request = .init(server: nil, addsServer: true) } label: { RowActionLabel("Add Server…", systemImage: "plus") }
+            .settingsRow("settings.addServer")
+        #else
         SettingsLink(isAction: true) {
-            PINGate(reason: "Enter the parental PIN to add a server.") {
-                ServerEditorView(editing: nil)
-            }
+            AddServerPage()
         } label: {
-            RowActionLabel(Platform.isMac ? "Add Server…" : "Add Server", systemImage: "plus")
+            RowActionLabel("Add Server", systemImage: "plus")
         }
         .settingsRow("settings.addServer")
+        #endif
         if !model.state.hasFreeLibrary {
             Button {
                 model.restoreFreeLibrary()
@@ -62,6 +75,12 @@ struct IOSServersPage: View {
             }
             .settingsRow("settings.addFreeLibrary")
         }
+    }
+}
+
+struct AddServerPage: View {
+    var body: some View {
+        PINGate(reason: "Enter the parental PIN to add a server.") { ServerEditorView(editing: nil) }
     }
 }
 

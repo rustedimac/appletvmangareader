@@ -304,7 +304,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - Every row has a right-click menu, made of what exists already: the settings
   pages' own question (`confirmRemoval`), Updates' and Downloads' own items. A
   guest gets no settings and no Remove; with a parental PIN Remove goes to the
-  server's settings, which ask for it.
+  server's settings, which ask for it. A server's row in Settings has the same one
+  (`MacServerMenuItems`).
 - Under a server's libraries stand its reading lists, collections and smart
   filters, only the kinds it has any of (`macRows`, asked for with the libraries).
 

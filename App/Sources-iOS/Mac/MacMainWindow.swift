@@ -57,6 +57,7 @@ struct MacMainView<Page: View>: View {
     @ViewBuilder let page: (MacPlace, AnyView) -> Page
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.scenePhase) private var scenePhase
     @State private var place: MacPlace?
     @State private var columns = NavigationSplitViewVisibility.all
     /// As it was dragged last; the split view takes it only as it opens.
@@ -109,7 +110,10 @@ struct MacMainView<Page: View>: View {
             MacBarPlace.inset = 0 // a new window view starts with its sidebar
             // Made again after a lock or a profile: `tab` alone doesn't say which server.
             // A section asked for from a reading window comes first.
-            if let request = ShortcutRouter.shared.collectionRequest {
+            if let asked = MacSeriesRequest.shared.place {
+                MacSeriesRequest.shared.place = nil
+                place = asked
+            } else if let request = ShortcutRouter.shared.collectionRequest {
                 open(request.section)
             } else if let last = MacPlace.last, last.tab == tab, shows(last) {
                 place = last
@@ -141,6 +145,12 @@ struct MacMainView<Page: View>: View {
             let before = place
             open(request.section)
             if place == before, request.recap == nil, request.wordTag == nil { MacCommands.goToFirstPage() }
+        }
+        // Not a closed window's: it still listens, and took what was for a new one.
+        .onChange(of: scenePhase == .background ? nil : MacSeriesRequest.shared.place) { _, asked in
+            guard let asked else { return }
+            MacSeriesRequest.shared.place = nil
+            if place == asked { MacCommands.goToFirstPage() } else { place = asked }
         }
         // A server with several libraries opens on one of them. Both: a click
         // on the open library's server changes only the first.
@@ -269,6 +279,8 @@ final class MacSeriesRequest {
     private(set) var asked: Asked?
     /// A page is open over a server's covers.
     var isOverLibrary = false
+    /// A row of the sidebar, asked for in Settings.
+    var place: MacPlace?
 
     /// For the profile it was asked in: never on another's page.
     struct Asked: Equatable {
@@ -415,12 +427,12 @@ struct MacSearchItem: ToolbarContent {
             }
         }
         if let details = cover?.details ?? details, !isAlone {
-            MacBarItem {
+            // Grey while there's nothing to show, as on Home.
+            MacBarItem(isOff: !details.isEnabled) {
                 Button(action: details.toggle) {
                     Image(systemName: "sidebar.right") // system-symbol: the pair of the sidebar's own button
                         .foregroundStyle(details.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 }
-                .disabled(!details.isEnabled)
                 .help(details.isOn ? "Hide Details" : "Show Details")
                 .accessibilityLabel(details.isOn ? "Hide Details" : "Show Details")
                 .accessibilityIdentifier("mac.details")

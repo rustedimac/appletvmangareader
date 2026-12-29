@@ -266,7 +266,7 @@ struct MacCommands: Commands {
             Button("Add from Picture…") { picture?.run() }
                 .disabled(picture == nil)
             Divider()
-            Button("Add Server…") { openSettings(.servers) }
+            Button("Add Server…") { openSettings(.servers, addsServer: true) }
                 .disabled(model?.isGuest != false)
             Button("Back Up or Restore…") { openSettings(.sync) }
                 .disabled(model?.isGuest != false)
@@ -362,10 +362,10 @@ struct MacCommands: Commands {
             .disabled(tab == nil)
     }
 
-    private func openSettings(_ page: MacSettingsPage?) {
+    private func openSettings(_ page: MacSettingsPage?, addsServer: Bool = false) {
         if let page {
             settingsPage = page
-            MacServerSettings.shared.request = .init(server: nil)
+            MacServerSettings.shared.request = .init(server: nil, addsServer: addsServer)
         }
         openWindow(id: MacWindow.settings, value: MacWindow.settings)
     }
