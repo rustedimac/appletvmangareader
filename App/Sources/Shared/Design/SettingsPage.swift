@@ -593,16 +593,18 @@ enum SettingsFieldFont {
 
 #if os(iOS)
 #if targetEnvironment(macCatalyst)
-/// The PIN pad where a page of the Settings window will be: its ground and Back.
+/// The PIN pad where a page of the Settings window will be: its ground, and
+/// Back. Sync asks as a part of the window, with its title and nothing behind it.
 struct MacSettingsPINPage: ViewModifier {
     @Environment(\.isMacSettings) private var isMacSettings
+    @Environment(\.isTabRoot) private var isPart
 
     func body(content: Content) -> some View {
         if isMacSettings {
-            content
+            let page = content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
-                .macSettingsTitle("")
+            if isPart { page.browseBar(MacSettingsPage.sync.title) } else { page.macSettingsTitle("") }
         } else { content }
     }
 }

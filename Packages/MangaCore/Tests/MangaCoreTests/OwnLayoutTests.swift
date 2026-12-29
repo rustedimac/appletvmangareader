@@ -62,6 +62,17 @@ final class OwnLayoutTests: XCTestCase {
         }
     }
 
+    /// A PDF's default isn't the Mac's own, so its layout follows it as everywhere.
+    func testAPDFsLayoutIsDroppedOnceItIsTheDefault() {
+        var state = AppState()
+        let start = state.readerSettings(for: pdf, profile: profile)
+        state.recordReaderSettingsChange(from: start, to: start.with(\.layout, .double), for: pdf, profile: profile, layout: .automatic)
+        state.setPDFReaderSettings(start.with(\.layout, .double), profile: profile)
+        let now = state.readerSettings(for: pdf, profile: profile)
+        state.recordReaderSettingsChange(from: now, to: now.with(\.cropBorders, true), for: pdf, profile: profile, layout: .automatic)
+        XCTAssertNil(state.profileData[profile.uuidString]?.readerOverrides[pdf.ref.storageKey]?.layout)
+    }
+
     func testASeriesKeepsOnlyWhatWasPickedForIt() {
         var state = AppState()
         state.setDefaultReaderSettings(ReaderSettings(layout: .single), profile: profile)
