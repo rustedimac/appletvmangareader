@@ -462,7 +462,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 
 | Keys, main window | Do |
 | --- | --- |
-| ⌘1 ⌘2 ⌘3 | Home, Library, Collection |
+| ⌘1 ⌘2 ⌘3 | Home, Library, Collection; on the one that's open, its first page as it was left (a click on its row too) |
 | ⌘4 to ⌘9 | The sidebar's Collection rows, from the top |
 | ⌘← or ⌘[ | Back a page (⌘[ is Previous Chapter in a reading window) |
 | ⌘R | Refresh a library, Favorites or Updates |

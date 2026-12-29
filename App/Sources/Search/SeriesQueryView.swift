@@ -184,6 +184,7 @@ extension View {
                 .environment(\.openServerLibrary, openLibrary)
         }
         .macSeriesPage(keepsDetails: keepsDetails)
+        .background { MacFirstPage().accessibilityHidden(true) }
         #endif
         .environment(\.openSeriesQuery, open)
         .environment(\.openServerLibrary, openLibrary)

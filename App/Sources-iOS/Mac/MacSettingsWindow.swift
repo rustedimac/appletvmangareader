@@ -110,7 +110,8 @@ struct MacSettingsWindow: View {
             List(selection: Binding(get: { page }, set: { if let new = $0 { show(new) } })) {
                 if finder.text.isEmpty {
                     ForEach(pages) { page in
-                        MacSidebarRow(title: page.title, image: page.symbolName, isSelected: page == self.page)
+                        MacSidebarRow(title: page.title, image: page.symbolName, isSelected: page == self.page,
+                                      again: { MacCommands.goToFirstPage(in: session?.scene as? UIWindowScene) })
                             .tag(page)
                             .accessibilityIdentifier("mac.settings.\(page.rawValue)")
                     }
@@ -159,7 +160,7 @@ struct MacSettingsWindow: View {
         .sharesTitleBar()
         .windowMinimum(CGSize(width: MacWindowMetrics.settings.width, height: 480), fixesWidth: true)
         .windowTitle((page ?? .reader).title)
-        .focusedSceneValue(\.macSettings, finder)
+        .macFront(.settings(finder))
         .onChange(of: finder.text) { openedResult = nil }
         .onChange(of: scenePhase != .background && MacServerSettings.shared.asksDiagnostics, initial: true) {
             guard $1 else { return }

@@ -89,7 +89,7 @@ struct MacMainView<Page: View>: View {
         // On the split view: a page pushed in the detail's stack gets its environment, not the detail's.
         .environment(\.pageWidth, 0)
         .windowTitle(title)
-        .focusedSceneValue(\.macTab, $tab)
+        .macFront(.main($tab))
         .environment(\.macNamesListsInSidebar, true)
         .onChange(of: MacLists.shared.naming) { _, list in if list != nil { columns = .all } }
         .background { MacSceneReader { MacCommands.mainScene = $0 } }
@@ -136,7 +136,11 @@ struct MacMainView<Page: View>: View {
         .onChange(of: tab) { _, new in if new != place?.tab { follow(new) } }
         // Siri's "Open Stats" and the like, also while Collection is open.
         .onChange(of: ShortcutRouter.shared.collectionRequest) { _, request in
-            if let request { open(request.section) }
+            guard let request else { return }
+            // Its own first page, unless a page on it is asked for.
+            let before = place
+            open(request.section)
+            if place == before, request.recap == nil, request.wordTag == nil { MacCommands.goToFirstPage() }
         }
         // A server with several libraries opens on one of them. Both: a click
         // on the open library's server changes only the first.
@@ -317,6 +321,8 @@ struct MacSidebarRow: View {
     var isLit = false
     /// The name is being typed; nil leaves it.
     var naming: ((String?) -> Void)?
+    /// A click on the row that's open already.
+    var again: () -> Void = { MacCommands.goToFirstPage() }
 
     var body: some View {
         HStack(spacing: Space.s) {
@@ -343,6 +349,10 @@ struct MacSidebarRow: View {
         .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow)
         .background(isLit ? AppColor.tintFill : isSelected ? AppColor.tintSoft : .clear, in: RoundedRectangle(cornerRadius: Radius.small))
         .hoverFill()
+        .contentShape(Rectangle())
+        .gesture(MacPress(isShared: true) { _, keys in
+            if isSelected, naming == nil, !keys.contains(.control) { again() }
+        })
         .overlay(alignment: .leading) { if let isOpen { arrow(isOpen) } }
         .listRowInsets(EdgeInsets())
         .accessibilityElement(children: naming == nil ? .ignore : .contain)

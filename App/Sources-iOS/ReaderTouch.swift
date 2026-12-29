@@ -419,10 +419,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         #endif
         .popover(isPresented: optionsPopover, arrowEdge: optionsInTopBar ? .top : .bottom) {
             options()
-                #if targetEnvironment(macCatalyst)
-                // The popover is in front of its window: the key that opened it closes it.
-                .focusedSceneValue(\.readingWindow, window)
-                #endif
                 // The panel's full size, for layout UI tests.
                 .background {
                     Color.clear
