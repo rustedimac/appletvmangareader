@@ -48,6 +48,9 @@ code; this page lists only what differs.
   setting goes in the iPad's row and shows here too. Always 720 pt
   wide with a 216 pt sidebar; only its height changes, as in System Settings.
   See "Settings".
+- A server's page is the one form there with a Save. Left with something not saved,
+  by Back, for another part or with the window, it asks (`MacAsksToSave`). What
+  leaves a page in that window goes through `MacServerSettings.leave`.
 - Each page draws its **own bar**, as on iPad (`preferredBehavioralStyle = .pad`,
   `PageTitleAppearance`), under a title bar with no text. In the window's
   toolbar, titles can't find their content line, a linked page keeps the main
@@ -100,6 +103,9 @@ code; this page lists only what differs.
   behind and under a cover. The system's is the accent in front and grey
   elsewhere, and it replaces a `listRowBackground` once a row is picked.
 - The number in a sidebar row gives way first, then the name's middle.
+- Who is reading has a row under the list (`MacProfileRow`) when there's someone to
+  switch to: more than one profile, or a guest. Its menu is File > Switch Profile's.
+  A guest who read something is asked before the session ends.
 - The pointer tints what it's over: `hoverFill` in the shared button styles
   (rows, chips, posters, bar icons) and sidebar rows. A new control that isn't
   one of these styles needs it too. A pressed control dims to 0.6 (`pressDim`).
@@ -124,6 +130,8 @@ code; this page lists only what differs.
 - A library opened from a series' page has its row marked, but the list's own
   selection stays (`MacSeriesRequest.library`): the split view empties the page's
   stack when that changes.
+- A question that removes something is a `confirmDestructive`, or an alert with
+  `returnCancels`: it takes the keys while it's up, and Return is its Cancel.
 - A menu's items take `menuInk()`: Apple's symbols come in the accent, the app's
   own icons in the text's colour.
 - `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script

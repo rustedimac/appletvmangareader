@@ -72,7 +72,7 @@ extension ShortcutRouter {
     /// Picks a profile, or shows the picker when none is named or the named
     /// one asks for its PIN (the PIN is only ever typed in the app).
     func switchProfile(to id: UUID?, in model: AppModel) -> ProfileSwitch {
-        guard model.showsProfiles, model.state.profiles.count > 1 else {
+        guard model.showsProfiles, model.savedState.profiles.count > 1 else {
             return .unavailable(model.perAppleTVUser
                 ? "Profiles here follow the Apple TV user that's signed in. Switch users in Control Center."
                 : "There's only one profile. Add one in Settings, or turn on Shared Device in Settings > \(Platform.isMac ? "Profile" : "Advanced").")

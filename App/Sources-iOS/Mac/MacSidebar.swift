@@ -117,6 +117,11 @@ struct MacSidebar: View {
             MacLists.shared.naming = id
             return .handled
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { MacProfileRow() }
+        .background {
+            Color.clear.accessibilityHidden(true)
+                .confirmGuestEnd(isPresented: Binding(get: { MacProfiles.shared.asks }, set: { MacProfiles.shared.asks = $0 })) { MacProfiles.shared.end() }
+        }
         .deleteListAlert($deleting)
         .background { Color.clear.accessibilityHidden(true).modifier(MacPageAlerts(page: downloading)) }
         .background {

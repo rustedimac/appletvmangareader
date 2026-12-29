@@ -269,6 +269,8 @@ struct MacCommands: Commands {
             Button("Add from Picture…") { picture?.run() }
                 .disabled(picture == nil)
             Divider()
+            Menu("Switch Profile") { if let model { MacProfileItems(model: model) } }
+                .disabled(tab == nil || model.map(MacProfiles.offers) != true)
             Button("Add Server…") { openSettings(.servers, addsServer: true) }
                 .disabled(model?.isGuest != false)
             Button("Back Up or Restore…") { openSettings(.sync) }
