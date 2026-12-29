@@ -106,10 +106,12 @@ public extension AppState {
     /// Saves an edit made in the reader: only the settings that changed
     /// between `old` and `new` become the series' own, measured against
     /// its library default (`recordReaderSettingsChange(from:to:base:for:profile:)`).
+    /// Its page layout stays until an edit changes it: the Mac's default differs
+    /// from the other devices' (`layout`), so what equals one may not equal the other.
     mutating func recordReaderSettingsChange(from old: ReaderSettings, to new: ReaderSettings,
                                              for series: SeriesSummary, profile: UUID, layout: PageLayout? = nil) {
         recordReaderSettingsChange(from: old, to: new, base: defaultReaderSettings(for: series, profile: profile, layout: layout),
-                                   ownLayout: layout != nil && series.format != .pdf,
+                                   keepsLayout: series.format != .pdf,
                                    for: series.ref, profile: profile)
     }
 

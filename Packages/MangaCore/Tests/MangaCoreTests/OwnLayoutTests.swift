@@ -47,6 +47,9 @@ final class OwnLayoutTests: XCTestCase {
             XCTAssertEqual(onIPad().layout, own)
             XCTAssertEqual(onMac().layout, own)
             XCTAssertTrue(onIPad().cropBorders)
+            // And the other way round.
+            state.recordReaderSettingsChange(from: onIPad(), to: onIPad().with(\.cropBorders, false), for: manga, profile: profile)
+            XCTAssertEqual(onMac().layout, own)
             // Set as Default and a reset leave the series' own settings alone.
             state.setDefaultReaderSettings(onMac(), from: manga, profile: profile, keepsLayout: true)
             state.setReaderDefaults(state.readerDefaults(profile: profile).resetting(.manga, layout: .automatic), profile: profile, keepsLayout: true)
@@ -60,6 +63,29 @@ final class OwnLayoutTests: XCTestCase {
             state.recordReaderSettingsChange(from: onMac(), to: onMac().with(\.layout, .automatic), for: manga, profile: profile, layout: .automatic)
             XCTAssertEqual(onIPad().layout, shared)
         }
+    }
+
+    /// Single Page picked on the Mac is what the iPad starts with.
+    func testALayoutPickedOnTheMacStaysAfterAnEditElsewhere() {
+        var state = AppState()
+        state.setDefaultReaderSettings(ReaderSettings(layout: .single), profile: profile)
+        func onMac() -> ReaderSettings { state.readerSettings(for: manga, profile: profile, layout: .automatic) }
+        state.recordReaderSettingsChange(from: onMac(), to: onMac().with(\.layout, .single), for: manga, profile: profile, layout: .automatic)
+        let onIPad = state.readerSettings(for: manga, profile: profile)
+        state.recordReaderSettingsChange(from: onIPad, to: onIPad.with(\.cropBorders, true), for: manga, profile: profile)
+        XCTAssertEqual(onMac().layout, .single)
+
+        // Another layout and back to the default, picked there, lets go of it.
+        for layout in [PageLayout.double, .single] {
+            let now = state.readerSettings(for: manga, profile: profile)
+            state.recordReaderSettingsChange(from: now, to: now.with(\.layout, layout), for: manga, profile: profile)
+        }
+        XCTAssertEqual(onMac().layout, .automatic)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: profile).cropBorders, true)
+
+        // Reset to Default leaves nothing of the series' own.
+        state.removeReaderSettings(for: manga.ref, profile: profile)
+        XCTAssertNil(state.profileData[profile.uuidString]?.readerOverrides[manga.ref.storageKey])
     }
 
     /// A PDF's default isn't the Mac's own, so its layout follows it as everywhere.

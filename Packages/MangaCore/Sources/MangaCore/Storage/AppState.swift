@@ -817,13 +817,14 @@ public struct AppState: Codable, Hashable, Sendable {
     /// `recording(from:to:base:)`): only the settings the edit changed are
     /// added to the series' override, and settings equal to `base` (what
     /// the series shows without an override) are dropped from it.
+    /// `keepsLayout`: not its page layout (`recording`).
     public mutating func recordReaderSettingsChange(from old: ReaderSettings, to new: ReaderSettings,
-                                                    base: ReaderSettings, ownLayout: Bool = false,
+                                                    base: ReaderSettings, keepsLayout: Bool = false,
                                                     for ref: SeriesRef, profile: UUID) {
         mutateData(profile) { data in
             let current = data.readerOverrides[ref.storageKey] ?? ReaderSettingsOverride()
             let next = current.recording(from: old.normalizedPairing, to: new.normalizedPairing,
-                                         base: base.normalizedPairing, ownLayout: ownLayout)
+                                         base: base.normalizedPairing, keepsLayout: keepsLayout)
             data.readerOverrides[ref.storageKey] = next.isEmpty ? nil : next
         }
     }

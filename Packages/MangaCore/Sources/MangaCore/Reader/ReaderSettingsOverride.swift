@@ -107,15 +107,15 @@ public struct ReaderSettingsOverride: Codable, Hashable, Sendable {
     /// Look Up language picked for this session) isn't saved unless the
     /// user changed it.
     ///
-    /// `ownLayout`: `base` has this device's own page layout (the Mac's). The
-    /// series' layout may equal that one and still differ from the profile's,
-    /// so it's dropped only by an edit that changes it.
+    /// `keepsLayout`: the page layout is dropped only by an edit that changes
+    /// it. The Mac starts manga with a layout of its own, so one that equals the
+    /// default here may still differ from the default there.
     public func recording(from old: ReaderSettings, to new: ReaderSettings, base: ReaderSettings,
-                          ownLayout: Bool = false) -> ReaderSettingsOverride {
+                          keepsLayout: Bool = false) -> ReaderSettingsOverride {
         let changed = Self.difference(Self.object(new), Self.object(old))
         var copy = self
         copy.fields = Self.merge(fields, changed)
-        return copy.pruned(against: base, keeping: ownLayout && changed["layout"] == nil ? ["layout"] : [])
+        return copy.pruned(against: base, keeping: keepsLayout && changed["layout"] == nil ? ["layout"] : [])
     }
 
     /// Without the settings that equal `base`'s, except `keeping`.
