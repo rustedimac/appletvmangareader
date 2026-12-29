@@ -370,15 +370,18 @@ public enum CrossServerSearch {
     /// Searches every server in parallel (titles, authors and genres, see
     /// `SearchMatch`), each server's series ranked best match first.
     /// Results keep the order of `servers`; servers with no matches and no
-    /// error are left out.
-    public static func run(_ query: String, on servers: [MangaServer]) async -> [ServerSearchResults] {
+    /// error are left out. A server that finds nothing for several words is
+    /// asked once more (`words`), unless they're quoted or `splitsWords` is off.
+    public static func run(_ query: String, on servers: [MangaServer], splitsWords: Bool = true) async -> [ServerSearchResults] {
         guard let q = normalize(query) else { return [] }
+        let splitsWords = splitsWords && !isQuoted(query)
         return await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
             for (index, server) in servers.enumerated() {
                 group.addTask {
                     do {
-                        return (index, ServerSearchResults(server: server.config,
-                                                            series: SearchMatch.rank(try await server.search(q), query: q)))
+                        var found = try await server.search(q)
+                        if found.isEmpty, splitsWords { found = try await words(of: q, on: server) }
+                        return (index, ServerSearchResults(server: server.config, series: SearchMatch.rank(found, query: q)))
                     } catch {
                         return (index, ServerSearchResults(server: server.config, series: [], errorMessage: userMessage(error)))
                     }
@@ -388,6 +391,29 @@ public enum CrossServerSearch {
             for await (index, result) in group { out[index] = result }
             return out.compactMap { $0 }.filter { !$0.series.isEmpty || $0.errorMessage != nil }
         }
+    }
+
+    public static func isQuoted(_ query: String) -> Bool { query.contains { "\"\u{201C}\u{201D}".contains($0) } }
+
+    /// Many servers look for the words as one piece: "harbor 12" isn't in
+    /// "Harbor Chronicles 12". Asks for the longest word instead and keeps the
+    /// series that have them all in the title or an author's name, as a search
+    /// in one library does. Empty for a single word.
+    static func words(of query: String, on server: MangaServer) async throws -> [SeriesSummary] {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        guard words.count > 1, let longest = words.max(by: { $0.count < $1.count }) else { return [] }
+        // Kavita's search stops at 15 series, so the one with every word may not
+        // be among them. Its libraries' filter by title has no such limit.
+        if server.config.kind == .kavita {
+            var filter = LibraryFilter()
+            filter.title = query
+            var titled: [SeriesSummary] = []
+            for library in try await server.categories() {
+                titled += try await server.series(in: library, page: 1, pageSize: 60, sort: .titleAscending, filter: filter).items
+            }
+            if !titled.isEmpty { return SearchMatch.merge([], titled) }
+        }
+        return try await server.search(String(longest)).filter { ListSearch.matches(query, in: [$0.title] + ($0.authors ?? [])) }
     }
 
     /// Search's Merged option: every server's results as one list. Title

@@ -35,7 +35,12 @@ final class MacSearch: MacPageActions {
 
     init(here: String? = nil, browses: Bool = false, isPage: Bool = false, isLibrary: Bool = false) {
         (self.here, self.browses, self.isPage, self.isLibrary) = (here, browses, isPage, isLibrary)
+        Self.all.add(self)
     }
+
+    private static let all = NSHashTable<MacSearch>.weakObjects()
+    /// Also under a page opened from the results.
+    static func endAll() { for search in all.allObjects where search.isOpen || !search.text.isEmpty { search.end() } }
 
     var words: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     /// More than a first letter; one character of Japanese or Korean can be a

@@ -37,6 +37,8 @@ struct SearchView: View {
     /// The text Search was pressed for; results show while the field still
     /// holds it.
     @State private var submitted: String?
+    /// It was typed in quotes, which `submitted` hasn't: the words as one piece.
+    @State private var isQuoted = false
     @State private var results: [ServerSearchResults] = []
     @State private var resultsQuery: String?
     /// Results for the text being typed, behind the suggestions; reused
@@ -76,7 +78,7 @@ struct SearchView: View {
                 field?.asksResults = false
                 submit(query)
             }
-            .task(id: "\(model.contentKey)|\(query)|\(submitted ?? "")") { await load() }
+            .task(id: "\(model.contentKey)|\(query)|\(submitted ?? "")|\(isQuoted)") { await load() }
             .onChange(of: step == .results && resultsQuery == submitted ? results.filter { !$0.series.isEmpty }.count : nil, initial: true) { macSeriesPage?.servers = $1 }
     }
 
@@ -110,7 +112,7 @@ struct SearchView: View {
         }
         #endif
         .resetsNavigationWhenLeft(path: $path)
-        .task(id: "\(model.contentKey)|\(query)|\(submitted ?? "")") { await load() }
+        .task(id: "\(model.contentKey)|\(query)|\(submitted ?? "")|\(isQuoted)") { await load() }
     }
     #endif
 
@@ -521,13 +523,20 @@ struct SearchView: View {
     /// and keeps the text in the recent list.
     private func submit(_ text: String) {
         guard let q = CrossServerSearch.normalize(text) else { return }
-        if query != q { query = q }
+        let quoted = CrossServerSearch.isQuoted(text)
+        // The field and the recent list keep the quotes.
+        let shown = quoted ? text.trimmingCharacters(in: .whitespaces) : q
+        if query != shown { query = shown }
         submitted = q
+        if isQuoted != quoted {
+            isQuoted = quoted
+            (typed, resultsQuery) = (nil, nil) // another search, by the same words
+        }
         #if os(iOS)
         listNote = nil
         #endif
         recentsStay = false
-        model.recordRecentSearch(RecentSearch(kind: .query, text: q))
+        model.recordRecentSearch(RecentSearch(kind: .query, text: shown))
         // The results behind the suggestions are the same search.
         if let typed, typed.query == q, typed.text == q, loadedContentKey == model.contentKey {
             results = typed.results
@@ -572,10 +581,10 @@ struct SearchView: View {
             if let operators {
                 found = await OperatorSearch.run(operators, on: servers, local: model.operatorSearchLocal())
             } else {
-                found = await CrossServerSearch.run(q, on: servers)
+                found = await CrossServerSearch.run(q, on: servers, splitsWords: !isQuoted)
             }
             #else
-            found = await CrossServerSearch.run(q, on: servers)
+            found = await CrossServerSearch.run(q, on: servers, splitsWords: !isQuoted)
             #endif
             guard !Task.isCancelled else { return }
             results = found
@@ -591,11 +600,12 @@ struct SearchView: View {
         // (`author:lan` suggests from "lan").
         let text = operators.map { $0.textSearches.first ?? "" } ?? q
         var found: [ServerSearchResults] = []
-        if !text.isEmpty { found = await CrossServerSearch.run(text, on: servers) }
+        if !text.isEmpty { found = await CrossServerSearch.run(operators == nil ? query : text, on: servers, splitsWords: operators == nil) }
         let loadedNames = await names
         guard !Task.isCancelled else { return }
         if let loadedNames { tagNames = loadedNames }
-        typed = (q, text, found)
+        // With its quotes, so Return without them asks again.
+        typed = (q, operators == nil && CrossServerSearch.isQuoted(query) ? query : text, found)
         #if os(iOS)
         if collectionNames == nil, q.lowercased().contains("collection:") {
             let loaded = await model.searchCollectionNames()

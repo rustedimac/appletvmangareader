@@ -264,6 +264,10 @@ struct ReadingListView: View {
     let server: ServerConfig
     let list: ServerCollection
 
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.openSeries) private var openSeries
+    #endif
+
     @State private var entries: [ReadingListEntry] = []
     @State private var loaded = false
     @State private var errorMessage: String?
@@ -363,7 +367,11 @@ struct ReadingListView: View {
             .accessibilityIdentifier("readingList.entry.\(entry.itemID)")
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton { open(entry) }
+            #if targetEnvironment(macCatalyst)
+            .seriesMenu(entry.seriesSummary, title: [entry.title, entry.seriesTitle]) { ownItems(entry) }
+            #else
             .fullTextMenu(entry.title, entry.seriesTitle)
+            #endif
             seriesLink(entry) {
                 Image(panelName: "ellipsis")
                     #if os(iOS)
@@ -377,7 +385,7 @@ struct ReadingListView: View {
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     #endif
-                    .accessibilityLabel("Go to \(entry.seriesTitle)")
+                    .accessibilityLabel(Platform.isMac ? "More" : "Go to \(entry.seriesTitle)")
             }
             #if os(iOS)
             .padding(.trailing, -RowCardMetrics.inset)
@@ -397,13 +405,28 @@ struct ReadingListView: View {
 
     private func seriesLink<Content: View>(_ entry: ReadingListEntry, @ViewBuilder label: () -> Content) -> some View {
         #if targetEnvironment(macCatalyst)
-        NavigationLink(value: entry.seriesSummary, label: label)
+        // The row's own menu.
+        label()
+            .seriesMenu(entry.seriesSummary, title: [entry.title, entry.seriesTitle], isButton: true) { ownItems(entry) }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
         #else
         // A destination link: this screen was pushed with one, and a
         // value link here doesn't reach the stack's SeriesSummary route.
         NavigationLink { SeriesDetailView(series: entry.seriesSummary) } label: { label() }
         #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    @ViewBuilder private func ownItems(_ entry: ReadingListEntry) -> some View {
+        Button { open(entry) } label: { Label("Open", panelImage: "book") }
+        Button { openSeries?(entry.seriesSummary) } label: {
+            Label("Go to Series", panelImage: "books.vertical")
+        }
+        Divider()
+    }
+    #endif
 
     /// Loads the chapter's series (for the reader's chapter list and
     /// progress) and opens the reader at the chapter.

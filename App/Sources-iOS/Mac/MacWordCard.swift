@@ -91,8 +91,6 @@ private struct MacWordCard<Card: View>: ViewModifier {
                             .environment(\.featureAccess, featureAccess)
                             .environment(window)
                             .buttonStyle(.borderless)
-                            // The menus stay the reader's: Next Page, which closes it.
-                            .focusedSceneValue(\.readingWindow, window)
                             .closesOnEscape { isPresented = false }
                             .preferredColorScheme(readerScheme)
                             .presentationCompactAdaptation(.popover)

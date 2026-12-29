@@ -116,7 +116,7 @@ public enum ReaderControls {
             Entry("Space / ⇧Space", "Next or previous page"),
             Entry("Home / End", "First or last page"),
             Entry("⌘] / ⌘[", "Next or previous chapter"),
-            Entry("⌥⌘G", "Go to a printed page, in books that have them"),
+            Entry("⌥⌘G", "Go to a page; in books, a printed one where they have them"),
             Entry("⌥⌘P", "Open or close Contents"),
             Entry("⌥⌘B", "Bookmarks in Contents"),
             Entry("⌘F", "Find in a book or PDF"),
@@ -132,7 +132,7 @@ public enum ReaderControls {
             Entry("⌃⌘H", "Highlight the picked text"),
             Entry("⌘C", "Copy the picked text"),
             Entry("⌃⌘D", "Look Up at the pointer"),
-            Entry("⌥⌘L", "Add the word you looked up to the Word List"),
+            Entry("⌥⌘L", "Add the word you looked up, or picked in a book, to the Word List"),
         ]),
         ("Reading window", [
             Entry("⌥⌘1 / ⌥⌘2", "One Word or One Sentence, in books"),

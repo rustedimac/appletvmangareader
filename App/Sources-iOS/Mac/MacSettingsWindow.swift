@@ -62,7 +62,11 @@ extension EnvironmentValues {
 @MainActor @Observable
 final class MacServerSettings {
     static let shared = MacServerSettings()
-    struct Request: Equatable { let server: ServerConfig.ID? }
+    struct Request: Equatable {
+        let server: ServerConfig.ID?
+        /// A new one's page, open.
+        var addsServer = false
+    }
     var request: Request?
     /// Help > Diagnostics…: shown now, never where the window opens next time.
     var asksDiagnostics = false
@@ -89,6 +93,7 @@ struct MacSettingsWindow: View {
     @State private var session: UISceneSession?
     @State private var isOnFirstPage = true
     @State private var server: ServerConfig.ID?
+    @State private var addsServer = false
     @State private var finder = MacSettingsFinder()
     /// The result that was opened, until the text changes.
     @State private var openedResult: MacSettingsEntry.ID?
@@ -110,7 +115,9 @@ struct MacSettingsWindow: View {
             List(selection: Binding(get: { page }, set: { if let new = $0 { show(new) } })) {
                 if finder.text.isEmpty {
                     ForEach(pages) { page in
-                        MacSidebarRow(title: page.title, image: page.symbolName, isSelected: page == self.page)
+                        MacSidebarRow(title: page.title, image: page.symbolName, isSelected: page == self.page,
+                                      // A new server's page may be half filled in: Back leaves it.
+                                      again: { if !addsServer { MacCommands.goToFirstPage(in: session?.scene as? UIWindowScene) } })
                             .tag(page)
                             .accessibilityIdentifier("mac.settings.\(page.rawValue)")
                     }
@@ -143,11 +150,12 @@ struct MacSettingsWindow: View {
                     .navigationDestination(item: shownServer) { id in
                         if let server = model.state.server(id) { ServerSettingsGate(server: server).id(id) }
                     }
+                    .navigationDestination(isPresented: $addsServer) { AddServerPage() }
             }
             // A lock also closes what the parental PIN had opened.
             .id("\(page.rawValue)|\(pinLocks)|\(returns)")
             .onChange(of: model.lockGeneration) { if model.hasParentalPIN { pinLocks += 1 } }
-            .onChange(of: page) { if $1 != .servers { server = nil } }
+            .onChange(of: page) { if $1 != .servers { (server, addsServer) = (nil, false) } }
             // A form keeps its own margins here, never the reading column's.
             .environment(\.pageWidth, .infinity)
             .modifier(MacPageNotice())
@@ -159,7 +167,7 @@ struct MacSettingsWindow: View {
         .sharesTitleBar()
         .windowMinimum(CGSize(width: MacWindowMetrics.settings.width, height: 480), fixesWidth: true)
         .windowTitle((page ?? .reader).title)
-        .focusedSceneValue(\.macSettings, finder)
+        .macFront(.settings(finder))
         .onChange(of: finder.text) { openedResult = nil }
         .onChange(of: scenePhase != .background && MacServerSettings.shared.asksDiagnostics, initial: true) {
             guard $1 else { return }
@@ -171,7 +179,16 @@ struct MacSettingsWindow: View {
         .onChange(of: scenePhase == .background ? nil : MacServerSettings.shared.request, initial: true) {
             guard let request = $1 else { return }
             showsDiagnostics = false // a menu's item may ask for the part saved already
-            server = request.server
+            if request.addsServer, addsServer {
+                // One half filled in stays.
+            } else if request.addsServer, !isOnFirstPage {
+                server = nil
+                returns += 1
+                // On the first page once that's there.
+                Task { addsServer = true }
+            } else {
+                (server, addsServer) = (request.server, request.addsServer)
+            }
             MacServerSettings.shared.request = nil
         }
         // "Who's reading?" picks whose settings these are. It's in the main
@@ -228,7 +245,7 @@ struct MacSettingsWindow: View {
 
     private func open(_ entry: MacSettingsEntry) {
         if let part = entry.reader { readerPart = part }
-        if entry.part == .servers { server = nil }
+        if entry.part == .servers { (server, addsServer) = (nil, false) }
         show(entry.part)
         if !isOnFirstPage { returns += 1 } // the rows are the first page's
         openedResult = entry.id

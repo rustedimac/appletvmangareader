@@ -256,6 +256,10 @@ final class MacReadingWindowModel {
 
     /// The reader inside, for the menus. Set by the reader (`macReader`).
     var reader: MacReader?
+    /// The open chapter's.
+    @ObservationIgnored weak var ink: ReaderAnnotations?
+    /// Saves the word Look Up shows.
+    var saveWord: MacAction?
     /// Share Page was picked in the page's menu.
     var sharesPage = false
     /// Share Book…, the whole file.
@@ -472,6 +476,7 @@ final class MacReadingWindowModel {
     func empty() {
         rest?.cancel()
         reader = nil
+        saveWord = nil
         (close, lookUp, lookUpNext, highlight, closeCard) = (nil, nil, nil, nil, nil)
         (readAloud, showBars, isText) = (nil, nil, nil)
     }
@@ -537,11 +542,6 @@ private struct MacReaderHandover: ViewModifier {
     }
 }
 
-extension FocusedValues {
-    /// The reading window in front, for the View menu.
-    @Entry var readingWindow: MacReadingWindowModel?
-}
-
 struct MacReadingWindow: View {
     let reading: MacReading
     @Environment(AppModel.self) private var model
@@ -584,7 +584,7 @@ struct MacReadingWindow: View {
         .environment(\.readerBarsAreRows, window.barsAreRows)
         // A small window reads as an iPhone does, a larger one as an iPad.
         .environment(\.horizontalSizeClass, window.isSmall ? .compact : .regular)
-        .focusedSceneValue(\.readingWindow, window)
+        .macFront(.reading(window))
         // Else the options beside the page name the window.
         .navigationTitle(window.title)
         .onContinuousHover(coordinateSpace: .global) { phase in

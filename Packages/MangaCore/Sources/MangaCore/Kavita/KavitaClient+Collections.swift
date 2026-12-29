@@ -204,7 +204,7 @@ extension KavitaClient {
                 volumeID: item.volumeId.map(String.init), libraryID: item.libraryId.map(String.init),
                 title: entryTitle(item), pageCount: pages, pagesRead: item.pagesRead ?? 0,
                 format: ContentFormat(kavitaFormat: item.seriesFormat),
-                coverURL: client.chapterCoverURL(item.chapterId)))
+                coverURL: client.chapterCoverURL(item.chapterId), seriesCoverURL: client.coverURL(seriesID: item.seriesId)))
         }
         return result
     }

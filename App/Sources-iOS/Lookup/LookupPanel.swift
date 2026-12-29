@@ -911,6 +911,17 @@ struct LookupSaveButton: View {
     @State private var words = WordListModel.shared
     #if targetEnvironment(macCatalyst)
     @State private var macSave = MacAction()
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+
+    /// For the Reader menu, only while its own window is in front.
+    private func offer(_ canSave: Bool) {
+        if let window {
+            if canSave { window.saveWord = macSave } else if window.saveWord === macSave { window.saveWord = nil }
+        } else {
+            let front = MacFront.shared
+            if canSave { front.word = macSave } else if front.word === macSave { front.word = nil }
+        }
+    }
     #endif
 
     var body: some View {
@@ -923,7 +934,8 @@ struct LookupSaveButton: View {
         }
         .disabled(entry == nil)
         #if targetEnvironment(macCatalyst)
-        .focusedSceneValue(\.macWord, kind == .word && entry != nil ? macSave : nil)
+        .onChange(of: kind == .word && entry != nil, initial: true) { offer($1) }
+        .onDisappear { offer(false) }
         .onAppear {
             macSave.run = {
                 // Read now: its meanings change with the language.

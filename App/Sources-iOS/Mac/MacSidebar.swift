@@ -50,7 +50,7 @@ struct MacSidebar: View {
     @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
     @Binding var place: MacPlace?
     /// The servers whose libraries show, by id with a comma between them.
-    @AppStorage("mac.openServers") private var openServers = ""
+    @AppStorage(String.openServersKey) private var openServers = ""
     @State private var deleting: ReadingList?
     @State private var removing: ServerConfig?
     @State private var listPrompt: ListNamePrompt?
@@ -65,8 +65,8 @@ struct MacSidebar: View {
                     // By place: a row with a badge is picked by its id, not its tag.
                     ForEach(model.servers, id: \.macPlace, content: serverRows)
                 } header: {
-                    header("Servers", adds: "Add Server", id: "addServer", model.isGuest ? nil : { openSettings(nil) })
-                        .background { MacHeaderMenu(items: model.isGuest ? [] : [("Add Server…", { openSettings(nil) })]) }
+                    header("Servers", adds: "Add Server", id: "addServer", model.isGuest ? nil : addServer)
+                        .background { MacHeaderMenu(items: model.isGuest ? [] : [("Add Server…", addServer)]) }
                 }
                 Section {
                     ForEach(CollectionView.sections(model), id: \.macPlace) { section in
@@ -135,7 +135,7 @@ struct MacSidebar: View {
         // the arrow closes them.
         .onChange(of: place) { _, new in
             switch new {
-            case .server(let id), .library(let id, _), .serverLists(let id, _): open(id)
+            case .server(let id), .library(let id, _), .serverLists(let id, _): openServers.setOpen(id, true)
             default: break
             }
             UIResponder.endTyping() // a name being typed is done
@@ -151,32 +151,18 @@ struct MacSidebar: View {
     @ViewBuilder
     private func serverRows(_ server: ServerConfig) -> some View {
         let rows = model.macRows(server)
-        let isOpen = opened.contains(server.id)
+        let isOpen = openServers.hasOpen(server.id)
         // One Home stopped waiting for at launch too, until it answers.
         let slow = SlowServersNote.shared.names.contains(server.name) ? model.home.sections(for: model.contentKey).first { $0.id == server.id } : nil
         let issue = model.serverIssue(for: server) ?? model.serverHealth.visibleIssue(model.libraryNames.issue(of: server.id), for: server.id) ?? slow?.issue
         MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen ? rows : []),
                       count: model.libraryStats(for: server)?.totalSeries, issue: issue,
                       isOpen: rows.isEmpty ? nil : isOpen) {
-            toggle(server, isOpen)
+            openServers.setOpen(server.id, !isOpen)
         }
         .help(issue.map { "\($0.title). \($0.message)" } ?? server.name)
         .tag(server.macPlace)
-        .contextMenu {
-            Button("Open") { place = server.macPlace }
-            if !rows.isEmpty { Button("\(isOpen ? "Hide" : "Show") \(server.kind.categoryNoun)") { toggle(server, isOpen) } }
-            Button("Refresh") { refresh(server) }
-            if !model.isGuest {
-                let kind = server.kind == .folder ? "Folder" : "Server"
-                let isBuiltIn = server.kind == .freeLibrary || BooksLibrary.isBooks(server)
-                Divider()
-                Button("\(kind) Settings…") { openSettings(server) }
-                // Behind the parental PIN the server's settings ask for it first.
-                Button("Remove \(isBuiltIn ? server.name : kind)…", role: .destructive) {
-                    if model.hasParentalPIN { openSettings(server) } else { removing = server }
-                }
-            }
-        }
+        .contextMenu { MacServerMenuItems(server: server, removing: $removing) }
         .accessibilityIdentifier("mac.sidebar.\(server.name)")
         .onChange(of: slow.map { $0.issue == nil }) { _, answered in
             if answered == true { SlowServersNote.shared.names.removeAll { $0 == server.name } }
@@ -202,7 +188,7 @@ struct MacSidebar: View {
             .tag(own)
             .contextMenu {
                 Button("Open") { place = own }
-                Button("Refresh") { refresh(server) }
+                Button("Refresh") { model.refreshMacServer(server) }
             }
             .accessibilityIdentifier("mac.sidebar.\(server.name).\(title)")
     }
@@ -216,31 +202,10 @@ struct MacSidebar: View {
         }
     }
 
-    private var opened: [UUID] { openServers.split(separator: ",").compactMap { UUID(uuidString: String($0)) } }
-
-    private func open(_ id: UUID) {
-        if !opened.contains(id) { openServers = (opened + [id]).map(\.uuidString).joined(separator: ",") }
-    }
-
-    private func toggle(_ server: ServerConfig, _ isOpen: Bool) {
-        if isOpen { openServers = opened.filter { $0 != server.id }.map(\.uuidString).joined(separator: ",") } else { open(server.id) }
-    }
-
-    /// Its libraries, lists and counts again. With its page open, as Refresh there does.
-    private func refresh(_ server: ServerConfig) {
-        switch place {
-        case .server(server.id), .library(server.id, _):
-            if let page = MacPages.shared.front(MacAction.self) { return page.run() }
-        default: break
-        }
-        model.forgetLists(from: server)
-        Task { await model.loadMacLibraries(server, recounts: true) }
-    }
-
-    /// `server`: nil for the Servers page, where one is added.
-    private func openSettings(_ server: ServerConfig?) {
+    /// Add Server…, open in Settings.
+    private func addServer() {
         settingsPage = .servers
-        MacServerSettings.shared.request = .init(server: server?.id)
+        MacServerSettings.shared.request = .init(server: nil, addsServer: true)
         openWindow(id: MacWindow.settings, value: MacWindow.settings)
     }
 
@@ -280,6 +245,58 @@ struct MacSidebar: View {
                         drop: @escaping ([SeriesSummary]) -> Void = { _ in }, _ add: (() -> Void)? = nil) -> some View {
         MacDropRow(takes: takes, drop: drop) { MacSidebarHeader(title: title, adds: adds, isLit: $0, add: add) }
             .accessibilityIdentifier("mac.sidebar.\(id)")
+    }
+}
+
+/// The servers whose libraries show in the sidebar.
+private extension String {
+    static let openServersKey = "mac.openServers"
+
+    func hasOpen(_ id: UUID) -> Bool { contains(id.uuidString) }
+
+    mutating func setOpen(_ id: UUID, _ isOpen: Bool) {
+        guard hasOpen(id) != isOpen else { return }
+        let others = split(separator: ",").map(String.init).filter { $0 != id.uuidString }
+        self = (isOpen ? others + [id.uuidString] : others).joined(separator: ",")
+    }
+}
+
+/// A server's menu, in the sidebar and on its row in Settings.
+struct MacServerMenuItems: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
+    @AppStorage(String.openServersKey) private var openServers = ""
+    let server: ServerConfig
+    /// Asks first (`confirmRemoval`).
+    @Binding var removing: ServerConfig?
+
+    var body: some View {
+        let isOpen = openServers.hasOpen(server.id)
+        Button("Open") {
+            MacSeriesRequest.shared.place = server.macPlace
+            openWindow(id: MacWindow.main, value: MacWindow.main)
+        }
+        // Settings lists the ones turned off for this profile too.
+        .disabled(!model.servers.contains { $0.id == server.id })
+        if !model.macRows(server).isEmpty { Button("\(isOpen ? "Hide" : "Show") \(server.kind.categoryNoun)") { openServers.setOpen(server.id, !isOpen) } }
+        Button("Refresh") { model.refreshMacServer(server) }
+        if !model.isGuest {
+            let kind = server.kind == .folder ? "Folder" : "Server"
+            let isBuiltIn = server.kind == .freeLibrary || BooksLibrary.isBooks(server)
+            Divider()
+            Button("\(kind) Settings…", action: openSettings)
+            // Behind the parental PIN the server's settings ask for it first.
+            Button("Remove \(isBuiltIn ? server.name : kind)…", role: .destructive) {
+                if model.hasParentalPIN { openSettings() } else { removing = server }
+            }
+        }
+    }
+
+    private func openSettings() {
+        settingsPage = .servers
+        MacServerSettings.shared.request = .init(server: server.id)
+        openWindow(id: MacWindow.settings, value: MacWindow.settings)
     }
 }
 
@@ -452,6 +469,9 @@ struct MacServerListsPage: View {
     @State private var path = NavigationPath()
 
     var body: some View {
+        // Read here: else a page opened from the menu of a list's row came only
+        // with the next event.
+        let _ = path.count
         NavigationStack(path: $path) {
             ServerCollectionsView(server: server, kind: kind)
                 .browseBar(kind.title, titled: true, showsActions: false, largeTitle: true) { EmptyView() }
@@ -483,6 +503,17 @@ private struct DownloadsMenuItems: View {
 }
 
 extension AppModel {
+    /// Its libraries, lists and counts again. With its page open, as Refresh there does.
+    func refreshMacServer(_ server: ServerConfig) {
+        switch MacPlace.last {
+        case .server(server.id), .library(server.id, _):
+            if let page = MacPages.shared.front(MacAction.self) { return page.run() }
+        default: break
+        }
+        forgetLists(from: server)
+        Task { await loadMacLibraries(server, recounts: true) }
+    }
+
     /// What a server has under its row: its libraries, when there are several,
     /// then the kinds of lists it has any of.
     func macRows(_ server: ServerConfig) -> [MacPlace] {

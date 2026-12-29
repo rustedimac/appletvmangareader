@@ -3,15 +3,73 @@ import SwiftUI
 import UIKit
 import MangaCore
 
-extension FocusedValues {
-    /// The main window's tab (`RootView`), while it's in front.
-    @Entry var macTab: Binding<String>?
-    /// The word Look Up shows.
-    @Entry var macWord: MacAction?
-    /// The open chapter's ink.
-    @Entry var macInk: ReaderAnnotations?
-    /// The Settings window's search, while that window is in front.
-    @Entry var macSettings: MacSettingsFinder?
+/// The window in front, for the menus. Not a focused value: after Settings was
+/// in front, the main window's and a reading window's didn't come back until it
+/// was closed.
+@MainActor @Observable
+final class MacFront {
+    static let shared = MacFront()
+
+    enum Window {
+        /// Its tab (`RootView`).
+        case main(Binding<String>)
+        case settings(MacSettingsFinder)
+        case reading(MacReadingWindowModel)
+        /// Nothing in the menus is for it.
+        case other
+    }
+
+    /// A popover is its window's.
+    private(set) var window: Window?
+    /// Saves the word Look Up shows in the main window; a reading window's is its own.
+    var word: MacAction?
+    @ObservationIgnored private var all: [(window: NSObject, id: UUID, is: Window)] = []
+    @ObservationIgnored private weak var key: NSObject?
+
+    private init() {
+        // AppKit's: UIKit has none for it.
+        NotificationCenter.default.addObserver(forName: Notification.Name("NSWindowDidBecomeKeyNotification"), object: nil, queue: .main) { [weak self] note in
+            MainActor.assumeIsolated {
+                guard let self, let key = note.object as? NSObject else { return }
+                self.key = key
+                if let known = self.all.first(where: { $0.window === key }) { self.window = known.is }
+            }
+        }
+    }
+
+    fileprivate func opened(_ window: NSObject, _ id: UUID, as what: Window) {
+        all.removeAll { $0.id == id }
+        all.append((window, id, what))
+        if key === window { self.window = what }
+    }
+
+    fileprivate func closed(_ id: UUID) {
+        guard let at = all.firstIndex(where: { $0.id == id }) else { return }
+        let gone = all.remove(at: at).window
+        // Another page has taken its place in the window, or none has.
+        if key === gone { window = all.last { $0.window === gone }?.is }
+    }
+}
+
+private struct MacFrontWindow: ViewModifier {
+    let window: MacFront.Window
+    @State private var id = UUID()
+    @State private var scene: UIWindowScene?
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                MacSceneReader { found in Task { scene = found } }
+            }
+            .task(id: scene.map(ObjectIdentifier.init)) {
+                if let scene, let own = await MacBridge.window(of: scene) { MacFront.shared.opened(own, id, as: window) }
+            }
+            .onDisappear { MacFront.shared.closed(id) }
+            // SwiftUI doesn't call that when a window closes.
+            .onReceive(NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)) {
+                if let scene, $0.object as? UIScene === scene { MacFront.shared.closed(id) }
+            }
+    }
 }
 
 extension UIResponder {
@@ -53,8 +111,35 @@ protocol MacPageActions: AnyObject {
 final class MacPages {
     static let shared = MacPages()
     fileprivate var shown: [any MacPageActions] = []
+    /// A page is open over the place's first one.
+    private(set) var isDeep = false
+    @ObservationIgnored private weak var first: UIView?
+
+    /// `MacFirstPage`: under another page it has no window. A new place's is there
+    /// before or after the old one goes.
+    fileprivate func firstPage(_ view: UIView) {
+        if view.window != nil { first = view } else if first !== view { return }
+        if isDeep != (view.window == nil) { isDeep = view.window == nil }
+    }
+
+    var canGoBack: Bool { isDeep || front(MacSearch.self).map { $0.showsAll || !$0.words.isEmpty } == true }
 
     func front<Value: MacPageActions>(_ kind: Value.Type) -> Value? { shown.last { $0 is Value } as? Value }
+}
+
+/// On the first page of a stack of the main window.
+struct MacFirstPage: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView { Probe() }
+    func updateUIView(_ view: UIView, context: Context) {}
+
+    private final class Probe: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            // Not a cover's (`DeepLinkView`): the main window's pages are beside its sidebar.
+            guard window == nil || sequence(first: self as UIResponder, next: \.next).contains(where: { $0 is UISplitViewController }) else { return }
+            MacPages.shared.firstPage(self)
+        }
+    }
 }
 
 /// File > Add from Picture…, on the Word List.
@@ -125,6 +210,9 @@ extension MacKey {
 }
 
 extension View {
+    /// What the menus act on while this window is in front.
+    func macFront(_ window: MacFront.Window) -> some View { modifier(MacFrontWindow(window: window)) }
+
     func macKey(_ key: MacKey?) -> some View { keyboardShortcut(key?.shortcut) }
 
     /// What this page of the main window offers the menus (`MacPages`).
@@ -144,11 +232,11 @@ extension View {
 struct MacCommands: Commands {
     let launch: AppLaunch
     @Environment(\.openWindow) private var openWindow
-    @FocusedValue(\.readingWindow) private var window
-    @FocusedValue(\.macTab) private var tab
-    @FocusedValue(\.macSettings) private var settings
     @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
 
+    private var window: MacReadingWindowModel? { if case .reading(let window) = MacFront.shared.window { window } else { nil } }
+    private var tab: Binding<String>? { if case .main(let tab) = MacFront.shared.window { tab } else { nil } }
+    private var settings: MacSettingsFinder? { if case .settings(let finder) = MacFront.shared.window { finder } else { nil } }
     // The main window's, while it's in front (`tab`).
     private var refresh: MacAction? { tab == nil ? nil : MacPages.shared.front(MacAction.self) }
     private var seriesPage: MacSeriesActions? { tab == nil ? nil : MacPages.shared.front(MacSeriesActions.self) }
@@ -178,7 +266,7 @@ struct MacCommands: Commands {
             Button("Add from Picture…") { picture?.run() }
                 .disabled(picture == nil)
             Divider()
-            Button("Add Server…") { openSettings(.servers) }
+            Button("Add Server…") { openSettings(.servers, addsServer: true) }
                 .disabled(model?.isGuest != false)
             Button("Back Up or Restore…") { openSettings(.sync) }
                 .disabled(model?.isGuest != false)
@@ -245,7 +333,7 @@ struct MacCommands: Commands {
             Divider()
             Button("Back") { Self.goBack() }
                 .macKey(.back)
-                .disabled(tab == nil)
+                .disabled(tab == nil || !MacPages.shared.canGoBack)
         }
         CommandMenu("Series") {
             Button(series?.shown.isFavorite == true ? "Remove from Favorites" : "Add to Favorites") { series?.favorite() }
@@ -259,7 +347,7 @@ struct MacCommands: Commands {
                 .disabled(series?.shown.canDownload != true)
         }
         CommandMenu("Reader") {
-            MacReaderItems(window: window)
+            MacReaderItems(window: window, isMain: tab != nil)
         }
         CommandGroup(replacing: .help) {} // `SyncAppDelegate`: SwiftUI has no Option items
     }
@@ -269,15 +357,15 @@ struct MacCommands: Commands {
     }
 
     private func go(_ title: String, to place: String, key: MacKey?) -> some View {
-        Button(title) { tab?.wrappedValue = place }
+        Button(title) { if tab?.wrappedValue == place { Self.goToFirstPage() } else { tab?.wrappedValue = place } }
             .macKey(key)
             .disabled(tab == nil)
     }
 
-    private func openSettings(_ page: MacSettingsPage?) {
+    private func openSettings(_ page: MacSettingsPage?, addsServer: Bool = false) {
         if let page {
             settingsPage = page
-            MacServerSettings.shared.request = .init(server: nil)
+            MacServerSettings.shared.request = .init(server: nil, addsServer: addsServer)
         }
         openWindow(id: MacWindow.settings, value: MacWindow.settings)
     }
@@ -288,13 +376,6 @@ struct MacCommands: Commands {
     /// The page before, in the main window. `isLineKey`: ⌘←, which is a text
     /// field's own while typing; ⌘[ isn't.
     static func goBack(isLineKey: Bool = true) {
-        func pages(_ controller: UIViewController) -> UINavigationController? {
-            for child in controller.children.reversed() {
-                if let found = pages(child) { return found }
-            }
-            guard let own = controller as? UINavigationController, own.viewControllers.count > 1 else { return nil }
-            return own
-        }
         guard let window = mainScene?.keyWindow else { return }
         // While typing, it's the text's: to the start of the line. Not when the
         // menu's item was picked.
@@ -309,6 +390,22 @@ struct MacCommands: Commands {
         pages(root)?.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
+    /// The row or the key of the place that's open: its first page, as it was left.
+    static func goToFirstPage(in scene: UIWindowScene? = mainScene) {
+        guard let root = scene?.keyWindow?.rootViewController, root.presentedViewController == nil else { return }
+        pages(root)?.popToRootViewController(animated: !UIAccessibility.isReduceMotionEnabled)
+        if scene === mainScene { MacSearch.endAll() }
+    }
+
+    /// The stack with a page over its first one.
+    private static func pages(_ controller: UIViewController) -> UINavigationController? {
+        for child in controller.children.reversed() {
+            if let found = pages(child) { return found }
+        }
+        guard let own = controller as? UINavigationController, own.viewControllers.count > 1 else { return nil }
+        return own
+    }
+
     static func editedText(in view: UIView) -> UITextInput? {
         if view.isFirstResponder, view is UITextField || view is UITextView { return view as? UITextInput }
         for child in view.subviews {
@@ -321,11 +418,12 @@ struct MacCommands: Commands {
 /// The Reader menu's items.
 private struct MacReaderItems: View {
     let window: MacReadingWindowModel?
-    @FocusedValue(\.macInk) private var ink
-    @FocusedValue(\.macWord) private var saveWord
+    /// The main window is in front.
+    let isMain: Bool
 
     var body: some View {
-        let reader = window?.reader
+        let reader = window?.reader, saveWord = window?.saveWord ?? (isMain ? MacFront.shared.word : nil)
+        let ink: ReaderAnnotations? = if case .pages = reader { window?.ink } else { nil }
         // Space and ⇧Space turn too: `ReaderKeyCatcher` has the plain keys,
         // which repeat while held and stay out of text fields.
         Group {
@@ -349,7 +447,7 @@ private struct MacReaderItems: View {
             reader?.goToPage()
         }
         .macKey(.goToPage)
-        .disabled(reader?.hasPrintPages != true)
+        .disabled(reader?.hasPages != true)
         Group {
             // One name, open or closed: a change here builds the menu bar again,
             // which took as long as the panel itself.
@@ -387,9 +485,9 @@ private struct MacReaderItems: View {
         Button("Look Up") { window?.lookUp?() }
             .macKey(.lookUp)
             .disabled(reader?.canLookUp != true)
-        Button("Add to Word List") { saveWord?.run() }
+        Button("Add to Word List") { if let saveWord { saveWord.run() } else { reader?.savePickedWord() } }
             .macKey(.saveWord)
-            .disabled(saveWord == nil)
+            .disabled(saveWord == nil && reader?.pickedWord == nil)
         Divider()
         Button("Options") { window?.toggle(.options) }
             .macKey(.options)
@@ -442,13 +540,20 @@ enum MacReader {
         }
     }
 
-    /// The printed book's pages, which only some books list.
-    var hasPrintPages: Bool {
-        if case .book(let session) = self { isReady && session.manifest?.details.pageList.isEmpty == false } else { false }
+    /// Pages with a number to go to: of a book the printed one's, which only
+    /// some list.
+    var hasPages: Bool {
+        switch self {
+        case .pages(let session): isReady && session.pageCount > 1
+        case .book(let session): isReady && session.manifest?.details.pageList.isEmpty == false
+        }
     }
 
     func goToPage() {
-        if case .book(let session) = self { session.asksPrintPage = true }
+        switch self {
+        case .pages(let session): session.asksPage = true
+        case .book(let session): session.asksPrintPage = true
+        }
     }
 
     var playTitle: String {
@@ -552,6 +657,29 @@ enum MacReader {
         }
     }
 
+    /// Picked in a book, in the language Look Up knows there.
+    var pickedWord: String? {
+        guard case .book(let session) = self, let text = session.textSelection?.text, text.contains(where: JapaneseText.isJapanese) else { return nil }
+        return text
+    }
+
+    /// As Look Up's card does. It opens instead where there's more to it: several
+    /// words, one that's in no dictionary, or no dictionary yet.
+    func savePickedWord() {
+        guard case .book(let session) = self, let text = pickedWord else { return }
+        let lookup = LookupSession.ofBook(session.model)
+        lookup.show(text: text)
+        defer { lookup.dismiss() }
+        guard let tokens = lookup.selection?.tokens, tokens.filter({ $0.isWord || $0.isUnknownJapanese }).count == 1,
+              let entry = lookup.wordEntry else { return session.textLookUp = text }
+        let words = WordListModel.shared
+        words.bind(session.model) // this profile's list may not be loaded yet
+        let isNew = !words.list.contains(entry.id)
+        if isNew { words.save(entry, at: nil) }
+        session.show(ReaderNotice(text: isNew ? "Added \u{201C}\(entry.text)\u{201D} to the Word List" : "\u{201C}\(entry.text)\u{201D} is in the Word List",
+                                  systemImage: "character.book.closed.fill"))
+    }
+
     var canLookUp: Bool {
         switch self {
         case .pages(let session): isReady && session.edge == nil && session.settings.lookUp
@@ -579,6 +707,9 @@ struct MacPageMenu: View {
                 Button("Look Up") { window.lookUp?() }
                 if picked.start != nil {
                     Button("Highlight") { session.highlightSelection() }
+                }
+                if reader.pickedWord != nil {
+                    Button("Add to Word List") { reader.savePickedWord() }
                 }
                 Button("Copy") { UIPasteboard.general.string = picked.text }
                 if session.readAloudBook != nil, session.edge == nil {
@@ -642,6 +773,7 @@ struct MacShortcutsWindow: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .windowMinimum(CGSize(width: MacWindowMetrics.shortcuts.width, height: 360))
+        .macFront(.other)
         .followsAppAppearance()
     }
 }

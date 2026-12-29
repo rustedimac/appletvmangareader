@@ -193,10 +193,12 @@ enum MacScroll {
 /// The press that selects, at once as the button goes down, with the keys held.
 struct MacPress: UIGestureRecognizerRepresentable {
     let pressed: (Press) -> Void
+    let isShared: Bool
 
-    /// `at`: in the window.
-    init(pressed: @escaping (_ at: CGPoint, _ keys: UIKeyModifierFlags) -> Void,
+    /// `at`: in the window. `isShared`: the list it's in selects by the same press.
+    init(isShared: Bool = false, pressed: @escaping (_ at: CGPoint, _ keys: UIKeyModifierFlags) -> Void,
          released: @escaping () -> Void = {}) {
+        self.isShared = isShared
         self.pressed = { press in
             switch press.state {
             case .began: pressed(press.location(in: nil), press.modifierFlags)
@@ -211,6 +213,7 @@ struct MacPress: UIGestureRecognizerRepresentable {
     func makeUIGestureRecognizer(context: Context) -> Press {
         let press = Press()
         press.delegate = context.coordinator
+        press.cancelsTouchesInView = !isShared
         return press
     }
 

@@ -116,6 +116,10 @@ code; this page lists only what differs.
 - Go to Series and a link to a series this profile knows are the main window's
   next page, with Back (`MacSeriesRequest`). A link that asks for a PIN or
   another profile first still covers the window.
+- A press on the sidebar row that's open, or its key, goes back to its first page
+  (`MacCommands.goToFirstPage`), and ends a search over it. The press is a
+  recognizer that lets the list have the touch: with a SwiftUI tap gesture on its
+  rows the list selected nothing.
 - `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
   sets it (`project.yml`), so the iPad keeps one window.
 
@@ -270,8 +274,9 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - Every menu key is in MangaCore's `MacKey`; `MacKeyTests` fails when two in a
   window are the same, or when Help leaves one out.
 - What the front page can do reaches the menus through `macPage(_:)` (the Series
-  menu, Refresh). A focused scene value stays a closed page's after Back, so
-  only what no page covers is one (`macInk`, `macWord`). An action holds its
+  menu, Refresh). A focused scene value stays a closed page's after Back, and once
+  Settings had been in front the other windows' didn't come back until it closed:
+  which window the menus act on is `MacFront` (`macFront(_:)`). An action holds its
   page's view: let go of it when the page goes (`letGo`), or neither is freed.
 - `MacPageScroll` turns scrolls into page turns, for the page and book readers.
   A sideways one is handed on as the one-finger drag it stands for. The
@@ -299,7 +304,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - Every row has a right-click menu, made of what exists already: the settings
   pages' own question (`confirmRemoval`), Updates' and Downloads' own items. A
   guest gets no settings and no Remove; with a parental PIN Remove goes to the
-  server's settings, which ask for it.
+  server's settings, which ask for it. A server's row in Settings has the same one
+  (`MacServerMenuItems`).
 - Under a server's libraries stand its reading lists, collections and smart
   filters, only the kinds it has any of (`macRows`, asked for with the libraries).
 

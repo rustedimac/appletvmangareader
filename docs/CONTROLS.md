@@ -444,7 +444,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | --- | --- |
 | Home, End | The chapter's first, last page; a book's |
 | ⌘] ⌘[ | Next, previous chapter: where it was left if it's half-read |
-| ⌥⌘G | Go to Page, in books with printed page numbers |
+| ⌥⌘G | Go to Page: of the chapter, or of the printed book in books that have its numbers |
 | ⌥⌘P | Open or close Contents: pages, chapters or a book's images, bookmarks |
 | ⌥⌘B | Bookmarks in Contents |
 | ⌘+ ⌘- ⌘0 | Zoom in, out, fit; in a book, bigger or smaller text |
@@ -456,13 +456,13 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌃⌘H | Highlight the picked text |
 | ⌘C | Copy the picked text |
 | ⌃⌘D | Look Up at the pointer |
-| ⌥⌘L | Add the word Look Up shows to the Word List |
+| ⌥⌘L | Add the word Look Up shows, or the Japanese one picked in a book, to the Word List |
 | ⌥⌘1 to ⌥⌘6, ⌥⌘T, ⌃⌘F | Reading spaces, Keep on Top, full screen ([MAC.md](MAC.md)) |
 | ⌘F | Find in the book or PDF; the search field in the main window |
 
 | Keys, main window | Do |
 | --- | --- |
-| ⌘1 ⌘2 ⌘3 | Home, Library, Collection |
+| ⌘1 ⌘2 ⌘3 | Home, Library, Collection; on the one that's open, its first page as it was left (a click on its row too) |
 | ⌘4 to ⌘9 | The sidebar's Collection rows, from the top |
 | ⌘← or ⌘[ | Back a page (⌘[ is Previous Chapter in a reading window) |
 | ⌘R | Refresh a library, Favorites or Updates |

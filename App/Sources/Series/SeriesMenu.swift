@@ -28,11 +28,12 @@ extension View {
     /// Adds the shared series long-press menu (see the top of this file).
     /// `title` is the menu's title lines (empty parts are left out);
     /// `listPrompt` hosts New List… elsewhere when this view can't (On Deck).
+    /// `isButton`: a click opens it, on a row's "…".
     func seriesMenu<Extras: View>(_ series: SeriesSummary, title: [String?], select: (() -> Void)? = nil,
-                                  listPrompt: Binding<ListNamePrompt?>? = nil,
+                                  listPrompt: Binding<ListNamePrompt?>? = nil, isButton: Bool = false,
                                   @ViewBuilder extras: () -> Extras = { EmptyView() }) -> some View {
         modifier(SeriesMenu(series: series, title: title, select: select, externalPrompt: listPrompt,
-                            extras: extras()))
+                            isButton: isButton, extras: extras()))
     }
 }
 
@@ -42,6 +43,7 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
     let title: [String?]
     let select: (() -> Void)?
     let externalPrompt: Binding<ListNamePrompt?>?
+    let isButton: Bool
     let extras: Extras
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSeriesPage) private var page
@@ -56,8 +58,9 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
     @State private var failure: String?
 
     func body(content: Content) -> some View {
-        content
-            .contextMenu { items }
+        Group {
+            if isButton { Menu { items } label: { content } } else { content.contextMenu { items } }
+        }
             .modifier(OwnPrompt(prompt: $ownPrompt, hosts: externalPrompt == nil))
             // An alert like the series page's own bulk marks (Apple TV only).
             .alert(confirmsMark == true ? "Mark the whole series as read?" : "Mark the whole series as unread?",
@@ -223,15 +226,17 @@ extension AppModel {
         var marked: [ReadMark] = []
         var failed: [(title: String, error: Error)] = []
         #if targetEnvironment(macCatalyst)
+        var at = 0
         defer { if series.count > 1 { undoCenter.work = nil } }
         #endif
-        for (index, item) in series.enumerated() {
+        for item in series {
             // Someone else is reading now.
             guard activeProfile.id == profile else { return failed }
             #if targetEnvironment(macCatalyst)
             if series.count > 1 {
-                if index > 0, undoCenter.work == nil { break } // Stop
-                undoCenter.work = "Marking \((index + 1).formatted()) of \(series.count.formatted()) as \(read ? "read" : "unread")"
+                if at > 0, undoCenter.work == nil { break } // Stop
+                at += 1
+                undoCenter.work = "Marking \(at.formatted()) of \(series.count.formatted()) as \(read ? "read" : "unread")"
             }
             #endif
             let ref = item.ref
