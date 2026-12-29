@@ -92,7 +92,6 @@ struct ServerLibraryView: View {
     @Environment(\.macDetails) private var macDetails
     @Environment(\.macLayout) private var macLayout
     @Environment(\.openWindow) private var openWindow
-    @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
     #endif
 
     @State private var categories: [MangaCategory] = []
@@ -497,8 +496,7 @@ struct ServerLibraryView: View {
                     .accessibilityIdentifier("library.serverSettings")
             }
             Button("Library Defaults…") {
-                settingsPage = .display
-                MacServerSettings.shared.request = .init(server: nil)
+                MacServerSettings.shared.request = .init(page: .display)
                 openWindow(id: MacWindow.settings, value: MacWindow.settings)
             }
         } label: {

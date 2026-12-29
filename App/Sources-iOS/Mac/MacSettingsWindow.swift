@@ -57,13 +57,15 @@ extension EnvironmentValues {
     @Entry var isMacSettings = false
 }
 
-/// What the Settings window's Servers page is asked to show: a server's
-/// settings, or none, which closes the ones it asked for. The window takes it.
+/// What the Settings window is asked to show: a part, and of Servers a server's
+/// settings, or none, which closes the ones it asked for. The window takes it,
+/// after a question if something there isn't saved.
 @MainActor @Observable
 final class MacServerSettings {
     static let shared = MacServerSettings()
     struct Request: Equatable {
-        let server: ServerConfig.ID?
+        var page = MacSettingsPage.servers
+        var server: ServerConfig.ID?
         /// A new one's page, open.
         var addsServer = false
     }
@@ -100,7 +102,7 @@ struct MacAsksToSave: ViewModifier {
             }
             .onDisappear { if isMacSettings { MacServerSettings.shared.asksToSave = nil } }
             .alert(isNew ? "Add this server?" : "Save changes to this server?", isPresented: $asks) {
-                if canSave { Button(isNew ? "Add Server" : "Save") { save(leave) } }
+                if canSave { Button(isNew ? "Add Server" : "Save") { save(leave) } } // save-button-ok: the server form's question
                 Button(isNew ? "Don\u{2019}t Add" : "Don\u{2019}t Save", role: .destructive, action: leave)
                 Button("Cancel", role: .cancel) {}
             }
@@ -143,7 +145,10 @@ struct MacSettingsWindow: View {
 
     private var pages: [MacSettingsPage] { MacSettingsPage.available(isGuest: model.isGuest) }
     private var page: MacSettingsPage {
-        showsDiagnostics ? .diagnostics : saved.flatMap { pages.contains($0) ? $0 : nil } ?? .reader
+        let settings = MacServerSettings.shared
+        // The part asked for from the start, not the last one first.
+        let asked = settings.asksToSave == nil ? settings.request?.page : nil
+        return showsDiagnostics ? .diagnostics : (asked ?? saved).flatMap { pages.contains($0) ? $0 : nil } ?? .reader
     }
 
     private func show(_ page: MacSettingsPage) {
@@ -214,8 +219,8 @@ struct MacSettingsWindow: View {
         .onChange(of: finder.text) { openedResult = nil }
         .onChange(of: scenePhase != .background && MacServerSettings.shared.asksDiagnostics, initial: true) {
             guard $1 else { return }
-            showsDiagnostics = true
             MacServerSettings.shared.asksDiagnostics = false
+            leave { showsDiagnostics = true }
         }
         .background(SceneSessionReader(session: $session))
         .onChange(of: MacServerSettings.shared.asksToSave != nil) { _, asks in
@@ -248,7 +253,7 @@ struct MacSettingsWindow: View {
     }
 
     private func take(_ request: MacServerSettings.Request) {
-        showsDiagnostics = false // a menu's item may ask for the part saved already
+        show(request.page)
         if request.addsServer, !isOnFirstPage {
             server = nil
             returns += 1

@@ -26,28 +26,34 @@ final class MacProfiles {
 struct MacProfileItems: View {
     let model: AppModel
     @Environment(\.openWindow) private var openWindow
-    @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
 
     var body: some View {
         if model.showsProfiles, model.savedState.profiles.count > 1 {
             ForEach(model.savedState.profiles) { profile in
                 tick(profile.name, !model.isGuest && profile.id == model.activeProfile.id) {
-                    MacProfiles.shared.leaveGuest(model) { _ = ShortcutRouter.shared.switchProfile(to: profile.id, in: model) }
+                    leave { _ = ShortcutRouter.shared.switchProfile(to: profile.id, in: model) }
                 }
             }
         }
         // As on "Who's reading?".
         if model.isGuest || !model.needsPINToOpen(model.activeProfile.id) {
-            tick(GuestSession.profile.name, model.isGuest) { model.startGuestSession() }
+            tick(GuestSession.profile.name, model.isGuest) { leave { model.startGuestSession() } }
         }
         Divider()
         if model.isGuest {
-            Button("End Guest Session") { MacProfiles.shared.leaveGuest(model) { model.endGuestSession() } }
+            Button("End Guest Session") { leave { model.endGuestSession() } }
         }
         Button("Profile Settings…") {
-            settingsPage = .profile
+            MacServerSettings.shared.request = .init(page: .profile)
             openWindow(id: MacWindow.settings, value: MacWindow.settings)
         }
+    }
+
+    /// The Settings window starts over for someone else: first what isn't saved there.
+    private func leave(_ go: @escaping () -> Void) {
+        let settings = MacServerSettings.shared
+        if settings.asksToSave != nil { openWindow(id: MacWindow.settings, value: MacWindow.settings) }
+        settings.leave { MacProfiles.shared.leaveGuest(model, go) }
     }
 
     private func tick(_ title: String, _ isOn: Bool, _ pick: @escaping () -> Void) -> some View {

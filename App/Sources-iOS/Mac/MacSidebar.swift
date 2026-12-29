@@ -47,7 +47,6 @@ struct MacSidebar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
     @Environment(\.openWindow) private var openWindow
-    @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
     @Binding var place: MacPlace?
     /// The servers whose libraries show, by id with a comma between them.
     @AppStorage(String.openServersKey) private var openServers = ""
@@ -227,8 +226,7 @@ struct MacSidebar: View {
 
     /// Add Server…, open in Settings.
     private func addServer() {
-        settingsPage = .servers
-        MacServerSettings.shared.request = .init(server: nil, addsServer: true)
+        MacServerSettings.shared.request = .init(addsServer: true)
         openWindow(id: MacWindow.settings, value: MacWindow.settings)
     }
 
@@ -288,7 +286,6 @@ private extension String {
 struct MacServerMenuItems: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
-    @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
     @AppStorage(String.openServersKey) private var openServers = ""
     let server: ServerConfig
     /// Asks first (`confirmRemoval`).
@@ -317,7 +314,6 @@ struct MacServerMenuItems: View {
     }
 
     private func openSettings() {
-        settingsPage = .servers
         MacServerSettings.shared.request = .init(server: server.id)
         openWindow(id: MacWindow.settings, value: MacWindow.settings)
     }

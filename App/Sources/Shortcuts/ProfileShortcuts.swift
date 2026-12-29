@@ -29,11 +29,11 @@ struct ProfileQuery: EntityStringQuery {
         await MainActor.run { Self.all() }
     }
 
-    /// The profiles this device can pick in the app (none for a guest).
+    /// The profiles this device can pick in the app, also while a guest reads.
     @MainActor
     static func all() -> [ProfileEntity] {
         guard let model = ShortcutRouter.shared.model, model.showsProfiles else { return [] }
-        return model.state.profiles.map { ProfileEntity(id: $0.id, name: $0.name) }
+        return model.savedState.profiles.map { ProfileEntity(id: $0.id, name: $0.name) }
     }
 }
 
