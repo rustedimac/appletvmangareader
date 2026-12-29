@@ -6,7 +6,7 @@ import MangaCore
 @MainActor @Observable
 final class MacTables {
     static let shared = MacTables()
-    private static let key = "mac.tables", sortKey = "mac.tableSorts"
+    private static let key = "mac.tables", sortKey = "mac.tableSorts", widthKey = "mac.tableWidths", columnKey = "mac.tableColumns"
     private var choices = UserDefaults.standard.dictionary(forKey: MacTables.key) as? [String: Bool] ?? [:]
     /// "lastRead" or "-lastRead", by page.
     private var sorts = UserDefaults.standard.dictionary(forKey: MacTables.sortKey) as? [String: String] ?? [:]
@@ -25,6 +25,26 @@ final class MacTables {
     func sort(_ id: String, by column: MacColumn, ascending: Bool) {
         sorts[id] = (ascending ? "" : "-") + column.rawValue
         UserDefaults.standard.set(sorts, forKey: Self.sortKey)
+    }
+
+    /// Widths dragged and columns ticked by hand, by place, then column.
+    private var widths = UserDefaults.standard.dictionary(forKey: MacTables.widthKey) as? [String: [String: Double]] ?? [:]
+    private var columns = UserDefaults.standard.dictionary(forKey: MacTables.columnKey) as? [String: [String: Bool]] ?? [:]
+
+    func dragged(_ place: String) -> [MacColumn: CGFloat] {
+        Dictionary(uniqueKeysWithValues: (widths[place] ?? [:]).compactMap { name, width in MacColumn(rawValue: name).map { ($0, CGFloat(width)) } })
+    }
+
+    /// Nil: its usual width. A name has the room the others leave.
+    func drag(_ place: String, _ column: MacColumn, to width: CGFloat?) { if !column.isName { widths[place, default: [:]][column.rawValue] = width.map(Double.init) } }
+    func saveWidths() { UserDefaults.standard.set(widths, forKey: Self.widthKey) }
+
+    /// Nil: not ticked or unticked here.
+    func shows(_ column: MacColumn, _ place: String) -> Bool? { columns[place]?[column.rawValue] }
+
+    func show(_ column: MacColumn, _ on: Bool, _ place: String) {
+        columns[place, default: [:]][column.rawValue] = on
+        UserDefaults.standard.set(columns, forKey: Self.columnKey)
     }
 
     /// `otherwise`: with nothing chosen here, a place whose size is List.
@@ -86,6 +106,9 @@ struct MacTableHeader: View {
     static let space = "mac.table"
     let columns: [(column: MacColumn, width: CGFloat)]
     let place: MacTablePlace
+    /// The ones a right-click offers, and the room for all.
+    let choices: [MacColumn]
+    let width: CGFloat
     @Environment(\.macSeriesPage) private var page
     @State private var hasRowsBeneath = false
     @State private var id = UUID()
@@ -94,24 +117,68 @@ struct MacTableHeader: View {
         HStack(spacing: 0) {
             ForEach(columns, id: \.column) { column, width in
                 let ascending = column == place.sorted ? place.ascending : nil
-                let spoken = column == .number ? "List Order" : column.title
-                if place.sortable.contains(column) {
-                    Button { place.sort(column) } label: { label(column, width, ascending) }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(spoken)
-                        .accessibilityValue(ascending.map { $0 ? "Sorted ascending" : "Sorted descending" } ?? "")
-                        .accessibilityIdentifier("table.sort.\(column.title)")
-                } else {
-                    label(column, width, ascending).accessibilityLabel(spoken)
+                let spoken = Self.spoken(column)
+                Group {
+                    if place.sortable.contains(column) {
+                        Button { place.sort(column) } label: {
+                            label(column, width, ascending)
+                                .hoverFill(edge: EdgeInsets(top: 2, leading: -MacTableMetrics.plate, bottom: 2, trailing: MacTableMetrics.gap - MacTableMetrics.plate))
+                        }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(spoken)
+                            .accessibilityValue(ascending.map { $0 ? "Sorted ascending" : "Sorted descending" } ?? "")
+                            .accessibilityIdentifier("table.sort.\(column.title)")
+                    } else {
+                        label(column, width, ascending).accessibilityLabel(spoken)
+                    }
                 }
+                .overlay(alignment: .trailing) { edge(after: column) }
             }
         }
         .frame(height: MacTableMetrics.header)
+        .contentShape(Rectangle())
+        .contextMenu { menu }
         .background { Color(uiColor: .systemBackground).padding(.horizontal, -Space.s) } // the rows' plates too
         .overlay(alignment: .bottom) { if hasRowsBeneath { Divider().padding(.horizontal, -Space.s) } }
         .onGeometryChange(for: Bool.self) { $0.frame(in: .named(Self.space)).minY > 0.5 } action: { hasRowsBeneath = $0 }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { page?.headers[id] = $0 }
         .onDisappear { page?.headers[id] = nil }
+    }
+
+    private static func spoken(_ column: MacColumn) -> String { column == .number ? "List Order" : column.title }
+
+    @ViewBuilder private var menu: some View {
+        ForEach(columns.map(\.column).filter(place.sortable.contains), id: \.self) { order in
+            Toggle("Sort by \(Self.spoken(order))", isOn: Binding(get: { order == place.sorted }, set: { _ in place.sort(order) }))
+        }
+        Divider()
+        ForEach(choices, id: \.self) { choice in
+            let isOn = columns.contains { $0.column == choice }
+            Toggle(choice.title, isOn: Binding(get: { isOn }, set: { _ in MacTables.shared.show(choice, !isOn, place.id) }))
+                .disabled(!isOn && !hasRoom(for: choice))
+        }
+    }
+
+    private func hasRoom(for column: MacColumn) -> Bool {
+        // In its own place: the last ones go for it.
+        let shown = columns.map(\.column)
+        let order = shown.filter { !choices.contains($0) } + choices.filter { $0 == column || shown.contains($0) }
+        return MacColumn.layout(order, in: width, dragged: MacTables.shared.dragged(place.id)).contains { $0.column == column }
+    }
+
+    /// In the gap between two columns: a drag gives the one what it takes from the
+    /// other, a double-click both their usual widths.
+    @ViewBuilder private func edge(after column: MacColumn) -> some View {
+        if let at = columns.firstIndex(where: { $0.column == column }), at + 1 < columns.count, column != .number {
+            let next = columns[at + 1].column, both = columns[at].width + columns[at + 1].width, tables = MacTables.shared
+            MacDragEdge(label: "Width of \(Self.spoken(column))", isTrailing: true) { columns[at].width } drag: { new in
+                let new = min(max(new, column.narrowest), both - next.narrowest)
+                for (other, width) in columns where column.isName || other == column || other == next { tables.drag(place.id, other, to: other == column ? new : other == next ? both - new : width) }
+            } end: { tables.saveWidths() } reset: {
+                for column in [column, next] { tables.drag(place.id, column, to: nil) }
+                tables.saveWidths()
+            }
+        }
     }
 
     private func label(_ column: MacColumn, _ width: CGFloat, _ ascending: Bool?) -> some View {
@@ -143,9 +210,12 @@ struct MacSeriesTable: View {
     let hasMore: Bool
     let onShow: (Int) -> Void
     @State private var width: CGFloat = 0
+    /// Columns that had something in them stay while more rows load.
+    @State private var had: Set<MacColumn> = []
 
     var body: some View {
-        let columns = MacColumn.layout(MacColumn.covers.filter(held.contains), in: width)
+        let held = held, tables = MacTables.shared
+        let columns = MacColumn.layout(MacColumn.covers.filter { tables.shows($0, place.id) ?? held.contains($0) }, in: width, dragged: tables.dragged(place.id))
         LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
             Section {
                 ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
@@ -160,19 +230,25 @@ struct MacSeriesTable: View {
                         .onAppear { onShow(index) }
                 }
             } header: {
-                MacTableHeader(columns: columns, place: place)
+                MacTableHeader(columns: columns, place: place,
+                               choices: MacColumn.covers.filter { ![.number, .title].contains($0) && ($0 != .server || showsServer) }, width: width)
             }
         }
         .coordinateSpace(.named(MacTableHeader.space))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onChange(of: held, initial: true) { had = $1 }
+        .onChange(of: series.first?.ref.serverID, initial: true) { _, server in
+            if hasMore || total != nil, model.history.contains(where: { $0.series.ref.serverID == server }) { had.insert(.lastRead) }
+        }
         .macBlock(series, total: total, hasMore: hasMore, isTable: true)
         .padding(.bottom, Space.s)
         .accessibilityIdentifier("series.table")
     }
 
-    /// A column with nothing in it isn't shown.
+    /// A column with nothing in it isn't shown. Last Read is there from the start
+    /// where rows still to load may have been read.
     private var held: Set<MacColumn> {
-        var held: Set<MacColumn> = [.title, .unread]
+        var held = had.subtracting(model.browsePreferences.showsAuthor ? [.number] : [.number, .author]).union([.title, .unread])
         if place.sorted == .number { held.insert(.number) }
         // Nil: the listing doesn't say, and the rows on screen ask, as covers do.
         if model.browsePreferences.showsAuthor, series.contains(where: { $0.authors?.isEmpty != true }) { held.insert(.author) }
@@ -193,7 +269,8 @@ struct MacTable<Row: Identifiable, Content: View>: View {
     @State private var width: CGFloat = 0
 
     var body: some View {
-        let columns = MacColumn.layout(columns, in: width)
+        let all = self.columns, tables = MacTables.shared
+        let columns = MacColumn.layout(all.filter { tables.shows($0, place.id) ?? true }, in: width, dragged: tables.dragged(place.id))
         LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
             Section {
                 ForEach(lines) { line in
@@ -214,7 +291,7 @@ struct MacTable<Row: Identifiable, Content: View>: View {
                     }
                 }
             } header: {
-                MacTableHeader(columns: columns, place: place)
+                MacTableHeader(columns: columns, place: place, choices: Array(all.dropFirst()), width: width)
             }
         }
         .coordinateSpace(.named(MacTableHeader.space))

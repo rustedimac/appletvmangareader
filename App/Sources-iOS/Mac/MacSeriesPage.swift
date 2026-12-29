@@ -609,14 +609,18 @@ struct MacSelectable<ID: Hashable & Sendable>: ViewModifier {
         let isSelected = selection.isSelected(id)
         // Its edge around the item is the same on every side.
         let side = -MacTableMetrics.plate, plate = RoundedRectangle(cornerRadius: Radius.cover + MacTableMetrics.plate)
-        let edge = EdgeInsets(top: isRow ? 0 : side, leading: side, bottom: isRow ? 0 : side, trailing: side)
+        // A row takes the clicks on its ground's ends too.
+        let reach = isRow ? MacTableMetrics.plate : 0
+        let edge = EdgeInsets(top: isRow ? 0 : side, leading: side + reach, bottom: isRow ? 0 : side, trailing: side + reach)
         content
+            .padding(.horizontal, reach)
             .contentShape(Rectangle())
             .background { if isSelected { plate.fill(fill).padding(edge) } }
             .hoverFill(plate, edge: edge)
             .gesture(MacPress { selection.press(id, $1) } released: { selection.release() })
             .gesture(MacDoubleClick(action: open))
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { selection.frames[id] = $0 }
+            .padding(.horizontal, -reach)
             .onDisappear { selection.frames[id] = nil }
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { selection.press(id, []) }

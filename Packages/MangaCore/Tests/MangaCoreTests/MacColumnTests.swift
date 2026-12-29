@@ -23,6 +23,22 @@ final class MacColumnTests: XCTestCase {
         }
     }
 
+    func testADraggedColumnKeepsItsWidth() {
+        let laid = MacColumn.layout([.title, .author, .unread], in: 700, dragged: [.author: 200])
+        XCTAssertEqual(laid.map(\.width), [428, 200, 72])
+        XCTAssertEqual(MacColumn.layout([.title, .author, .unread], in: 700, dragged: [.author: 200, .unread: 90]).map(\.width), [410, 200, 90])
+        XCTAssertEqual(MacColumn.layout([.title, .author, .unread], in: 700, dragged: [.author: 480]).map(\.column), [.title, .author])
+        XCTAssertEqual(MacColumn.layout([.title, .author, .unread, .lastRead], in: 750, dragged: [.unread: 77, .lastRead: 107]).count, 4, "the others follow the window")
+        let words: [MacColumn: CGFloat] = [.reading: 130, .meaning: 200, .from: 150, .added: 112]
+        XCTAssertEqual(MacColumn.layout([.word, .reading, .meaning, .from, .added], in: 900, dragged: words).map(\.width), [308, 130, 200, 150, 112])
+    }
+
+    func testANameDraggedAsFarAsItGoesKeepsEveryColumn() {
+        let columns: [MacColumn] = [.title, .author, .unread], shown = MacColumn.layout(columns, in: 440)
+        let author = shown[0].width + shown[1].width - MacColumn.title.narrowest
+        XCTAssertEqual(MacColumn.layout(columns, in: 440, dragged: [.author: author, .unread: shown[2].width]).map(\.column), columns)
+    }
+
     private struct Entry: Identifiable { let id: Int; let day: Date }
 
     func testDayHeadingsOnlyWhenSortedByDay() {
