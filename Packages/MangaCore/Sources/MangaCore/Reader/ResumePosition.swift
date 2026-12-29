@@ -28,4 +28,18 @@ public enum ResumePosition {
         if chapter.isRead { return 0 }
         return max(0, chapter.lastPageRead)
     }
+
+    /// Going on to a chapter from inside the reader (Next Chapter, the end
+    /// card): one left partway opens where it was left, an unread or a
+    /// finished one on its first page, also when it was finished earlier in
+    /// this session (`chapter` can be older than that).
+    public static func pageGoingOn(to chapter: Chapter,
+                                   sessionPage: Int?,
+                                   local: SeriesProgress?,
+                                   serverReadAt: Date?) -> Int {
+        if chapter.isRead || local?.readChapterIDs.contains(chapter.id) == true { return 0 }
+        let page = startPage(for: chapter, sessionPage: sessionPage, local: local, serverReadAt: serverReadAt)
+        // Read to its end in this session, in a series that isn't tracked.
+        return sessionPage != nil && chapter.pageCount > 0 && page >= chapter.pageCount - 1 ? 0 : page
+    }
 }

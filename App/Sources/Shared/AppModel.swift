@@ -953,6 +953,13 @@ final class AppModel {
                                  serverReadAt: chapter.lastReadAt)
     }
 
+    /// The page a chapter opens at after the one before it.
+    func pageGoingOn(to chapter: Chapter, sessionPage: Int?) -> Int {
+        ResumePosition.pageGoingOn(to: chapter, sessionPage: sessionPage,
+                                   local: state.progress(chapter.seriesRef, profile: activeProfile.id),
+                                   serverReadAt: chapter.lastReadAt)
+    }
+
     /// Records progress locally, and on the server if this profile syncs
     /// there. A change the server doesn't confirm stays queued on the
     /// series and is retried by `seriesDetail` / `syncPendingProgress`.

@@ -57,8 +57,8 @@ protocol WebtoonInputTarget: AnyObject {
 ///   also happens on chapter change, `close()` and when the app leaves the
 ///   foreground (`flushProgress()`).
 /// - A chapter opened without a page resumes exactly where it was left
-///   (`ResumePosition`); the previous chapter, reached from the start of
-///   the next one, opens on its last page.
+///   (`ResumePosition`), as does a half-read next chapter; the previous
+///   chapter, reached from the start of the next one, opens on its last page.
 @MainActor
 @Observable
 final class ReaderSession {
@@ -558,7 +558,7 @@ final class ReaderSession {
     /// chapter. The list offers the next series again after as many more.
     func keepReading() async {
         guard let next = keepReadingChapter else { return }
-        await load(chapter: next, startPage: 0)
+        await goOn(to: next)
     }
 
     func size(ofPage index: Int) -> PageSize? { sizes[index] }
@@ -756,8 +756,13 @@ final class ReaderSession {
         // After the list's number of chapters (John, 2026-12-21): on to
         // the next series too; the card's Keep Reading stays.
         if upNextSeries != nil, openUpNext() { return true }
-        await load(chapter: next, startPage: 0)
+        await goOn(to: next)
         return true
+    }
+
+    /// A chapter left partway opens where it was left, not on its first page.
+    private func goOn(to chapter: Chapter) async {
+        await load(chapter: chapter, startPage: model.pageGoingOn(to: chapter, sessionPage: visitedPages[chapter.id]))
     }
 
     /// Moves to the previous chapter, opening on its last page.
@@ -768,8 +773,6 @@ final class ReaderSession {
         return true
     }
 
-    /// Opens the next or previous chapter at its first page (a game
-    /// controller's triggers). Does nothing past either end of the list.
     // MARK: PDF chapters (outline)
 
     /// Reads the PDF's outline in the background (it may download the file
@@ -833,10 +836,12 @@ final class ReaderSession {
         return ReaderTextSearch.heading(page: hit.section, chapter: chapter)
     }
 
+    /// Opens the next or previous chapter (a game controller's triggers, the
+    /// Mac's menu). Does nothing past either end of the list.
     func jumpChapter(forward: Bool) {
         hideDirectionCue()
         guard let target = forward ? nextChapterInList : previousChapterInList else { return }
-        Task { await load(chapter: target, startPage: 0) }
+        Task { await goOn(to: target) }
     }
 
     // MARK: Navigation

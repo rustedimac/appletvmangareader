@@ -237,7 +237,7 @@ connected, as the keys below are while a keyboard or page turner is.
 | B | Same as Menu (Back): close what's open, zoom out, stop playing, then close the reader |
 | Y | Bookmark the page |
 | X | Auto-scroll, or the page timer |
-| L1 / R1 (LB / RB) | Previous / next chapter |
+| L1 / R1 (LB / RB) | Previous / next chapter: where it was left if it's half-read |
 | View / Share / Select | Show the page number (on iPhone and iPad: show or hide the bars, which carry it) |
 | Either stick | Scroll smoothly (vertical reader) |
 
@@ -443,7 +443,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | Keys | Do |
 | --- | --- |
 | Home, End | The chapter's first, last page; a book's |
-| ⌘] ⌘[ | Next, previous chapter |
+| ⌘] ⌘[ | Next, previous chapter: where it was left if it's half-read |
 | ⌥⌘G | Go to Page, in books with printed page numbers |
 | ⌥⌘P | Open or close Contents: pages, chapters or a book's images, bookmarks |
 | ⌥⌘B | Bookmarks in Contents |

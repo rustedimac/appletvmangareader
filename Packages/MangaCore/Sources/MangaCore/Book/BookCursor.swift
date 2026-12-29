@@ -206,6 +206,17 @@ public final class BookPositionStore: @unchecked Sendable {
     /// ended before that (a spread, a blank or picture-only last page).
     public static func end(sectionCount: Int) -> BookPosition { BookPosition(section: max(0, sectionCount - 1), fraction: 1) }
 
+    /// The series' next book, gone on to from the one before it: to resume where
+    /// it was left (`section`: in this session, which `chapter` can be older
+    /// than). Nil: a finished one, which starts over; also one marked unread since,
+    /// or not tracked, whose `saved` place is still its `end`.
+    public static func goingOn(to chapter: Chapter, leftAt section: Int?, saved: BookPosition?, hasRead: Bool) -> Chapter? {
+        guard !chapter.isRead, !hasRead, saved?.fraction != 1 else { return nil }
+        var chapter = chapter
+        if let section { chapter.lastPageRead = section }
+        return chapter
+    }
+
     /// Where to open a book chapter: the server's (or local) section, and
     /// the saved fraction only if it was saved for that same section. A
     /// read one starts over, unless the reader left it before its last

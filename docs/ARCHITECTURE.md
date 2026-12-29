@@ -257,8 +257,10 @@ page on screen. See `SpreadLayoutTests` for the exact rules.
 - A chapter opened without a page resumes exactly where it was left
   (`ResumePosition`: this session's position, then local progress unless
   the server's is newer, then the server's). The previous chapter, reached
-  from the start of the next one, opens on its last page; the next chapter
-  opens on its first.
+  from the start of the next one, opens on its last page. The next chapter
+  opens where it was left if it's half-read, and on its first page if it's
+  unread or finished (`ResumePosition.pageGoingOn`); so does a series' next
+  book.
 
 ## Images
 
