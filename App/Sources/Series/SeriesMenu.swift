@@ -226,15 +226,17 @@ extension AppModel {
         var marked: [ReadMark] = []
         var failed: [(title: String, error: Error)] = []
         #if targetEnvironment(macCatalyst)
+        var at = 0
         defer { if series.count > 1 { undoCenter.work = nil } }
         #endif
-        for (index, item) in series.enumerated() {
+        for item in series {
             // Someone else is reading now.
             guard activeProfile.id == profile else { return failed }
             #if targetEnvironment(macCatalyst)
             if series.count > 1 {
-                if index > 0, undoCenter.work == nil { break } // Stop
-                undoCenter.work = "Marking \((index + 1).formatted()) of \(series.count.formatted()) as \(read ? "read" : "unread")"
+                if at > 0, undoCenter.work == nil { break } // Stop
+                at += 1
+                undoCenter.work = "Marking \(at.formatted()) of \(series.count.formatted()) as \(read ? "read" : "unread")"
             }
             #endif
             let ref = item.ref

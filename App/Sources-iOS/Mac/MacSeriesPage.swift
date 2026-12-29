@@ -855,7 +855,7 @@ struct MacPageNotice: ViewModifier {
         content
             .environment(lines)
             .overlay(alignment: .bottom) {
-                if model.undoCenter.notice != nil || model.undoCenter.work != nil, lines.count == 0 { MacNoticeLine(text: "").background(.background) }
+                if model.undoCenter.notice != nil || model.undoCenter.work != nil || model.undoCenter.undoing != nil, lines.count == 0 { MacNoticeLine(text: "").background(.background) }
             }
     }
 }
@@ -870,14 +870,14 @@ private struct MacNoticeLine: View {
         // For a moment what a change did, with its Undo (`UndoCenter`).
         let center = model.undoCenter
         HStack(spacing: Space.s) {
-            Text(center.notice?.text ?? loading ?? center.work ?? text)
+            Text(center.notice?.text ?? loading ?? center.undoing ?? center.work ?? text)
                 .monospacedDigit() // Stop stays in its place
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("mac.count")
             if center.offersNotice {
                 Button("Undo") { center.undo() }
                     .accessibilityIdentifier("mac.undo")
-            } else if center.notice == nil, loading != nil || center.work != nil {
+            } else if center.notice == nil, loading != nil || center.undoing == nil && center.work != nil {
                 Button("Stop") { if loading != nil { stop() } else { center.work = nil } }
                     .accessibilityIdentifier("mac.stop")
             }

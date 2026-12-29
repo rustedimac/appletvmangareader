@@ -48,6 +48,8 @@ final class UndoCenter {
     /// How far a change to many series is, for the pages' bottom line. Its Stop
     /// takes this away, and the change ends after the one it's at.
     var work: String?
+    /// The same for taking one back, which has no Stop.
+    var undoing: String?
 
     /// The page's bottom line says it for about four seconds.
     private static let said: Duration = .seconds(4)
@@ -199,7 +201,9 @@ extension AppModel {
     /// be tried again.
     private func takeBack(_ marks: [ReadMark], then: @escaping @MainActor () async -> Void) async {
         var waiting: [ReadMark] = [], isBack = false
-        for mark in marks where isStill(mark) {
+        defer { undoCenter.undoing = nil }
+        for (at, mark) in zip(1..., marks) where isStill(mark) {
+            if marks.count > 1 { undoCenter.undoing = "Undoing \(at.formatted()) of \(marks.count.formatted())" }
             if syncsProgress(to: mark.ref.serverID), let client = client(for: mark.ref) {
                 guard let detail = try? await client.seriesDetail(mark.ref.seriesID) else { waiting.append(mark); continue }
                 guard mark.undo.isStill(on: detail.chapters), isStill(mark) else { continue }
