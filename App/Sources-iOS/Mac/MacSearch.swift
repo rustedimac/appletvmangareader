@@ -260,7 +260,7 @@ struct MacServerResults: View {
     let server: String
     let series: [SeriesSummary]
     @State private var width: CGFloat = 0
-    @State private var showsAll = false
+    @State var showsAll = false
 
     var body: some View {
         let density = model.gridDensity.isList ? .standard : model.gridDensity
