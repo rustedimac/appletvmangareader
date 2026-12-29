@@ -70,7 +70,8 @@ struct MacWordView: View {
                     .gesture(DragGesture(minimumDistance: 3).onChanged { _ in window?.drag() })
                     .accessibilityHidden(true)
                 stage(geo.size)
-                    .modifier(AboveControls(row: Self.row))
+                    // A word only has to stay clear of the icons, which start lower.
+                    .modifier(AboveControls(row: isWord ? Self.row - 12 : Self.row))
                     .allowsHitTesting(false)
                 if isPointed || voiceOver {
                     controls(width: geo.size.width)
@@ -91,6 +92,8 @@ struct MacWordView: View {
         .accessibilityIdentifier("wordByWord")
     }
 
+    private var isWord: Bool { if case .word? = player.item { !player.bySentence } else { false } }
+
     @ViewBuilder
     private func stage(_ size: CGSize) -> some View {
         switch player.item {
@@ -101,7 +104,9 @@ struct MacWordView: View {
                 // The room allows for a book font's wider letters at small sizes.
                 FocusWord(card: card, session: player.session, width: size.width * 0.88,
                           size: Self.wordSize(size), tick: 0.12, gap: 0, least: 8)
-                    .frame(width: size.width)
+                    // A box of the window's, not of the word: a long word is set
+                    // smaller, and would stand lower.
+                    .frame(width: size.width, height: min(size.height - Self.row, Self.wordSize(size) * 1.5))
             }
         case .picture:
             if let picture = player.picture {

@@ -35,6 +35,16 @@ struct BookPageGeometry: Equatable {
     /// size. The Mac only, and not for vertical text.
     @MainActor static func readableLine(_ settings: BookSettings, script: BookScript, vertical: Bool) -> CGFloat {
         guard Platform.isMac, !vertical else { return .infinity }
+        // Asked for at every move of the pointer.
+        if let last = lastLine, last.settings == settings, last.script == script { return last.line }
+        let line = measuredLine(settings, script: script)
+        lastLine = (settings, script, line)
+        return line
+    }
+
+    @MainActor private static var lastLine: (settings: BookSettings, script: BookScript, line: CGFloat)?
+
+    @MainActor private static func measuredLine(_ settings: BookSettings, script: BookScript) -> CGFloat {
         let size = CGFloat(settings.fontSize) * textScale
         guard !script.isCJK else { return size * BookLineLength.fullWidthLetters }
         let sample = BookLineLength.sample as NSString
