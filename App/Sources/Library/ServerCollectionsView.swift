@@ -347,8 +347,12 @@ struct ReadingListView: View {
                         .font(AppFont.numbers(.callout))
                         .foregroundStyle(.secondary)
                         .frame(minWidth: Size.icon, alignment: .trailing)
+                    if Platform.isMac {
+                        ReadMark(state: entry.isRead ? .read : entry.pagesRead > 0 ? .inProgress(page: entry.pagesRead, pageCount: entry.pageCount) : .unread)
+                    }
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(entry.title).fullTextOnFocus(1)
+                            .foregroundStyle(Platform.isMac && entry.isRead ? .secondary : .primary)
                         Text(entry.seriesTitle)
                             .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
@@ -362,7 +366,7 @@ struct ReadingListView: View {
                     Spacer(minLength: Space.m)
                     if opening == entry.id {
                         ProgressView()
-                    } else if entry.isRead {
+                    } else if entry.isRead, !Platform.isMac {
                         Image(panelName: "checkmark.circle.fill")
                             .foregroundStyle(AppColor.successText)
                             .accessibilityHidden(true)

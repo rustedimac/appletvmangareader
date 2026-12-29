@@ -2458,7 +2458,31 @@ private struct ChapterRow: View {
             Image(panelName: "checkmark")
                 .font(AppFont.ui(.callout, weight: .semibold))
                 .foregroundStyle(.secondary)
+        } else {
+            ReadMark(state: chapter.readState)
         }
+    }
+}
+
+/// Before a chapter's name: a dot while it's unread, the ring filled to your page
+/// in the one you are in. Nothing for a read one, whose name is grey.
+struct ReadMark: View {
+    let state: ChapterReadState
+
+    var body: some View {
+        ZStack {
+            switch state {
+            case .unread:
+                Circle()
+                    .fill(AppColor.progressOnPage)
+                    .frame(width: SeriesPageMetrics.unreadDot, height: SeriesPageMetrics.unreadDot)
+            case .inProgress(let page, let count):
+                ProgressRing(fraction: count.map { Double(page) / Double(max(1, $0)) } ?? 0,
+                             diameter: SeriesPageMetrics.hereRing)
+            case .read: EmptyView()
+            }
+        }
+        .frame(width: SeriesPageMetrics.hereRing)
     }
 }
 
