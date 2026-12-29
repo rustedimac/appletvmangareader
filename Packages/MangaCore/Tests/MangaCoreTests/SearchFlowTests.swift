@@ -95,6 +95,15 @@ final class SearchFlowTests: XCTestCase {
         XCTAssertEqual(s.tags.map(\.name), ["Lantern Festivals", "Island Life", "Plants"])
     }
 
+    func testTitlesWithTheWordsApartComeLast() {
+        let results = [ServerSearchResults(server: kavita, series: [
+            series("1", "Lantern in the Harbor", on: kavita), series("2", "Harbor Lantern", on: kavita), series("3", "Harbor Lights", on: kavita),
+        ])]
+        func titles(_ query: String) -> [String] { SearchSuggestions.build(query: query, results: results, tagNames: []).titles.map(\.title) }
+        XCTAssertEqual(titles("harbor lantern"), ["Harbor Lantern", "Lantern in the Harbor"])
+        XCTAssertEqual(titles("\"harbor lantern\""), ["Harbor Lantern"])
+    }
+
     func testTagsMergeAliasesAndGenresComeFirst() {
         let s = SearchSuggestions.build(query: "sci", results: [],
                                         tagNames: ["Sci-Fi", "science fiction", "Scissors", "Sci-Fi"])

@@ -43,10 +43,12 @@ public struct SearchSuggestions: Equatable, Sendable {
         guard let q = CrossServerSearch.normalize(query) else { return SearchSuggestions() }
         let series = results.flatMap(\.series)
 
-        // Titles that contain the query, best match first (`SearchMatch`).
+        // Titles that contain the query, best match first (`SearchMatch`), then
+        // those with its words apart.
         var seenTitles = Set<SeriesRef>()
+        let splitsWords = !CrossServerSearch.isQuoted(query)
         let titles = series
-            .compactMap { s in SearchMatch.titleRank(s.title, query: q).map { (rank: $0, series: s) } }
+            .compactMap { s in (SearchMatch.titleRank(s.title, query: q) ?? (splitsWords && ListSearch.matches(q, in: [s.title]) ? 4 : nil)).map { (rank: $0, series: s) } }
             .filter { seenTitles.insert($0.series.ref).inserted }
             .sorted { a, b in
                 if a.rank != b.rank { return a.rank < b.rank }
