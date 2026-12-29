@@ -71,7 +71,7 @@ struct ServerCollectionsView: View {
         #endif
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
-        .padding(.vertical, Platform.isMac ? 0 : 30)
+        .padding(.vertical, Platform.isMac ? Space.s : 30) // the posters' own; a picked one's light
         .tvFocusSection()
     }
 
@@ -331,10 +331,14 @@ struct ReadingListView: View {
                             .accessibilityIdentifier("readingList.continue")
                         }
                     }
-                    RowCard(tvSpacing: Space.s, separatorLeading: Size.icon + Space.m) {
+                    RowCard(tvSpacing: Space.s, separatorLeading: Size.icon + Space.m, separates: !Platform.isMac) {
                         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                             row(entry, position: index + 1)
                                 #if targetEnvironment(macCatalyst)
+                                // Not through a picked row's light.
+                                .overlay(alignment: .bottom) {
+                                    if index < entries.count - 1, !picks.isSelected(entry.id) { Divider().padding(.leading, Size.icon + Space.m) }
+                                }
                                 .macPicked(entry.id, picks)
                                 #endif
                         }

@@ -26,7 +26,8 @@ extension View {
     /// button, so the system platter grows with it.
     func actionButtonSizing() -> some View {
         lineLimit(1)
-            .frame(minWidth: Size.buttonMinWidth - 2 * Space.l, maxWidth: Size.buttonMaxWidth - 2 * Space.l)
+            // The Mac's has no platter: its words start at the page's edge.
+            .frame(minWidth: Size.buttonMinWidth - 2 * Space.l, maxWidth: Size.buttonMaxWidth - 2 * Space.l, alignment: Platform.isMac ? .leading : .center)
     }
 
     /// Centers a lone control (a button under a row of posters, say) and
