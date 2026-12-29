@@ -362,6 +362,15 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
 
+    /// Every page of the Mac's main window has its title large, also beside Back.
+    private var hasLargeTitle: Bool {
+        #if targetEnvironment(macCatalyst)
+        largeTitle || !alwaysTitled || isMainWindow
+        #else
+        largeTitle || !alwaysTitled
+        #endif
+    }
+
     /// Less room for the title beside the Mac's Search button.
     private var titleBarWidth: CGFloat {
         #if targetEnvironment(macCatalyst)
@@ -378,7 +387,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
         let actions = showsActions ? max(1, actionCount) : 0
         let room = BrowseBarMetrics.titleRoom(barWidth: BrowseBarMetrics.macTitleBar(barWidth, field: 0, layout: macLayout, details: macDetails),
                                               sizeClass: sizeClass, actionCount: actions, hasBack: !(largeTitle || !alwaysTitled))
-            - BrowseBarMetrics.textWidth(title, large: largeTitle || !alwaysTitled)
+            - BrowseBarMetrics.textWidth(title, large: hasLargeTitle)
         return room >= MacSearchField.leastWidth ? min(MacSearchField.fullWidth, room) : nil
     }
     #endif
@@ -435,7 +444,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     // highlighted tab in the menu name it (the mockup's
                     // tab rule: the top row never repeats the tab's name).
                     if showsTitle, center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
-                        BarTitle(title: title, isLarge: !alwaysTitled || largeTitle, room: room, showsMark: showsMark,
+                        BarTitle(title: title, isLarge: hasLargeTitle, room: room, showsMark: showsMark,
                                  goBack: goBack, largestSize: largestTitleSize)
                     }
                     if let center {

@@ -8,7 +8,8 @@ import SwiftUI
 /// A page's sort. iPhone and iPad: an icon that opens the sort panel under
 /// it, which stays open while the page behind it changes. Apple TV: the Sort
 /// button, which slides the fields in on the side panel, then the order
-/// button and Shuffle (`sortRow()` puts them on a row of their own).
+/// button and Shuffle (`sortRow()` puts them on a row of their own). The Mac: a
+/// menu.
 struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValue == String {
     /// The start of the controls' identifiers: ".menu", ".direction",
     /// ".shuffle" and each field's raw value follow it.
@@ -58,20 +59,40 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
             restoreFocus: { focused = true },
             titleFont: AppFont.brandTitle(.title3)))
     }
+    #elseif targetEnvironment(macCatalyst)
+    @Environment(\.macBarWords) private var hasWord
+
+    /// A menu, as Filter beside it.
+    var body: some View {
+        Menu {
+            ForEach(fields, id: \.self) { field in choice(title(field), field == selected) { pick(field) } }
+            Divider()
+            if order != nil {
+                choice("Ascending", ascending) { if !ascending { flip() } }
+                choice("Descending", !ascending) { if ascending { flip() } }
+            } else if let random, selected == random {
+                Button("Shuffle") { pick(random) }
+            }
+            // As in Filter's.
+            if let own { Button("Use \(own.page.capitalized) Defaults", action: own.useDefault) }
+        } label: {
+            MacBarLabel(title: "Sort", image: "arrow.up.arrow.down", hasWord: hasWord)
+                .accessibilityLabel(selected.map { "Sort: \(title($0))" } ?? "Sort")
+        }
+        .help("Sort")
+        .accessibilityIdentifier("\(identifier).menu")
+    }
+
+    private func choice(_ title: String, _ isOn: Bool, _ choose: @escaping () -> Void) -> some View {
+        Toggle(title, isOn: Binding(get: { isOn }, set: { _ in choose() }))
+    }
     #else
     @State private var isOpen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var width: CGFloat = 282
-    #if targetEnvironment(macCatalyst)
-    @Environment(\.macBarWords) private var hasWord
-    #endif
 
     var body: some View {
         Button { isOpen.toggle() } label: {
-            #if targetEnvironment(macCatalyst)
-            MacBarLabel(title: "Sort", image: "arrow.up.arrow.down", hasWord: hasWord)
-                .accessibilityLabel(selected.map { "Sort: \(title($0))" } ?? "Sort")
-            #else
             Label(selected.map { "Sort: \(title($0))" } ?? "Sort", panelImage: "arrow.up.arrow.down")
                 .labelStyle(.iconOnly)
                 .imageScale(.large)
@@ -79,7 +100,6 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
-            #endif
         }
         .help("Sort")
         .accessibilityIdentifier("\(identifier).menu")
@@ -158,6 +178,7 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
     }
     #endif
 
+    #if !targetEnvironment(macCatalyst)
     /// Names the order in use, with an arrow that turns over with it.
     private func orderButton(_ order: String) -> some View {
         Button(action: flip) {
@@ -186,9 +207,10 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
         .accessibilityIdentifier("\(identifier).shuffle")
         .uiTestValue(seed.map(String.init) ?? "")
     }
+    #endif
 }
 
-#if os(iOS)
+#if os(iOS) && !targetEnvironment(macCatalyst)
 /// The panel's order button and Shuffle: a filled capsule, as tall as its
 /// margins allow beside the title, in a 44 pt touch.
 private struct SortCapsuleStyle: ButtonStyle {

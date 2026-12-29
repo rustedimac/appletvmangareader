@@ -120,6 +120,11 @@ code; this page lists only what differs.
   (`MacCommands.goToFirstPage`), and ends a search over it. The press is a
   recognizer that lets the list have the touch: with a SwiftUI tap gesture on its
   rows the list selected nothing.
+- A library opened from a series' page has its row marked, but the list's own
+  selection stays (`MacSeriesRequest.library`): the split view empties the page's
+  stack when that changes.
+- A menu's items take `menuInk()`: Apple's symbols come in the accent, the app's
+  own icons in the text's colour.
 - `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
   sets it (`project.yml`), so the iPad keeps one window.
 
@@ -168,8 +173,8 @@ this. Rows follow the text: 28 pt in a sidebar, 32 pt in Settings
 opens). A sidebar's headers are 11 pt semibold, smaller than its
 rows. Section tabs and filter chips are 28 pt tall.
 
-**Pages.** A page opened from the sidebar has the large title; one opened from
-another page has the small one beside Back. Pages of covers fill the window;
+**Pages.** Every page of the main window has the large title in the title row,
+after Back where there is one (`BrowseBar`). Pages of covers fill the window;
 pages of text and cards keep the iPad's 700 pt column.
 
 ## Reading spaces
@@ -316,6 +321,7 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   (`BrowseBarMetrics.actionWidth`). `macTitleBar` says what the tiles leave the
   title; count a new one there, or the bar puts the last one (Search) into a menu.
 - The row is there at once, greyed until the libraries are loaded.
+- Sort is a menu too (`SortControl`).
 - `MacFilterMenu` stands in for the Filter & Display sheet of iPhone and iPad and
   changes the same saved filter. A server that can't filter has no button. What is
   on stands under the title (`FilterToken`, `MacScopeLine`); how many that leaves

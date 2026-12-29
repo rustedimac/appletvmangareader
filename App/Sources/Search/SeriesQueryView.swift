@@ -127,7 +127,7 @@ struct ServerLibraryRoutePage: View {
 
     var body: some View {
         if let server = model.state.server(route.serverID) {
-            ServerLibraryView(server: server, initialCategory: route.category)
+            ServerLibraryView(server: server, initialCategory: route.category, largeTitle: Platform.isMac, isPushed: true)
         } else {
             Color.clear.onAppear { dismiss() }
         }

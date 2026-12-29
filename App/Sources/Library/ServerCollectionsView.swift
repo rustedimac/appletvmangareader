@@ -186,10 +186,13 @@ private struct CollectionHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            Text(collection.title)
-                .font(AppFont.ui(.title3, weight: .bold))
-                .fullTextWraps(2)
-                .accessibilityIdentifier("collection.title")
+            // The Mac's title row has it.
+            if !Platform.isMac {
+                Text(collection.title)
+                    .font(AppFont.ui(.title3, weight: .bold))
+                    .fullTextWraps(2)
+                    .accessibilityIdentifier("collection.title")
+            }
             Text([collection.kind.singularTitle, server.name, collection.caption]
                 .compactMap { $0 }.joined(separator: " · "))
                 .font(TextStyle.detail)
@@ -227,7 +230,9 @@ struct CollectionSeriesView: View {
                                   systemImage: "tray")
                         .emptyStateFocus()
                 } else {
-                    SeriesGrid(series: pager.items, hasMore: pager.hasMore) { index in
+                    // As many as the server says, also in the line under them.
+                    let total = pager.hasMore ? collection.itemCount.map { max($0, pager.items.count) } : nil
+                    SeriesGrid(series: pager.items, total: total, hasMore: total == nil && pager.hasMore) { index in
                         if pager.shouldLoadMore(afterShowing: index) { Task { await loadMore() } }
                     }
                 }
@@ -357,7 +362,7 @@ struct ReadingListView: View {
                             .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .fullTextOnFocus(1)
-                        if let progress = entry.progress {
+                        if let progress = entry.progress, !Platform.isMac {
                             TitleProgressBar(fraction: progress)
                                 .frame(maxWidth: 300)
                                 .padding(.top, Space.xxs)

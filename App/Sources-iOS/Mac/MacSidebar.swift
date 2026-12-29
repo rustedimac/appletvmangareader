@@ -87,7 +87,7 @@ struct MacSidebar: View {
                 }
                 Section {
                     ForEach(model.readingLists, id: \.macPlace) { list in
-                        MacListRow(list: list, isSelected: place == .list(list.id)) { deleting = list } open: { place = .list(list.id) }
+                        MacListRow(list: list, isSelected: marked == .list(list.id), isUnder: isUnder(.list(list.id))) { deleting = list } open: { place = .list(list.id) }
                             .tag(MacPlace.list(list.id))
                     }
                 } header: {
@@ -157,6 +157,13 @@ struct MacSidebar: View {
         }
     }
 
+    /// The row of what is shown: a library opened from a series' page has its own.
+    /// Drawn only (`MacRowDeselected`).
+    private var marked: MacPlace? { MacSeriesRequest.shared.library ?? place }
+
+    /// The page that library was opened over.
+    private func isUnder(_ row: MacPlace) -> Bool { row == place && row != marked }
+
     // MARK: Servers
 
     @ViewBuilder
@@ -166,7 +173,7 @@ struct MacSidebar: View {
         // One Home stopped waiting for at launch too, until it answers.
         let slow = SlowServersNote.shared.names.contains(server.name) ? model.home.sections(for: model.contentKey).first { $0.id == server.id } : nil
         let issue = model.serverIssue(for: server) ?? model.serverHealth.visibleIssue(model.libraryNames.issue(of: server.id), for: server.id) ?? slow?.issue
-        MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen ? rows : []),
+        MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen ? rows : []), isUnder: isUnder(server.macPlace),
                       count: model.libraryStats(for: server)?.totalSeries, issue: issue,
                       isOpen: rows.isEmpty ? nil : isOpen) {
             openServers.setOpen(server.id, !isOpen)
@@ -194,7 +201,7 @@ struct MacSidebar: View {
     }
 
     private func inside(_ server: ServerConfig, _ own: MacPlace, _ title: String, _ image: String, count: Int?) -> some View {
-        MacSidebarRow(title: title, image: image, isSelected: place == own, count: count, isInside: true)
+        MacSidebarRow(title: title, image: image, isSelected: marked == own, isUnder: isUnder(own), count: count, isInside: true)
             .help(title)
             .tag(own)
             .contextMenu {
@@ -207,9 +214,9 @@ struct MacSidebar: View {
     /// It stands for what's open of it and has no row of its own: its one
     /// library, or any with its rows closed.
     private func isSelected(_ server: ServerConfig, _ rows: [MacPlace]) -> Bool {
-        switch place {
-        case .library(server.id, _), .serverLists(server.id, _): !rows.contains(place!)
-        default: place == server.macPlace
+        switch marked {
+        case .library(server.id, _)?, .serverLists(server.id, _)?: !rows.contains(marked!)
+        default: marked == server.macPlace
         }
     }
 
@@ -245,7 +252,7 @@ struct MacSidebar: View {
     private func row(_ place: MacPlace, _ title: String, _ image: String, count: Int? = nil, takes: CoverDrop = .other,
                      drop: @escaping ([SeriesSummary]) -> Void = { _ in }) -> some View {
         MacDropRow(takes: takes, drop: drop) {
-            MacSidebarRow(title: title, image: image, isSelected: place == self.place, count: count, isLit: $0)
+            MacSidebarRow(title: title, image: image, isSelected: place == marked, isUnder: isUnder(place), count: count, isLit: $0)
         }
             .help(title)
             .tag(place)
@@ -382,6 +389,7 @@ private struct MacListRow: View {
     @Environment(AppModel.self) private var model
     let list: ReadingList
     let isSelected: Bool
+    let isUnder: Bool
     let delete: () -> Void
     let open: () -> Void
 
@@ -390,7 +398,7 @@ private struct MacListRow: View {
         let count = model.listCount(list.id)
         MacDropRow(takes: .list(isSmart: list.isSmart), drop: { model.dropCovers($0, on: list.macPlace) }) {
             MacSidebarRow(title: list.name, image: list.isSmart ? "line.3.horizontal.decrease.circle" : "checklist",
-                          isSelected: isSelected, count: count == 0 && model.smartListIsCounting(list.id) ? nil : count, isLit: $0,
+                          isSelected: isSelected, isUnder: isUnder, count: count == 0 && model.smartListIsCounting(list.id) ? nil : count, isLit: $0,
                           naming: isNaming ? { MacLists.shared.named(list.id, $0, model) } : nil)
         }
             .help(list.name)
@@ -501,7 +509,7 @@ struct MacServerListPage: View {
             Group {
                 if list.kind.holdsChapters { ReadingListView(server: server, list: list) } else { CollectionSeriesView(server: server, collection: list) }
             }
-            .modifier(MacFieldBar()).modifier(MacOwnSearch())
+            .browseBar(list.title, titled: true)
             .macSeriesPage(keepsDetails: !list.kind.holdsChapters)
         }
     }
