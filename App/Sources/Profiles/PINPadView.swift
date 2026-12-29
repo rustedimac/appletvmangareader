@@ -292,6 +292,9 @@ struct PINGate<Content: View>: View {
             } else {
                 ParentalPINEntry(message: reason) { visit.open(generation: model.lockGeneration) }
                     .modalExit(identifier: "pin.cancel", perform: onCancel)
+                    #if targetEnvironment(macCatalyst)
+                    .modifier(MacSettingsPINPage())
+                    #endif
             }
         }
         .onAppear {

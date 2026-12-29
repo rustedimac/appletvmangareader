@@ -81,7 +81,7 @@ struct MacReaderOpener<Item: OpensReader, Reader: View>: ViewModifier {
 /// One open reading window: its space, and whether it stays on top.
 @MainActor @Observable
 final class MacReadingWindowModel {
-    /// Settings > Files > Keep Small Windows on Top.
+    /// Settings > Reader > All Readers > Keep Small Windows on Top.
     static let keepsSmallOnTopKey = "mac.keepsSmallWindowsOnTop"
 
     private(set) var space: ReadingSpace { didSet { placePanels() } }
@@ -94,10 +94,18 @@ final class MacReadingWindowModel {
     @ObservationIgnored private var pageSpace: ReadingSpace {
         didSet { UserDefaults.standard.set(pageSpace.rawValue, forKey: "mac.pageSpace.\(series)") }
     }
-    /// What it reads, which decides the spaces on offer.
-    var content = Content.pages {
-        // The series was left in One Word, and this chapter has no text.
-        didSet { if content != .book, space.isWords { backToPage() } }
+    /// What it reads, which decides the spaces on offer. nil until its reader knows.
+    var content: Content? {
+        didSet {
+            // The series was left in One Word, and this chapter has no text.
+            if content != .book, space.isWords { backToPage() }
+            // Left in Tall while it read vertically: a page fills half of it.
+            // Not saved, and one that turns to pages while open keeps its size.
+            if oldValue == nil, content == .pages, space == .tall {
+                space = .onePage
+                if window != nil { place(usesSaved: true) }
+            }
+        }
     }
 
     enum Content { case pages, strip, book }
@@ -320,7 +328,12 @@ final class MacReadingWindowModel {
 
     var spaces: [ReadingSpace] {
         ReadingSpace.allCases.filter { space in
-            content == .book || !space.isWords && !(content == .strip && space == .twoPages)
+            switch space {
+            case .oneWord, .oneSentence: content == .book
+            case .tall: content == .book || content == .strip
+            case .twoPages: content != .strip
+            case .mini, .onePage: true
+            }
         }
     }
 
@@ -629,7 +642,7 @@ struct MacReadingWindow: View {
 }
 
 /// The reading spaces and Keep on Top, for the View menu and the reader's
-/// Space button.
+/// Window Size button.
 struct ReadingSpaceItems: View {
     let window: MacReadingWindowModel
 

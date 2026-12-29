@@ -226,7 +226,7 @@ struct SettingsView: View {
                     Text("Switch Profile").font(TextStyle.detail).foregroundStyle(.secondary)
                     #else
                     Text(model.activeProfile.name).fullTextOnFocus(1).foregroundStyle(Color(uiColor: .label))
-                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(Color(uiColor: .secondaryLabel))
+                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(Color(uiColor: .supportingLabel))
                     #endif
                 }
             }

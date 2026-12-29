@@ -19,8 +19,8 @@ public enum ReaderPart: String, CaseIterable, Sendable, Identifiable {
 
 public extension ReaderDefaults {
     /// Not Look Up, whose choices took a download or a search. Books are
-    /// `BookSettings.resettingDefaults`.
-    func resetting(_ part: ReaderPart) -> ReaderDefaults {
+    /// `BookSettings.resettingDefaults`. `layout`: what manga starts with here.
+    func resetting(_ part: ReaderPart, layout: PageLayout = .platformDefault) -> ReaderDefaults {
         var copy = self
         let factory = ReaderDefaults().main
         switch part {
@@ -33,6 +33,7 @@ public extension ReaderDefaults {
             copy.main.showsProgressStrip = factory.showsProgressStrip
         case .manga:
             copy.main = main.withPages(of: factory)
+            copy.main.layout = layout
             copy.main.fourKoma = factory.fourKoma
             copy.main.komaView = factory.komaView
         case .pdf:

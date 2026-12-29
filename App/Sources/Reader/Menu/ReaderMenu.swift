@@ -1179,6 +1179,12 @@ struct ReaderMenu: View {
         }
     }
 
+    private func resetToDefault(_ mine: ReaderSettings) {
+        session.updateSettings(mine)
+        // Also a layout of the series' own that equals this device's.
+        if !session.isTutorial { model.removeReaderSettings(for: session.series) }
+    }
+
     private var defaultsSection: some View {
         #if targetEnvironment(macCatalyst)
         macDefaults
@@ -1197,7 +1203,7 @@ struct ReaderMenu: View {
                     .focused($focus, equals: "makeDefault")
                     .accessibilityHint(Self.defaultsHelp)
                     .accessibilityIdentifier("reader.menu.makeDefault")
-                Button("Reset to Default") { session.updateSettings(profileDefault) }
+                Button("Reset to Default") { resetToDefault(profileDefault) }
                     .focused($focus, equals: "resetToDefault")
                     .accessibilityHint(Self.defaultsHelp)
                     .accessibilityIdentifier("reader.menu.resetToDefault")
@@ -1236,7 +1242,7 @@ struct ReaderMenu: View {
                     }
                         .focused($focus, equals: "makeDefault")
                         .accessibilityIdentifier("reader.menu.makeDefault")
-                    Button { session.updateSettings(profileDefault) } label: {
+                    Button { resetToDefault(profileDefault) } label: {
                         Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
                             .frame(minHeight: Size.minTarget)
                     }
@@ -1398,7 +1404,8 @@ struct ReaderMenu: View {
             } else {
                 HStack(spacing: Space.xs) {
                     Text("For this series.").foregroundStyle(.secondary)
-                    Button("Use My Defaults") { session.updateSettings(mine) }.accessibilityIdentifier("reader.menu.resetToDefault")
+                    Button("Use My Defaults") { resetToDefault(mine) }
+                    .accessibilityIdentifier("reader.menu.resetToDefault")
                 }
                 Button("Set as Default for Every \(defaultScope == "PDF" ? "PDF" : "Series")") { makeDefault() }
                     .accessibilityIdentifier("reader.menu.makeDefault")

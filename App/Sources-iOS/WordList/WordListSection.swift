@@ -383,7 +383,7 @@ struct WordListSection: View {
             switch column {
             case .word:
                 Text(entry.text).font(AppFont.ui(.body, family: family))
-                    .foregroundStyle(isSelected ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.primary))
+                    .foregroundStyle(isSelected ? AppColor.onTintFill : Color.primary)
             case .reading: Text(entry.reading ?? "").font(AppFont.ui(.body, family: family))
             case .meaning: Text(entry.summary ?? "")
             case .from: Text(entry.latestPlace)
@@ -501,7 +501,7 @@ struct WordListSection: View {
     private var emptyKindMessage: String {
         if showsRecent {
             return LookupRecents.isOn ? "Words you look up while reading show here."
-                : "Keep Recently Looked Up is off (Settings > \(Platform.isMac ? "Reader" : "Default Reader Settings") > All Readers > Japanese Look Up)."
+                : "Keep Recently Looked Up is off (Settings > \(Platform.isMac ? "Reader" : "Default Reader Settings") > All Readers > \(Platform.lookUpGroup))."
         }
         if openPlaylist != nil { return Platform.isMac ? "Nothing here yet. Right-click a word and choose Add to Playlist."
             : "Nothing here yet. Add words from a row\u{2019}s \u{22EF} menu > Add to Playlist." }

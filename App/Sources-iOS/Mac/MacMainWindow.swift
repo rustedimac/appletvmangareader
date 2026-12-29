@@ -331,7 +331,7 @@ struct MacSidebarRow: View {
                         Image(panelName: issue.systemImage).foregroundStyle(isLit ? color : issue.tint)
                     } else if let count {
                         Text(count, format: .number)
-                            .foregroundStyle(isSelected || isLit ? color : Color(uiColor: .secondaryLabel))
+                            .foregroundStyle(isSelected || isLit ? color : Color(uiColor: .supportingLabel))
                     }
                 }
                 .font(TextStyle.badge)
@@ -356,7 +356,7 @@ struct MacSidebarRow: View {
         Button(action: toggle) {
             Image(panelName: "chevron.right") // row-ok: opens the rows inside
                 .font(AppFont.ui(.caption2, weight: .bold))
-                .foregroundStyle(isSelected ? color : Color(uiColor: .secondaryLabel))
+                .foregroundStyle(isSelected ? color : Color(uiColor: .supportingLabel))
                 .rotationEffect(.degrees(isOpen ? 90 : 0))
                 .frame(width: Space.m, height: MacWindowMetrics.sidebarRow)
                 .contentShape(Rectangle())

@@ -817,12 +817,14 @@ public struct AppState: Codable, Hashable, Sendable {
     /// `recording(from:to:base:)`): only the settings the edit changed are
     /// added to the series' override, and settings equal to `base` (what
     /// the series shows without an override) are dropped from it.
+    /// `keepsLayout`: not its page layout (`recording`).
     public mutating func recordReaderSettingsChange(from old: ReaderSettings, to new: ReaderSettings,
-                                                    base: ReaderSettings, for ref: SeriesRef, profile: UUID) {
+                                                    base: ReaderSettings, keepsLayout: Bool = false,
+                                                    for ref: SeriesRef, profile: UUID) {
         mutateData(profile) { data in
             let current = data.readerOverrides[ref.storageKey] ?? ReaderSettingsOverride()
             let next = current.recording(from: old.normalizedPairing, to: new.normalizedPairing,
-                                         base: base.normalizedPairing)
+                                         base: base.normalizedPairing, keepsLayout: keepsLayout)
             data.readerOverrides[ref.storageKey] = next.isEmpty ? nil : next
         }
     }
@@ -869,8 +871,14 @@ public struct AppState: Codable, Hashable, Sendable {
         return changed
     }
 
-    public mutating func setDefaultReaderSettings(_ settings: ReaderSettings, profile: UUID) {
-        mutateData(profile) { $0.defaultReaderSettings = settings.normalizedPairing }
+    /// `keepsLayout`: `settings` shows a device's own page layout (the Mac's),
+    /// which must not be saved, or it would reach the other devices.
+    public mutating func setDefaultReaderSettings(_ settings: ReaderSettings, profile: UUID, keepsLayout: Bool = false) {
+        mutateData(profile) {
+            var settings = settings
+            if keepsLayout { settings.layout = $0.defaultReaderSettings.layout }
+            $0.defaultReaderSettings = settings.normalizedPairing
+        }
     }
 
     /// Changes every saved Two Pages layout (each profile's default and

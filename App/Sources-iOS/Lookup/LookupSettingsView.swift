@@ -57,7 +57,7 @@ struct LookupSettingsView: View {
                 .accessibilityIdentifier("lookupSettings.sources")
             }
         }
-        .settingsPage("Japanese Look Up", systemImage: "character.book.closed")
+        .settingsPage(Platform.lookUpGroup, systemImage: "character.book.closed")
         .task { model.refreshIndex() }
         .confirmDestructive("Delete the dictionary?", isPresented: $confirmingDelete,
                             action: "Delete", actionID: "lookupSettings.confirmDelete",

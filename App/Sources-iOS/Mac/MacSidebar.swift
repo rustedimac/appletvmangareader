@@ -330,7 +330,7 @@ private struct MacSidebarHeader: View {
                 .padding(.trailing, -Space.s) // over the rows' counts
             }
         }
-        .foregroundStyle(isLit ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.secondary))
+        .foregroundStyle(isLit ? AppColor.onTintFill : Color.secondary)
         .background {
             if isLit { RoundedRectangle(cornerRadius: Radius.small).fill(AppColor.tintFill)
                 // As wide as the rows; the system ends a header sooner.

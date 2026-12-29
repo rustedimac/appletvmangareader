@@ -220,7 +220,7 @@ struct MacSettingsWindow: View {
     private func resultHeading(_ text: String) -> some View {
         Text(text)
             .font(TextStyle.detail)
-            .foregroundStyle(Color(uiColor: .secondaryLabel))
+            .foregroundStyle(Color(uiColor: .supportingLabel))
             .padding(.horizontal, Space.m)
             .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow, alignment: .bottomLeading)
             .listRowInsets(EdgeInsets())

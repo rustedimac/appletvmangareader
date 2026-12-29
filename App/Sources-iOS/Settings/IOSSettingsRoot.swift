@@ -543,7 +543,7 @@ struct ProfileSwitchRows: View {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     // full-text: long-press menu
                     Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
-                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(Color(uiColor: .secondaryLabel))
+                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(Color(uiColor: .supportingLabel))
                 }
             }
         }

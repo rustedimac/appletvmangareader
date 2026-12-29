@@ -365,7 +365,7 @@ struct SettingsHeader: View {
             .font(TextStyle.fineDetail)
             .textCase(.uppercase)
             .tracking(0.26)
-            .foregroundStyle(Color(uiColor: .secondaryLabel))
+            .foregroundStyle(Color(uiColor: .supportingLabel))
             .fullTextWraps(1)
             .fullTextMenu(title)
             .accessibilityAddTraits(.isHeader)
@@ -468,7 +468,7 @@ extension Section where Parent == SettingsHeader, Footer == EmptyView, Content: 
 /// `title` is the `SettingsHeader` above the words, when the section starts
 /// a group or has a name of its own. Plain `Text` in `info` is body size in
 /// the label color; set supporting lines in `TextStyle.detail` and
-/// `Color(uiColor: .secondaryLabel)` (a header dims `.secondary` further).
+/// `Color(uiColor: .supportingLabel)` (a header dims `.secondary` further).
 struct SettingsInfoHeader<Info: View>: View {
     private let title: String?
     private let info: Info
@@ -592,6 +592,24 @@ enum SettingsFieldFont {
 }
 
 #if os(iOS)
+#if targetEnvironment(macCatalyst)
+/// The PIN pad where a page of the Settings window will be: its ground, and
+/// Back. Sync asks as a part of the window, with its title and nothing behind it.
+struct MacSettingsPINPage: ViewModifier {
+    @Environment(\.isMacSettings) private var isMacSettings
+    @Environment(\.isTabRoot) private var isPart
+
+    func body(content: Content) -> some View {
+        if isMacSettings {
+            let page = content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+            if isPart { page.browseBar(MacSettingsPage.sync.title) } else { page.macSettingsTitle("") }
+        } else { content }
+    }
+}
+#endif
+
 /// A settings page's title. A tab's root (Settings) has its name in the bar
 /// row like every other tab (`browseBar`, John 2026-12-20: every main tab
 /// has its header title or none does). A pushed page has the small title

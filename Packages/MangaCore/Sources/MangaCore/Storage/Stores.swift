@@ -352,6 +352,33 @@ public final class KeychainSecretStore: SecretStore, KeychainStatusReporting, @u
 }
 #endif
 
+/// How the two files with logins are saved: `FileSecretStore`'s and
+/// `FileTrackerTokenStore`'s.
+enum LoginsFile {
+    static func write(_ data: Data, to url: URL) {
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // File protection isn't available everywhere (macOS test hosts,
+        // some simulator file systems refuse it), and a refused write used
+        // to drop the login silently. Fall back to a plain atomic write.
+        do {
+            try data.write(to: url, options: [.atomic, .completeFileProtection])
+        } catch {
+            try? data.write(to: url, options: [.atomic])
+        }
+        keepPrivate(url)
+        var target = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? target.setResourceValues(values)
+    }
+
+    /// Readable by this user only: a Mac has others. Also a file an earlier
+    /// build saved, when its store opens.
+    static func keepPrivate(_ url: URL) {
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
+}
+
 /// Logins in a JSON file in the app's own container, excluded from
 /// backups. Only `KeychainSecretStore` uses it, when the build can't use the
 /// Keychain (see there).
@@ -359,7 +386,10 @@ public final class FileSecretStore: SecretStore, @unchecked Sendable {
     let url: URL
     private let lock = NSLock()
 
-    public init(url: URL) { self.url = url }
+    public init(url: URL) {
+        self.url = url
+        LoginsFile.keepPrivate(url)
+    }
 
     /// `Library/Application Support/credentials.json` in the app container.
     public static func appDefault() -> FileSecretStore? {
@@ -389,19 +419,7 @@ public final class FileSecretStore: SecretStore, @unchecked Sendable {
                 return
             }
             guard let data = try? JSONEncoder().encode(all) else { return }
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            // File protection isn't available everywhere (macOS test hosts,
-            // some simulator file systems refuse it), and a refused write used
-            // to drop the login silently. Fall back to a plain atomic write.
-            do {
-                try data.write(to: url, options: [.atomic, .completeFileProtection])
-            } catch {
-                try? data.write(to: url, options: [.atomic])
-            }
-            var target = url
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            try? target.setResourceValues(values)
+            LoginsFile.write(data, to: url)
         }
     }
 }

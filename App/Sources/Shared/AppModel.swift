@@ -317,6 +317,7 @@ final class AppModel {
     /// Starts or ends a guest session. Only `AppModel+Guest.swift` calls it.
     func setGuestSession(_ session: GuestSession?) {
         guestSession = session
+        macLayout = Self.savedMacLayout
         // The profile that started it needs its PIN to get back in.
         if let session { locks.lock(session.hostProfileID) }
         // A guest's preloaded chapters go to a temporary folder that is
@@ -1415,6 +1416,19 @@ final class AppModel {
 
     // MARK: Reader settings
 
+    /// Manga's page layout on this Mac: kept here, never in the profile. One
+    /// page suits a phone held upright and says nothing about a wide window.
+    /// nil on the other devices, whose layout is the profile's.
+    private(set) var macLayout = savedMacLayout {
+        // A guest's choice goes with the guest (`setGuestSession`).
+        didSet { if guestSession == nil, let macLayout { UserDefaults.standard.set(macLayout.rawValue, forKey: "mac.pageLayout") } }
+    }
+
+    private static var savedMacLayout: PageLayout? {
+        guard Platform.isMac else { return nil }
+        return UserDefaults.standard.string(forKey: "mac.pageLayout").flatMap(PageLayout.init) ?? .automatic
+    }
+
     func readerSettings(for ref: SeriesRef) -> ReaderSettings {
         let settings = state.readerSettings(for: ref, profile: activeProfile.id)
         if ref.serverID == FreeLibrary.serverID, !state.hasReaderOverride(for: ref, profile: activeProfile.id) {
@@ -1429,13 +1443,18 @@ final class AppModel {
     }
 
     /// The active profile's reader settings for series without an override.
-    var defaultReaderSettings: ReaderSettings {
-        (state.profileData[activeProfile.id.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
-    }
+    var defaultReaderSettings: ReaderSettings { readerDefaults.main }
 
     func setDefaultReaderSettings(_ settings: ReaderSettings) {
-        let profile = activeProfile.id
-        update { $0.setDefaultReaderSettings(settings, profile: profile) }
+        let profile = activeProfile.id, keepsLayout = keepsLayout(of: settings)
+        update { $0.setDefaultReaderSettings(settings, profile: profile, keepsLayout: keepsLayout) }
+    }
+
+    /// On the Mac: keeps the layout here, not in the profile. False elsewhere.
+    private func keepsLayout(of settings: ReaderSettings) -> Bool {
+        guard macLayout != nil else { return false }
+        macLayout = settings.layout
+        return true
     }
 
     /// The active profile's default for PDFs.
@@ -1448,17 +1467,21 @@ final class AppModel {
 
     /// Both defaults together, for Reset and Undo.
     var readerDefaults: ReaderDefaults {
-        get { state.readerDefaults(profile: activeProfile.id) }
+        get {
+            var defaults = state.readerDefaults(profile: activeProfile.id)
+            if let macLayout { defaults.main.layout = macLayout }
+            return defaults
+        }
         set {
-            let profile = activeProfile.id
-            update { $0.setReaderDefaults(newValue, profile: profile) }
+            let profile = activeProfile.id, keepsLayout = keepsLayout(of: newValue.main)
+            update { $0.setReaderDefaults(newValue, profile: profile, keepsLayout: keepsLayout) }
         }
     }
 
     /// Set as Default while reading `series`.
     func setDefaultReaderSettings(_ settings: ReaderSettings, from series: SeriesSummary) {
-        let profile = activeProfile.id
-        update { $0.setDefaultReaderSettings(settings, from: series, profile: profile) }
+        let profile = activeProfile.id, keepsLayout = series.format != .pdf && keepsLayout(of: settings)
+        update { $0.setDefaultReaderSettings(settings, from: series, profile: profile, keepsLayout: keepsLayout) }
     }
 
     // MARK: Content filter

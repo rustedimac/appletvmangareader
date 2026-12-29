@@ -513,7 +513,10 @@ is disabled so focus can't leave the drawer. Two tabs:
   click-to-zoom level; vertical: column width and auto-scroll speed).
   Every change goes through `session.updateSettings(_:)` and is
   saved for the series. "Set as Default" copies the settings to the
-  profile default; "Reset to Default" brings the series back to it.
+  profile default; "Reset to Default" brings the series back to it. A
+  setting that comes to equal the default is let go, except the page layout,
+  which only an edit of the layout or a reset lets go: the Mac starts manga
+  with a layout of its own.
 - Chapters: the series' chapters with the open one focused; picking one
   opens it.
 
