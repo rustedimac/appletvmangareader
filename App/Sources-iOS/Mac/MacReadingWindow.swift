@@ -573,7 +573,8 @@ struct MacReadingWindow: View {
         .background {
             GeometryReader { room in Color.clear.onChange(of: room.size, initial: true) { window.size = $1 } }
         }
-        .gesture(MacPress { at, _ in window.pressed(at, in: window.size) })
+        // Shared: the panels' UIKit controls lost their clicks to it.
+        .gesture(MacPress(isShared: true) { at, _ in window.pressed(at, in: window.size) })
         // The reader's top bar takes the title bar's place.
         .ignoresSafeArea(.container, edges: .top)
         .environment(window)

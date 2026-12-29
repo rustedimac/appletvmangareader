@@ -378,5 +378,6 @@ private extension View {
     func readerMenuPageBackground() -> some View {
         scrollContentBackground(.hidden)
             .containerBackground(.clear, for: .navigation)
+            .formRowTrailingLine() // the Mac: a click anywhere in a row
     }
 }
