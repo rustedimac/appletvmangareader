@@ -16,7 +16,7 @@ final class FrameMeter {
     /// device-script and TestFlight ("sandboxReceipt") builds keep it.
     /// Simulators always keep it: their receipt path also ends in "receipt",
     /// which hid the meter from UI tests. The Mac names a receipt that isn't
-    /// there too; only a store's copy has the file.
+    /// there too; only a copy from the store has the file, TestFlight's as well.
     nonisolated static let isAvailable: Bool = {
         #if targetEnvironment(simulator)
         return true
