@@ -1207,7 +1207,7 @@ private struct CategoryGridView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("library.booksLeftOut")
                 }
-                SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.menuDefaultReaderSettings.direction), focus: $focused,
+                SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.defaultReaderSettings.direction), focus: $focused,
                            display: display, reservedSlots: reservedSlots, total: total, hasMore: total == nil && pager.hasMore) { index in
                     if index >= pager.items.count {
                         // A blank poster came on screen: load pages until

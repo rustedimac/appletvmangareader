@@ -106,7 +106,7 @@ struct MacWordView: View {
                           size: Self.wordSize(size), tick: 0.12, gap: 0, least: 8)
                     // A box of the window's, not of the word: a long word is set
                     // smaller, and would stand lower.
-                    .frame(width: size.width, height: min(size.height - Self.row, Self.wordSize(size) * 1.5))
+                    .frame(width: size.width, height: max(0, min(size.height - Self.row, Self.wordSize(size) * 1.5)))
             }
         case .picture:
             if let picture = player.picture {
@@ -224,7 +224,8 @@ private struct AboveControls: ViewModifier {
         GeometryReader { geo in
             content
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-                .position(x: geo.size.width / 2, y: min(geo.size.height / 2, geo.size.height - row - height / 2))
+                // Taller than its room, it shows its beginning.
+                .position(x: geo.size.width / 2, y: max(height / 2, min(geo.size.height / 2, geo.size.height - row - height / 2)))
         }
     }
 }
