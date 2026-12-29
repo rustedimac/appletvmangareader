@@ -31,6 +31,7 @@ struct StatsGoals<Tiles: View>: View {
     let yearly: YearlyGoalPace?
     let japanese: (pages: Int, goal: Int)?
     /// The Mac's one row of cards: after today's, before the others.
+    var tileCount = 0
     @ViewBuilder let tiles: Tiles
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -46,24 +47,32 @@ struct StatsGoals<Tiles: View>: View {
 
     var body: some View {
         if Tiles.self != EmptyView.self || daily != nil || yearly != nil || japanese != nil {
-            // Side by side where there is room, one over the other on iPhone.
-            let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: StatsMetrics.gap))
-                : AnyLayout(VStackLayout(alignment: .leading, spacing: StatsMetrics.gap))
-            layout {
-                if let daily {
-                    ringCard(daily.fraction, value: "\(daily.minutes) of \(daily.goal) min", label: "Today's Goal", id: "daily")
-                }
-                tiles
-                if let japanese {
-                    ringCard(min(1, Double(japanese.pages) / Double(japanese.goal)),
-                             value: "\(japanese.pages) of \(japanese.goal)", label: "Japanese Pages Today", id: "japanese")
-                }
-                if let yearly { yearlyCard(yearly) }
+            Group {
+                #if targetEnvironment(macCatalyst)
+                StatsTileGrid(count: tileCount + [daily != nil, japanese != nil, yearly != nil].filter { $0 }.count) { cards }
+                #else
+                // Side by side where there is room, one over the other on iPhone.
+                let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: StatsMetrics.gap))
+                    : AnyLayout(VStackLayout(alignment: .leading, spacing: StatsMetrics.gap))
+                layout { cards }
+                #endif
             }
-            .fixedSize(horizontal: false, vertical: Platform.isMac)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("stats.goals")
         }
+    }
+
+    @ViewBuilder
+    private var cards: some View {
+        if let daily {
+            ringCard(daily.fraction, value: "\(daily.minutes) of \(daily.goal) min", label: "Today's Goal", id: "daily")
+        }
+        tiles
+        if let japanese {
+            ringCard(min(1, Double(japanese.pages) / Double(japanese.goal)),
+                     value: "\(japanese.pages) of \(japanese.goal)", label: "Japanese Pages Today", id: "japanese")
+        }
+        if let yearly { yearlyCard(yearly) }
     }
 
     private func ringCard(_ fraction: Double, value: String, label: String, id: String) -> some View {

@@ -49,9 +49,9 @@ final class SentenceEndTests: XCTestCase {
     }
 
     func testOneSentenceKeepsShortFormsTogether() {
-        let text = "Mr. Darcy left. It was I. No one knew."
+        let text = "Mr. Darcy left, e.g., at noon. It was I. No one knew."
         var words: [Range<String.Index>] = []
         text.enumerateSubstrings(in: text.startIndex..., options: .byWords) { _, range, _, _ in words.append(range) }
-        XCTAssertEqual(WordByWord.cards(in: text, words: words).filter { $0.pause >= .sentence }.map(\.text), ["left.", "I.", "knew."])
+        XCTAssertEqual(WordByWord.cards(in: text, words: words).filter { $0.pause >= .sentence }.map(\.text), ["noon.", "I.", "knew."])
     }
 }

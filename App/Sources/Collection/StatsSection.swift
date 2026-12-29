@@ -276,9 +276,10 @@ struct StatsSection: View {
     private func nowCards(_ stats: ReadingStats) -> some View {
         let profile = model.activeProfile.id, hasGoals = featureAccess.isUnlocked(.statsGoals)
         let daily = hasGoals ? model.state.dailyGoalProgress(profile: profile) : nil
+        let now = tiles(stats).prefix(2).filter { daily == nil || $0.id != "today" }
         return StatsGoals(daily: daily, yearly: hasGoals ? model.state.yearlyGoalPace(profile: profile) : nil,
-                          japanese: hasGoals ? model.japaneseGoal : nil) {
-            ForEach(tiles(stats).prefix(2).filter { daily == nil || $0.id != "today" }, id: \.id) { tile in
+                          japanese: hasGoals ? model.japaneseGoal : nil, tileCount: now.count) {
+            ForEach(now, id: \.id) { tile in
                 StatTile(value: tile.value, label: tile.label, week: tile.week).accessibilityIdentifier("stats.\(tile.id)")
             }
         }
@@ -1136,22 +1137,23 @@ struct WeekDots: View {
 }
 
 #if targetEnvironment(macCatalyst)
-/// Tiles side by side: up to four fill the row, or two by two where four don't
+/// Tiles side by side: up to four fill the row, or two by two where they don't
 /// fit, so a row isn't half empty and the fourth isn't left alone.
-private struct StatsTileGrid<Tiles: View>: View {
+struct StatsTileGrid<Tiles: View>: View {
     let count: Int
     @ViewBuilder let tiles: Tiles
     /// Kept, not worked out in the layout: `ViewThatFits` lays the tiles out
     /// twice at every pixel of a window's edge.
-    @State private var fitsFour = true
+    @State private var fitsRow = true
 
     var body: some View {
+        let perRow = max(1, min(count, 4))
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: StatsMetrics.gap, alignment: .leading),
-                                 count: fitsFour ? max(1, min(count, 4)) : 2),
+                                 count: fitsRow ? perRow : 2),
                   alignment: .leading, spacing: StatsMetrics.gap) { tiles }
             .onGeometryChange(for: Bool.self) {
-                $0.size.width >= 4 * StatsMetrics.tileMinWidth + 3 * StatsMetrics.gap
-            } action: { fitsFour = $0 }
+                $0.size.width >= CGFloat(perRow) * (StatsMetrics.tileMinWidth + StatsMetrics.gap) - StatsMetrics.gap
+            } action: { fitsRow = $0 }
     }
 }
 #endif

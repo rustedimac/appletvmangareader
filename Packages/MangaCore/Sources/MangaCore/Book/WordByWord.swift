@@ -131,6 +131,7 @@ public enum WordByWord {
     }
 
     static func pauseAfter(_ text: String) -> WordCard.Pause {
+        if text.hasSuffix(".,") { return .comma } // "e.g.," and "etc.," end no sentence
         let tail = text.reversed().prefix { !($0.isLetter || $0.isNumber) }
         if tail.contains(where: { ".!?。！？…".contains($0) }) { return .sentence }
         if tail.contains(where: { ",;:、，；：—".contains($0) }) { return .comma }
