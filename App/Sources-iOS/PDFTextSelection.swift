@@ -327,6 +327,7 @@ struct PDFSelectionOverlay: View {
         }
         .font(AppFont.ui(.subheadline, weight: .semibold))
         .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+        .readerPlate(in: Capsule())
         .glassChrome(in: Capsule())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pdf.selection.menu")
