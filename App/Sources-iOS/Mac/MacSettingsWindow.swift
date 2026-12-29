@@ -83,13 +83,6 @@ final class MacServerSettings {
     func leave(_ go: @escaping () -> Void) {
         if let asksToSave { asksToSave(go) } else { go() }
     }
-
-    /// Before someone else reads: the window starts over then. From the main
-    /// window, so the question comes to the front first.
-    func leave(opening openWindow: OpenWindowAction, _ go: @escaping () -> Void) {
-        if asksToSave != nil { openWindow(id: MacWindow.settings, value: MacWindow.settings) }
-        leave(go)
-    }
 }
 
 /// On a server's page in the Settings window: leaving it, by Back, to another part or with the window,

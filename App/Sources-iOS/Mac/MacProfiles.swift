@@ -49,8 +49,11 @@ struct MacProfileItems: View {
         }
     }
 
+    /// The Settings window starts over for someone else: first what isn't saved there.
     private func leave(_ go: @escaping () -> Void) {
-        MacServerSettings.shared.leave(opening: openWindow) { MacProfiles.shared.leaveGuest(model, go) }
+        let settings = MacServerSettings.shared
+        if settings.asksToSave != nil { openWindow(id: MacWindow.settings, value: MacWindow.settings) }
+        settings.leave { MacProfiles.shared.leaveGuest(model, go) }
     }
 
     private func tick(_ title: String, _ isOn: Bool, _ pick: @escaping () -> Void) -> some View {
