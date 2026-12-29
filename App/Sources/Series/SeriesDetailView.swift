@@ -2120,9 +2120,11 @@ struct SeriesDetailContent: View {
             let firstLoad = detail == nil
             let loaded = try await model.seriesDetail(series.ref)
             detail = loaded
-            model.noteSeriesDetail(loaded, summary: summary)
             #if targetEnvironment(macCatalyst)
+            model.noteSeriesDetail(loaded, summary: summary, shown: firstLoad ? model.current(series) : nil)
             loadedAs = model.current(series)
+            #else
+            model.noteSeriesDetail(loaded, summary: summary)
             #endif
             #if os(iOS)
             DownloadsDemo.seedStatesIfNeeded(loaded, model: model)

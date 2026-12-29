@@ -140,6 +140,17 @@ struct MacSidebar: View {
             }
             UIResponder.endTyping() // a name being typed is done
         }
+        .onChange(of: MacSeriesRequest.shared.library) { _, shown in
+            if case .library(let id, _) = shown { openServers.setOpen(id, true) }
+        }
+        // The number beside Updates, or a series' page would be the first to
+        // find its new chapters. After a pause, so the last check is an hour old.
+        .task(id: model.contentKey) {
+            while !Task.isCancelled {
+                await model.refreshStaleFavorites()
+                try? await Task.sleep(for: .seconds(3700))
+            }
+        }
         // The counts of the smart lists.
         .task(id: model.readingLists.map { model.smartListTaskID($0.id) }) {
             for list in model.readingLists { await model.loadSmartList(list.id, after: .milliseconds(600), recounts: false) }

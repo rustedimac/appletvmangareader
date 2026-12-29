@@ -208,6 +208,13 @@ extension AppModel {
     /// values are missing or more than an hour old, four at a time.
     func refreshStaleFavorites(maxAge: TimeInterval = 3600) async {
         let profile = activeProfile.id
+        #if targetEnvironment(macCatalyst)
+        // The sidebar and the page open at launch both ask: the second waits,
+        // and then has little left to do.
+        while MacSavedCovers.refreshing.contains(profile), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
+        guard activeProfile.id == profile, MacSavedCovers.refreshing.insert(profile).inserted else { return }
+        defer { MacSavedCovers.refreshing.remove(profile) }
+        #endif
         let stale = state.favoritesNeedingRefresh(profile: profile, maxAge: maxAge)
         guard !stale.isEmpty else { return }
         let (details, tried) = await loadDetails(stale.map(\.series.ref))
@@ -263,7 +270,13 @@ extension AppModel {
             }
             var loaded: [SeriesDetail] = []
             while let detail = await group.next() {
-                if let detail { loaded.append(detail) }
+                if let detail {
+                    loaded.append(detail)
+                    #if targetEnvironment(macCatalyst)
+                    // Its cover, at once: it may be read while the others load.
+                    if activeProfile.id == profile { noteProgress(of: detail, for: detail.summary.ref) }
+                    #endif
+                }
                 if nextIndex < refs.count, !Task.isCancelled, activeProfile.id == profile {
                     let ref = refs[nextIndex]
                     group.addTask { [weak self] in try? await self?.seriesDetail(ref) }

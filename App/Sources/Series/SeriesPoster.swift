@@ -71,6 +71,7 @@ struct SeriesPoster: View {
     @Environment(\.seriesSelection) private var selection
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSeriesPage) private var macPage
+    @Environment(\.macTable) private var macTable
     #endif
     let series: SeriesSummary
     var showsServer = false
@@ -101,7 +102,11 @@ struct SeriesPoster: View {
     @FocusState private var isPosterFocused: Bool
 
     var body: some View {
+        #if targetEnvironment(macCatalyst)
+        let badges = PosterBadges(series: badgeSeries, caption: .off).filled(macTable?.unread[series.ref])
+        #else
         let badges = PosterBadges(series: badgeSeries, caption: .off)
+        #endif
         let showsPercent = model.browsePreferences.showsProgressPercent
         cell(badges, showsPercent: showsPercent)
             .dynamicTypeSize(...DynamicTypeSize.posterFit)

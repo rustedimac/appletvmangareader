@@ -63,6 +63,7 @@ private struct FavoritesGrid: View {
             .environment(\.hidesFavoriteMark, true)
             #if targetEnvironment(macCatalyst)
             .environment(\.macTable, table(sort))
+            .environment(\.macCoversAreSaved, true)
             #endif
     }
 

@@ -150,7 +150,7 @@ struct SeriesListRow: View {
 
     #if targetEnvironment(macCatalyst)
     private func tableRow(_ columns: [(column: MacColumn, width: CGFloat)]) -> some View {
-        let shown = badgeSeries, badges = macBadges(shown)
+        let shown = badgeSeries, badges = PosterBadges(series: shown, caption: .off).filled(savedUnread)
         let isSelected = macBlock.map { macPage?.selection.isSelected(MacSlot(block: $0, ref: series.ref)) == true } ?? false
         return MacTableCells(columns: columns, isSelected: isSelected) { column in
             switch column {
@@ -170,13 +170,6 @@ struct SeriesListRow: View {
         .help(series.title) // outside the menu
         .onAppear { requestCountIfNeeded(.off) } // what the covers' badge needs
         .onDisappear { model.seriesCounts.cancel(series.ref) }
-    }
-
-    /// The cover's, or the unread chapters saved with a favorite.
-    private func macBadges(_ shown: SeriesSummary) -> PosterBadges {
-        let badges = PosterBadges(series: shown, caption: .off)
-        guard badges.corner == .none, let savedUnread else { return badges }
-        return PosterBadges(corner: savedUnread > 0 ? .unread(savedUnread) : .finished, progress: badges.progress)
     }
 
     private func text(_ column: MacColumn, _ shown: SeriesSummary) -> String? {

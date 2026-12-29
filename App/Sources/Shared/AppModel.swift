@@ -1187,6 +1187,9 @@ final class AppModel {
         progressOverrides[ProfileSeriesKey(profile: activeProfile.id, series: series.ref)]?.applied(to: series) ?? series
     }
 
+    /// Its cover shows what its chapters say.
+    func knowsProgress(of ref: SeriesRef) -> Bool { progressOverrides[ProfileSeriesKey(profile: activeProfile.id, series: ref)] != nil }
+
     /// Marks chapters of one series unread for this profile, and on the
     /// server when this profile syncs there.
     func markUnread(_ chapters: [Chapter], in ref: SeriesRef) async throws {
@@ -1305,11 +1308,14 @@ final class AppModel {
 
     /// Records fresh progress from a series detail resolved for the active
     /// profile, for its posters and for the listing saved with its progress
-    /// (Pick Up Again, Stats).
-    func noteProgress(of detail: SeriesDetail, for ref: SeriesRef) {
+    /// (Pick Up Again, Stats). A cover that says the same as it's `shown` stays
+    /// as it is: a click that selects it changes nothing on it.
+    func noteProgress(of detail: SeriesDetail, for ref: SeriesRef, shown: SeriesSummary? = nil) {
         let key = ProfileSeriesKey(profile: activeProfile.id, series: ref)
         let override = SeriesProgressOverride(detail: detail)
-        if progressOverrides[key] != override { progressOverrides[key] = override }
+        if progressOverrides[key] != override, progressOverrides[key] != nil || shown.map(override.isNews) != false {
+            progressOverrides[key] = override
+        }
         var next = state
         if next.noteOwnCounts(of: detail, profile: activeProfile.id) { update { $0 = next } }
     }

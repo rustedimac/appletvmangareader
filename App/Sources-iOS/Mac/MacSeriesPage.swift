@@ -630,6 +630,7 @@ private struct MacCover: ViewModifier {
     @Environment(\.macItem) private var item
     @Environment(\.macSeriesPage) private var page
     @Environment(\.macBlock) private var block
+    @Environment(\.macCoversAreSaved) private var isSaved
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
@@ -641,6 +642,8 @@ private struct MacCover: ViewModifier {
                     MacDragPicture(series: page.targets(slot, series), model: model)
                 }
                 .accessibilityAction(named: "Read") { page.read(series) }
+                .onAppear { if isSaved { MacSavedCovers.shared.show(series, model) } }
+                .onDisappear { if isSaved { MacSavedCovers.shared.hide(series.ref) } }
         } else {
             content
         }
