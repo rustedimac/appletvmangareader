@@ -32,7 +32,7 @@ public enum ReaderInputAction: Equatable, Sendable {
     /// Turn the page toward the left or right of the screen (paged), or
     /// snap to the previous / next page (vertical).
     case turnPage(ScreenDirection)
-    /// Open the previous or next chapter from its first page.
+    /// Open the previous or next chapter (`ResumePosition.pageGoingOn`).
     case jumpChapter(forward: Bool)
     /// Open or close the reader options.
     case toggleMenu

@@ -983,7 +983,11 @@ final class BookReaderSession {
             switch (edge, forward) {
             case (.end, true), (.start, false):
                 if let next = chapter(across: edge) {
-                    await load(chapter: next, at: edge == .end ? .beginning : .end)
+                    let profile = model.activeProfile.id
+                    let left = BookPositionStore.goingOn(to: next, leftAt: leftAt[next.id],
+                                                         saved: model.bookPositionStore.position(profile: profile, chapter: next),
+                                                         hasRead: model.state.hasRead(next.seriesRef, chapterID: next.id, profile: profile))
+                    await load(chapter: left ?? next, at: edge == .start ? .end : left == nil ? .beginning : nil)
                 }
             default:
                 self.edge = nil
@@ -1303,6 +1307,9 @@ final class BookReaderSession {
     /// Which chapters this time in the reader has counted as finished; Read
     /// Aloud keeps it when it goes on without the reader.
     @ObservationIgnored let visit = ReadingVisit()
+    /// The section each of the series' books was left at in this session:
+    /// `chapters` is from before it.
+    @ObservationIgnored private var leftAt: [String: Int] = [:]
 
     private var pending: Saved? {
         guard loadState == .loaded, sectionCount > 0, belongsToActiveProfile else { return nil }
@@ -1342,6 +1349,7 @@ final class BookReaderSession {
         guard let progress = pending, progress != lastSaved else { return }
         let sectionChanged = lastSaved?.section != progress.section || lastSaved?.completed != progress.completed
         lastSaved = progress
+        leftAt[progress.chapterID] = progress.completed ? 0 : progress.section
         let place = progress.completed ? BookPositionStore.end(sectionCount: sectionCount)
             : BookPosition(section: progress.section, fraction: cursor.fraction(pageCount: pageCount))
         model.bookPositionStore.setPosition(place, profile: model.activeProfile.id, chapter: chapter)
@@ -1722,12 +1730,8 @@ extension BookReaderSession {
     func isText(at point: CGPoint, in view: UIView) -> Bool {
         guard loadState == .loaded, edge == nil, !isMenuPresented, panel == nil, note == nil, openHighlightID == nil,
               let web = currentWebSection, picture(at: point, in: view) == nil, link(at: point, in: view) == nil else { return false }
-        let size = web.viewport
-        let line = BookPageGeometry.readableLine(layoutSettings, script: script, vertical: web.isVertical)
-        let columns = BookPageGeometry.make(viewport: size, columns: layoutSettings.columns(width: size.width, height: size.height),
-                                            margins: settings.margins, line: line)
         let local = view.convert(point, to: web.webView)
-        return columns.origins.contains { CGRect(origin: $0, size: columns.columnSize).contains(local) }
+        return web.textAreas.contains { $0.contains(local) }
     }
 
     /// Look Up on the picked text, else on the word at `point`.

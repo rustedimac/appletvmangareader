@@ -16,6 +16,8 @@ INDEX = DOCS / "README.md"
 
 # Old wording -> the rule now. Matched case-insensitively.
 STALE = {
+    "the next chapter's first page": "a half-read next chapter opens where it was left (ARCHITECTURE.md)",
+    "covers loaded so far": "Select All loads the rest first (MAC.md \"Selecting covers\")",
     "kavita page urls carry the api key": "KavitaClient.authorize adds the key as the request is made (ARCHITECTURE.md)",
     "button shaped like the field it": "the Mac's search field works in place (MAC.md \"Search\")",
     "4 at once": "the Mac queue runs as many as ~/Developer/Agentic/_ci/slots says (3)",

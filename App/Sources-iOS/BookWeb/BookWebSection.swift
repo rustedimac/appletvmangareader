@@ -37,6 +37,8 @@ final class BookWebSection: NSObject, BookPages {
     /// The section's own style sets it vertically (Automatic follows it in
     /// a Japanese book).
     private(set) var declaresVertical = false
+    /// Arabic and Hebrew: always one column a screen (`css`).
+    private(set) var isRightToLeft = false
     /// Screen page of each element `id` (TOC and link targets).
     private var anchorPages: [String: Int] = [:]
     /// Screen page of each picture, by `BookWebResources.key`.
@@ -182,6 +184,7 @@ final class BookWebSection: NSObject, BookPages {
         let info = result as? [String: Any] ?? [:]
         isVertical = (info["vertical"] as? NSNumber)?.boolValue ?? false
         declaresVertical = (info["declared"] as? NSNumber)?.boolValue ?? false
+        isRightToLeft = (info["rightToLeft"] as? NSNumber)?.boolValue ?? false
         let length = (info["length"] as? NSNumber).map { CGFloat($0.doubleValue) } ?? step
         let empty = (info["empty"] as? NSNumber)?.boolValue ?? false
         pageCount = fixed != nil ? 1 : empty ? 0 : max(1, Int((length / max(1, step) - 0.01).rounded(.up)))
@@ -265,12 +268,32 @@ final class BookWebSection: NSObject, BookPages {
         return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
     }
 
+    /// The columns of a page. Vertical text fills their height, from one
+    /// side margin to the other.
+    private static func geometry(_ settings: BookSettings, viewport: CGSize, line: CGFloat, vertical: Bool,
+                                 rightToLeft: Bool) -> BookPageGeometry {
+        BookPageGeometry.make(viewport: viewport,
+                              columns: vertical || rightToLeft ? 1 : settings.columns(width: viewport.width, height: viewport.height),
+                              margins: settings.margins, line: line)
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// Where the page's text is, for the pointer.
+    var textAreas: [CGRect] {
+        guard let settings, let script else { return [] }
+        let line = BookPageGeometry.readableLine(settings, script: script, vertical: isVertical)
+        let geometry = Self.geometry(settings, viewport: viewport, line: line, vertical: isVertical, rightToLeft: isRightToLeft)
+        let columns = geometry.origins.map { CGRect(origin: $0, size: geometry.columnSize) }
+        guard isVertical else { return columns }
+        let side = BookPageGeometry.sideMargin(viewport: viewport, margins: settings.margins)
+        return columns.map { CGRect(x: side, y: $0.minY, width: viewport.width - side * 2, height: $0.height) }
+    }
+    #endif
+
     static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize, vertical: Bool = false,
                     rightToLeft: Bool = false) -> String {
         let line = BookPageGeometry.readableLine(settings, script: script, vertical: vertical)
-        let geometry = BookPageGeometry.make(viewport: viewport,
-                                             columns: vertical || rightToLeft ? 1 : settings.columns(width: viewport.width, height: viewport.height),
-                                             margins: settings.margins, line: line)
+        let geometry = geometry(settings, viewport: viewport, line: line, vertical: vertical, rightToLeft: rightToLeft)
         // A few words stretched over a narrow line leave holes between them.
         let isRagged = line < .infinity && !BookLineLength.isJustified(column: geometry.columnSize.width, line: line, script: script)
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
@@ -597,7 +620,8 @@ final class BookWebSection: NSObject, BookPages {
     const text = body ? (body.innerText || '').trim() : '';
     const media = body ? body.querySelector('img, svg, video, audio, image, canvas, object, math, table') : null;
     return { length: total, empty: text.length === 0 && !media, anchors: anchors, images: images,
-             sample: text.slice(0, 4000), vertical: vertical, declared: window.atoDeclared };
+             sample: text.slice(0, 4000), vertical: vertical, declared: window.atoDeclared,
+             rightToLeft: window.atoRightToLeft };
     """
 
     /// The page holding the element an XPath names (Kavita's

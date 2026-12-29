@@ -99,7 +99,8 @@ struct ChapterDownloadButton: View {
     let retry: () -> Void
     /// The touch target's width, from the row's trailing end inward
     /// (`RowCardMetrics.trailingTarget`), the row's full height; the glyph
-    /// sits `RowCardMetrics.inset` in from the target's trailing edge.
+    /// sits `RowCardMetrics.inset` in from the target's trailing edge. The
+    /// Mac: only the circle.
     var target: CGFloat
 
     var body: some View {
@@ -126,9 +127,9 @@ struct ChapterDownloadButton: View {
             .frame(width: Size.icon, height: Size.icon)
             .padding(.trailing, RowCardMetrics.inset)
             .frame(width: target, alignment: .trailing)
-            .frame(maxHeight: .infinity)
+            .frame(maxHeight: Platform.isMac ? nil : .infinity)
             // A plain button takes taps only on its pixels otherwise.
-            .contentShape(Rectangle())
+            .contentShape(Platform.isMac ? AnyShape(Circle()) : AnyShape(Rectangle()))
     }
 
     private func act() {

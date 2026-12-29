@@ -63,6 +63,19 @@ final class BookCursorTests: XCTestCase {
         XCTAssertEqual(BookPositionStore.resume(chapter: read, saved: saved, sectionCount: 12).section, 0, "finished on another device")
     }
 
+    func testGoingOnToTheNextBookKeepsItsPlace() {
+        let ref = SeriesRef(serverID: UUID(), seriesID: "1")
+        let half = Chapter(id: "9", seriesRef: ref, title: "Book", number: 2, pageCount: 12, lastPageRead: 4, format: .epub)
+        XCTAssertEqual(BookPositionStore.goingOn(to: half, leftAt: nil, saved: nil, hasRead: false)?.lastPageRead, 4)
+        XCTAssertEqual(BookPositionStore.goingOn(to: half, leftAt: 7, saved: BookPosition(section: 7, fraction: 0.5), hasRead: false)?.lastPageRead, 7, "read on in this session")
+        XCTAssertNil(BookPositionStore.goingOn(to: half, leftAt: 0, saved: nil, hasRead: true), "finished in this session")
+        XCTAssertNil(BookPositionStore.goingOn(to: half, leftAt: nil, saved: BookPositionStore.end(sectionCount: 1), hasRead: false),
+                     "finished, then marked unread, or not tracked")
+        var read = half
+        read.isRead = true
+        XCTAssertNil(BookPositionStore.goingOn(to: read, leftAt: nil, saved: nil, hasRead: false), "finished")
+    }
+
     func testFirstOpenHasNoPlaceAnywhere() {
         let ref = SeriesRef(serverID: UUID(), seriesID: "1")
         var chapter = Chapter(id: "9", seriesRef: ref, title: "Book", number: 1, pageCount: 12, format: .epub)

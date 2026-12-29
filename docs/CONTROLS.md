@@ -237,7 +237,7 @@ connected, as the keys below are while a keyboard or page turner is.
 | B | Same as Menu (Back): close what's open, zoom out, stop playing, then close the reader |
 | Y | Bookmark the page |
 | X | Auto-scroll, or the page timer |
-| L1 / R1 (LB / RB) | Previous / next chapter |
+| L1 / R1 (LB / RB) | Previous / next chapter: where it was left if it's half-read |
 | View / Share / Select | Show the page number (on iPhone and iPad: show or hide the bars, which carry it) |
 | Either stick | Scroll smoothly (vertical reader) |
 
@@ -443,7 +443,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | Keys | Do |
 | --- | --- |
 | Home, End | The chapter's first, last page; a book's |
-| ⌘] ⌘[ | Next, previous chapter |
+| ⌘] ⌘[ | Next, previous chapter: where it was left if it's half-read |
 | ⌥⌘G | Go to Page, in books with printed page numbers |
 | ⌥⌘P | Open or close Contents: pages, chapters or a book's images, bookmarks |
 | ⌥⌘B | Bookmarks in Contents |
@@ -474,7 +474,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | Arrows, ⇧ with an arrow | Move the selection by cover and by row, extend it; they work as soon as a page opens |
 | Return | Read the selected series, or the chapter selected beside the covers |
 | Space, ⌘Y | Quick Look at the selected cover (File > Quick Look); the same keys or Esc close it, the arrows go on to the next cover |
-| ⌘A, Esc | Select all covers loaded so far, none |
+| ⌘A, Esc | Select all the line under the covers counts (loads the rest first; Esc or Stop ends that), none |
 | ⌥⌘← ⌥⌘→ | A library, Favorites or a list as covers, as a table (kept for each on this Mac) |
 | ⌘+ ⌘- | Bigger or smaller covers, one column at a time |
 | Letters | Go to the next title that starts with them, in covers and tables; those typed within a second are one word |
@@ -726,7 +726,7 @@ One rule for actions that change or remove saved things:
 | A full swipe right on a chapter row (series page) | Marks it read (Mark as Read), or unread on a read chapter, with the app's own swipe (`rowSwipe`, a short swipe shows the button), and Undo like the menu items; nothing stays open, nothing downloads | No swipe; the row's menu has the items |
 | A full swipe left on a series in a library's List layout | Favorites it, or unfavorites it (with Undo), with the same `rowSwipe`; the row then shows a small heart. Not in Collection, where a swipe turns the page | No swipe; the row's menu has Favorite |
 | Swiping the On Deck bar away (iPhone and iPad) | Happens at once, with no Undo notice (John 2026-12-14: it only clears a shortcut; reading the series again brings it back) | No On Deck bar |
-| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Remove Books, Delete Book (a Books chapter's hold menu), Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker or Google Drive, Delete Preset (Picture Presets), Delete on All Devices (Cloud Sync and Backup, when sync stopped because many items are missing) | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
+| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Remove Books, Delete Book (a Books chapter's hold menu), Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Download on one chapter (Stop Download, on one that isn't finished, doesn't ask), Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker or Google Drive, Delete Preset (Picture Presets), Delete on All Devices (Cloud Sync and Backup, when sync stopped because many items are missing) | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
 
 Undo of a read-state change restores this device's read marks and resume
 page exactly; on a server the profile syncs to, each changed chapter gets

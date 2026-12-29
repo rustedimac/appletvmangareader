@@ -233,6 +233,9 @@ struct CollectionSeriesView: View {
         }
         .readableButtons()
         .screenMargins()
+        #if targetEnvironment(macCatalyst)
+        .macLoadsRest(of: $pager, loadMore: loadMore)
+        #endif
         .task(id: model.contentKey(for: server)) {
             pager.reset()
             await loadMore()

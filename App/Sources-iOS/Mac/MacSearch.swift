@@ -283,6 +283,10 @@ struct MacServerResults: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .macLoadsRest {
+            showsAll = true
+            return .all
+        }
     }
 }
 

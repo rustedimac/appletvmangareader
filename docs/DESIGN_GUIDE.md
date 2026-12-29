@@ -1101,7 +1101,8 @@ page looks.
 - **Small trailing controls in a row** (a chapter's download control, a
   reading-list entry's "…") on iPhone and iPad: the glyph stays where it is, but the touch target
   is the row's full height and `RowCardMetrics.trailingTarget` wide (64 pt
-  compact, 88 pt regular), out to the row's edge, never just the glyph. An
+  compact, 88 pt regular), out to the row's edge, never just the glyph. On
+  the Mac it's only as wide as the glyph, and a download's only its circle. An
   icon button with `.buttonStyle(.plain)` takes taps only on its pixels, so
   give its framed label `.contentShape(Rectangle())`.
 - **Chapter rows** (series page, iPhone and iPad): no "…"; every chapter

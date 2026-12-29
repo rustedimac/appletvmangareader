@@ -38,6 +38,9 @@ final class MacSeriesPage {
         /// Which row each is, where a series has several.
         var items: [String]?
 
+        /// There are more than the ones here.
+        var isPartial: Bool { !isShelf && (hasMore || series.count < total) }
+
         func slots(_ id: String) -> [MacSlot] {
             series.enumerated().map { MacSlot(block: id, ref: $1.ref, item: items?[$0]) }
         }
@@ -346,8 +349,49 @@ final class MacSeriesPage {
         model.removeSeries(selected, fromList: list)
     }
 
-    func selectAll() {
-        if keysAtChapters { chapters.selectAll() } else { selection.selectAll() }
+    /// All that the line under the page counts: loads the rest first. What was
+    /// selected stays until then.
+    func selectAll(_ model: AppModel) {
+        if keysAtChapters { return chapters.selectAll() }
+        stopSelectingAll()
+        guard shown.values.contains(where: \.isPartial) else { return selection.selectAll() }
+        let before = selection.selected
+        selectingAll = Task {
+            defer { if !Task.isCancelled { loading = nil } }
+            // Something else was selected meanwhile: that stays.
+            var goesOn: Bool { !Task.isCancelled && selection.selected == before }
+            for next in rest.values {
+                var step = RestStep.more
+                while step == .more {
+                    let count = shown.values.filter { !$0.isShelf }.reduce(0) { $0 + $1.series.count }.formatted()
+                    loading = hasMore ? "Loading \(count) series to select them all…" : "Loading \(count) of \(total.formatted()) series to select them all…"
+                    step = await next()
+                    guard goesOn else { return }
+                }
+                if case .failed(let message) = step {
+                    return model.undoCenter.say("Couldn\u{2019}t select all: \(message)")
+                }
+            }
+            // The covers are there a moment after what was loaded.
+            for _ in 0..<40 where shown.values.contains(where: \.isPartial) {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard goesOn else { return }
+            }
+            selection.selectAll()
+        }
+    }
+
+    enum RestStep: Equatable { case more, all, failed(String) }
+    /// Loads the next part of a grid that has more, by its view.
+    @ObservationIgnored fileprivate var rest: [UUID: () async -> RestStep] = [:]
+    @ObservationIgnored private var selectingAll: Task<Void, Never>?
+    /// How far Select All is, while it loads.
+    private(set) var loading: String?
+
+    /// Escape, Stop, or another page.
+    func stopSelectingAll() {
+        selectingAll?.cancel()
+        if loading != nil { loading = nil }
     }
 
     /// Return: the one the arrows are at.
@@ -378,12 +422,13 @@ final class MacSeriesPage {
     /// Kept from one series to the next, so a new one doesn't jump.
     var descriptionLines = 0
 
-    /// One after another: each starts from what the one before left.
-    @ObservationIgnored private var marking: Task<Void, Never>?
+    /// One after another, also from other pages: each starts from what the one
+    /// before left, and the line at the bottom is about one.
+    private static var marking: Task<Void, Never>?
 
     func mark(_ series: [SeriesSummary], read: Bool, _ model: AppModel) {
         let profile = model.activeProfile.id
-        marking = Task { [marking] in
+        Self.marking = Task { [marking = Self.marking] in
             await marking?.value
             guard model.activeProfile.id == profile else { return } // someone else is reading now
             let failed = await model.markWholeSeries(series, read: read)
@@ -405,7 +450,8 @@ final class MacSeriesPage {
 
     func deleteDownloads(_ count: Int, run: @escaping () -> Void) {
         question = Question(title: count == 1 ? "Delete 1 downloaded chapter?" : "Delete \(count.formatted()) downloaded chapters?",
-                            message: "They can be downloaded again.", action: "Delete Downloads", role: .destructive, run: run)
+                            message: count == 1 ? "It can be downloaded again." : "They can be downloaded again.",
+                            action: "Delete Downloads", role: .destructive, run: run)
     }
 
     func download(_ choice: DownloadChoice, of series: [SeriesSummary], _ model: AppModel) {
@@ -478,6 +524,26 @@ extension View {
         modifier(MacCover(series: series, isRow: isRow, fill: fill))
     }
 
+    /// How Select All loads the rest of this grid. A grid behind the one on
+    /// screen hasn't (`isOn`).
+    func macLoadsRest(isOn: Bool = true, _ next: @escaping () async -> MacSeriesPage.RestStep) -> some View {
+        modifier(MacLoadsRest(isOn: isOn, next: next))
+    }
+
+    func macLoadsRest(isOn: Bool = true, of pager: Binding<LibraryPager<SeriesSummary>>, loadMore: @escaping () async -> Void) -> some View {
+        macLoadsRest(isOn: isOn) {
+            if pager.wrappedValue.isLoading {
+                try? await Task.sleep(for: .milliseconds(50))
+                return .more
+            }
+            if pager.wrappedValue.errorMessage != nil { pager.wrappedValue.retry() }
+            // In a task of its own: stopping leaves the page on its way alone.
+            await Task { await loadMore() }.value
+            if let error = pager.wrappedValue.errorMessage { return .failed(error) }
+            return pager.wrappedValue.hasMore ? .more : .all
+        }
+    }
+
     /// The filled name of a selected cover.
     func macSelectedName(_ ref: SeriesRef) -> some View { modifier(MacCoverName(ref: ref)) }
 }
@@ -508,6 +574,25 @@ private struct MacBlock: ViewModifier {
         block.place = table?.id
         block.rows = rows
         return block
+    }
+}
+
+private struct MacLoadsRest: ViewModifier {
+    let isOn: Bool
+    let next: () async -> MacSeriesPage.RestStep
+    @Environment(\.macSeriesPage) private var page
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { set(isOn) }
+            .onChange(of: isOn) { set($1) }
+            .onDisappear { set(false) }
+    }
+
+    private func set(_ isOn: Bool) {
+        page?.rest[id] = isOn ? next : nil
+        if !isOn { page?.stopSelectingAll() }
     }
 }
 
@@ -665,7 +750,7 @@ struct MacSeriesPageHost: ViewModifier {
             .overlay { MacLooked(page: page) }
             .background {
                 MacPageKeys(step: page.step, read: page.readLead, clear: clear,
-                            selectAll: page.selectAll, delete: { page.removeSelected(model) }, type: page.type, secondary: page.secondary,
+                            selectAll: { page.selectAll(model) }, delete: { page.removeSelected(model) }, type: page.type, secondary: page.secondary,
                             hasCovers: { page.hasCovers && !page.isCovered }, turns: page.keyTurns)
                     .accessibilityHidden(true)
             }
@@ -684,6 +769,7 @@ struct MacSeriesPageHost: ViewModifier {
     }
 
     private func clear() {
+        if page.loading != nil { return page.stopSelectingAll() }
         // Not `search`: a page gives its search to what's inside it, under this.
         if page.isLooking || !(page.selection.isEmpty && MacSearch.endInFront()) { page.clear() }
     }
@@ -737,17 +823,19 @@ private struct MacCountLine: View {
         MacCountText(text: ((page.server ?? page.whole?.server).map { "\($0), " } ?? "") + "\(page.total.formatted())\(page.hasMore ? "+" : "")"
             + (whole.map { " of \($0.formatted())" } ?? "") + " \((whole ?? page.total) == 1 ? page.noun.0 : page.noun.1)"
             + (page.servers.map { " on \($0) \($0 == 1 ? "server" : "servers")" } ?? "")
-            + (selected == 0 ? "" : ", \(selected.formatted()) selected"))
+            + (selected == 0 ? "" : ", \(selected.formatted()) selected"), loading: page.loading, stop: page.stopSelectingAll)
             .overlay(alignment: .trailing) { if page.hasGrid { MacCoverSlider(page: page).padding(.trailing, Space.l + Space.xs) } }
     }
 }
 
 struct MacCountText: View {
     let text: String
+    var loading: String?
+    var stop: () -> Void = {}
     @Environment(MacPageNotice.Lines.self) private var lines: MacPageNotice.Lines?
 
     var body: some View {
-        MacNoticeLine(text: text)
+        MacNoticeLine(text: text, loading: loading, stop: stop)
             .onAppear { lines?.count += 1 }
             .onDisappear { lines?.count -= 1 }
     }
@@ -767,25 +855,31 @@ struct MacPageNotice: ViewModifier {
         content
             .environment(lines)
             .overlay(alignment: .bottom) {
-                if model.undoCenter.notice != nil, lines.count == 0 { MacNoticeLine(text: "").background(.background) }
+                if model.undoCenter.notice != nil || model.undoCenter.work != nil, lines.count == 0 { MacNoticeLine(text: "").background(.background) }
             }
     }
 }
 
 private struct MacNoticeLine: View {
     let text: String
+    var loading: String?
+    var stop: () -> Void = {}
     @Environment(AppModel.self) private var model
 
     var body: some View {
         // For a moment what a change did, with its Undo (`UndoCenter`).
         let center = model.undoCenter
         HStack(spacing: Space.s) {
-            Text(center.notice?.text ?? text)
+            Text(center.notice?.text ?? loading ?? center.work ?? text)
+                .monospacedDigit() // Stop stays in its place
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("mac.count")
             if center.offersNotice {
                 Button("Undo") { center.undo() }
                     .accessibilityIdentifier("mac.undo")
+            } else if center.notice == nil, loading != nil || center.work != nil {
+                Button("Stop") { if loading != nil { stop() } else { center.work = nil } }
+                    .accessibilityIdentifier("mac.stop")
             }
         }
             .font(TextStyle.detail)

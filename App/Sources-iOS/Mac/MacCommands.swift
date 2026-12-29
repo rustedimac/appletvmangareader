@@ -174,7 +174,7 @@ struct MacCommands: Commands {
             Button("Quick Look") { series?.look?() }
                 .macKey(.quickLook)
                 .disabled(series?.look == nil)
-            let picture = tab == nil ? nil : MacPages.shared.front(MacPictureAction.self)
+            let picture = tab == nil || MacPages.shared.front(MacSearch.self)?.showsAll == true ? nil : MacPages.shared.front(MacPictureAction.self)
             Button("Add from Picture…") { picture?.run() }
                 .disabled(picture == nil)
             Divider()

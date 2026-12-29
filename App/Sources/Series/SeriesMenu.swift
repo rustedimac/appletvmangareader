@@ -222,9 +222,18 @@ extension AppModel {
         let profile = activeProfile.id
         var marked: [ReadMark] = []
         var failed: [(title: String, error: Error)] = []
-        for item in series {
+        #if targetEnvironment(macCatalyst)
+        defer { if series.count > 1 { undoCenter.work = nil } }
+        #endif
+        for (index, item) in series.enumerated() {
             // Someone else is reading now.
             guard activeProfile.id == profile else { return failed }
+            #if targetEnvironment(macCatalyst)
+            if series.count > 1 {
+                if index > 0, undoCenter.work == nil { break } // Stop
+                undoCenter.work = "Marking \((index + 1).formatted()) of \(series.count.formatted()) as \(read ? "read" : "unread")"
+            }
+            #endif
             let ref = item.ref
             let detail: SeriesDetail
             do {

@@ -313,6 +313,10 @@ final class OfflineDownloadsUITests: XCTestCase {
         let delete = menuItem("chapter.menu.deleteDownload", "Delete Download")
         XCTAssertTrue(delete.waitForExistence(slow: 5), "No Delete Download in the long-press menu")
         delete.tap()
+        let confirm = app.buttons["chapter.deleteDownload.confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(slow: 5), "Delete Download didn't ask first")
+        XCTAssertEqual(element("chapterDownload.\(id)").value as? String, "downloaded", "Deleted before the answer")
+        confirm.tap()
         expectValue(element("chapterDownload.\(id)"), "not downloaded")
         XCTAssertFalse(element("series.downloads").exists, "The downloaded line stayed after deleting")
     }

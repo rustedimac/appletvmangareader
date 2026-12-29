@@ -143,7 +143,7 @@ struct UpdatesSection: View {
         .readerCover(item: $chapterReader) { ChapterReader(route: $0) }
         .toolbar {
             if !updates.isEmpty {
-                MacBarItem { moreMenu(updates) }
+                MacBarItem(isOff: macSearch?.showsAll == true) { moreMenu(updates) }
             }
             // After it: the bar's own would come first.
             MacSearchItem(search: macSearch, width: macFieldWidth, details: macDetails)

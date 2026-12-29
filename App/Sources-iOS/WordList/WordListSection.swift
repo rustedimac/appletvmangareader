@@ -245,7 +245,7 @@ struct WordListSection: View {
             MacEmptyPage(title: "No saved words yet",
                          message: "While reading, right-click a word and choose Look Up, then Save Word or Save Phrase.", image: "character.book.closed")
                 .toolbar {
-                    MacBarItem { pictureButton }
+                    MacBarItem(isOff: macSearch?.showsAll == true) { pictureButton }
                     MacSearchItem(search: macSearch, width: macFieldWidth)
                 }
         } else {
@@ -326,7 +326,7 @@ struct WordListSection: View {
                 selection.tookKeys()
             }
             .toolbar {
-                MacBarItem {
+                MacBarItem(isOff: macSearch?.showsAll == true) {
                     pictureButton
                     if organizes, !showsRecent, openPlaylist == nil { macSortMenu }
                     if !shown.isEmpty {

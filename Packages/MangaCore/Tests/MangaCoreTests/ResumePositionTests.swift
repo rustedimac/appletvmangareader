@@ -65,6 +65,23 @@ final class ResumePositionTests: XCTestCase {
         XCTAssertEqual(ResumePosition.startPage(for: chapter("a"), local: local("a", page: -5)), 0)
     }
 
+    func testGoingOnOpensAHalfReadChapterWhereItWasLeft() {
+        func page(_ c: Chapter, session: Int? = nil, local: SeriesProgress? = nil) -> Int {
+            ResumePosition.pageGoingOn(to: c, sessionPage: session, local: local, serverReadAt: nil)
+        }
+        XCTAssertEqual(page(chapter("a")), 0, "unread")
+        XCTAssertEqual(page(chapter("a", lastPageRead: 6), local: local("b", page: 2)), 6, "half-read, the server's page")
+        XCTAssertEqual(page(chapter("a", lastPageRead: 3), local: local("a", page: 6)), 6, "half-read, this device's page")
+        XCTAssertEqual(page(chapter("a", lastPageRead: 3), session: 9), 9, "left partway in this session")
+        XCTAssertEqual(page(chapter("a", lastPageRead: 19, isRead: true)), 0, "finished")
+        XCTAssertEqual(page(chapter("a", lastPageRead: 6), session: 19, local: local("b", page: 0, read: ["a"])), 0, "finished in this session")
+        XCTAssertEqual(page(chapter("a", lastPageRead: 6), session: 19, local: local("b", page: 0)), 0, "the same, not tracked")
+        XCTAssertEqual(page(chapter("a", lastPageRead: 19)), 19, "a tall last image, left before its end")
+        var unread = local("b", page: 3)
+        unread.unreadChapterIDs = ["a"]
+        XCTAssertEqual(page(chapter("a", lastPageRead: 9), local: unread), 0, "marked unread")
+    }
+
     func testPreviousChapterOpensOnItsLastPage() {
         // `ReaderSession.previousChapter()` opens with startPage Int.max;
         // the navigator lands on the last spread.
