@@ -2264,7 +2264,14 @@ private struct PageImageView: View {
         }
         // A series' first 4-koma page was decoded screen size before its
         // panels were found: decode it again, sharp enough to zoom.
-        let needsDetail = session.detectsKoma && session.komaPairs(ofPage: index)?.isEmpty == false
+        var needsDetail = session.detectsKoma && session.komaPairs(ofPage: index)?.isEmpty == false
+        // The Mac: the window has grown. Once its edge rests; the old picture stays until then.
+        if Platform.isMac, let loaded, !isStandIn, !needsDetail,
+           loaded.decodedSize.width < images.targetSize.width, loaded.decodedSize.height < images.targetSize.height {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            needsDetail = true
+        }
         if let loaded, !isStandIn, !needsDetail || loaded.decodedSize.width >= loaded.pixelSize.width {
             // Already showing (e.g. Crop Borders was just turned on and the
             // decode size changed): keep the image and only find margins.
