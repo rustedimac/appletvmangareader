@@ -422,12 +422,13 @@ final class MacSeriesPage {
     /// Kept from one series to the next, so a new one doesn't jump.
     var descriptionLines = 0
 
-    /// One after another: each starts from what the one before left.
-    @ObservationIgnored private var marking: Task<Void, Never>?
+    /// One after another, also from other pages: each starts from what the one
+    /// before left, and the line at the bottom is about one.
+    private static var marking: Task<Void, Never>?
 
     func mark(_ series: [SeriesSummary], read: Bool, _ model: AppModel) {
         let profile = model.activeProfile.id
-        marking = Task { [marking] in
+        Self.marking = Task { [marking = Self.marking] in
             await marking?.value
             guard model.activeProfile.id == profile else { return } // someone else is reading now
             let failed = await model.markWholeSeries(series, read: read)
@@ -854,7 +855,7 @@ struct MacPageNotice: ViewModifier {
         content
             .environment(lines)
             .overlay(alignment: .bottom) {
-                if model.undoCenter.notice != nil, lines.count == 0 { MacNoticeLine(text: "").background(.background) }
+                if model.undoCenter.notice != nil || model.undoCenter.work != nil, lines.count == 0 { MacNoticeLine(text: "").background(.background) }
             }
     }
 }
@@ -869,15 +870,15 @@ private struct MacNoticeLine: View {
         // For a moment what a change did, with its Undo (`UndoCenter`).
         let center = model.undoCenter
         HStack(spacing: Space.s) {
-            Text(center.notice?.text ?? loading ?? text)
+            Text(center.notice?.text ?? loading ?? center.work ?? text)
                 .monospacedDigit() // Stop stays in its place
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("mac.count")
             if center.offersNotice {
                 Button("Undo") { center.undo() }
                     .accessibilityIdentifier("mac.undo")
-            } else if center.notice == nil, loading != nil {
-                Button("Stop", action: stop)
+            } else if center.notice == nil, loading != nil || center.work != nil {
+                Button("Stop") { if loading != nil { stop() } else { center.work = nil } }
                     .accessibilityIdentifier("mac.stop")
             }
         }

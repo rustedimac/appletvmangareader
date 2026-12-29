@@ -363,6 +363,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 
 - Select All loads what the page hasn't yet, then selects (`macLoadsRest`): a page
   of covers that loads in parts says how the next part comes.
+- Marking several series says how far it is in the line under the covers
+  (`UndoCenter.work`), with Stop, on whatever page is open.
 
 ## Cover size
 

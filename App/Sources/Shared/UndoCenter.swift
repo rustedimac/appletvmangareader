@@ -45,6 +45,10 @@ final class UndoCenter {
     @ObservationIgnored private var offer: Offer? {
         didSet { if (offer == nil) != (oldValue == nil) { UIMenuSystem.main.setNeedsRebuild() } } // `SyncAppDelegate`
     }
+    /// How far a change to many series is, for the pages' bottom line. Its Stop
+    /// takes this away, and the change ends after the one it's at.
+    var work: String?
+
     /// The page's bottom line says it for about four seconds.
     private static let said: Duration = .seconds(4)
 
