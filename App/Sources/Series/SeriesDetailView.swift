@@ -106,6 +106,8 @@ struct SeriesDetailContent: View {
     @State private var bookShare: BookShareRequest?
     /// Delete Book from a Books chapter's hold menu asks first.
     @State private var bookToDelete: Chapter?
+    /// Delete Download on a finished one asks first.
+    @State private var downloadToDelete: Chapter?
     @State private var bookDeleteError: String?
     /// Closes the page when Delete Book took its series with it.
     @Environment(\.dismiss) private var dismiss
@@ -334,6 +336,12 @@ struct SeriesDetailContent: View {
                             action: "Delete Downloads", actionID: "series.download.deleteConfirm",
                             message: "They can be downloaded again.") {
             model.downloads?.deleteAll(of: series.ref)
+        }
+        .confirmDestructive("Delete 1 downloaded chapter?",
+                            isPresented: Binding(get: { downloadToDelete != nil }, set: { if !$0 { downloadToDelete = nil } }),
+                            action: "Delete Download", actionID: "chapter.deleteDownload.confirm",
+                            message: "It can be downloaded again.") {
+            if let chapter = downloadToDelete { model.downloads?.delete([chapter]) }
         }
         .bookShare($bookShare)
         .confirmDestructive("Delete \u{201C}\(bookToDelete?.title ?? "")\u{201D}?",
@@ -1678,7 +1686,7 @@ struct SeriesDetailContent: View {
             // Look-Ahead Cache) open.
             isAvailable: !offline || downloads.isReadableOffline(chapter),
             download: { downloads.download([chapter], of: detail) },
-            delete: { downloads.delete([chapter]) },
+            delete: { if downloads.rowState(for: chapter) == .downloaded { downloadToDelete = chapter } else { downloads.delete([chapter]) } },
             retry: { downloads.retry(chapter) },
             shareBook: model.offersBookShare(chapter) ? { bookShare = model.bookShare(chapter, seriesTitle: title) } : nil,
             deleteBook: isBooks ? { bookToDelete = chapter } : nil)

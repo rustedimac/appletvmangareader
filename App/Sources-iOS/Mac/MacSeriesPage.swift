@@ -405,7 +405,8 @@ final class MacSeriesPage {
 
     func deleteDownloads(_ count: Int, run: @escaping () -> Void) {
         question = Question(title: count == 1 ? "Delete 1 downloaded chapter?" : "Delete \(count.formatted()) downloaded chapters?",
-                            message: "They can be downloaded again.", action: "Delete Downloads", role: .destructive, run: run)
+                            message: count == 1 ? "It can be downloaded again." : "They can be downloaded again.",
+                            action: "Delete Downloads", role: .destructive, run: run)
     }
 
     func download(_ choice: DownloadChoice, of series: [SeriesSummary], _ model: AppModel) {
