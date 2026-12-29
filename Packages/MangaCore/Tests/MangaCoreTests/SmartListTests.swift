@@ -47,6 +47,23 @@ final class SmartListTests: XCTestCase {
         XCTAssertNil(s.createSmartList(named: "mysteries", rules: SmartListRules(), profile: me), "names are unique")
     }
 
+    /// Kavita lists a series' unread pages: they aren't chapters.
+    func testUnreadPagesOfAFavoriteArentChapters() throws {
+        var (s, me, series) = fixture()
+        var new = series[0]
+        new.ref.seriesID = "pages"
+        (new.title, new.pageCount, new.pagesRead, new.unreadCount, new.unreadChapters) = ("Never Refreshed", 1200, 0, 1200, nil)
+        s.setFavorite(new, true, profile: me, now: t0)
+        let list = try XCTUnwrap(s.createSmartList(named: "Unread", rules: SmartListRules(rules: [SmartListRule(field: .unread, comparison: .atLeast, number: 2)]),
+                                                   profile: me, now: t0))
+        XCTAssertEqual(Set(titles(s, list.id, me)), ["Quiet Orchard", "Paper Comet"])
+        // Known chapters count.
+        new.unreadChapters = 9
+        s.setFavorite(new, false, profile: me, now: at(1))
+        s.setFavorite(new, true, profile: me, now: at(2))
+        XCTAssertEqual(s.visibleReadingListEntries(list.id, profile: me).first { $0.series.ref == new.ref }?.unreadChapters, 9)
+    }
+
     func testRulesLimitAndAnyMatch() throws {
         var (s, me, _) = fixture()
         let rules = SmartListRules(match: .any, rules: [
