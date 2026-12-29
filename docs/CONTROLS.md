@@ -456,7 +456,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌃⌘H | Highlight the picked text |
 | ⌘C | Copy the picked text |
 | ⌃⌘D | Look Up at the pointer |
-| ⌥⌘L | Add the word Look Up shows to the Word List |
+| ⌥⌘L | Add the word Look Up shows, or the Japanese one picked in a book, to the Word List |
 | ⌥⌘1 to ⌥⌘6, ⌥⌘T, ⌃⌘F | Reading spaces, Keep on Top, full screen ([MAC.md](MAC.md)) |
 | ⌘F | Find in the book or PDF; the search field in the main window |
 

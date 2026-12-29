@@ -124,11 +124,7 @@ struct BookLookupSheet: View {
         .presentationDragIndicator(.visible)
         .accessibilityIdentifier("book.selection.lookUpPanel")
         .task {
-            let session = LookupSession(isGuest: model.isGuest)
-            session.languageSetting = model.defaultReaderSettings.lookUpLanguage
-            session.onChooseLanguage = { [model] language in
-                model.setDefaultReaderSettings(model.defaultReaderSettings.with(\.lookUpLanguage, language))
-            }
+            let session = LookupSession.ofBook(model)
             session.show(text: text)
             lookup = session
         }
@@ -137,5 +133,17 @@ struct BookLookupSheet: View {
             if ready, let lookup, lookup.selection == nil { lookup.show(text: text) }
         }
         .onDisappear { lookup?.dismiss() }
+    }
+}
+
+extension LookupSession {
+    /// For text picked in a book.
+    static func ofBook(_ model: AppModel) -> LookupSession {
+        let session = LookupSession(isGuest: model.isGuest)
+        session.languageSetting = model.defaultReaderSettings.lookUpLanguage
+        session.onChooseLanguage = { [model] language in
+            model.setDefaultReaderSettings(model.defaultReaderSettings.with(\.lookUpLanguage, language))
+        }
+        return session
     }
 }

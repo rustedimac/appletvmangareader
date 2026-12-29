@@ -485,9 +485,9 @@ private struct MacReaderItems: View {
         Button("Look Up") { window?.lookUp?() }
             .macKey(.lookUp)
             .disabled(reader?.canLookUp != true)
-        Button("Add to Word List") { saveWord?.run() }
+        Button("Add to Word List") { if let saveWord { saveWord.run() } else { reader?.savePickedWord() } }
             .macKey(.saveWord)
-            .disabled(saveWord == nil)
+            .disabled(saveWord == nil && reader?.pickedWord == nil)
         Divider()
         Button("Options") { window?.toggle(.options) }
             .macKey(.options)
@@ -657,6 +657,29 @@ enum MacReader {
         }
     }
 
+    /// Picked in a book, in the language Look Up knows there.
+    var pickedWord: String? {
+        guard case .book(let session) = self, let text = session.textSelection?.text, text.contains(where: JapaneseText.isJapanese) else { return nil }
+        return text
+    }
+
+    /// As Look Up's card does. It opens instead where there's more to it: several
+    /// words, one that's in no dictionary, or no dictionary yet.
+    func savePickedWord() {
+        guard case .book(let session) = self, let text = pickedWord else { return }
+        let lookup = LookupSession.ofBook(session.model)
+        lookup.show(text: text)
+        defer { lookup.dismiss() }
+        guard let tokens = lookup.selection?.tokens, tokens.filter({ $0.isWord || $0.isUnknownJapanese }).count == 1,
+              let entry = lookup.wordEntry else { return session.textLookUp = text }
+        let words = WordListModel.shared
+        words.bind(session.model) // this profile's list may not be loaded yet
+        let isNew = !words.list.contains(entry.id)
+        if isNew { words.save(entry, at: nil) }
+        session.show(ReaderNotice(text: isNew ? "Added \u{201C}\(entry.text)\u{201D} to the Word List" : "\u{201C}\(entry.text)\u{201D} is in the Word List",
+                                  systemImage: "character.book.closed.fill"))
+    }
+
     var canLookUp: Bool {
         switch self {
         case .pages(let session): isReady && session.edge == nil && session.settings.lookUp
@@ -684,6 +707,9 @@ struct MacPageMenu: View {
                 Button("Look Up") { window.lookUp?() }
                 if picked.start != nil {
                     Button("Highlight") { session.highlightSelection() }
+                }
+                if reader.pickedWord != nil {
+                    Button("Add to Word List") { reader.savePickedWord() }
                 }
                 Button("Copy") { UIPasteboard.general.string = picked.text }
                 if session.readAloudBook != nil, session.edge == nil {
