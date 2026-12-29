@@ -290,6 +290,7 @@ struct ListPage: View {
         } message: {
             Text("The series stay in your libraries and in Favorites.")
         }
+        .returnCancels(confirmsDelete)
     }
 
     @ViewBuilder private func emptyMessage(_ list: ReadingList) -> some View {
@@ -591,6 +592,7 @@ private struct DeleteListAlert: ViewModifier {
         } message: { _ in
             Text("The series stay in your libraries and in Favorites.")
         }
+        .returnCancels(deleting != nil)
     }
 }
 
