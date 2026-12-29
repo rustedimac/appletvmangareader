@@ -20,5 +20,8 @@ public enum BookLineLength {
     }
 
     /// Under about 45 letters a justified line has holes between its words.
-    public static func isJustified(column: Double, line: Double) -> Bool { column >= line * 45 / letters }
+    /// Japanese and Chinese have no spaces to widen, and are set flush at any width.
+    public static func isJustified(column: Double, line: Double, script: BookScript) -> Bool {
+        !script.spacesWords || column >= line * 45 / letters
+    }
 }

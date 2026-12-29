@@ -272,7 +272,7 @@ final class BookWebSection: NSObject, BookPages {
                                              columns: vertical || rightToLeft ? 1 : settings.columns(width: viewport.width, height: viewport.height),
                                              margins: settings.margins, line: line)
         // A few words stretched over a narrow line leave holes between them.
-        let isRagged = line < .infinity && !BookLineLength.isJustified(column: geometry.columnSize.width, line: line)
+        let isRagged = line < .infinity && !BookLineLength.isJustified(column: geometry.columnSize.width, line: line, script: script)
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let left = geometry.origins.first?.x ?? 0
         let top = geometry.origins.first?.y ?? 0
