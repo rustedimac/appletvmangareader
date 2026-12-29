@@ -646,8 +646,9 @@ enum RowCardMetrics {
     /// control in a row (a chapter's or reading-list entry's "…"), from the
     /// row's trailing edge inward, the row's full height. The glyph stays at the
     /// row inset; only the target grows. Wider where the row has the room.
+    /// The Mac: the glyph itself, a pointer hits that.
     static func trailingTarget(_ sizeClass: UserInterfaceSizeClass?) -> CGFloat {
-        sizeClass == .regular ? 88 : 64
+        Platform.isMac ? Size.icon : sizeClass == .regular ? 88 : 64
     }
 }
 
