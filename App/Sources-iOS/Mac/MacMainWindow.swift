@@ -108,6 +108,7 @@ struct MacMainView<Page: View>: View {
         .onAppear {
             MacRecents.openWindow = openWindow
             MacBarPlace.inset = 0 // a new window view starts with its sidebar
+            MacSeriesRequest.shared.library = nil // the closed one's
             // Made again after a lock or a profile: `tab` alone doesn't say which server.
             // A section asked for from a reading window comes first.
             if let asked = MacSeriesRequest.shared.place {
@@ -281,6 +282,8 @@ final class MacSeriesRequest {
     var isOverLibrary = false
     /// A row of the sidebar, asked for in Settings.
     var place: MacPlace?
+    /// The library shown over another page, opened from a series.
+    var library: MacPlace?
 
     /// For the profile it was asked in: never on another's page.
     struct Asked: Equatable {
@@ -321,6 +324,8 @@ struct MacSidebarRow: View {
     let title: String
     let image: String
     let isSelected: Bool
+    /// Its page is there, under a library opened from it.
+    var isUnder = false
     var count: Int?
     /// The server can't load (Home leaves it out).
     var issue: ServerIssue?
@@ -334,7 +339,9 @@ struct MacSidebarRow: View {
     /// The name is being typed; nil leaves it.
     var naming: ((String?) -> Void)?
     /// A click on the row that's open already.
-    var again: () -> Void = { MacCommands.goToFirstPage() }
+    var again: () -> Void = {
+        if let library = MacSeriesRequest.shared.library { MacSeriesRequest.shared.place = library } else { MacCommands.goToFirstPage() }
+    }
 
     var body: some View {
         HStack(spacing: Space.s) {
@@ -342,17 +349,11 @@ struct MacSidebarRow: View {
             if let naming {
                 MacNameField(name: title, done: naming)
             } else {
-                Text(title).lineLimit(1) // full-text: tooltip
-                Spacer(minLength: 0)
-                Group {
-                    if let issue {
-                        Image(panelName: issue.systemImage).foregroundStyle(isLit ? color : issue.tint)
-                    } else if let count {
-                        Text(count, format: .number)
-                            .foregroundStyle(isSelected || isLit ? color : Color(uiColor: .supportingLabel))
-                    }
+                // Without room the number goes first, then the name's middle.
+                ViewThatFits(in: .horizontal) {
+                    words(showsCount: true)
+                    words(showsCount: false)
                 }
-                .font(TextStyle.badge)
             }
         }
         .foregroundStyle(color)
@@ -363,14 +364,34 @@ struct MacSidebarRow: View {
         .hoverFill()
         .contentShape(Rectangle())
         .gesture(MacPress(isShared: true) { _, keys in
-            if isSelected, naming == nil, !keys.contains(.control) { again() }
+            guard naming == nil, !keys.contains(.control) else { return }
+            if isUnder { MacCommands.goToFirstPage() } else if isSelected { again() }
         })
+        .background { MacRowDeselected(isOn: isUnder).accessibilityHidden(true) }
         .overlay(alignment: .leading) { if let isOpen { arrow(isOpen) } }
         .listRowInsets(EdgeInsets())
         .accessibilityElement(children: naming == nil ? .ignore : .contain)
         .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityRemoveTraits(isUnder && !isSelected ? .isSelected : [])
         .accessibilityValue(issue != nil ? "Needs attention" : count.map { $0.formatted() } ?? "")
         .accessibilityActions { if let isOpen { Button(isOpen ? "Hide Libraries" : "Show Libraries", action: toggle) } }
+    }
+
+    private func words(showsCount: Bool) -> some View {
+        HStack(spacing: 0) {
+            Text(title).lineLimit(1).truncationMode(.middle) // full-text: tooltip
+            Spacer(minLength: issue != nil || showsCount && count != nil ? Space.xs : 0)
+            Group {
+                if let issue {
+                    Image(panelName: issue.systemImage).foregroundStyle(isLit ? color : issue.tint)
+                } else if showsCount, let count {
+                    Text(count, format: .number)
+                        .foregroundStyle(isSelected || isLit ? color : Color(uiColor: .supportingLabel))
+                }
+            }
+            .font(TextStyle.badge)
+        }
     }
 
     /// In the row's margin, so every icon keeps its place.
@@ -382,12 +403,40 @@ struct MacSidebarRow: View {
                 .rotationEffect(.degrees(isOpen ? 90 : 0))
                 .frame(width: Space.m, height: MacWindowMetrics.sidebarRow)
                 .contentShape(Rectangle())
+                .hoverFill(edge: EdgeInsets(top: 6, leading: -Space.xxs, bottom: 6, trailing: -Space.xxs))
         }
         .buttonStyle(.plain)
         .help(isOpen ? "Hide Libraries" : "Show Libraries")
     }
 
     private var color: Color { isLit ? AppColor.onTintFill : isSelected ? AppColor.onTintSoft : Color(uiColor: .label) }
+}
+
+/// Takes the system's own fill off a row that stays the list's selection. Told of
+/// another selection, the split view would empty the stack that row is for.
+private struct MacRowDeselected: UIViewRepresentable {
+    let isOn: Bool
+
+    final class Probe: UIView {
+        var isOn = false
+
+        func apply() {
+            var up: UIView? = superview
+            while let view = up, !(view is UICollectionViewCell) { up = view.superview }
+            guard let cell = up as? UICollectionViewCell else { return }
+            cell.configurationUpdateHandler = isOn ? { cell, _ in cell.backgroundConfiguration = .clear() } : nil
+            cell.setNeedsUpdateConfiguration()
+        }
+    }
+
+    func makeUIView(context: Context) -> Probe { Probe() }
+
+    func updateUIView(_ view: Probe, context: Context) {
+        guard isOn || view.isOn else { return }
+        view.isOn = isOn
+        // Once the list has drawn what changed.
+        DispatchQueue.main.async { view.apply() }
+    }
 }
 
 extension View {

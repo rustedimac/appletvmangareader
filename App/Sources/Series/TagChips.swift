@@ -283,6 +283,7 @@ struct FlowLayout: SwiftUI.Layout {
         var row = Row()
         for index in subviews.indices {
             var size = subviews[index].sizeThatFits(.unspecified)
+            if size.width > width { size = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil)) }
             size.width = min(size.width, width)
             let needed = row.items.isEmpty ? size.width : row.width + spacing + size.width
             if needed > width, !row.items.isEmpty {

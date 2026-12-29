@@ -50,6 +50,7 @@ final class MacSeriesPage {
     /// The chapters beside the covers.
     let chapters = MacSelection<Chapter.ID>()
     @ObservationIgnored var openChapter: (Chapter.ID) -> Void = { _ in }
+    @ObservationIgnored var chapterNumbered: (String) -> Chapter.ID? = { _ in nil }
     /// The arrows, Return and Escape are the chapters': one was clicked last.
     @ObservationIgnored private var keysAtChapters = false
     /// How many series the page's grid has, for the line under it.
@@ -302,7 +303,11 @@ final class MacSeriesPage {
     func type(_ letters: String, _ view: UIView) {
         // A space that's in no word.
         guard let isNew = typed.type(letters, at: CACurrentMediaTime()) else { return look() }
-        if keysAtChapters { selection.tookKeys() }
+        if keysAtChapters {
+            // A number is a chapter's; letters go to the covers.
+            if Double(typed.text) != nil { return chapterNumbered(typed.text).map { chapters.pick($0, in: view) } ?? () }
+            selection.tookKeys()
+        }
         if let finder { return finder.find(typed.text, isNew, view) }
         selection.type(typed.text, isNew: isNew, titles: ordered.flatMap { id, block in
             zip(block.slots(id), block.series).map { (id: $0, title: $1.title) }
@@ -419,8 +424,9 @@ final class MacSeriesPage {
     var width: CGFloat = 0
     /// The details' width as the title row counts it, in steps as `barWidth`.
     var besideStep: CGFloat = 0
-    /// Kept from one series to the next, so a new one doesn't jump.
-    var descriptionLines = 0
+    /// The details' room under the buttons, in steps. Kept from one series to the
+    /// next, so a new one doesn't jump.
+    var aboutHeight: CGFloat = 0
 
     /// One after another, also from other pages: each starts from what the one
     /// before left, and the line at the bottom is about one.
@@ -609,14 +615,18 @@ struct MacSelectable<ID: Hashable & Sendable>: ViewModifier {
         let isSelected = selection.isSelected(id)
         // Its edge around the item is the same on every side.
         let side = -MacTableMetrics.plate, plate = RoundedRectangle(cornerRadius: Radius.cover + MacTableMetrics.plate)
-        let edge = EdgeInsets(top: isRow ? 0 : side, leading: side, bottom: isRow ? 0 : side, trailing: side)
+        // A row takes the clicks on its ground's ends too.
+        let reach = isRow ? MacTableMetrics.plate : 0
+        let edge = EdgeInsets(top: isRow ? 0 : side, leading: side + reach, bottom: isRow ? 0 : side, trailing: side + reach)
         content
+            .padding(.horizontal, reach)
             .contentShape(Rectangle())
             .background { if isSelected { plate.fill(fill).padding(edge) } }
             .hoverFill(plate, edge: edge)
             .gesture(MacPress { selection.press(id, $1) } released: { selection.release() })
             .gesture(MacDoubleClick(action: open))
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { selection.frames[id] = $0 }
+            .padding(.horizontal, -reach)
             .onDisappear { selection.frames[id] = nil }
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { selection.press(id, []) }
@@ -630,6 +640,7 @@ private struct MacCover: ViewModifier {
     @Environment(\.macItem) private var item
     @Environment(\.macSeriesPage) private var page
     @Environment(\.macBlock) private var block
+    @Environment(\.macCoversAreSaved) private var isSaved
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
@@ -641,6 +652,8 @@ private struct MacCover: ViewModifier {
                     MacDragPicture(series: page.targets(slot, series), model: model)
                 }
                 .accessibilityAction(named: "Read") { page.read(series) }
+                .onAppear { if isSaved { MacSavedCovers.shared.show(series, model) } }
+                .onDisappear { if isSaved { MacSavedCovers.shared.hide(series.ref) } }
         } else {
             content
         }

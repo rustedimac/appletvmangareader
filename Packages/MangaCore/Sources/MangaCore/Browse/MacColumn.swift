@@ -70,16 +70,26 @@ public enum MacColumn: String, Hashable, Sendable {
         }
     }
 
+    /// What a row is called: always there, and as wide as the others leave it.
+    public var isName: Bool { [.title, .series, .word].contains(self) }
+
+    /// The narrowest it can be dragged to. A name keeps what `layout` holds for it,
+    /// or the last columns would go.
+    public var narrowest: CGFloat { isName ? minimum : 60 }
+
     /// The columns that fit and how wide each is, for the header and the rows
     /// alike. Without room the last goes first; the number and the first name
-    /// always stay.
-    public static func layout(_ columns: [MacColumn], in width: CGFloat) -> [(column: MacColumn, width: CGFloat)] {
+    /// always stay. `dragged`: widths set by hand, which take none of the room
+    /// that's left.
+    public static func layout(_ columns: [MacColumn], in width: CGFloat, dragged: [MacColumn: CGFloat] = [:]) -> [(column: MacColumn, width: CGFloat)] {
+        func least(_ column: MacColumn) -> CGFloat { dragged[column] ?? column.minimum }
+        func share(_ column: MacColumn) -> CGFloat { dragged[column] == nil ? column.share : 0 }
         var shown = columns
         let stays = shown.first == .number ? 2 : 1
-        while shown.count > stays, shown.reduce(0, { $0 + $1.minimum }) > width { shown.removeLast() }
-        let spare = max(0, width - shown.reduce(0) { $0 + $1.minimum })
-        let shares = max(0.7, shown.reduce(0) { $0 + $1.share })
-        return shown.map { ($0, $0.minimum + spare * $0.share / shares) }
+        while shown.count > stays, shown.reduce(0, { $0 + least($1) }) > width { shown.removeLast() }
+        let spare = max(0, width - shown.reduce(0) { $0 + least($1) })
+        let shares = max(0.3, shown.reduce(0) { $0 + share($1) }) // the least a name has
+        return shown.map { ($0, least($0) + spare * share($0) / shares) }
     }
 }
 

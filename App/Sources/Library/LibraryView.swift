@@ -83,6 +83,8 @@ struct ServerLibraryView: View {
     /// The one the Mac's sidebar picked: the page has no chips there.
     var category: MangaCategory.ID? = nil
     var largeTitle = false
+    /// Over another page, with Back.
+    var isPushed = false
     /// The Mac's sidebar has the server's libraries as rows.
     private var hasSidebar: Bool { Platform.isMac && largeTitle }
     #if targetEnvironment(macCatalyst)
@@ -278,7 +280,7 @@ struct ServerLibraryView: View {
         // of the title and the library's icons, and the actions at the bottom.
         .browseBar(title, titled: true, actionCount: barActionCount,
                    showsTitle: !selection.isActive, showsActions: !selection.isActive,
-                   largeTitle: largeTitle) {
+                   largeTitle: largeTitle && !isPushed) {
             #if targetEnvironment(macCatalyst)
             macBarActions.environment(\.macBarWords, barHasWords)
             #else
@@ -288,6 +290,10 @@ struct ServerLibraryView: View {
         #if targetEnvironment(macCatalyst)
         .environment(\.macSearch, search)
         .onChange(of: category) { search.end() }
+        // The sidebar marks it while it's the page on screen.
+        .onChange(of: selected?.id) { markInSidebar(selected?.id) }
+        .onAppear { markInSidebar(selected?.id) }
+        .onDisappear { markInSidebar(nil) }
         #endif
         .selectionTopBar(selection)
         .modifier(LibrarySelectionBar(session: selection))
@@ -447,6 +453,10 @@ struct ServerLibraryView: View {
     }
 
     #if targetEnvironment(macCatalyst)
+    private func markInSidebar(_ library: MangaCategory.ID?) {
+        if isPushed { MacSeriesRequest.shared.library = library.map { .library(server.id, $0) } }
+    }
+
     // MARK: The Mac's title row
 
     /// Calibre, folders and OPDS can't: there's no button then.
@@ -455,7 +465,7 @@ struct ServerLibraryView: View {
     /// Sort and Filter with their words, where the whole title still fits.
     private var barHasWords: Bool {
         let room = BrowseBarMetrics.titleRoom(barWidth: BrowseBarMetrics.macTitleBar(barWidth, field: MacSearchField.leastWidth, layout: macLayout, details: macDetails),
-                                              sizeClass: sizeClass, actionCount: canFilter ? 3 : 2, hasBack: !largeTitle)
+                                              sizeClass: sizeClass, actionCount: canFilter ? 3 : 2, hasBack: isPushed)
         return room - MacBarLabel.wordWidth("Sort") - (canFilter ? MacBarLabel.wordWidth("Filter") : 0) >= BrowseBarMetrics.textWidth(title, large: largeTitle)
     }
 

@@ -292,6 +292,8 @@ struct MacPageKeys: UIViewRepresentable {
     /// Without covers the keys are the page's own: Escape closes one opened
     /// from a link.
     let hasCovers: () -> Bool
+    /// A page without covers that takes letters: a series', a chapter's number.
+    var takesLetters = false
     /// Goes up when the page should have the keys again.
     let turns: Int
 
@@ -356,7 +358,7 @@ struct MacPageKeys: UIViewRepresentable {
 
         /// Letters go to a title, as in Finder; a space only within a word.
         override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-            guard let keys, keys.hasCovers(), let key = presses.first?.key, key.characters.count == 1,
+            guard let keys, keys.hasCovers() || keys.takesLetters, let key = presses.first?.key, key.characters.count == 1,
                   key.modifierFlags.isDisjoint(with: [.command, .control, .alternate]),
                   key.characters.unicodeScalars.allSatisfy(Self.letters.contains) else { return super.pressesBegan(presses, with: event) }
             keys.type(key.characters, self)
@@ -382,12 +384,15 @@ struct MacPageKeys: UIViewRepresentable {
             takeKeys()
         }
 
+        private var page: UIViewController? { sequence(first: self as UIResponder, next: \.next).lazy.compactMap { $0 as? UIViewController }.first }
+
         /// Not from a field being typed in: Search opens in its own.
         @objc func takeKeys() {
             DispatchQueue.main.async { [weak self] in
                 guard let self, let window, MacCommands.editedText(in: window) == nil else { return }
-                // The Word List has its rows' own beside the page's.
-                if keys?.hasCovers() != true, let other = UIResponder.withTheKeys as? KeyView, other.keys?.hasCovers() == true { return }
+                // The Word List has its rows' own beside the page's. A page that is
+                // leaving has them no more.
+                if keys?.hasCovers() != true, let other = UIResponder.withTheKeys as? KeyView, other.keys?.hasCovers() == true, other.page === page { return }
                 becomeFirstResponder()
             }
         }

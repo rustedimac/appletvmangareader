@@ -494,9 +494,11 @@ one. In a window without room for one it opens from its button.
 takes the run from the last clicked one, and a box dragged from empty space
 selects what it touches. A double-click reads. A right-click on a cover beside
 the selection selects it first; on a selected one the menu acts on all of them.
-The chapters beside the covers work the same way. There is no Select mode, and
-a click doesn't open the series page: the details beside the covers have
-**Open Series Page**.
+The chapters beside the covers work the same way. A typed number goes to that
+chapter, there and on the series page. There is no Select mode, and
+a click doesn't open the series page: the details beside the covers and every
+series menu have **Go to Series**. In History and Downloads a double-click reads
+too. An author is a link to their series; a right-click also searches the web.
 
 **The Mac's filter.** A library's Filter button is a menu. What is on stands under
 the title; a click on its cross turns it off.

@@ -671,7 +671,7 @@ public extension AppState {
     /// every "is not" rule).
     private func smartListEntries(_ rules: SmartListRules, favorites: [Favorite], profile: UUID) -> [ListedSeries] {
         favorites.compactMap { f in
-            let unread = f.unreadChapters ?? f.series.unreadChapters ?? f.series.unreadCount
+            let unread = f.unreadChapters ?? f.series.unreadChapterCount
             guard f.facts != nil || !rules.needsDetails else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
             guard rules.matches(facts, unread: unread, context: smartListContext(f, profile: profile)) else { return nil }

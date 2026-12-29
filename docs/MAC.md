@@ -99,6 +99,7 @@ code; this page lists only what differs.
 - A sidebar row draws its own fill (`MacSidebarRow`), the soft tint in front,
   behind and under a cover. The system's is the accent in front and grey
   elsewhere, and it replaces a `listRowBackground` once a row is picked.
+- The number in a sidebar row gives way first, then the name's middle.
 - The pointer tints what it's over: `hoverFill` in the shared button styles
   (rows, chips, posters, bar icons) and sidebar rows. A new control that isn't
   one of these styles needs it too. A pressed control dims to 0.6 (`pressDim`).
@@ -120,6 +121,11 @@ code; this page lists only what differs.
   (`MacCommands.goToFirstPage`), and ends a search over it. The press is a
   recognizer that lets the list have the touch: with a SwiftUI tap gesture on its
   rows the list selected nothing.
+- A library opened from a series' page has its row marked, but the list's own
+  selection stays (`MacSeriesRequest.library`): the split view empties the page's
+  stack when that changes.
+- A menu's items take `menuInk()`: Apple's symbols come in the accent, the app's
+  own icons in the text's colour.
 - `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
   sets it (`project.yml`), so the iPad keeps one window.
 
@@ -168,8 +174,8 @@ this. Rows follow the text: 28 pt in a sidebar, 32 pt in Settings
 opens). A sidebar's headers are 11 pt semibold, smaller than its
 rows. Section tabs and filter chips are 28 pt tall.
 
-**Pages.** A page opened from the sidebar has the large title; one opened from
-another page has the small one beside Back. Pages of covers fill the window;
+**Pages.** Every page of the main window has the large title in the title row,
+after Back where there is one (`BrowseBar`). Pages of covers fill the window;
 pages of text and cards keep the iPad's 700 pt column.
 
 ## Reading spaces
@@ -316,6 +322,7 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   (`BrowseBarMetrics.actionWidth`). `macTitleBar` says what the tiles leave the
   title; count a new one there, or the bar puts the last one (Search) into a menu.
 - The row is there at once, greyed until the libraries are loaded.
+- Sort is a menu too (`SortControl`).
 - `MacFilterMenu` stands in for the Filter & Display sheet of iPhone and iPad and
   changes the same saved filter. A server that can't filter has no button. What is
   on stands under the title (`FilterToken`, `MacScopeLine`); how many that leaves
@@ -413,6 +420,10 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   book (Calibre, folders, PDFs). The series' cover stays otherwise.
 - `MacColumn.layout` has the columns' widths, for the header and the rows. In a
   narrow window the last columns go first.
+- A right-click on the headings sorts, and ticks the columns that show; the edge
+  between two drags. Both are kept by place in `MacTables`, on this Mac only. A name
+  has the room the others leave. A column that had something in it stays while more
+  rows load, and Last Read is there from the start on a server read from.
 - A header sorts with the page's own sort. One the server can't sort by is plain
   (`MacColumn.sortable(on:)`): never sort what's loaded so far. Recent words and
   playlists keep their order, so their headers are plain too.
@@ -431,7 +442,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   width for every page of covers on this Mac. The covers keep 440 pt, so a
   narrow page shows less without changing the width (`DetailsBeside`).
 - Over the chapters stand the first lines of the description and a line of
-  genres; they leave when the chapters would have fewer than six rows.
+  genres; they leave when the chapters would have fewer than six rows. A short
+  list of chapters leaves the description more lines.
 - A series behind the parental PIN shows what its cover shows, no more.
 
 ## Undo

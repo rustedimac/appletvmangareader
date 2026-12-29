@@ -42,12 +42,14 @@ struct VolumeHeader: View {
             } label: {
                 Label("Mark Volume as Read", panelImage: "checkmark.circle")
             }
+            .menuInk()
             .disabled(section.chapters.allSatisfy(\.isRead))
             Button {
                 markUnread()
             } label: {
                 Label("Mark Volume as Unread", panelImage: "circle")
             }
+            .menuInk()
             .disabled(section.chapters.allSatisfy { $0.readState == .unread })
         }
         #endif

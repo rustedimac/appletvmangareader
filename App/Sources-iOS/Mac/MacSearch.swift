@@ -173,16 +173,6 @@ struct MacSearchPage: View {
     }
 }
 
-/// The field on a page that has no title row and no bar of its own.
-struct MacFieldBar: ViewModifier {
-    @Environment(\.macSearch) private var search
-    @Environment(\.macDetails) private var details
-
-    func body(content: Content) -> some View {
-        content.toolbar { MacSearchItem(search: search, width: MacSearchField.fullWidth, details: details) }
-    }
-}
-
 /// For a page that has no `browseBar`.
 struct MacOwnSearch: ViewModifier {
     @State private var search = MacSearch()
@@ -270,7 +260,7 @@ struct MacServerResults: View {
     let server: String
     let series: [SeriesSummary]
     @State private var width: CGFloat = 0
-    @State private var showsAll = false
+    @State var showsAll = false
 
     var body: some View {
         let density = model.gridDensity.isList ? .standard : model.gridDensity

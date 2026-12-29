@@ -109,12 +109,16 @@ private struct CollectionPoster: View {
         #endif
     }
 
+    #if targetEnvironment(macCatalyst)
+    private func open() { MacSeriesRequest.shared.open(collection, profile: model.activeProfile.id) }
+    #endif
+
     private func link<Content: View>(@ViewBuilder label: () -> Content) -> some View {
         Group {
             #if targetEnvironment(macCatalyst)
             // In the stack's path (`MacServerListsPage`), so a search from the
             // page comes back to it.
-            Button { MacSeriesRequest.shared.open(collection, profile: model.activeProfile.id) } label: { label() }
+            Button(action: open) { label() }
             #else
             NavigationLink {
                 if collection.kind.holdsChapters {
@@ -132,7 +136,15 @@ private struct CollectionPoster: View {
         .accessibilityLabel(collection.title)
         .accessibilityValue(collection.caption ?? "")
         .accessibilityIdentifier("collection.\(collection.collectionID)")
+        #if targetEnvironment(macCatalyst)
+        .help(collection.title)
+        .contextMenu {
+            FullTextSection(collection.title, collection.caption)
+            Button(action: open) { Label("Open", panelImage: collection.kind.symbolName) }
+        }
+        #else
         .fullTextMenu(collection.title, collection.caption)
+        #endif
     }
 
     private var cover: some View {
@@ -175,10 +187,13 @@ private struct CollectionHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            Text(collection.title)
-                .font(AppFont.ui(.title3, weight: .bold))
-                .fullTextWraps(2)
-                .accessibilityIdentifier("collection.title")
+            // The Mac's title row has it.
+            if !Platform.isMac {
+                Text(collection.title)
+                    .font(AppFont.ui(.title3, weight: .bold))
+                    .fullTextWraps(2)
+                    .accessibilityIdentifier("collection.title")
+            }
             Text([collection.kind.singularTitle, server.name, collection.caption]
                 .compactMap { $0 }.joined(separator: " · "))
                 .font(TextStyle.detail)
@@ -216,7 +231,9 @@ struct CollectionSeriesView: View {
                                   systemImage: "tray")
                         .emptyStateFocus()
                 } else {
-                    SeriesGrid(series: pager.items, hasMore: pager.hasMore) { index in
+                    // As many as the server says, also in the line under them.
+                    let total = pager.hasMore ? collection.itemCount.map { max($0, pager.items.count) } : nil
+                    SeriesGrid(series: pager.items, total: total, hasMore: total == nil && pager.hasMore) { index in
                         if pager.shouldLoadMore(afterShowing: index) { Task { await loadMore() } }
                     }
                 }
@@ -336,13 +353,17 @@ struct ReadingListView: View {
                         .font(AppFont.numbers(.callout))
                         .foregroundStyle(.secondary)
                         .frame(minWidth: Size.icon, alignment: .trailing)
+                    if Platform.isMac {
+                        ReadMark(state: entry.isRead ? .read : entry.pagesRead > 0 ? .inProgress(page: entry.pagesRead, pageCount: entry.pageCount) : .unread)
+                    }
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(entry.title).fullTextOnFocus(1)
+                            .foregroundStyle(Platform.isMac && entry.isRead ? .secondary : .primary)
                         Text(entry.seriesTitle)
                             .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .fullTextOnFocus(1)
-                        if let progress = entry.progress {
+                        if let progress = entry.progress, !Platform.isMac {
                             TitleProgressBar(fraction: progress)
                                 .frame(maxWidth: 300)
                                 .padding(.top, Space.xxs)
@@ -351,7 +372,7 @@ struct ReadingListView: View {
                     Spacer(minLength: Space.m)
                     if opening == entry.id {
                         ProgressView()
-                    } else if entry.isRead {
+                    } else if entry.isRead, !Platform.isMac {
                         Image(panelName: "checkmark.circle.fill")
                             .foregroundStyle(AppColor.successText)
                             .accessibilityHidden(true)
@@ -368,6 +389,7 @@ struct ReadingListView: View {
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton { open(entry) }
             #if targetEnvironment(macCatalyst)
+            .help("\(entry.title), \(entry.seriesTitle)")
             .seriesMenu(entry.seriesSummary, title: [entry.title, entry.seriesTitle]) { ownItems(entry) }
             #else
             .fullTextMenu(entry.title, entry.seriesTitle)

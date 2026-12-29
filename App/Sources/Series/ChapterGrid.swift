@@ -93,7 +93,7 @@ struct ChapterTile: View {
             .onPlayButton(perform: open)
             .contextMenu {
                 FullTextSection(chapter.title, chapter.detailLine(group: nil), copy: "\(seriesTitle) \(chapter.title)")
-                menu
+                menu.menuInk()
             }
     }
 

@@ -18,7 +18,7 @@ import MangaCore
 //    Unread Chapters, All Chapters, then Delete Downloads, which is only
 //    enabled once the series has downloaded chapters.
 //
-// On the Mac Read and Show Details come first, and on one of several selected
+// On the Mac Read, Go to Series and Show Details come first, and on one of several selected
 // covers the menu acts on all of them (`SelectedSeriesMenuItems`).
 //
 // `tools/check_series_menu.py` fails when a series menu is built anywhere
@@ -59,7 +59,7 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         Group {
-            if isButton { Menu { items } label: { content } } else { content.contextMenu { items } }
+            if isButton { Menu { items.menuInk() } label: { content } } else { content.contextMenu { items.menuInk() } }
         }
             .modifier(OwnPrompt(prompt: $ownPrompt, hosts: externalPrompt == nil))
             // An alert like the series page's own bulk marks (Apple TV only).
@@ -96,9 +96,9 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
         } else {
             if let page, let block {
                 Button { page.read(series) } label: { Label("Read", panelImage: "book") }
+                MacGoToSeries(series: series)
                 Button { page.showDetails(series) } label: { Label("Show Details", panelImage: "info.circle") }
                 Button { page.look(at: MacSlot(block: block, ref: series.ref, item: item)) } label: { Label("Quick Look", panelImage: "eye") }
-                Divider()
             }
             ownItems
         }

@@ -127,7 +127,7 @@ struct ServerLibraryRoutePage: View {
 
     var body: some View {
         if let server = model.state.server(route.serverID) {
-            ServerLibraryView(server: server, initialCategory: route.category)
+            ServerLibraryView(server: server, initialCategory: route.category, largeTitle: Platform.isMac, isPushed: true)
         } else {
             Color.clear.onAppear { dismiss() }
         }
@@ -324,8 +324,12 @@ struct SeriesQueryView: View {
                         Text(error).font(AppFont.ui(.callout)).foregroundStyle(.secondary)
                     }
                 } else if !group.series.isEmpty {
+                    #if targetEnvironment(macCatalyst)
+                    MacServerResults(server: group.server.name, series: group.series, showsAll: true)
+                    #else
                     SeriesShelf(title: "\(group.server.name) (\(group.series.count))", series: group.series,
                                 identifier: "search.\(group.server.name)", focus: resultFocus)
+                    #endif
                 }
             }
         } else {

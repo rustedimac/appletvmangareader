@@ -110,7 +110,7 @@ struct ChapterDownloadButton: View {
                     .accessibilityElement()
                     .accessibilityLabel("Downloaded")
             } else {
-                Button(action: act) { glyph }
+                Button(action: act) { glyph.hoverFill(Circle()) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(label)
             }
@@ -174,6 +174,7 @@ struct SeriesDownloadGlyph: View {
         .font(AppFont.ui(.body, weight: .semibold))
         .foregroundStyle(.tint)
         .frame(width: Size.minTarget, height: Size.minTarget)
+        .hoverFill(Circle())
         .contentShape(Circle())
         .accessibilityHidden(true)
     }

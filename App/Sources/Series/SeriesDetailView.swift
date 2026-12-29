@@ -99,6 +99,17 @@ struct SeriesDetailContent: View {
     /// last scroll ended: what `page` goes back to when the phone folds or
     /// turns. Not read in `body`: they change as the page scrolls.
     @State private var visibleChapters: Set<Chapter.ID> = []
+    #if targetEnvironment(macCatalyst)
+    /// The page scrolls there next.
+    @State private var goesTo: Chapter.ID?
+    @State private var typed = TypedWord()
+
+    /// A chapter's number goes to it, as letters go to a cover.
+    private func typeNumber(_ letters: String, _: UIView) {
+        guard typed.type(letters, at: CACurrentMediaTime()) != nil, let detail else { return }
+        goesTo = shown(detail).chapters.numbered(typed.text)?.id
+    }
+    #endif
     @State private var place: Chapter.ID?
     private static let pageTop = "series.top"
     #endif
@@ -434,6 +445,9 @@ struct SeriesDetailContent: View {
                     if !isSplit { header }
                     chapterPart
                 }
+                // The Mac's rows light up past their text: the column cut that off.
+                .safeAreaPadding(.leading, isWide ? Space.s : 0) // margin-ok: taken back on the next line
+                .padding(.leading, isWide ? -Space.s : 0)
                 // Not as they change: the window turns before the fold does,
                 // and the old layout then shows other chapters.
                 .onScrollPhaseChange { _, phase in
@@ -447,6 +461,18 @@ struct SeriesDetailContent: View {
                 // Once the new layout is there.
                 if let place { Task { proxy.scrollTo(place, anchor: .top) } }
             }
+            #if targetEnvironment(macCatalyst)
+            .onChange(of: goesTo) { _, chapter in
+                guard let chapter else { return }
+                goesTo = nil
+                withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut(duration: 0.25)) { proxy.scrollTo(chapter, anchor: .center) }
+            }
+            .background {
+                MacPageKeys(step: { _, _, _ in }, read: {}, clear: { _ = MacSearch.endInFront() }, selectAll: {}, delete: {}, type: typeNumber,
+                            secondary: { _, _ in }, hasCovers: { false }, takesLetters: true, turns: 0)
+                    .accessibilityHidden(true)
+            }
+            #endif
         }
         // Text with no font of its own (the author line, the location)
         // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
@@ -737,6 +763,9 @@ struct SeriesDetailContent: View {
             .accessibilityLabel("Cover")
             .accessibilityHint("Shows the cover larger")
             .accessibilityIdentifier("series.cover")
+            #if targetEnvironment(macCatalyst)
+            .seriesMenu(summary, title: [summary.title])
+            #endif
             .coverViewer(isPresented: $showsCover, url: summary.coverURL,
                          server: model.client(for: series.ref), title: summary.title)
         #else
@@ -766,8 +795,9 @@ struct SeriesDetailContent: View {
             Text(summary.title)
                 .font(AppFont.title(Platform.isMac ? .title : .title2, for: summary.title))
                 .multilineTextAlignment(.leading)
-                .lineLimit(3) // full-text: tap shows the whole title above Search in App
+                .lineLimit(Platform.isMac ? nil : 3) // full-text: tap shows the whole title above Search in App
                 .fixedSize(horizontal: false, vertical: true)
+                .hoverFill(past: Space.xs)
         }
         .buttonStyle(.plain)
         .simultaneousGesture(SpatialTapGesture().onEnded { titleTap = $0.location })
@@ -783,6 +813,14 @@ struct SeriesDetailContent: View {
         }
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
+        #if targetEnvironment(macCatalyst)
+        .seriesMenu(summary, title: [summary.title])
+        #endif
+        #if targetEnvironment(macCatalyst)
+        if let detail {
+            MacAuthors(credits: detail.credits, rest: metaDetails(detail), show: show).foregroundStyle(metaStyle)
+        }
+        #else
         // No long-press menu: a menu here lifted the whole header, so the
         // description couldn't be selected. The tap shows the whole title.
         if let line = metaText {
@@ -800,6 +838,7 @@ struct SeriesDetailContent: View {
                 }
                 .accessibilityIdentifier("series.meta")
         }
+        #endif
         #else
         // Click the title to search the app for it (John, 2026-11-29; no
         // web search since 2026-12-04). Plain text until it has focus.
@@ -826,7 +865,8 @@ struct SeriesDetailContent: View {
             #if os(iOS)
             // Just the server, small, until tapped: the whole line on
             // every series took too much room (John, 2026-12-21).
-            let collapsed = !showsPlacement && location != server.name
+            // The Mac has the room, and one click opens it.
+            let collapsed = !Platform.isMac && !showsPlacement && location != server.name
             #else
             let collapsed = false
             #endif
@@ -840,6 +880,7 @@ struct SeriesDetailContent: View {
                 Label(MetaLine.wrapping(collapsed ? server.name : location), panelImage: server.kind.symbolName)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
+                    .hoverFill(past: Space.xs)
             }
             #if os(iOS)
             // In the tint, like the author links on the line above.
@@ -1208,6 +1249,11 @@ struct SeriesDetailContent: View {
             ?? !(model.browsePreferences.chaptersOldestFirst || UITestingSeed.chaptersStartOldestFirst)
     }
 
+    #if os(iOS)
+    /// A square around an icon of the Chapters line, not its whole height.
+    private static let iconFill = EdgeInsets(top: Space.s, leading: 0, bottom: Space.s, trailing: 0)
+    #endif
+
     /// The chapter order, at the trailing end of the Chapters line, its
     /// glyph over the rows' download marks: one tap flips it, no menu
     /// (John, 2026-12-14). It looks and sits like the Chapter Layout switch
@@ -1227,6 +1273,7 @@ struct SeriesDetailContent: View {
                     .iconColumn()
                     .frame(minHeight: Size.minTarget)
                     .contentShape(Rectangle())
+                    .hoverFill(edge: Self.iconFill)
                 #endif
             }
             #if os(tvOS)
@@ -1422,6 +1469,9 @@ struct SeriesDetailContent: View {
                             .padding(.vertical, Space.m)
                         Spacer(minLength: 0)
                         HStack(spacing: Space.m) {
+                            #if targetEnvironment(macCatalyst)
+                            if let next = detail.continueAction?.chapter { MacGoToChapter(chapter: next, onScreen: $visibleChapters) { goesTo = next.id } }
+                            #endif
                             releaseMenu(all)
                             chapterLayoutSwitch
                             sortArrow
@@ -1553,7 +1603,7 @@ struct SeriesDetailContent: View {
                                                markUnread: { markOne(chapter, read: false) },
                                                markPreviousRead: { bulk(.read(detail.chapters(before: chapter).filter { !$0.isRead }, previous: true)) },
                                                prefix: "chapter.menu",
-                                               select: selectAction(chapter)))
+                                               select: selectAction(chapter), read: { open(chapter) }))
                 #if os(iOS)
                 .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                 .selectable(in: chapterSelection, item: chapter, label: chapter.title,
@@ -1589,6 +1639,7 @@ struct SeriesDetailContent: View {
                 .iconColumn()
                 .frame(minHeight: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(edge: Self.iconFill)
             #endif
         }
         #if os(iOS)
@@ -2108,9 +2159,11 @@ struct SeriesDetailContent: View {
             let firstLoad = detail == nil
             let loaded = try await model.seriesDetail(series.ref)
             detail = loaded
-            model.noteSeriesDetail(loaded, summary: summary)
             #if targetEnvironment(macCatalyst)
+            model.noteSeriesDetail(loaded, summary: summary, shown: firstLoad ? model.current(series) : nil)
             loadedAs = model.current(series)
+            #else
+            model.noteSeriesDetail(loaded, summary: summary)
             #endif
             #if os(iOS)
             DownloadsDemo.seedStatesIfNeeded(loaded, model: model)
@@ -2170,6 +2223,7 @@ struct SeriesPrimaryButtonStyle: ButtonStyle {
                 .padding(.vertical, textSize.stacksRows ? Space.m : 0)
                 .frame(minWidth: Size.buttonMinWidth, minHeight: Size.minTarget)
                 .background(AppColor.tintFill, in: Capsule())
+                .hoverFill(Capsule())
                 .contentShape(Capsule())
                 .pressDim(isEnabled && configuration.isPressed, touch: 0.7)
                 .opacity(isEnabled ? 1 : 0.4)
@@ -2214,16 +2268,19 @@ private struct ChapterRow: View {
         // row, full height and out to the row's edge
         // (`RowCardMetrics.trailingTarget`), the glyph at the row inset.
         // A row with no download control gives the title the full width.
-        if hasTrailingControl {
-            openButton
-                .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
-                .overlay(alignment: .trailing) {
-                    downloadControl
-                        .padding(.trailing, -RowCardMetrics.inset)
-                }
-        } else {
-            openButton
+        Group {
+            if hasTrailingControl {
+                openButton
+                    .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
+                    .overlay(alignment: .trailing) {
+                        downloadControl
+                            .padding(.trailing, -RowCardMetrics.inset)
+                    }
+            } else {
+                openButton
+            }
         }
+        .hoverFill(past: Space.s)
         #endif
     }
 
@@ -2335,7 +2392,7 @@ private struct ChapterRow: View {
                 #endif
             }
             #if os(iOS)
-            .buttonStyle(PressDimButtonStyle(past: Space.s))
+            .buttonStyle(PressDimButtonStyle(fills: false))
             // Offline, a chapter that isn't downloaded can't open.
             .disabled(download?.isAvailable == false)
             .opacity(download?.isAvailable == false ? 0.45 : 1)
@@ -2348,7 +2405,7 @@ private struct ChapterRow: View {
                 // The whole title and line, which the row can cut.
                 // Copies the series and chapter, never the date or pages (John, 2026-12-20).
                 FullTextSection(chapter.title, chapter.detailLine(group: group), copy: "\(seriesTitle) \(chapter.title)")
-                items(prefix: "chapter.menu")
+                items(prefix: "chapter.menu").menuInk()
             }
             #if os(tvOS)
             .modifier(OptionalFocus(binding: listFocus, value: chapter.id))
@@ -2401,7 +2458,7 @@ private struct ChapterRow: View {
     private func items(prefix: String) -> some View {
         ChapterMenuItems(chapter: chapter, hasUnreadBefore: hasUnreadBefore, markRead: markRead,
                          markUnread: markUnread, markPreviousRead: markPreviousRead, prefix: prefix,
-                         select: selectAction)
+                         select: selectAction, read: open)
     }
 
     /// The long-press menu's Select, where the page offers it.
@@ -2432,19 +2489,35 @@ private struct ChapterRow: View {
     /// an orange dot on an unread chapter, the 。 ring filled to your page
     /// on the one you are in, and a quiet check on a read one.
     @ViewBuilder private var readMark: some View {
-        switch chapter.readState {
-        case .unread:
-            Circle()
-                .fill(AppColor.progressOnPage)
-                .frame(width: SeriesPageMetrics.unreadDot, height: SeriesPageMetrics.unreadDot)
-        case .inProgress(let page, let count):
-            ProgressRing(fraction: count.map { Double(page) / Double(max(1, $0)) } ?? 0,
-                         diameter: SeriesPageMetrics.hereRing)
-        case .read:
+        if chapter.readState == .read, !Platform.isMac {
             Image(panelName: "checkmark")
                 .font(AppFont.ui(.callout, weight: .semibold))
                 .foregroundStyle(.secondary)
+        } else {
+            ReadMark(state: chapter.readState)
         }
+    }
+}
+
+/// Before a chapter's name: a dot while it's unread, the ring filled to your page
+/// in the one you are in. Nothing for a read one, whose name is grey.
+struct ReadMark: View {
+    let state: ChapterReadState
+
+    var body: some View {
+        ZStack {
+            switch state {
+            case .unread:
+                Circle()
+                    .fill(AppColor.progressOnPage)
+                    .frame(width: SeriesPageMetrics.unreadDot, height: SeriesPageMetrics.unreadDot)
+            case .inProgress(let page, let count):
+                ProgressRing(fraction: count.map { Double(page) / Double(max(1, $0)) } ?? 0,
+                             diameter: SeriesPageMetrics.hereRing)
+            case .read: EmptyView()
+            }
+        }
+        .frame(width: SeriesPageMetrics.hereRing)
     }
 }
 
@@ -2513,12 +2586,18 @@ struct ChapterMenuItems: View {
     let prefix: String
     /// Select: this chapter, then more (iPhone and iPad); nil for none.
     var select: (() -> Void)? = nil
+    /// The Mac: Read, on top.
+    var read: (() -> Void)? = nil
     #if os(iOS)
     @Environment(\.chapterDownload) private var download
     #endif
 
     @ViewBuilder
     var body: some View {
+        if Platform.isMac, let read {
+            Button(action: read) { Label("Read", panelImage: "book") }
+            Divider()
+        }
         if let select {
             SelectMenuItem(identifier: "\(prefix).select", select: select)
         }

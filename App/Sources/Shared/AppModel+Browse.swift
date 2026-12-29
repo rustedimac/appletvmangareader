@@ -176,12 +176,12 @@ extension AppModel {
 
     /// Called whenever series detail loads, with the summary the user
     /// navigated with, and after reading or marking. Saves only when the Up
-    /// to Date row changes.
-    func noteSeriesDetail(_ detail: SeriesDetail, summary: SeriesSummary) {
+    /// to Date row changes. `shown`: its cover as it was before (the Mac).
+    func noteSeriesDetail(_ detail: SeriesDetail, summary: SeriesSummary, shown: SeriesSummary? = nil) {
         var count = SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format ?? summary.format)
         count.authors = detail.authors
         seriesCounts.record(count, for: summary.ref)
-        noteProgress(of: detail, for: summary.ref)
+        noteProgress(of: detail, for: summary.ref, shown: shown)
         #if targetEnvironment(macCatalyst)
         continueCards.note(detail, for: .init(profile: activeProfile.id, series: summary.ref))
         #endif

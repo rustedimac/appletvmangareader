@@ -2,6 +2,14 @@ import XCTest
 @testable import MangaCore
 
 final class TypedTitleTests: XCTestCase {
+    func testANumberIsAChapterOrAVolume() {
+        let ref = SeriesRef(serverID: UUID(), seriesID: "1")
+        var chapters = [1.0, 24, 24.5, 241].map { Chapter(id: "\($0)", seriesRef: ref, title: "", number: $0, pageCount: 20) }
+        XCTAssertEqual(["24", "24.5", "241", "3", "x"].map { chapters.numbered($0)?.id }, ["24.0", "24.5", "241.0", nil, nil])
+        chapters[0].volume = 3
+        XCTAssertEqual(chapters.numbered("3")?.id, "1.0")
+    }
+
     func testLettersWithinASecondAreOneWord() {
         var word = TypedWord()
         XCTAssertEqual(word.type("h", at: 10), true)

@@ -647,6 +647,7 @@ private struct ListGrid: View {
             .id(sort)
             #if targetEnvironment(macCatalyst)
             .environment(\.macTable, table(sort))
+            .environment(\.macCoversAreSaved, true)
             #endif
     }
 
@@ -656,7 +657,10 @@ private struct ListGrid: View {
                                                         .added: .serverAdded]
         let sorted = keys.first { $0.value == sort.key }?.key
         return MacTablePlace(id: id.uuidString, sorted: sorted, ascending: sort.ascending, sortable: Set(keys.keys),
-                             unread: Dictionary(model.listEntries(id).compactMap { e in e.unreadChapters.map { (e.series.ref, $0) } }, uniquingKeysWith: { a, _ in a }),
+                             unread: Dictionary(model.listEntries(id).compactMap { e in
+                                 // Not the server's owner's.
+                                 model.hidesServerProgress(e.series.ref.serverID) ? nil : e.unreadChapters.map { (e.series.ref, $0) }
+                             }, uniquingKeysWith: { a, _ in a }),
                              numbers: Dictionary(series.enumerated().map { ($1.ref, sort.ascending ? $0 + 1 : series.count - $0) }, uniquingKeysWith: { a, _ in a })) { [model, id] column in
             if let key = keys[column] { model.setListSort(column == sorted ? sort.reversed() : sort.selecting(key), list: id) }
         }

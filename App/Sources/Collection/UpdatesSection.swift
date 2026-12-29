@@ -263,7 +263,6 @@ struct UpdatesSection: View {
             default: EmptyView()
             }
         } extras: {
-            Button("Go to Series") { path.append(update.series) }
         }
     }
 
@@ -304,7 +303,6 @@ struct UpdatesSection: View {
                              identifier: "updates.upcoming.\(chapter.series.ref.seriesID)") { _ in
                     Text(day).help("Comes \(pace)")
                 } extras: {
-                    Button("Go to Series") { path.append(chapter.series) }
                 }
             }
             .macBlock(found.map(\.series), isTable: true)

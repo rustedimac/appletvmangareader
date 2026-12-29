@@ -346,6 +346,22 @@ final class PosterBadgesTests: XCTestCase {
         XCTAssertFalse(SeriesProgressOverride(unreadCount: 1, chapterCount: 13).applied(to: saved).isFinished)
     }
 
+    /// Selecting a cover on the Mac loads its series; the cover changes only then.
+    func testProgressIsNewsOnceSomethingWasRead() {
+        let listed = series("1", "A", unread: 5, chapters: 6)
+        XCTAssertFalse(SeriesProgressOverride(unreadCount: 5, chapterCount: 6, chaptersRead: 1.4).isNews(for: listed), "a chapter only started")
+        XCTAssertTrue(SeriesProgressOverride(unreadCount: 4, chapterCount: 6).isNews(for: listed))
+        XCTAssertTrue(SeriesProgressOverride(unreadCount: 5, chapterCount: 6).isNews(for: series("1", "A")), "saved without counts")
+        let pages = series("1", "A", unread: 70, pages: 100, read: 30)
+        XCTAssertFalse(SeriesProgressOverride(unreadCount: 5, chapterCount: 6, pageCount: 100, pagesRead: 30).isNews(for: pages))
+        XCTAssertTrue(SeriesProgressOverride(unreadCount: 5, chapterCount: 6, pageCount: 100, pagesRead: 34).isNews(for: pages))
+        XCTAssertFalse(SeriesProgressOverride(unreadCount: 5, chapterCount: 6).isNews(for: pages), "pages unknown")
+        // A new chapter, with as much read, or unread, as before.
+        let finished = series("1", "A", unread: 0, pages: 100, read: 100)
+        XCTAssertTrue(SeriesProgressOverride(unreadCount: 1, chapterCount: 6, pageCount: 120, pagesRead: 100).isNews(for: finished))
+        XCTAssertTrue(SeriesProgressOverride(unreadCount: 5, chapterCount: 7).isNews(for: listed))
+    }
+
     func testPagesFallBackToChapters() {
         XCTAssertEqual(PosterBadges(series: series("1", "A", unread: 3, chapters: 12), caption: .pages).caption, "12 chapters")
         XCTAssertFalse(PosterCaption.pages.needsChapterCount(series("1", "A", pages: 10, read: 0)))

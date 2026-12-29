@@ -1028,6 +1028,8 @@ page looks.
 - **One order button** switches the direction of whichever field is picked.
   It names the order in use ("A to Z", "Newest First") with an arrow that
   turns over. Random has no order: **Shuffle** takes the button's place.
+- **The Mac** has a menu instead, as Filter beside it: the fields, then Ascending
+  and Descending.
 - Picking a field starts it in its usual order (titles A to Z, dates newest
   first); picking the current one again changes nothing. Series without the
   value go last in both orders.

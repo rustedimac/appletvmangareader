@@ -25,10 +25,15 @@ struct SeriesPanel: View {
                 } else {
                     SeriesDetailContent(series: series, panel: page)
                 }
-                Button("Open Series Page") { page.openPage(series) }
-                    .font(TextStyle.detail)
-                    .foregroundStyle(.tint)
-                    .frame(maxWidth: .infinity, minHeight: SeriesPanelMetrics.footer)
+                Button { page.openPage(series) } label: {
+                    Text("Go to Series")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.tint)
+                        .frame(maxWidth: .infinity, minHeight: SeriesPanelMetrics.footer)
+                        .contentShape(Rectangle())
+                        .hoverFill(Rectangle())
+                }
+                    .buttonStyle(.plain)
                     .overlay(alignment: .top) { Divider() }
                     .accessibilityIdentifier("beside.openPage")
             } else {
@@ -107,7 +112,9 @@ private struct PanelHead: View {
     @Environment(AppModel.self) private var model
     let page: MacSeriesPage
     let series: SeriesSummary
-    var author: Text?
+    /// Known once the series is loaded; then a click opens their series.
+    var credits: [SeriesCredit] = []
+    var show: (SeriesQuery) -> Void = { _ in }
     /// Status and format; blank until they're known, so nothing moves.
     var kind = ""
     var read = ""
@@ -122,11 +129,11 @@ private struct PanelHead: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(series.title)
                     .font(AppFont.title(.title2, for: series.title))
-                    .lineLimit(4) // full-text: tooltip
                     .fixedSize(horizontal: false, vertical: true)
                     .help(series.title)
+                    .seriesMenu(series, title: [series.title]) { MacGoToSeries(series: series) }
                     .accessibilityIdentifier("beside.title")
-                (author ?? Text(series.authorLine ?? " ")).foregroundStyle(.tint)
+                if credits.isEmpty { Text(series.authorLine ?? " ").foregroundStyle(.tint) } else { MacAuthors(credits: credits, show: show) }
                 Group {
                     Text(kind.isEmpty ? " " : kind)
                     Text(read.isEmpty ? " " : read).accessibilityIdentifier("beside.read")
@@ -153,12 +160,13 @@ private struct PanelHead: View {
                 .accessibilityLabel("Cover")
                 .accessibilityHint("Shows the cover larger")
                 .accessibilityIdentifier("beside.cover")
+                .seriesMenu(series, title: [series.title]) { MacGoToSeries(series: series) }
                 .coverViewer(isPresented: $showsCover, url: series.coverURL,
                              server: model.client(for: series.ref), title: series.title)
                 // The covers have the keys again.
                 .onChange(of: showsCover) { if !$1 { page.selection.tookKeys() } }
         } else {
-            image
+            image.seriesMenu(series, title: [series.title]) { MacGoToSeries(series: series) }
         }
     }
 }
@@ -251,12 +259,13 @@ extension SeriesDetailContent {
     var panelPage: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             if let panel {
-                PanelHead(page: panel, series: summary, author: authorLinks, kind: kind, read: readLine,
+                PanelHead(page: panel, series: summary, credits: detail?.credits ?? [], show: show, kind: kind, read: readLine,
                           server: model.state.server(series.ref.serverID)?.name, enlarges: true)
             }
             panelActions
             VStack(alignment: .leading, spacing: Space.m) {
-                if panelTab == .chapters, let detail, let lines = panel?.descriptionLines, lines > 0 {
+                if panelTab == .chapters, let detail, let height = panel?.aboutHeight,
+                   case let lines = DetailsBeside.descriptionLines(height: height, rows: shown(detail).chapters.count), lines > 0 {
                     PanelAbout(synopsis: plainSynopsis(detail), genres: detail.genres, lines: lines, more: { panelTab = .details }) {
                         show(.genre($0, serverID: series.ref.serverID))
                     }
@@ -287,26 +296,8 @@ extension SeriesDetailContent {
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
-            .onGeometryChange(for: Int.self) { DetailsBeside.descriptionLines(height: $0.size.height) } action: { panel?.descriptionLines = $0 }
+            .onGeometryChange(for: CGFloat.self) { ($0.size.height / 8).rounded(.down) * 8 } action: { panel?.aboutHeight = $0 }
         }
-        .environment(\.openURL, OpenURLAction { url in
-            guard let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first?.value else { return .systemAction }
-            show(.search(name))
-            return .handled
-        })
-    }
-
-    /// Each author a link to their series.
-    private var authorLinks: Text? {
-        guard let credits = detail?.credits, !credits.isEmpty else { return nil }
-        var names = AttributedString()
-        for name in credits.flatMap(\.names) {
-            if !names.characters.isEmpty { names += AttributedString(", ") }
-            var link = AttributedString(name)
-            link.link = Self.lookupURL(name)
-            names += link
-        }
-        return Text(names)
     }
 
     private var kind: String {
@@ -510,6 +501,7 @@ private struct PanelChapters: View {
             var content = content
             content.panel = nil
             page.openChapter = { [content] id in content.detail?.chapters.first { $0.id == id }.map { content.open($0) } }
+            page.chapterNumbered = { [chapters] in chapters.numbered($0)?.id }
         }
         // The covers have the keys again.
         .onDisappear { content.panel?.selection.tookKeys() }
@@ -536,7 +528,7 @@ private struct PanelChapterRow: View {
             let isSelected = page.chapters.isSelected(chapter.id)
             let download = content.downloadContext(chapter, detail: detail)
             HStack(spacing: Space.s) {
-                mark.frame(width: SeriesPageMetrics.hereRing)
+                ReadMark(state: chapter.readState)
                 Text(chapter.title)
                     .foregroundStyle(isSelected ? AppColor.onTintSoft : chapter.isRead ? .secondary : .primary)
                     .lineLimit(1) // full-text: tooltip
@@ -564,7 +556,7 @@ private struct PanelChapterRow: View {
             .contentShape(Rectangle())
             .opacity(download?.isAvailable == false ? 0.45 : 1)
             .help(chapter.title)
-            .contextMenu { menu(page) }
+            .contextMenu { menu(page).menuInk() }
             .environment(\.chapterDownload, download)
             .gesture(MacPress { page.chapters.press(chapter.id, $1) } released: { page.chapters.release() })
             .gesture(MacDoubleClick { content.open(chapter) })
@@ -629,7 +621,7 @@ private struct PanelChapterRow: View {
                          markPreviousRead: {
                              content.bulk(.read(detail.chapters(before: chapter).filter { !$0.isRead }, previous: true))
                          },
-                         prefix: "chapter.menu")
+                         prefix: "chapter.menu", read: { content.open(chapter) })
     }
 
     /// "32 p", or "13 of 32" on the one being read.
@@ -639,15 +631,5 @@ private struct PanelChapterRow: View {
         return chapter.isRead ? "" : "\(chapter.pageCount) p"
     }
 
-    @ViewBuilder private var mark: some View {
-        switch chapter.readState {
-        case .unread:
-            Circle().fill(AppColor.progressOnPage)
-                .frame(width: SeriesPageMetrics.unreadDot, height: SeriesPageMetrics.unreadDot)
-        case .inProgress(let page, let count):
-            ProgressRing(fraction: count.map { Double(page) / Double(max(1, $0)) } ?? 0, diameter: SeriesPageMetrics.hereRing)
-        case .read: Color.clear.frame(height: 1)
-        }
-    }
 }
 #endif

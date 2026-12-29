@@ -49,6 +49,16 @@ public struct SeriesProgressOverride: Equatable, Sendable {
                   chaptersRead: started > 0 ? whole + started : nil)
     }
 
+    /// Whether something was read, or came out, since `series` was listed, or
+    /// the listing said neither. A chapter that was only started isn't in a
+    /// listing that counts chapters.
+    public func isNews(for series: SeriesSummary) -> Bool {
+        if let read = series.pagesRead, series.pageCount != nil {
+            return pagesRead.map { $0 != read || pageCount != series.pageCount } ?? ((series.unreadChapters ?? unreadCount) != unreadCount)
+        }
+        return series.unreadCount != unreadCount || series.chapterCount != chapterCount
+    }
+
     /// `series` with this progress. A listing that reports pages keeps a
     /// page-based bar; one that reports chapters keeps a chapter count.
     public func applied(to series: SeriesSummary) -> SeriesSummary {
