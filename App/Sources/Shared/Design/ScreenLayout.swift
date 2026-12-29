@@ -94,6 +94,13 @@ extension Layout {
         CGFloat(IPadShellLayout.columnInset(available: Double(available), columnMax: Double(columnMax)))
     }
 
+    /// The side of a scrolled page on the reading column, and of its title; on
+    /// the Mac it's no wider than it has to be, so a narrow window keeps `margin`.
+    static func scrollInset(available: CGFloat, columnMax: CGFloat = IPadShellLayout.columnMax, margin: CGFloat) -> CGFloat {
+        Platform.isMac ? max(margin, ((available - columnMax) / 2).rounded(.down))
+            : iPadColumnInset(available: available, columnMax: columnMax)
+    }
+
     /// Where the content of the screen (or sheet) that `container` spans
     /// starts, in window coordinates: the container's leading edge, its
     /// leading safe-area inset, then `contentMargin`. `container` is the
@@ -116,10 +123,8 @@ extension Layout {
         // narrower than its window.
         if onReadingColumn, usesIPadShell(sizeClass: sizeClass),
            let window = container.window, container.bounds.width >= window.bounds.width - 1 {
-            // The Mac's page starts at its margin in a narrow window (`scrollInset`).
-            let side = Platform.isMac ? max(contentMargin(width: available, sizeClass: sizeClass), ((available - IPadShellLayout.columnMax) / 2).rounded(.down))
-                : iPadColumnInset(available: available)
-            return leadingEdge + insets.left + side
+            return leadingEdge + insets.left
+                + scrollInset(available: available, margin: contentMargin(width: available, sizeClass: sizeClass))
         }
         return leadingEdge + insets.left
             + mirroredInset(leading: insets.left, trailing: insets.right, sizeClass: sizeClass)
@@ -317,7 +322,7 @@ private struct RuledMargins: ViewModifier {
         case .readingScroll(let elsewhere, let columnMax):
             // One view at every width: a branch would rebuild the page, back
             // at its top, when a phone unfolds or turns or a window resizes.
-            let side = onIPadColumn ? scrollInset(columnMax, margin: margin) : nil
+            let side = onIPadColumn ? Layout.scrollInset(available: room.available, columnMax: columnMax, margin: margin) : nil
             content
                 .pageScrollIndicatorHidden()
                 .safeAreaPadding(.leading, side ?? margin + mirrored)
@@ -330,13 +335,6 @@ private struct RuledMargins: ViewModifier {
     /// insets).
     private var onIPadColumn: Bool {
         Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= (pageWidth ?? wholeWindow) - 1
-    }
-
-    /// The reading column's side; on the Mac it's no narrower than it has to
-    /// be, so the page starts under its title.
-    private func scrollInset(_ columnMax: CGFloat, margin: CGFloat) -> CGFloat {
-        Platform.isMac ? max(margin, ((room.available - columnMax) / 2).rounded(.down))
-            : Layout.iPadColumnInset(available: room.available, columnMax: columnMax)
     }
 
     /// A wide settings page on the Mac (Add Server from Welcome): the cards sit
@@ -355,7 +353,7 @@ private struct RuledMargins: ViewModifier {
         case .readingForm:
             onIPadColumn ? Layout.iPadColumnInset(available: room.available) : settingsInset ?? margin + mirrored
         case .readingScroll(_, let columnMax):
-            onIPadColumn ? scrollInset(columnMax, margin: margin) : margin + mirrored
+            onIPadColumn ? Layout.scrollInset(available: room.available, columnMax: columnMax, margin: margin) : margin + mirrored
         default:
             margin + mirrored
         }
