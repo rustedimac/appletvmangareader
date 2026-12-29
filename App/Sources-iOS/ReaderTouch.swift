@@ -943,6 +943,8 @@ struct ReaderPageBar: View {
     @State private var dragging: Double?
 
     private var pagesOpen: Bool { session.isMenuPresented && session.overlay == .scrubber }
+    /// Not on a chapter's cards, which have this bar on the Mac.
+    private var canPlay: Bool { session.edge == nil || session.autoTurnCarriesOn }
 
     var body: some View {
         let count = max(1, session.pageCount)
@@ -966,7 +968,8 @@ struct ReaderPageBar: View {
                             .contentShape(Rectangle())
                             .hoverFill(Circle())
                     }
-                    .disabled(session.edge != nil && !session.autoTurnCarriesOn) // the Mac's cards
+                    .disabled(!canPlay)
+                    .opacity(canPlay ? 1 : 0.3) // as the bar's other buttons
                     .accessibilityLabel(playing ? "Pause" : (session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"))
                     .accessibilityIdentifier("reader.chrome.play")
                     if !isInWindow {
