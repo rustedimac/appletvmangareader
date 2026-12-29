@@ -26,6 +26,9 @@ extension BookWebSection {
             (groups[h.color] = groups[h.color] || []).push(atoRange(R, h.start, h.end));
         }
         for (const c in groups) CSS.highlights.set('ato-hl-' + c, new Highlight(...groups[c]));
+        // WebKit doesn't draw the page again where a mark was taken away.
+        document.body.style.opacity = 0.999;
+        requestAnimationFrame(() => requestAnimationFrame(() => { document.body.style.opacity = ''; }));
         """, arguments: ["list": list], in: nil, in: .defaultClient, completionHandler: nil)
     }
 
