@@ -325,7 +325,7 @@ private struct MacSettingsTitle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(BrowseBar(title: title, alwaysTitled: true, actionCount: 0, showsActions: false, actions: EmptyView(),
-                                center: Optional<EmptyView>.none, largeTitle: true, goBack: { dismiss() }))
+                                center: Optional<EmptyView>.none, largeTitle: true, goBack: { MacServerSettings.shared.leave { dismiss() } }))
             .navigationBarBackButtonHidden()
     }
 }

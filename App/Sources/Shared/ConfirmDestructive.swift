@@ -35,7 +35,10 @@ extension View {
     /// Cancel's. UIKit gave it to the first button where nothing else had the
     /// keys, as in Settings, and to the page under the question elsewhere.
     /// SwiftUI's alert takes no shortcut.
-    func returnCancels(_ isPresented: Bool) -> some View {
+    func returnCancels(_ isPresented: Bool) -> some View { returnPresses(.cancel, isPresented) }
+
+    /// The first button of this kind, or Cancel without one.
+    func returnPresses(_ button: UIAlertAction.Style, _ isPresented: Bool) -> some View {
         #if targetEnvironment(macCatalyst)
         onChange(of: isPresented) { _, isUp in
             guard isUp else { return }
@@ -44,7 +47,7 @@ extension View {
                 for _ in 0..<20 {
                     try? await Task.sleep(for: .milliseconds(20))
                     guard let alert = UIAlertController.newQuestion else { continue }
-                    return await alert.takeKeys()
+                    return await alert.takeKeys(for: button)
                 }
             }
         }
@@ -58,8 +61,8 @@ extension View {
 private extension UIAlertController {
     /// Until it's answered. Asked here: the page that asked may be gone by then,
     /// with the server it showed.
-    func takeKeys() async {
-        preferredAction = actions.first { $0.style == .cancel }
+    func takeKeys(for button: UIAlertAction.Style) async {
+        preferredAction = actions.first { $0.style == button } ?? actions.first { $0.style == .cancel }
         weak var before = UIResponder.withTheKeys
         before?.resignFirstResponder()
         MacFront.shared.questions += 1
