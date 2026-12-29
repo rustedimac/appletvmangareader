@@ -7,7 +7,7 @@ import MangaCore
 @MainActor @Observable
 final class MacProfiles {
     static let shared = MacProfiles()
-    /// The sidebar asks about ending the guest session, which `end` does.
+    /// The main window asks about ending the guest session, which `end` does.
     var asks = false
     @ObservationIgnored private(set) var end: () -> Void = {}
 

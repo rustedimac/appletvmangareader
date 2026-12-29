@@ -492,7 +492,7 @@ struct ServerLibraryView: View {
             Button("Choose \(server.kind.categoryNoun)…") { menuRoute = .chooseCategories }
                 .accessibilityIdentifier("library.chooseCategories")
             if !model.isGuest {
-                Button(server.kind == .folder ? "Folder Settings…" : "Server Settings…") { menuRoute = .settings }
+                Button(server.kind == .folder ? "Folder Settings…" : "Server Settings…") { MacServerSettings.shared.open(server.id, openWindow) }
                     .accessibilityIdentifier("library.serverSettings")
             }
             Button("Library Defaults…") {
@@ -550,6 +550,16 @@ struct ServerLibraryView: View {
     }
     #endif
 
+    /// From the message that a sign-in is missing; none for a guest.
+    private var settingsLink: AnyView? {
+        guard !model.isGuest else { return nil }
+        #if targetEnvironment(macCatalyst)
+        return AnyView(Button("Server Settings") { MacServerSettings.shared.open(server.id, openWindow) })
+        #else
+        return AnyView(NavigationLink("Server Settings") { ServerSettingsGate(server: server) })
+        #endif
+    }
+
     private func scrollContent(_ proxy: ScrollViewProxy) -> some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.m)) {
@@ -577,7 +587,7 @@ struct ServerLibraryView: View {
                 if let signInIssue, errorMessage != nil {
                     BrowseMessage(title: signInIssue.title, message: signInIssue.message,
                                   systemImage: signInIssue.systemImage,
-                                  link: model.isGuest ? nil : AnyView(NavigationLink("Server Settings") { ServerSettingsGate(server: server) }))
+                                  link: settingsLink)
                 } else if let errorMessage {
                     BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
                                   systemImage: "wifi.exclamationmark") { Task { await load() } }

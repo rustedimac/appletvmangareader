@@ -75,6 +75,11 @@ final class MacServerSettings {
     /// A server's page has something not saved: it asks, then goes on.
     fileprivate(set) var asksToSave: ((_ then: @escaping () -> Void) -> Void)?
 
+    func open(_ server: ServerConfig.ID, _ openWindow: OpenWindowAction) {
+        request = .init(server: server)
+        openWindow(id: MacWindow.settings, value: MacWindow.settings)
+    }
+
     func leave(_ go: @escaping () -> Void) {
         if let asksToSave { asksToSave(go) } else { go() }
     }

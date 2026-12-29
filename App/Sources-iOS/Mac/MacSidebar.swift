@@ -117,10 +117,6 @@ struct MacSidebar: View {
             return .handled
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { MacProfileRow() }
-        .background {
-            Color.clear.accessibilityHidden(true)
-                .confirmGuestEnd(isPresented: Binding(get: { MacProfiles.shared.asks }, set: { MacProfiles.shared.asks = $0 })) { MacProfiles.shared.end() }
-        }
         .deleteListAlert($deleting)
         .background { Color.clear.accessibilityHidden(true).modifier(MacPageAlerts(page: downloading)) }
         .background {
@@ -313,10 +309,7 @@ struct MacServerMenuItems: View {
         }
     }
 
-    private func openSettings() {
-        MacServerSettings.shared.request = .init(server: server.id)
-        openWindow(id: MacWindow.settings, value: MacWindow.settings)
-    }
+    private func openSettings() { MacServerSettings.shared.open(server.id, openWindow) }
 }
 
 /// A right-click menu for a section's header, where the list shows no `contextMenu`.
