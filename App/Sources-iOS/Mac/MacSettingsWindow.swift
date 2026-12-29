@@ -98,13 +98,8 @@ struct MacAsksToSave: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: isChanged) {
-                guard isMacSettings else { return }
-                MacServerSettings.shared.asksToSave = !isChanged ? nil : {
-                    goOn = $0
-                    asks = true
-                }
-            }
+            .onChange(of: isChanged) { watch() }
+            .onAppear(perform: watch) // back from a page over it
             .onDisappear { if isMacSettings { MacServerSettings.shared.asksToSave = nil } }
             .alert(isNew ? "Add this server?" : "Save changes to this server?", isPresented: $asks) {
                 if canSave { Button(isNew ? "Add Server" : "Save") { save(leave) } } // save-button-ok: the server form's question
@@ -112,6 +107,14 @@ struct MacAsksToSave: ViewModifier {
                 Button("Cancel", role: .cancel) {}
             }
             .returnPresses(.default, asks)
+    }
+
+    private func watch() {
+        guard isMacSettings else { return }
+        MacServerSettings.shared.asksToSave = !isChanged ? nil : {
+            goOn = $0
+            asks = true
+        }
     }
 
     private func leave() {
@@ -246,6 +249,8 @@ struct MacSettingsWindow: View {
             MacServerSettings.shared.request = nil
             // One half filled in stays.
             if request.addsServer, addsServer { return showsDiagnostics = false }
+            // Nor is the page left that's open already.
+            if page == .servers, let asked = request.server, asked == server { return }
             leave { take(request) }
         }
         // "Who's reading?" picks whose settings these are. It's in the main
@@ -328,6 +333,7 @@ struct MacSettingsWindow: View {
 
     /// Not `dismissWindow`: it does nothing while this is the only window.
     private func close() {
+        MacServerSettings.shared.asksToSave = nil // its page may not hear of it
         if let session { UIApplication.shared.requestSceneSessionDestruction(session, options: nil) }
     }
 }

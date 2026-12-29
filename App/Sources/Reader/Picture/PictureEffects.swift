@@ -90,6 +90,8 @@ final class PictureProcessor: @unchecked Sendable {
 
     struct Request: Hashable {
         var url: URL
+        /// The picture it's made from: loaded again larger, it's another one.
+        var decoded: PageSize
         var targetPixels: PageSize
         var tone: PictureTone = .original
         var denoise: PictureDenoise = .off
@@ -97,7 +99,7 @@ final class PictureProcessor: @unchecked Sendable {
         var upscale: Bool
 
         var key: NSString {
-            "\(url.absoluteString)|\(Int(targetPixels.width))x\(Int(targetPixels.height))|\(tone.rawValue)|\(denoise.rawValue)|\(sharpen.rawValue)|\(upscale)" as NSString
+            "\(url.absoluteString)|\(Int(decoded.width))|\(Int(targetPixels.width))x\(Int(targetPixels.height))|\(tone.rawValue)|\(denoise.rawValue)|\(sharpen.rawValue)|\(upscale)" as NSString
         }
     }
 
@@ -110,7 +112,7 @@ final class PictureProcessor: @unchecked Sendable {
         guard upscale || picture.sharpen != .off || picture.tone != .original || picture.denoise != .off else {
             return nil
         }
-        return Request(url: url, targetPixels: upscale ? frame : decoded, tone: picture.tone,
+        return Request(url: url, decoded: decoded, targetPixels: upscale ? frame : decoded, tone: picture.tone,
                        denoise: picture.denoise, sharpen: picture.sharpen, upscale: upscale)
     }
 
