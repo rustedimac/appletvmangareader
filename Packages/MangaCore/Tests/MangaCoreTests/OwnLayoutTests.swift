@@ -34,6 +34,30 @@ final class OwnLayoutTests: XCTestCase {
         XCTAssertEqual(saved(state)?.cropBorders, false)
     }
 
+    /// A series' layout is shared, also one that equals what the Mac starts
+    /// with: another change on the Mac mustn't take it from the iPad.
+    func testALayoutPickedOnAnotherDeviceStays() {
+        for (shared, own) in [(PageLayout.single, PageLayout.automatic), (.single, .double), (.double, .single), (.double, .automatic)] {
+            var state = AppState()
+            state.setDefaultReaderSettings(ReaderSettings(layout: shared), profile: profile)
+            func onIPad() -> ReaderSettings { state.readerSettings(for: manga, profile: profile) }
+            func onMac() -> ReaderSettings { state.readerSettings(for: manga, profile: profile, layout: .automatic) }
+            state.recordReaderSettingsChange(from: onIPad(), to: onIPad().with(\.layout, own), for: manga, profile: profile)
+            state.recordReaderSettingsChange(from: onMac(), to: onMac().with(\.cropBorders, true), for: manga, profile: profile, layout: .automatic)
+            XCTAssertEqual(onIPad().layout, own)
+            XCTAssertEqual(onMac().layout, own)
+            XCTAssertTrue(onIPad().cropBorders)
+            // Set as Default and a reset leave the series' own settings alone.
+            state.setDefaultReaderSettings(onMac(), from: manga, profile: profile, keepsLayout: true)
+            state.setReaderDefaults(state.readerDefaults(profile: profile).resetting(.manga, layout: .automatic), profile: profile, keepsLayout: true)
+            XCTAssertEqual(onIPad().layout, own)
+            // Picking the Mac's default for the series gives its own up.
+            guard own != .automatic else { continue }
+            state.recordReaderSettingsChange(from: onMac(), to: onMac().with(\.layout, .automatic), for: manga, profile: profile, layout: .automatic)
+            XCTAssertEqual(onIPad().layout, shared)
+        }
+    }
+
     func testASeriesKeepsOnlyWhatWasPickedForIt() {
         var state = AppState()
         state.setDefaultReaderSettings(ReaderSettings(layout: .single), profile: profile)

@@ -109,6 +109,7 @@ public extension AppState {
     mutating func recordReaderSettingsChange(from old: ReaderSettings, to new: ReaderSettings,
                                              for series: SeriesSummary, profile: UUID, layout: PageLayout? = nil) {
         recordReaderSettingsChange(from: old, to: new, base: defaultReaderSettings(for: series, profile: profile, layout: layout),
+                                   ownLayout: layout != nil,
                                    for: series.ref, profile: profile)
     }
 

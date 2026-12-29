@@ -106,11 +106,16 @@ public struct ReaderSettingsOverride: Codable, Hashable, Sendable {
     /// in the session (the library's reading direction, the PDF rule, a
     /// Look Up language picked for this session) isn't saved unless the
     /// user changed it.
-    public func recording(from old: ReaderSettings, to new: ReaderSettings, base: ReaderSettings) -> ReaderSettingsOverride {
+    ///
+    /// `ownLayout`: `base` has this device's own page layout (the Mac's). The
+    /// series' layout may equal that one and still differ from the profile's,
+    /// so it's dropped only by an edit that changes it.
+    public func recording(from old: ReaderSettings, to new: ReaderSettings, base: ReaderSettings,
+                          ownLayout: Bool = false) -> ReaderSettingsOverride {
         let changed = Self.difference(Self.object(new), Self.object(old))
         var copy = self
         copy.fields = Self.merge(fields, changed)
-        return copy.pruned(against: base)
+        return copy.pruned(against: base, keeping: ownLayout && changed["layout"] == nil ? ["layout"] : [])
     }
 
     /// Without the settings that equal `base`'s, except `keeping`.
