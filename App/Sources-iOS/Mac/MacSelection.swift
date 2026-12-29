@@ -338,6 +338,8 @@ struct MacPageKeys: UIViewRepresentable {
 
         override var keyCommands: [UIKeyCommand]? {
             let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escape))
+            // The keys are the question's then (`returnCancels`).
+            guard !isUnderAnother else { return nil }
             guard keys?.hasCovers() == true else {
                 // Suggestions, or nothing found: it closes the search.
                 return MacPages.shared.front(MacSearch.self)?.words.isEmpty == false ? [escape] : nil
@@ -358,7 +360,7 @@ struct MacPageKeys: UIViewRepresentable {
 
         /// Letters go to a title, as in Finder; a space only within a word.
         override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-            guard let keys, keys.hasCovers() || keys.takesLetters, let key = presses.first?.key, key.characters.count == 1,
+            guard let keys, !isUnderAnother, keys.hasCovers() || keys.takesLetters, let key = presses.first?.key, key.characters.count == 1,
                   key.modifierFlags.isDisjoint(with: [.command, .control, .alternate]),
                   key.characters.unicodeScalars.allSatisfy(Self.letters.contains) else { return super.pressesBegan(presses, with: event) }
             keys.type(key.characters, self)
@@ -373,7 +375,7 @@ struct MacPageKeys: UIViewRepresentable {
         @objc private func remove() { keys?.delete() }
         override func selectAll(_ sender: Any?) { keys?.selectAll() }
         override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-            action == #selector(selectAll(_:)) || super.canPerformAction(action, withSender: sender)
+            action == #selector(selectAll(_:)) ? !isUnderAnother : super.canPerformAction(action, withSender: sender)
         }
 
         override func didMoveToWindow() {
@@ -386,10 +388,16 @@ struct MacPageKeys: UIViewRepresentable {
 
         private var page: UIViewController? { sequence(first: self as UIResponder, next: \.next).lazy.compactMap { $0 as? UIViewController }.first }
 
+        /// A question or a sheet is up. Not a popover: Return goes on in the page.
+        private var isUnderAnother: Bool {
+            page?.presentedViewController.map { $0.modalPresentationStyle != .popover } == true
+        }
+
         /// Not from a field being typed in: Search opens in its own.
         @objc func takeKeys() {
             DispatchQueue.main.async { [weak self] in
-                guard let self, let window, MacCommands.editedText(in: window) == nil else { return }
+                guard let self, let window, MacCommands.editedText(in: window) == nil,
+                      MacFront.shared.questions == 0 || !isUnderAnother else { return }
                 // The Word List has its rows' own beside the page's. A page that is
                 // leaving has them no more.
                 if keys?.hasCovers() != true, let other = UIResponder.withTheKeys as? KeyView, other.keys?.hasCovers() == true, other.page === page { return }

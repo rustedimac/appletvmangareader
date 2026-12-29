@@ -96,6 +96,7 @@ struct MacReaderReset: View {
                 } message: {
                     Text(message)
                 }
+                .returnCancels(confirms)
         }
     }
 

@@ -820,6 +820,7 @@ struct MacPageAlerts: ViewModifier {
             } message: { question in
                 if let message = question.message { Text(message) }
             }
+            .returnCancels(page.question?.role == .destructive)
             .selectionFailureAlert($page.failure)
     }
 }

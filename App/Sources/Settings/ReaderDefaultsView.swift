@@ -86,6 +86,7 @@ struct ReaderDefaultsView: View {
                     } message: {
                         Text("Series you changed yourself keep their own settings.")
                     }
+                    .returnCancels(confirmsReset)
             } footer: {
                 SettingsFooter(Self.resetHelp)
             }

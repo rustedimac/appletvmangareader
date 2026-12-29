@@ -20,7 +20,10 @@ final class MacFront {
     }
 
     /// A popover is its window's.
-    private(set) var window: Window?
+    var window: Window? { questions > 0 ? .other : front }
+    private var front: Window?
+    /// Questions that are up (`returnCancels`): the menus' keys don't go past one.
+    var questions = 0
     /// Saves the word Look Up shows in the main window; a reading window's is its own.
     var word: MacAction?
     @ObservationIgnored private var all: [(window: NSObject, id: UUID, is: Window)] = []
@@ -32,7 +35,7 @@ final class MacFront {
             MainActor.assumeIsolated {
                 guard let self, let key = note.object as? NSObject else { return }
                 self.key = key
-                if let known = self.all.first(where: { $0.window === key }) { self.window = known.is }
+                if let known = self.all.first(where: { $0.window === key }) { self.front = known.is }
             }
         }
     }
@@ -40,14 +43,14 @@ final class MacFront {
     fileprivate func opened(_ window: NSObject, _ id: UUID, as what: Window) {
         all.removeAll { $0.id == id }
         all.append((window, id, what))
-        if key === window { self.window = what }
+        if key === window { self.front = what }
     }
 
     fileprivate func closed(_ id: UUID) {
         guard let at = all.firstIndex(where: { $0.id == id }) else { return }
         let gone = all.remove(at: at).window
         // Another page has taken its place in the window, or none has.
-        if key === gone { window = all.last { $0.window === gone }?.is }
+        if key === gone { front = all.last { $0.window === gone }?.is }
     }
 }
 

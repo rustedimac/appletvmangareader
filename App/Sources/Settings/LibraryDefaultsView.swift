@@ -75,6 +75,7 @@ struct LibraryDefaultsView: View {
                 } message: {
                     Text("A library's own choices win over these. Filters need Kavita, Komga or Suwayomi.")
                 }
+                .returnCancels(confirmsReset)
             } footer: {
                 SettingsFooter("A library's own choices win over these. Filters need Kavita, Komga or Suwayomi.")
             }

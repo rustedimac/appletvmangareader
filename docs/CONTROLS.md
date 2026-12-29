@@ -473,6 +473,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | Delete, on a table | History, Bookmarks and Word List: remove the selected rows, with one Undo. Downloads: cancel what waits; the finished ones it asks about |
 | Arrows, ⇧ with an arrow | Move the selection by cover and by row, extend it; they work as soon as a page opens |
 | Return | Read the selected series, or the chapter selected beside the covers |
+| Return or Escape, while the app asks before removing something | Cancel; no other key does anything until it's answered |
 | Space, ⌘Y | Quick Look at the selected cover (File > Quick Look); the same keys or Esc close it, the arrows go on to the next cover |
 | ⌘A, Esc | Select all the line under the covers counts (loads the rest first; Esc or Stop ends that), none |
 | ⌥⌘← ⌥⌘→ | A library, Favorites or a list as covers, as a table (kept for each on this Mac) |

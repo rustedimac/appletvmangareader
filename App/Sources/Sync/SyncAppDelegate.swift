@@ -98,7 +98,7 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
         guard command.action == #selector(undoLast) else { return }
         let name = typed.map(\.undoActionName) ?? model?.undoCenter.name
         command.title = ["Undo", name ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
-        command.attributes = typed?.canUndo ?? (name != nil) ? [] : .disabled
+        command.attributes = MacFront.shared.questions == 0 && typed?.canUndo ?? (name != nil) ? [] : .disabled
     }
     #endif
 

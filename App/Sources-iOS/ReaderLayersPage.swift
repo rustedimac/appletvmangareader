@@ -116,6 +116,7 @@ struct ReaderLayersPage: View {
         } message: { _ in
             Text("Its ink on every page of this chapter is deleted. This can't be undone.")
         }
+        .returnCancels(deleting != nil || confirmsClear)
         .alert("\(clearTitle)?", isPresented: $confirmsClear) {
             Button(pages.count > 1 ? "Clear Pages" : "Clear Page", role: .destructive) {
                 annotations.clearActiveLayer(pages: pages)
