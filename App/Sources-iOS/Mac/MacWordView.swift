@@ -70,15 +70,15 @@ struct MacWordView: View {
                     .gesture(DragGesture(minimumDistance: 3).onChanged { _ in window?.drag() })
                     .accessibilityHidden(true)
                 stage(geo.size)
-                    .frame(width: geo.size.width, height: max(0, geo.size.height - Self.row))
-                    .padding(.bottom, Self.row)
+                    // A word only has to stay clear of the icons, which start lower.
+                    .modifier(AboveControls(row: isWord ? Self.row - 12 : Self.row))
                     .allowsHitTesting(false)
                 if isPointed || voiceOver {
                     controls(width: geo.size.width)
                         .frame(height: Self.row)
                 }
                 Rectangle()
-                    .fill(ink.opacity(0.45))
+                    .fill(settings.theme.isDark ? AppColor.progress : AppColor.progressOnPage)
                     .frame(width: geo.size.width * player.progress, height: 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityHidden(true)
@@ -92,6 +92,8 @@ struct MacWordView: View {
         .accessibilityIdentifier("wordByWord")
     }
 
+    private var isWord: Bool { if case .word? = player.item { !player.bySentence } else { false } }
+
     @ViewBuilder
     private func stage(_ size: CGSize) -> some View {
         switch player.item {
@@ -102,7 +104,9 @@ struct MacWordView: View {
                 // The room allows for a book font's wider letters at small sizes.
                 FocusWord(card: card, session: player.session, width: size.width * 0.88,
                           size: Self.wordSize(size), tick: 0.12, gap: 0, least: 8)
-                    .frame(width: size.width)
+                    // A box of the window's, not of the word: a long word is set
+                    // smaller, and would stand lower.
+                    .frame(width: size.width, height: max(0, min(size.height - Self.row, Self.wordSize(size) * 1.5)))
             }
         case .picture:
             if let picture = player.picture {
@@ -111,6 +115,7 @@ struct MacWordView: View {
                     .scaledToFit()
                     .opacity(settings.pictureBrightness)
                     .padding(.top, Space.s)
+                    .frame(maxHeight: max(0, size.height - Self.row)) // over the controls
                     .accessibilityLabel("Picture")
             } else {
                 ProgressView()
@@ -133,9 +138,8 @@ struct MacWordView: View {
             .font(Font(font))
             .lineSpacing(font.pointSize * Self.lineGap)
             .foregroundStyle(ink)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Self.edge)
-            .padding(.top, Space.m)
             .accessibilityIdentifier("wordByWord.sentence")
     }
 
@@ -207,6 +211,22 @@ struct MacWordView: View {
         .help(label)
         .accessibilityLabel(label)
         .accessibilityIdentifier("wordByWord.\(id)")
+    }
+}
+
+/// In the middle of the window, or as near it as keeps clear of the controls'
+/// row: the text stays where it is when they come.
+private struct AboveControls: ViewModifier {
+    let row: CGFloat
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        GeometryReader { geo in
+            content
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                // Taller than its room, it shows its beginning.
+                .position(x: geo.size.width / 2, y: max(height / 2, min(geo.size.height / 2, geo.size.height - row - height / 2)))
+        }
     }
 }
 

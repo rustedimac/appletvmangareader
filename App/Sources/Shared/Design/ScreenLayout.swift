@@ -116,7 +116,10 @@ extension Layout {
         // narrower than its window.
         if onReadingColumn, usesIPadShell(sizeClass: sizeClass),
            let window = container.window, container.bounds.width >= window.bounds.width - 1 {
-            return leadingEdge + insets.left + iPadColumnInset(available: available)
+            // The Mac's page starts at its margin in a narrow window (`scrollInset`).
+            let side = Platform.isMac ? max(contentMargin(width: available, sizeClass: sizeClass), ((available - IPadShellLayout.columnMax) / 2).rounded(.down))
+                : iPadColumnInset(available: available)
+            return leadingEdge + insets.left + side
         }
         return leadingEdge + insets.left
             + mirroredInset(leading: insets.left, trailing: insets.right, sizeClass: sizeClass)

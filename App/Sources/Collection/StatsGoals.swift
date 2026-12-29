@@ -26,10 +26,13 @@ extension AppModel {
 /// would be. Each card shows only when its goal is set (Settings > History
 /// and Stats > Reading Goals); with none there is nothing here. Plain:
 /// nothing takes focus on Apple TV.
-struct StatsGoals: View {
+struct StatsGoals<Tiles: View>: View {
     let daily: DailyGoalProgress?
     let yearly: YearlyGoalPace?
     let japanese: (pages: Int, goal: Int)?
+    /// The Mac's one row of cards: after today's, before the others.
+    var tileCount = 0
+    @ViewBuilder let tiles: Tiles
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -43,24 +46,33 @@ struct StatsGoals: View {
     }
 
     var body: some View {
-        if daily != nil || yearly != nil || japanese != nil {
-            // Side by side where there is room, one over the other on iPhone.
-            let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: StatsMetrics.gap))
-                : AnyLayout(VStackLayout(alignment: .leading, spacing: StatsMetrics.gap))
-            layout {
-                if let daily {
-                    ringCard(daily.fraction, value: "\(daily.minutes) of \(daily.goal) min", label: "Today's Goal", id: "daily")
-                }
-                if let japanese {
-                    ringCard(min(1, Double(japanese.pages) / Double(japanese.goal)),
-                             value: "\(japanese.pages) of \(japanese.goal)", label: "Japanese Pages Today", id: "japanese")
-                }
-                if let yearly { yearlyCard(yearly) }
+        if Tiles.self != EmptyView.self || daily != nil || yearly != nil || japanese != nil {
+            Group {
+                #if targetEnvironment(macCatalyst)
+                StatsTileGrid(count: tileCount + [daily != nil, japanese != nil, yearly != nil].filter { $0 }.count) { cards }
+                #else
+                // Side by side where there is room, one over the other on iPhone.
+                let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: StatsMetrics.gap))
+                    : AnyLayout(VStackLayout(alignment: .leading, spacing: StatsMetrics.gap))
+                layout { cards }
+                #endif
             }
-            .fixedSize(horizontal: false, vertical: Platform.isMac)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("stats.goals")
         }
+    }
+
+    @ViewBuilder
+    private var cards: some View {
+        if let daily {
+            ringCard(daily.fraction, value: "\(daily.minutes) of \(daily.goal) min", label: "Today's Goal", id: "daily")
+        }
+        tiles
+        if let japanese {
+            ringCard(min(1, Double(japanese.pages) / Double(japanese.goal)),
+                     value: "\(japanese.pages) of \(japanese.goal)", label: "Japanese Pages Today", id: "japanese")
+        }
+        if let yearly { yearlyCard(yearly) }
     }
 
     private func ringCard(_ fraction: Double, value: String, label: String, id: String) -> some View {
@@ -75,7 +87,11 @@ struct StatsGoals: View {
 
     private func yearlyCard(_ year: YearlyGoalPace) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            text(value: "\(year.chapters.formatted()) of \(year.goal.formatted())", label: Platform.isMac ? Self.paceLabel(year).replacingOccurrences(of: ", ", with: "\n") : Self.paceLabel(year))
+            let pace = Self.paceLabel(year), parts = pace.components(separatedBy: ", ")
+            text(value: "\(year.chapters.formatted()) of \(year.goal.formatted())", label: Platform.isMac ? parts[0] : pace)
+            if Platform.isMac, parts.count > 1 { // under the figure, which stands level with its neighbours'
+                Text(parts[1]).font(AppFont.ui(.callout)).foregroundStyle(.secondary).rowLines()
+            }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     TitleProgressBar(fraction: year.fraction)
@@ -103,17 +119,25 @@ struct StatsGoals: View {
     }
 
     private func text(value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: Space.xxs) {
+        let name = Text(label)
+            .font(AppFont.ui(.callout))
+            .foregroundStyle(.secondary)
+            .rowLines(2)
+        return VStack(alignment: .leading, spacing: Space.xxs) {
+            if Platform.isMac { name } // as on the tiles beside it
             Text(value)
                 .font(AppFont.numbers(.title2, weight: .semibold))
                 .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
-            Text(label)
-                .font(AppFont.ui(.callout))
-                .foregroundStyle(.secondary)
-                .rowLines(2)
+            if !Platform.isMac { name }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension StatsGoals where Tiles == EmptyView {
+    init(daily: DailyGoalProgress?, yearly: YearlyGoalPace?, japanese: (pages: Int, goal: Int)?) {
+        self.init(daily: daily, yearly: yearly, japanese: japanese) {}
     }
 }
 
@@ -122,7 +146,7 @@ private extension View {
         frame(maxWidth: .infinity, maxHeight: Platform.isMac ? .infinity : nil,
               alignment: Platform.isMac ? .topLeading : .leading)
             .padding(StatsMetrics.tilePadding)
-            .cardBackground()
+            .cardBackground(radius: Platform.isMac ? Radius.inner : Radius.card)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(identifier)
     }

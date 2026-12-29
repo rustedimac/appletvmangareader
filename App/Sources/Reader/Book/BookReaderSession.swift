@@ -1723,8 +1723,9 @@ extension BookReaderSession {
         guard loadState == .loaded, edge == nil, !isMenuPresented, panel == nil, note == nil, openHighlightID == nil,
               let web = currentWebSection, picture(at: point, in: view) == nil, link(at: point, in: view) == nil else { return false }
         let size = web.viewport
+        let line = BookPageGeometry.readableLine(layoutSettings, script: script, vertical: web.isVertical)
         let columns = BookPageGeometry.make(viewport: size, columns: layoutSettings.columns(width: size.width, height: size.height),
-                                            margins: settings.margins)
+                                            margins: settings.margins, line: line)
         let local = view.convert(point, to: web.webView)
         return columns.origins.contains { CGRect(origin: $0, size: columns.columnSize).contains(local) }
     }

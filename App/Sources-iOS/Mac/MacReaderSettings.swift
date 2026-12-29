@@ -22,6 +22,29 @@ struct MacReaderPartPicker: View {
     }
 }
 
+/// The Mac's switches on All Readers aren't in the profile, so a guest's
+/// changes to them would stay. They go with the guest, also when the app was
+/// quit meanwhile, which ends the session.
+@MainActor
+enum MacGuestSwitches {
+    private static let kept = "mac.beforeGuest"
+    private static let keys = [MacReadingWindowModel.clickTurnsKey, MacPageScroll.turnsPagesKey,
+                               MacReadingWindowModel.hidesPointerKey, MacReadingWindowModel.keepsSmallOnTopKey]
+
+    static func keep() {
+        let defaults = UserDefaults.standard
+        guard defaults.dictionary(forKey: kept) == nil else { return }
+        defaults.set(defaults.dictionaryWithValues(forKeys: keys).filter { !($0.value is NSNull) }, forKey: kept)
+    }
+
+    static func putBack() {
+        let defaults = UserDefaults.standard
+        guard let before = defaults.dictionary(forKey: kept) else { return }
+        for key in keys { defaults.set(before[key], forKey: key) }
+        defaults.removeObject(forKey: kept)
+    }
+}
+
 /// The last row of each part: puts back what that part shows, with Undo.
 struct MacReaderReset: View {
     let part: ReaderPart
@@ -86,7 +109,7 @@ struct MacReaderReset: View {
         let own = switch part {
         case .allReaders: "Look Up and preloading stay as they are."
         case .manga: "Page Layout is this Mac's own. Series you changed yourself keep their own settings."
-        case .pdf: "PDFs follow Manga again, left to right, until you change something here. Series you changed yourself keep their own settings."
+        case .pdf: "PDFs follow Manga again, left to right and except for Page Layout, until you change something here. Series you changed yourself keep their own settings."
         case .books: "Books you changed yourself keep their own settings."
         }
         return "Only what this page shows. It also resets your other devices that sync. " + own

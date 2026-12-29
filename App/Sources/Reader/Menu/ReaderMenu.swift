@@ -1179,6 +1179,11 @@ struct ReaderMenu: View {
         }
     }
 
+    /// Nothing to reset. A layout of the series' own can equal the default.
+    private func follows(_ mine: ReaderSettings) -> Bool {
+        settings == mine && model.state.profileData[model.activeProfile.id.uuidString]?.readerOverrides[session.series.ref.storageKey]?.layout == nil
+    }
+
     private func resetToDefault(_ mine: ReaderSettings) {
         session.updateSettings(mine)
         // Also a layout of the series' own that equals this device's.
@@ -1242,16 +1247,17 @@ struct ReaderMenu: View {
                     }
                         .focused($focus, equals: "makeDefault")
                         .accessibilityIdentifier("reader.menu.makeDefault")
+                        .disabled(profileDefault == settings)
                     Button { resetToDefault(profileDefault) } label: {
                         Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
                             .frame(minHeight: Size.minTarget)
                     }
                         .focused($focus, equals: "resetToDefault")
                         .accessibilityIdentifier("reader.menu.resetToDefault")
+                        .disabled(follows(profileDefault))
                 }
                 // Nothing to set or reset when this series already uses the
-                // default; greyed out rather than a tap that does nothing.
-                .disabled(profileDefault == settings)
+                // default: greyed out rather than a tap that does nothing.
                 .font(AppFont.ui(.callout))
             }
             #endif
@@ -1399,16 +1405,18 @@ struct ReaderMenu: View {
                     }
                     .accessibilityIdentifier("reader.menu.undoDefault")
                 }
-            } else if mine == settings {
+            } else if follows(mine) {
                 Text("These are your defaults.").foregroundStyle(.secondary).accessibilityIdentifier("reader.menu.isDefault")
             } else {
                 HStack(spacing: Space.xs) {
                     Text("For this series.").foregroundStyle(.secondary)
                     Button("Use My Defaults") { resetToDefault(mine) }
-                    .accessibilityIdentifier("reader.menu.resetToDefault")
+                        .accessibilityIdentifier("reader.menu.resetToDefault")
                 }
-                Button("Set as Default for Every \(defaultScope == "PDF" ? "PDF" : "Series")") { makeDefault() }
-                    .accessibilityIdentifier("reader.menu.makeDefault")
+                if mine != settings {
+                    Button("Set as Default for Every \(defaultScope == "PDF" ? "PDF" : "Series")") { makeDefault() }
+                        .accessibilityIdentifier("reader.menu.makeDefault")
+                }
             }
         }
         .font(TextStyle.detail)
@@ -1743,14 +1751,6 @@ private struct BookmarkListPane: View {
             }
             Button("Remove Bookmark", role: .destructive) { session.model.removeBookmark(bookmark, undoable: true) }
         }
-    }
-}
-
-extension AppModel {
-    /// The active profile's reader settings for series that have none of
-    /// their own.
-    var menuDefaultReaderSettings: ReaderSettings {
-        (state.profileData[activeProfile.id.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
     }
 }
 

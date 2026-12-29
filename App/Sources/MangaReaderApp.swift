@@ -19,6 +19,9 @@ struct MangaReaderApp: App {
         FolderBookmarks.install()
         PageTitleAppearance.install()
         #endif
+        #if targetEnvironment(macCatalyst)
+        MacGuestSwitches.putBack()
+        #endif
         _launch = State(initialValue: AppLaunch())
     }
 

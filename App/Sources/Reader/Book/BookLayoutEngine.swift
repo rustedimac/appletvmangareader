@@ -20,12 +20,36 @@ struct BookPageGeometry: Equatable {
 
     /// TV-safe margins: text never sits in the overscan band, and the
     /// bottom leaves room for the position line.
-    static func make(viewport: CGSize, columns: Int, margins: BookMargins = .normal) -> BookPageGeometry {
+    ///
+    /// `line`: the widest a line reads well (`readableLine`); the rest of a wide
+    /// window goes to the margins.
+    static func make(viewport: CGSize, columns: Int, margins: BookMargins = .normal, line: CGFloat = .infinity) -> BookPageGeometry {
         #if os(tvOS)
         return tv(viewport: viewport, columns: columns, margins: margins)
         #else
-        return touch(viewport: viewport, columns: columns, margins: margins)
+        return touch(viewport: viewport, columns: columns, margins: margins, line: line)
         #endif
+    }
+
+    /// `make`'s `line`: `BookLineLength.letters` in the book's own font and
+    /// size. The Mac only, and not for vertical text.
+    @MainActor static func readableLine(_ settings: BookSettings, script: BookScript, vertical: Bool) -> CGFloat {
+        guard Platform.isMac, !vertical else { return .infinity }
+        // Asked for at every move of the pointer.
+        if let last = lastLine, last.settings == settings, last.script == script { return last.line }
+        let line = measuredLine(settings, script: script)
+        lastLine = (settings, script, line)
+        return line
+    }
+
+    @MainActor private static var lastLine: (settings: BookSettings, script: BookScript, line: CGFloat)?
+
+    @MainActor private static func measuredLine(_ settings: BookSettings, script: BookScript) -> CGFloat {
+        let size = CGFloat(settings.fontSize) * textScale
+        guard !script.isCJK else { return size * BookLineLength.fullWidthLetters }
+        let sample = BookLineLength.sample as NSString
+        let font = BookFontLibrary.shared.font(for: script, settings: settings, size: size)
+        return sample.size(withAttributes: [.font: font]).width / CGFloat(sample.length) * BookLineLength.letters
     }
 
     /// iPhone and iPad: the side margin, growing with the screen. A phone
@@ -42,7 +66,7 @@ struct BookPageGeometry: Equatable {
 
     /// iPhone and iPad: two columns only when each is a comfortable line
     /// long, otherwise one column of at most 600 pt (Narrow 720, Wide 480).
-    private static func touch(viewport: CGSize, columns: Int, margins: BookMargins) -> BookPageGeometry {
+    private static func touch(viewport: CGSize, columns: Int, margins: BookMargins, line: CGFloat) -> BookPageGeometry {
         let horizontal = sideMargin(viewport: viewport, margins: margins)
         #if targetEnvironment(macCatalyst)
         // The bars have rows of their own, so these are only the page's margins.
@@ -69,12 +93,13 @@ struct BookPageGeometry: Equatable {
         let width2 = (viewport.width - gap * 2) / 2
         // Never on a phone: a column would start under the Dynamic Island.
         if columns >= 2, width2 >= minColumn, viewport.height >= 600 {
-            return BookPageGeometry(columnSize: CGSize(width: width2, height: height),
+            let width = min(width2, line * BookLineLength.share(margins)), gap = viewport.width / 2 - width
+            return BookPageGeometry(columnSize: CGSize(width: width, height: height),
                                     origins: [CGPoint(x: gap / 2, y: top),
-                                              CGPoint(x: gap / 2 + width2 + gap, y: top)])
+                                              CGPoint(x: gap / 2 + width + gap, y: top)])
         }
         // Normal is about 75 characters a line at the default size.
-        let width = min(usable, margins == .narrow ? 720 : margins == .wide ? 480 : 600)
+        let width = min(usable, margins == .narrow ? 720 : margins == .wide ? 480 : 600, line * BookLineLength.share(margins))
         return BookPageGeometry(columnSize: CGSize(width: width, height: height),
                                 origins: [CGPoint(x: floor((viewport.width - width) / 2), y: top)])
     }
@@ -386,7 +411,8 @@ enum BookLayoutEngine {
     static func layout(_ section: BookSection, settings: BookSettings, script: BookScript = .latin, viewport: CGSize,
                        images: [URL: UIImage], textKit2: Bool = usesTextKit2) -> BookSectionLayout {
         let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height),
-                                             margins: settings.margins)
+                                             margins: settings.margins,
+                                             line: BookPageGeometry.readableLine(settings, script: script, vertical: false))
         let (text, offsets) = attributedText(section, settings: settings, script: script, columnSize: geometry.columnSize,
                                              images: images)
         let storage = NSTextStorage(attributedString: text)
