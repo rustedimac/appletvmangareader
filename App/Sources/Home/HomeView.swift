@@ -22,6 +22,9 @@ import MangaCore
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.openWindow) private var openWindow
+    #endif
     /// The iPad menu's page-end room (0 without the menu).
     @Environment(\.ipadTabMenuClearance) private var menuClearance
     @State private var path = NavigationPath()
@@ -80,7 +83,11 @@ struct HomeView: View {
                 .accessibilityIdentifier("home.customize")
                 if showsProfileButton {
                     Button {
+                        #if targetEnvironment(macCatalyst)
+                        MacServerSettings.shared.leave(opening: openWindow) { model.openProfilePicker() }
+                        #else
                         model.openProfilePicker()
+                        #endif
                     } label: {
                         ProfileAvatarView(profile: model.activeProfile, size: Size.barAvatar)
                     }

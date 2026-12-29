@@ -2151,7 +2151,7 @@ private struct PageImageView: View {
             .task(id: LoadKey(url: session.page(index)?.url, target: images.targetSize,
                               crop: session.settings.cropBorders,
                               retry: session.pageRetryTokens[index] ?? 0)) { await load() }
-            .task(id: ProcessKey(loaded: loaded != nil, isStandIn: isStandIn, picture: session.shownPicture, pixels: framePixels)) {
+            .task(id: ProcessKey(decoded: loaded?.decodedSize, isStandIn: isStandIn, picture: session.shownPicture, pixels: framePixels)) {
                 await process()
             }
     }
@@ -2227,7 +2227,8 @@ private struct PageImageView: View {
     }
 
     private struct ProcessKey: Hashable {
-        var loaded: Bool
+        /// Loaded again larger, it's processed again.
+        var decoded: PageSize?
         var isStandIn: Bool
         var picture: PictureSettings
         var pixels: CGSize
