@@ -131,6 +131,11 @@ extension AppModel {
         update { $0.recordReaderSettingsChange(from: old, to: new, for: series, profile: profile, layout: layout) }
     }
 
+    func removeReaderSettings(for series: SeriesSummary) {
+        let profile = activeProfile.id
+        update { $0.removeReaderSettings(for: series.ref, profile: profile) }
+    }
+
     /// What "Reset to Default" in the reader goes back to.
     func libraryDefaultReaderSettings(for series: SeriesSummary) -> ReaderSettings {
         state.defaultReaderSettings(for: series, profile: activeProfile.id, layout: macLayout)

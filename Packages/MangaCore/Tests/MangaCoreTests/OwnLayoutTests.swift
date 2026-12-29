@@ -51,6 +51,10 @@ final class OwnLayoutTests: XCTestCase {
             state.setDefaultReaderSettings(onMac(), from: manga, profile: profile, keepsLayout: true)
             state.setReaderDefaults(state.readerDefaults(profile: profile).resetting(.manga, layout: .automatic), profile: profile, keepsLayout: true)
             XCTAssertEqual(onIPad().layout, own)
+            // Use My Defaults on the Mac clears all the series has.
+            var reset = state
+            reset.removeReaderSettings(for: manga.ref, profile: profile)
+            XCTAssertEqual(reset.readerSettings(for: manga, profile: profile).layout, shared)
             // Picking the Mac's default for the series gives its own up.
             guard own != .automatic else { continue }
             state.recordReaderSettingsChange(from: onMac(), to: onMac().with(\.layout, .automatic), for: manga, profile: profile, layout: .automatic)

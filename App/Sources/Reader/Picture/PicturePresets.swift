@@ -120,6 +120,9 @@ private struct PresetNamePrompt: ViewModifier {
 /// switch: holding a button down is a finger's gesture.
 struct CompareButton: View {
     let session: ReaderSession
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
 
     var body: some View {
         #if targetEnvironment(macCatalyst)
@@ -127,6 +130,8 @@ struct CompareButton: View {
             .accessibilityIdentifier("reader.menu.picture.compare")
             // A new choice shows at once.
             .onChange(of: session.settings.picture) { session.comparesOriginal = false }
+            // A closed panel only slides away and never disappears.
+            .onChange(of: window?.isOpen(.options)) { if $1 != true { session.comparesOriginal = false } }
             .onDisappear { session.comparesOriginal = false }
         #else
         // The press does the work (`PressReportingStyle`); letting go ends it.

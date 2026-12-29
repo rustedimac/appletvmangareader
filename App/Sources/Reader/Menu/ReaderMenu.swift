@@ -1398,7 +1398,12 @@ struct ReaderMenu: View {
             } else {
                 HStack(spacing: Space.xs) {
                     Text("For this series.").foregroundStyle(.secondary)
-                    Button("Use My Defaults") { session.updateSettings(mine) }.accessibilityIdentifier("reader.menu.resetToDefault")
+                    Button("Use My Defaults") {
+                        session.updateSettings(mine)
+                        // Also a layout of the series' own that looks like this Mac's.
+                        model.removeReaderSettings(for: session.series)
+                    }
+                    .accessibilityIdentifier("reader.menu.resetToDefault")
                 }
                 Button("Set as Default for Every \(defaultScope == "PDF" ? "PDF" : "Series")") { makeDefault() }
                     .accessibilityIdentifier("reader.menu.makeDefault")
