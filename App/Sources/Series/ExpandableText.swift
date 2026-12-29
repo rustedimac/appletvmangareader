@@ -61,7 +61,7 @@ struct ExpandableText: View {
                 .background { measurements }
                 .accessibilityIdentifier(identifier)
             if truncates {
-                Button(expanded ? "Less" : "More", action: onMore ?? toggle)
+                Button(action: onMore ?? toggle) { Text(expanded ? "Less" : "More").hoverFill(past: Space.xs) }
                     .buttonStyle(.plain)
                     .foregroundStyle(.tint)
                     .accessibilityIdentifier("\(identifier).more")

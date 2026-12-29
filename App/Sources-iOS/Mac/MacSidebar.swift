@@ -348,6 +348,7 @@ private struct MacSidebarHeader: View {
     let adds: String
     let isLit: Bool
     let add: (() -> Void)?
+    private static let add: CGFloat = 20
 
     var body: some View {
         HStack(spacing: 0) {
@@ -356,6 +357,9 @@ private struct MacSidebarHeader: View {
             if let add {
                 Button(action: add) {
                     Image(panelName: "plus").imageScale(.small)
+                        .frame(width: Self.add, height: Self.add)
+                        .hoverFill()
+                        .padding(.trailing, -Space.xs) // the glyph over the rows' counts
                         .frame(width: MacWindowMetrics.sidebarRow, height: MacWindowMetrics.sidebarRow, alignment: .trailing)
                         .contentShape(Rectangle())
                 }

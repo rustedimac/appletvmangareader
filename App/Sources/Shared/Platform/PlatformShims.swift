@@ -166,10 +166,11 @@ extension View {
 struct PressDimButtonStyle: ButtonStyle {
     /// How far the Mac's tint reaches past the sides.
     var past: CGFloat = Space.xs
+    /// Off where the whole row has it, with what stands beside the button.
+    var fills = true
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .hoverFill(past: past)
+        Group { if fills { configuration.label.hoverFill(past: past) } else { configuration.label } }
             .pressDim(configuration.isPressed, touch: 0.7)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
@@ -709,6 +710,7 @@ private struct BarTitleLabel: View {
             // As tall as its text also in a lower bar, like Home's mark.
             .fixedSize(horizontal: false, vertical: true)
             .contentShape(Rectangle())
+            .help(width > cap ? title : "")
             // Cut short: a tap shows the whole title, and only that (John,
             // 2026-12-24).
             .onTapGesture { if width > cap { showsWhole = true } }

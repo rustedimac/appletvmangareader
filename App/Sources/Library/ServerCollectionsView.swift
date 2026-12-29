@@ -137,6 +137,7 @@ private struct CollectionPoster: View {
         .accessibilityValue(collection.caption ?? "")
         .accessibilityIdentifier("collection.\(collection.collectionID)")
         #if targetEnvironment(macCatalyst)
+        .help(collection.title)
         .contextMenu {
             FullTextSection(collection.title, collection.caption)
             Button(action: open) { Label("Open", panelImage: collection.kind.symbolName) }
@@ -388,6 +389,7 @@ struct ReadingListView: View {
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton { open(entry) }
             #if targetEnvironment(macCatalyst)
+            .help("\(entry.title), \(entry.seriesTitle)")
             .seriesMenu(entry.seriesSummary, title: [entry.title, entry.seriesTitle]) { ownItems(entry) }
             #else
             .fullTextMenu(entry.title, entry.seriesTitle)

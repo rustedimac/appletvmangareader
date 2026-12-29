@@ -25,10 +25,15 @@ struct SeriesPanel: View {
                 } else {
                     SeriesDetailContent(series: series, panel: page)
                 }
-                Button("Go to Series") { page.openPage(series) }
-                    .font(TextStyle.detail)
-                    .foregroundStyle(.tint)
-                    .frame(maxWidth: .infinity, minHeight: SeriesPanelMetrics.footer)
+                Button { page.openPage(series) } label: {
+                    Text("Go to Series")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.tint)
+                        .frame(maxWidth: .infinity, minHeight: SeriesPanelMetrics.footer)
+                        .contentShape(Rectangle())
+                        .hoverFill(Rectangle())
+                }
+                    .buttonStyle(.plain)
                     .overlay(alignment: .top) { Divider() }
                     .accessibilityIdentifier("beside.openPage")
             } else {
@@ -124,7 +129,6 @@ private struct PanelHead: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(series.title)
                     .font(AppFont.title(.title2, for: series.title))
-                    .lineLimit(4) // full-text: tooltip
                     .fixedSize(horizontal: false, vertical: true)
                     .help(series.title)
                     .seriesMenu(series, title: [series.title]) { MacGoToSeries(series: series) }
@@ -260,7 +264,8 @@ extension SeriesDetailContent {
             }
             panelActions
             VStack(alignment: .leading, spacing: Space.m) {
-                if panelTab == .chapters, let detail, let lines = panel?.descriptionLines, lines > 0 {
+                if panelTab == .chapters, let detail, let height = panel?.aboutHeight,
+                   case let lines = DetailsBeside.descriptionLines(height: height, rows: shown(detail).chapters.count), lines > 0 {
                     PanelAbout(synopsis: plainSynopsis(detail), genres: detail.genres, lines: lines, more: { panelTab = .details }) {
                         show(.genre($0, serverID: series.ref.serverID))
                     }
@@ -291,7 +296,7 @@ extension SeriesDetailContent {
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
-            .onGeometryChange(for: Int.self) { DetailsBeside.descriptionLines(height: $0.size.height) } action: { panel?.descriptionLines = $0 }
+            .onGeometryChange(for: CGFloat.self) { ($0.size.height / 8).rounded(.down) * 8 } action: { panel?.aboutHeight = $0 }
         }
     }
 

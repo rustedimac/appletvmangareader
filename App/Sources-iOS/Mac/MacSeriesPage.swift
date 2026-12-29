@@ -424,8 +424,9 @@ final class MacSeriesPage {
     var width: CGFloat = 0
     /// The details' width as the title row counts it, in steps as `barWidth`.
     var besideStep: CGFloat = 0
-    /// Kept from one series to the next, so a new one doesn't jump.
-    var descriptionLines = 0
+    /// The details' room under the buttons, in steps. Kept from one series to the
+    /// next, so a new one doesn't jump.
+    var aboutHeight: CGFloat = 0
 
     /// One after another, also from other pages: each starts from what the one
     /// before left, and the line at the bottom is about one.

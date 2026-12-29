@@ -36,7 +36,7 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
                 // header text (about 12 pt each side) without moving it:
                 // the page keeps the same gaps as the Chapters header.
                 header(count: bookmarks.count, collapsed: collapsed)
-                    .padding(.vertical, -Space.m)
+                    .padding(.vertical, Platform.isMac ? -Space.xs : -Space.m)
                 if !collapsed {
                     strip(bookmarks)
                         .transition(.opacity)
@@ -89,15 +89,16 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
                 Image(panelName: "chevron.right") // row-ok: a collapsible header's disclosure chevron, not navigation
                     .font(AppFont.ui(.caption, weight: .semibold))
                     .rotationEffect(.degrees(collapsed ? 0 : 90))
-                Spacer(minLength: 0)
+                if !Platform.isMac { Spacer(minLength: 0) }
             }
             .font(AppFont.ui(.callout, weight: .semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, RowCardMetrics.inset)
-            .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)
+            // The Mac: only the words, as the pointer's fill is.
+            .frame(maxWidth: Platform.isMac ? nil : .infinity, minHeight: Platform.isMac ? Size.icon : Size.minTarget, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressDimButtonStyle())
+        .buttonStyle(PressDimButtonStyle(past: Platform.isMac ? Space.s : Space.xs))
         .accessibilityLabel("Bookmarks")
         .accessibilityValue(collapsed ? "Collapsed, \(count) \(count == 1 ? "bookmark" : "bookmarks")" : "Expanded")
         .accessibilityHint(collapsed ? "Shows this series' bookmarks" : "Hides this series' bookmarks")

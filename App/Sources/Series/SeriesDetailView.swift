@@ -445,6 +445,9 @@ struct SeriesDetailContent: View {
                     if !isSplit { header }
                     chapterPart
                 }
+                // The Mac's rows light up past their text: the column cut that off.
+                .safeAreaPadding(.leading, isWide ? Space.s : 0) // margin-ok: taken back on the next line
+                .padding(.leading, isWide ? -Space.s : 0)
                 // Not as they change: the window turns before the fold does,
                 // and the old layout then shows other chapters.
                 .onScrollPhaseChange { _, phase in
@@ -792,8 +795,9 @@ struct SeriesDetailContent: View {
             Text(summary.title)
                 .font(AppFont.title(Platform.isMac ? .title : .title2, for: summary.title))
                 .multilineTextAlignment(.leading)
-                .lineLimit(3) // full-text: tap shows the whole title above Search in App
+                .lineLimit(Platform.isMac ? nil : 3) // full-text: tap shows the whole title above Search in App
                 .fixedSize(horizontal: false, vertical: true)
+                .hoverFill(past: Space.xs)
         }
         .buttonStyle(.plain)
         .simultaneousGesture(SpatialTapGesture().onEnded { titleTap = $0.location })
@@ -861,7 +865,8 @@ struct SeriesDetailContent: View {
             #if os(iOS)
             // Just the server, small, until tapped: the whole line on
             // every series took too much room (John, 2026-12-21).
-            let collapsed = !showsPlacement && location != server.name
+            // The Mac has the room, and one click opens it.
+            let collapsed = !Platform.isMac && !showsPlacement && location != server.name
             #else
             let collapsed = false
             #endif
@@ -875,6 +880,7 @@ struct SeriesDetailContent: View {
                 Label(MetaLine.wrapping(collapsed ? server.name : location), panelImage: server.kind.symbolName)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
+                    .hoverFill(past: Space.xs)
             }
             #if os(iOS)
             // In the tint, like the author links on the line above.
@@ -1243,6 +1249,11 @@ struct SeriesDetailContent: View {
             ?? !(model.browsePreferences.chaptersOldestFirst || UITestingSeed.chaptersStartOldestFirst)
     }
 
+    #if os(iOS)
+    /// A square around an icon of the Chapters line, not its whole height.
+    private static let iconFill = EdgeInsets(top: Space.s, leading: 0, bottom: Space.s, trailing: 0)
+    #endif
+
     /// The chapter order, at the trailing end of the Chapters line, its
     /// glyph over the rows' download marks: one tap flips it, no menu
     /// (John, 2026-12-14). It looks and sits like the Chapter Layout switch
@@ -1262,6 +1273,7 @@ struct SeriesDetailContent: View {
                     .iconColumn()
                     .frame(minHeight: Size.minTarget)
                     .contentShape(Rectangle())
+                    .hoverFill(edge: Self.iconFill)
                 #endif
             }
             #if os(tvOS)
@@ -1627,6 +1639,7 @@ struct SeriesDetailContent: View {
                 .iconColumn()
                 .frame(minHeight: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(edge: Self.iconFill)
             #endif
         }
         #if os(iOS)
@@ -2210,6 +2223,7 @@ struct SeriesPrimaryButtonStyle: ButtonStyle {
                 .padding(.vertical, textSize.stacksRows ? Space.m : 0)
                 .frame(minWidth: Size.buttonMinWidth, minHeight: Size.minTarget)
                 .background(AppColor.tintFill, in: Capsule())
+                .hoverFill(Capsule())
                 .contentShape(Capsule())
                 .pressDim(isEnabled && configuration.isPressed, touch: 0.7)
                 .opacity(isEnabled ? 1 : 0.4)
@@ -2254,16 +2268,19 @@ private struct ChapterRow: View {
         // row, full height and out to the row's edge
         // (`RowCardMetrics.trailingTarget`), the glyph at the row inset.
         // A row with no download control gives the title the full width.
-        if hasTrailingControl {
-            openButton
-                .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
-                .overlay(alignment: .trailing) {
-                    downloadControl
-                        .padding(.trailing, -RowCardMetrics.inset)
-                }
-        } else {
-            openButton
+        Group {
+            if hasTrailingControl {
+                openButton
+                    .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
+                    .overlay(alignment: .trailing) {
+                        downloadControl
+                            .padding(.trailing, -RowCardMetrics.inset)
+                    }
+            } else {
+                openButton
+            }
         }
+        .hoverFill(past: Space.s)
         #endif
     }
 
@@ -2375,7 +2392,7 @@ private struct ChapterRow: View {
                 #endif
             }
             #if os(iOS)
-            .buttonStyle(PressDimButtonStyle(past: Space.s))
+            .buttonStyle(PressDimButtonStyle(fills: false))
             // Offline, a chapter that isn't downloaded can't open.
             .disabled(download?.isAvailable == false)
             .opacity(download?.isAvailable == false ? 0.45 : 1)

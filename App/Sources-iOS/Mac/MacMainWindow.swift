@@ -349,17 +349,11 @@ struct MacSidebarRow: View {
             if let naming {
                 MacNameField(name: title, done: naming)
             } else {
-                Text(title).lineLimit(1) // full-text: tooltip
-                Spacer(minLength: 0)
-                Group {
-                    if let issue {
-                        Image(panelName: issue.systemImage).foregroundStyle(isLit ? color : issue.tint)
-                    } else if let count {
-                        Text(count, format: .number)
-                            .foregroundStyle(isSelected || isLit ? color : Color(uiColor: .supportingLabel))
-                    }
+                // Without room the number goes first, then the name's middle.
+                ViewThatFits(in: .horizontal) {
+                    words(showsCount: true)
+                    words(showsCount: false)
                 }
-                .font(TextStyle.badge)
             }
         }
         .foregroundStyle(color)
@@ -384,6 +378,22 @@ struct MacSidebarRow: View {
         .accessibilityActions { if let isOpen { Button(isOpen ? "Hide Libraries" : "Show Libraries", action: toggle) } }
     }
 
+    private func words(showsCount: Bool) -> some View {
+        HStack(spacing: 0) {
+            Text(title).lineLimit(1).truncationMode(.middle) // full-text: tooltip
+            Spacer(minLength: issue != nil || showsCount && count != nil ? Space.xs : 0)
+            Group {
+                if let issue {
+                    Image(panelName: issue.systemImage).foregroundStyle(isLit ? color : issue.tint)
+                } else if showsCount, let count {
+                    Text(count, format: .number)
+                        .foregroundStyle(isSelected || isLit ? color : Color(uiColor: .supportingLabel))
+                }
+            }
+            .font(TextStyle.badge)
+        }
+    }
+
     /// In the row's margin, so every icon keeps its place.
     private func arrow(_ isOpen: Bool) -> some View {
         Button(action: toggle) {
@@ -393,6 +403,7 @@ struct MacSidebarRow: View {
                 .rotationEffect(.degrees(isOpen ? 90 : 0))
                 .frame(width: Space.m, height: MacWindowMetrics.sidebarRow)
                 .contentShape(Rectangle())
+                .hoverFill(edge: EdgeInsets(top: 6, leading: -Space.xxs, bottom: 6, trailing: -Space.xxs))
         }
         .buttonStyle(.plain)
         .help(isOpen ? "Hide Libraries" : "Show Libraries")

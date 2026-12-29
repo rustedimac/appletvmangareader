@@ -331,6 +331,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: leading ? .leading : .center)
         .contentShape(Rectangle())
+        .help([title, subtitle].compactMap { $0 }.joined(separator: ", "))
         .onTapGesture { showsFullTitle = true }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reader.chrome.title")

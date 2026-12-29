@@ -164,6 +164,7 @@ struct StatsSeriesRow: View {
         // Apple TV: Play/Pause opens the reader, Select the series page.
         .playOpensReader(series)
         #if targetEnvironment(macCatalyst)
+        .help(title)
         .seriesMenu(series, title: hidesTitle ? [] : [title, detail]) { MacGoToSeries(series: series) }
         #else
         .fullTextMenu(title, detail)

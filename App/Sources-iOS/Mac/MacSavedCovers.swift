@@ -45,7 +45,8 @@ final class MacSavedCovers {
     /// Not known yet, or loaded here an hour ago: it may have been read elsewhere.
     private func isDue(_ ref: SeriesRef, _ model: AppModel) -> Bool {
         guard model.knowsProgress(of: ref) else { return true }
-        return loadedAt[.init(profile: model.activeProfile.id, series: ref)].map { $0.timeIntervalSinceNow < -3600 } ?? false
+        return loadedAt[.init(profile: model.activeProfile.id, series: ref)].map { $0.timeIntervalSinceNow < -3600 }
+            ?? !model.isFavorite(ref) // the sidebar checks those
     }
 }
 

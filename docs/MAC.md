@@ -99,6 +99,7 @@ code; this page lists only what differs.
 - A sidebar row draws its own fill (`MacSidebarRow`), the soft tint in front,
   behind and under a cover. The system's is the accent in front and grey
   elsewhere, and it replaces a `listRowBackground` once a row is picked.
+- The number in a sidebar row gives way first, then the name's middle.
 - The pointer tints what it's over: `hoverFill` in the shared button styles
   (rows, chips, posters, bar icons) and sidebar rows. A new control that isn't
   one of these styles needs it too. A pressed control dims to 0.6 (`pressDim`).
@@ -419,6 +420,10 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   book (Calibre, folders, PDFs). The series' cover stays otherwise.
 - `MacColumn.layout` has the columns' widths, for the header and the rows. In a
   narrow window the last columns go first.
+- A right-click on the headings sorts, and ticks the columns that show; the edge
+  between two drags. Both are kept by place in `MacTables`, on this Mac only. A name
+  has the room the others leave. A column that had something in it stays while more
+  rows load, and Last Read is there from the start on a server read from.
 - A header sorts with the page's own sort. One the server can't sort by is plain
   (`MacColumn.sortable(on:)`): never sort what's loaded so far. Recent words and
   playlists keep their order, so their headers are plain too.
@@ -437,7 +442,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   width for every page of covers on this Mac. The covers keep 440 pt, so a
   narrow page shows less without changing the width (`DetailsBeside`).
 - Over the chapters stand the first lines of the description and a line of
-  genres; they leave when the chapters would have fewer than six rows.
+  genres; they leave when the chapters would have fewer than six rows. A short
+  list of chapters leaves the description more lines.
 - A series behind the parental PIN shows what its cover shows, no more.
 
 ## Undo

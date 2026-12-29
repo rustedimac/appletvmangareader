@@ -218,6 +218,7 @@ struct ContinueReadingCard: View {
             .seriesMenu(series, title: [series.title, placeLine(card), serverName]) { removeItem }
             #if targetEnvironment(macCatalyst)
             .macSelectable(series)
+            .help(series.title)
             #endif
             if let route, let card {
                 // Over the label's hidden copy of the capsule, so the two
