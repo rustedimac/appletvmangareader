@@ -47,6 +47,26 @@ private struct MacAuthor: View {
     }
 }
 
+/// "Go to Chapter 241" on a series' page, while that row is out of view. Its own
+/// view: it follows the scrolling, not the page.
+struct MacGoToChapter: View {
+    let chapter: Chapter
+    @Binding var onScreen: Set<Chapter.ID>
+    let go: () -> Void
+
+    var body: some View {
+        if !onScreen.isEmpty, !onScreen.contains(chapter.id) {
+            Button(action: go) {
+                Text("Go to \(chapter.title)").lineLimit(1).hoverFill(past: Space.xs) // full-text: tooltip
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.tint)
+            .help("Go to \(chapter.title)")
+            .accessibilityIdentifier("series.goToChapter")
+        }
+    }
+}
+
 /// In the menu of whatever stands for a series away from its page.
 struct MacGoToSeries: View {
     @Environment(AppModel.self) private var model

@@ -19,6 +19,14 @@ public struct TypedWord: Sendable {
     }
 }
 
+public extension [Chapter] {
+    /// The one whose number is typed, or the volume in a series made of those.
+    func numbered(_ typed: String) -> Chapter? {
+        guard let number = Double(typed) else { return nil }
+        return first { $0.number == number } ?? first { $0.volume == number }
+    }
+}
+
 extension AlphabetIndex {
     /// Case, accents and leading quotes don't matter. Kana finds kanji titles by
     /// their reading, a Korean consonant the titles under it.

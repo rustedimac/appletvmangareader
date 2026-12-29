@@ -496,6 +496,7 @@ private struct PanelChapters: View {
             var content = content
             content.panel = nil
             page.openChapter = { [content] id in content.detail?.chapters.first { $0.id == id }.map { content.open($0) } }
+            page.chapterNumbered = { [chapters] in chapters.numbered($0)?.id }
         }
         // The covers have the keys again.
         .onDisappear { content.panel?.selection.tookKeys() }

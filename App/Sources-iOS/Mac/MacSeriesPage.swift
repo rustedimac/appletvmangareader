@@ -50,6 +50,7 @@ final class MacSeriesPage {
     /// The chapters beside the covers.
     let chapters = MacSelection<Chapter.ID>()
     @ObservationIgnored var openChapter: (Chapter.ID) -> Void = { _ in }
+    @ObservationIgnored var chapterNumbered: (String) -> Chapter.ID? = { _ in nil }
     /// The arrows, Return and Escape are the chapters': one was clicked last.
     @ObservationIgnored private var keysAtChapters = false
     /// How many series the page's grid has, for the line under it.
@@ -302,7 +303,11 @@ final class MacSeriesPage {
     func type(_ letters: String, _ view: UIView) {
         // A space that's in no word.
         guard let isNew = typed.type(letters, at: CACurrentMediaTime()) else { return look() }
-        if keysAtChapters { selection.tookKeys() }
+        if keysAtChapters {
+            // A number is a chapter's; letters go to the covers.
+            if Double(typed.text) != nil { return chapterNumbered(typed.text).map { chapters.pick($0, in: view) } ?? () }
+            selection.tookKeys()
+        }
         if let finder { return finder.find(typed.text, isNew, view) }
         selection.type(typed.text, isNew: isNew, titles: ordered.flatMap { id, block in
             zip(block.slots(id), block.series).map { (id: $0, title: $1.title) }

@@ -99,6 +99,17 @@ struct SeriesDetailContent: View {
     /// last scroll ended: what `page` goes back to when the phone folds or
     /// turns. Not read in `body`: they change as the page scrolls.
     @State private var visibleChapters: Set<Chapter.ID> = []
+    #if targetEnvironment(macCatalyst)
+    /// The page scrolls there next.
+    @State private var goesTo: Chapter.ID?
+    @State private var typed = TypedWord()
+
+    /// A chapter's number goes to it, as letters go to a cover.
+    private func typeNumber(_ letters: String, _: UIView) {
+        guard typed.type(letters, at: CACurrentMediaTime()) != nil, let detail else { return }
+        goesTo = shown(detail).chapters.numbered(typed.text)?.id
+    }
+    #endif
     @State private var place: Chapter.ID?
     private static let pageTop = "series.top"
     #endif
@@ -447,6 +458,18 @@ struct SeriesDetailContent: View {
                 // Once the new layout is there.
                 if let place { Task { proxy.scrollTo(place, anchor: .top) } }
             }
+            #if targetEnvironment(macCatalyst)
+            .onChange(of: goesTo) { _, chapter in
+                guard let chapter else { return }
+                goesTo = nil
+                withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut(duration: 0.25)) { proxy.scrollTo(chapter, anchor: .center) }
+            }
+            .background {
+                MacPageKeys(step: { _, _, _ in }, read: {}, clear: { _ = MacSearch.endInFront() }, selectAll: {}, delete: {}, type: typeNumber,
+                            secondary: { _, _ in }, hasCovers: { false }, takesLetters: true, turns: 0)
+                    .accessibilityHidden(true)
+            }
+            #endif
         }
         // Text with no font of its own (the author line, the location)
         // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
@@ -1434,6 +1457,9 @@ struct SeriesDetailContent: View {
                             .padding(.vertical, Space.m)
                         Spacer(minLength: 0)
                         HStack(spacing: Space.m) {
+                            #if targetEnvironment(macCatalyst)
+                            if let next = detail.continueAction?.chapter { MacGoToChapter(chapter: next, onScreen: $visibleChapters) { goesTo = next.id } }
+                            #endif
                             releaseMenu(all)
                             chapterLayoutSwitch
                             sortArrow
