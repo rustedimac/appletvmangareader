@@ -15,7 +15,7 @@ import MangaCore
 ///   right-to-left book's next chapter is to the left. It's a signpost, not
 ///   a button (John: the old Next button "doesn't really serve a purpose");
 ///   a swipe or a tap zone turns onto it, as from any page. VoiceOver can
-///   open it from the row.
+///   open it from the row. The Mac: a click on the row opens it.
 /// - After a series' last chapter in a list's Start Reading: "Next Series"
 ///   and the list's next series, turned onto the same way.
 /// - Nothing on the other side: "No more chapters" or "This is the first
@@ -124,7 +124,7 @@ struct ReaderChapterCard: View {
 
     private func neighbor(name: String, title: String, edge: ChapterEdge) -> some View {
         let side = session.settings.direction.screenSide(across: edge)
-        return HStack(spacing: Space.s) {
+        let row = HStack(spacing: Space.s) {
             if side == .left { arrow(side) }
             Text(name)
                 .font(TextStyle.fineDetail)
@@ -137,6 +137,17 @@ struct ReaderChapterCard: View {
             if side == .right { arrow(side) }
         }
         .frame(maxWidth: .infinity, minHeight: Size.minTarget)
+        return Group {
+            if Platform.isMac {
+                Button { open(edge) } label: { row.padding(.horizontal, Space.s).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    // As far from the card's sides as from its bottom, and concentric with it.
+                    .hoverFill(RoundedRectangle(cornerRadius: Radius.inner), edge: EdgeInsets(top: Space.xs, leading: 0, bottom: Space.xs, trailing: 0))
+                    .padding(.horizontal, -Space.s)
+            } else {
+                row
+            }
+        }
         .padding(.bottom, ReaderChapterCardMetrics.rowBottom)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name): \(title)")
@@ -179,6 +190,7 @@ struct ReaderChapterCard: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .hoverFill(Capsule())
         .accessibilityLabel("Keep Reading \(chapter.title)")
         .accessibilityHint("Stays in this series instead of moving on.")
         .accessibilityIdentifier("reader.transition.keepReading")
@@ -199,6 +211,7 @@ struct ReaderChapterCard: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .hoverFill(Capsule())
         .accessibilityLabel("Close Reader")
         .accessibilityIdentifier("reader.finished.close")
     }
