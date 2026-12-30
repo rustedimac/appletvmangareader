@@ -120,7 +120,10 @@ struct ReaderView: View {
     private var backdrop: Color { pageBackground.color(appIsDark: appIsDark) }
 
     private var pageBackground: ReaderBackground {
-        (session?.settings.background ?? model.readerSettings(for: series).background).resolved(appIsDark: appIsDark)
+        // The Mac: inverted pages are dark, and so is what's around them.
+        let settings = session?.settings ?? model.readerSettings(for: series)
+        if Platform.isMac, settings.background == .automatic, settings.picture.color == .inverted { return .black }
+        return settings.background.resolved(appIsDark: appIsDark)
     }
 
     private var imageReader: some View {

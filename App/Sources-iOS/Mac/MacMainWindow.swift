@@ -308,6 +308,12 @@ final class MacSeriesRequest {
     /// A series, or any other value the page's stack has a page for.
     func open<Page: Hashable>(_ page: Page, profile: Profile.ID) { asked = Asked(push: { $0.append(page) }, profile: profile) }
 
+    /// From a reading window: the main one comes to the front, or opens.
+    func open(_ series: SeriesSummary, profile: Profile.ID, _ openWindow: OpenWindowAction) {
+        openWindow(id: MacWindow.main, value: MacWindow.main)
+        open(series, profile: profile)
+    }
+
     /// Taken by the page that opens it, or let go.
     func clear() { asked = nil }
 }
@@ -377,6 +383,8 @@ struct MacSidebarRow: View {
         .gesture(MacPress(isShared: true) { _, keys in
             guard naming == nil, !keys.contains(.control) else { return }
             if isUnder { MacCommands.goToFirstPage() } else if isSelected { again() }
+        } released: {
+            if isSelected { MacPageKeys.KeyView.takeKeysAgain() } // the list took them, and nothing new appears
         })
         .background { MacRowDeselected(isOn: isUnder).accessibilityHidden(true) }
         .overlay(alignment: .leading) { if let isOpen { arrow(isOpen) } }

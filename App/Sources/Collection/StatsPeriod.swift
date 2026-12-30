@@ -132,7 +132,7 @@ struct StatsPeriodBar: View {
                         .font(AppFont.ui(.caption, weight: .semibold))
                         .rotationEffect(.degrees(showsMonths ? 180 : 0))
                 }
-                .hoverFill(past: Space.s)
+                .hoverFill(edge: EdgeInsets(top: -Space.xs, leading: -Space.s, bottom: -Space.xxs, trailing: -Space.s))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(title)

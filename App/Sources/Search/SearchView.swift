@@ -256,7 +256,7 @@ struct SearchView: View {
                 }
                 VStack(spacing: 0) {
                     ForEach(model.recentSearches) { entry in
-                        Button { open(entry) } label: { SearchRow(entry: entry, remove: { model.removeRecentSearch(entry.id) }).frame(minHeight: MacWindowMetrics.sidebarRow).hoverFill() }
+                        Button { open(entry) } label: { SearchRow(entry: entry, remove: { model.removeRecentSearch(entry.id) }).frame(minHeight: MacWindowMetrics.sidebarRow).hoverFill(past: Space.s) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("search.recent.\(entry.text)")
                     }
@@ -762,17 +762,35 @@ private struct SearchSuggestionsList: View {
     let pickTag: (SearchSuggestions.Tag) -> Void
     /// Rewrites the query with a picked operator.
     let complete: (String) -> Void
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSearch) private var field
+
+    /// As the rows are, for the arrows (`MacSearch.step`).
+    private var inOrder: [(id: String, open: () -> Void)] {
+        let filters = operators.items.map { item in (id: "operator.\(item.completion)", open: { complete(item.completion) }) }
+        return (operators.isValue ? filters : [])
+            + suggestions.titles.map { series in ("title.\(series.id)", { open(RecentSearch(kind: .series, text: series.title, series: series)) }) }
+            + suggestions.people.map { person in ("person.\(person.name)", { open(RecentSearch(kind: .person, text: person.name)) }) }
+            + suggestions.tags.map { tag in ("tag.\(tag.name)", { pickTag(tag) }) }
+            + (operators.isValue ? [] : filters)
+    }
+    #endif
 
     var body: some View {
-        List {
-            #if targetEnvironment(macCatalyst)
-            sections.listRowInsets(.vertical, Space.xs)
-            #else
-            sections
-            #endif
+        #if targetEnvironment(macCatalyst)
+        ScrollViewReader { rows in
+            List { sections.listRowInsets(.vertical, 0) }
+                .searchListStyle()
+                .onChange(of: field?.picked) { if let id = $1 { rows.scrollTo(id) } }
         }
-        .searchListStyle()
+        .onChange(of: inOrder.map(\.id), initial: true) { field?.suggested = inOrder }
+        .onDisappear { field?.suggested = [] }
         .accessibilityIdentifier("search.suggestions")
+        #else
+        List { sections }
+            .searchListStyle()
+            .accessibilityIdentifier("search.suggestions")
+        #endif
     }
 
     @ViewBuilder private var sections: some View {
@@ -804,6 +822,7 @@ private struct SearchSuggestionsList: View {
                 ForEach(suggestions.titles) { series in
                     let entry = RecentSearch(kind: .series, text: series.title, series: series)
                     Button { open(entry) } label: { SearchRow(entry: entry) }
+                        .macSuggestion("title.\(series.id)")
                         .accessibilityIdentifier("search.suggestion.title.\(series.title)")
                         .playOpensReader(series)
                 }
@@ -817,6 +836,7 @@ private struct SearchSuggestionsList: View {
                                   detail: MetaLine.join([person.roles.isEmpty ? "" : BrowseListView.roleLine(person.roles),
                                                          LibraryStats.seriesLabel(person.seriesCount)]))
                     }
+                    .macSuggestion("person.\(person.name)")
                     .accessibilityIdentifier("search.suggestion.person.\(person.name)")
                 }
             }
@@ -827,6 +847,7 @@ private struct SearchSuggestionsList: View {
                     Button { pickTag(tag) } label: {
                         SearchRow(entry: RecentSearch(kind: .tag, text: tag.name), detail: tag.kind.rowTitle)
                     }
+                    .macSuggestion("tag.\(tag.name)")
                     .accessibilityIdentifier("search.suggestion.tag.\(tag.name)")
                 }
             }
@@ -858,6 +879,7 @@ private struct SearchSuggestionsList: View {
                         #endif
                         .contentShape(Rectangle())
                     }
+                    .macSuggestion("operator.\(item.completion)")
                     .accessibilityIdentifier("search.operator.\(item.label)")
                 }
             }
@@ -866,6 +888,35 @@ private struct SearchSuggestionsList: View {
 }
 
 #if targetEnvironment(macCatalyst)
+private struct MacSuggestion: ViewModifier {
+    let id: String
+    @Environment(\.macSearch) private var field
+
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(Row(isPicked: field?.picked == id))
+            .listRowInsets(.horizontal, 0)
+            .accessibilityAddTraits(field?.picked == id ? .isSelected : [])
+            .id(id)
+    }
+
+    /// Around the button, or in the list's margins, it would light up without answering.
+    private struct Row: ButtonStyle {
+        let isPicked: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .opacity(configuration.isPressed ? 0.75 : 1)
+                .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow)
+                .padding(.horizontal, Space.s)
+                .background {
+                    if isPicked { RoundedRectangle(cornerRadius: Radius.small).fill(AppColor.tintSoft) }
+                }
+                .hoverFill()
+        }
+    }
+}
+
 /// A series has its own menu, the rest their whole text.
 private struct MacSearchRowMenu: ViewModifier {
     let entry: RecentSearch
@@ -977,6 +1028,16 @@ private extension Section where Parent == SearchHeader, Content: View, Footer ==
 }
 
 private extension View {
+    /// The Mac: a row of the suggestions, for the pointer and the arrows.
+    @ViewBuilder
+    func macSuggestion(_ id: String) -> some View {
+        #if targetEnvironment(macCatalyst)
+        modifier(MacSuggestion(id: id))
+        #else
+        self
+        #endif
+    }
+
     /// The recent and suggestion lists'.
     func searchListStyle() -> some View {
         #if targetEnvironment(macCatalyst)

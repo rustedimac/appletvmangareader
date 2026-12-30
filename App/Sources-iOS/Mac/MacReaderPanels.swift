@@ -436,12 +436,19 @@ private struct MacBookChapterList: View {
         ContentsList(current: current.map { "\($0)" }, isOpen: isOpen) {
             ForEach(session.manifest?.landmarkEntries ?? []) { entry in
                 ContentsRow(title: entry.title) { open(entry) }
+                    .contextMenu { menu(entry) }
             }
             ForEach(stops, id: \.index) { stop in
                 ContentsRow(title: stop.entry.title, level: stop.level, isCurrent: stop.index == current) { open(stop.entry) }
+                    .contextMenu { menu(stop.entry) }
                     .id("\(stop.index)")
             }
         }
+    }
+
+    @ViewBuilder private func menu(_ entry: BookTOCEntry) -> some View {
+        FullTextSection(entry.title)
+        Button { open(entry) } label: { Label("Go to Chapter", panelImage: "book") }
     }
 
     private func open(_ entry: BookTOCEntry) {

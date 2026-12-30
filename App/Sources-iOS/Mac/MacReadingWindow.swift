@@ -41,6 +41,13 @@ final class MacReaders {
         movedOn.remove(reading.series)
     }
 
+    /// nil: the window as it is, in front.
+    func open(_ reader: (some View)?, in reading: MacReading, _ openWindow: OpenWindowAction) {
+        if !isOpen(reading) { MacBridge.shared?.hideNextWindow() }
+        if let reader { show(AnyView(reader), in: reading) }
+        openWindow(id: MacWindow.reading, value: reading)
+    }
+
     func windowOpened(_ reading: MacReading) { open.insert(reading) }
 
     func windowClosed(_ reading: MacReading) {
@@ -67,12 +74,8 @@ struct MacReaderOpener<Item: OpensReader, Reader: View>: ViewModifier {
                 guard let item, let series = item.readerSeries else { return }
                 self.item = nil
                 let reading = MacReading(profile: item.readerProfile ?? model.activeProfile.id, series: series)
-                if !MacReaders.shared.isOpen(reading) { MacBridge.shared?.hideNextWindow() }
                 // The page behind may still offer where this window started.
-                if !(item.continues && MacReaders.shared.isShowing(reading)) {
-                    MacReaders.shared.show(AnyView(reader(item)), in: reading)
-                }
-                openWindow(id: MacWindow.reading, value: reading)
+                MacReaders.shared.open(item.continues && MacReaders.shared.isShowing(reading) ? nil : reader(item), in: reading, openWindow)
             }
             .onChange(of: MacReaders.shared.closed) { onDismiss?() }
     }
@@ -597,6 +600,7 @@ struct MacReadingWindow: View {
         // A small window reads as an iPhone does, a larger one as an iPad.
         .environment(\.horizontalSizeClass, window.isSmall ? .compact : .regular)
         .macFront(.reading(window))
+        .overlay(alignment: .bottom) { MacReaderUndo(window: window) }
         // Else the options beside the page name the window.
         .navigationTitle(window.title)
         .onContinuousHover(coordinateSpace: .global) { phase in
@@ -651,6 +655,18 @@ struct MacReadingWindow: View {
     }
 
     private func close() { window.closeWindow() }
+}
+
+/// What was removed here, with its Undo: the main window has it in its last line.
+private struct MacReaderUndo: View {
+    let window: MacReadingWindowModel
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if case .reading(let front) = MacFront.shared.window, front === window, !window.space.isWords, model.undoCenter.offersNotice {
+            UndoBar(clearance: window.isSmall ? 0 : ReaderBarMetrics.dockedHeight)
+        }
+    }
 }
 
 /// The reading spaces and Keep on Top, for the View menu and the reader's

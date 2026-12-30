@@ -105,3 +105,12 @@ public struct SearchSuggestions: Equatable, Sendable {
         return ([entry.name] + entry.aliases).contains { SearchMatch.fold($0) == SearchMatch.fold(query) }
     }
 }
+
+public extension SearchSuggestions {
+    /// The arrows over the rows on screen: down from none is the first, up from
+    /// the first is none again (the field), and the last stays.
+    static func step(_ by: Int, from picked: String?, in rows: [String]) -> String? {
+        let to = min((rows.firstIndex { $0 == picked } ?? -1) + by, rows.count - 1)
+        return to < 0 ? nil : rows[to]
+    }
+}

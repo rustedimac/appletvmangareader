@@ -165,7 +165,7 @@ struct StatsSeriesRow: View {
         .playOpensReader(series)
         #if targetEnvironment(macCatalyst)
         .help(title)
-        .seriesMenu(series, title: hidesTitle ? [] : [title, detail]) { MacGoToSeries(series: series) }
+        .seriesMenu(series, title: hidesTitle ? [] : [title, detail]) { MacSeriesPlaces(series: series) }
         #else
         .fullTextMenu(title, detail)
         #endif

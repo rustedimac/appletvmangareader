@@ -49,6 +49,10 @@ struct IOSServersPage: View {
         }
         .refreshable { await model.reloadHome() }
         #if targetEnvironment(macCatalyst)
+        // A saved server's login counts for all of them: "Connected" went until
+        // Home loaded again, which is in another window. Its own task: leaving this
+        // page doesn't stop it, Home has let go of its own load for it.
+        .task(id: model.contentKey) { if !model.home.isLoaded(model.contentKey) { Task { await model.reloadHome() } } }
         .confirmRemoval(of: removing, isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }))
         #endif
         .settingsPage("Servers", systemImage: "server.rack")

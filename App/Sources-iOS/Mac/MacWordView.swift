@@ -179,7 +179,7 @@ struct MacWordView: View {
                     player.togglePlay()
                 }
                 button("minus", "Slower", id: "slower") { player.step(-1) }
-                Text(verbatim: isNarrow ? "\(player.speed)" : "\(player.speed) wpm")
+                Text(verbatim: isNarrow ? player.speed.formatted() : "\(player.speed.formatted()) wpm")
                     .lineLimit(1) // full-text: fixed label
                     .frame(minWidth: isNarrow ? 30 : 62)
                     .accessibilityLabel("Speed")

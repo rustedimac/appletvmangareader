@@ -44,6 +44,8 @@ struct MacQuickLook: View {
             }
             .frame(width: pictureSize.width, height: pictureSize.height, alignment: .top)
             .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+            .contentShape(Rectangle())
+            .gesture(MacDoubleClick { page.read(series) })
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(series.title)
@@ -58,13 +60,22 @@ struct MacQuickLook: View {
                     Spacer(minLength: 0)
                 } else {
                     Group {
-                        if let author = series.authorLine { Text(author).lineLimit(1) } // full-text: the details have all of them
+                        if let detail, !detail.credits.isEmpty {
+                            MacAuthors(credits: detail.credits, show: open)
+                        } else if let author = series.authorLine {
+                            Text(author).lineLimit(1) // full-text: the details have all of them
+                        }
                         if !kind.isEmpty { Text(kind) }
                     }
                     .foregroundStyle(.secondary)
                     ScrollView {
-                        Text(SeriesDetailView.plainText(detail?.synopsis ?? ""))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .leading, spacing: Space.m) {
+                            Text(SeriesDetailView.plainText(detail?.synopsis ?? ""))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            if let genres = detail?.genres, !genres.isEmpty {
+                                TagChips(tags: genres) { open(.genre($0, serverID: series.ref.serverID)) }
+                            }
+                        }
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .padding(.vertical, Space.s)
@@ -114,6 +125,11 @@ struct MacQuickLook: View {
         .accessibilityLabel("Quick Look")
         .accessibilityIdentifier("quickLook")
         .task { await look() }
+    }
+
+    private func open(_ query: SeriesQuery) {
+        page.look()
+        MacSeriesRequest.shared.open(query, profile: model.activeProfile.id)
     }
 
     private var kind: String {

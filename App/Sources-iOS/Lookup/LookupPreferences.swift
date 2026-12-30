@@ -24,7 +24,7 @@ enum LookupHold {
     /// "0.8 seconds".
     static func label(_ seconds: Double) -> String {
         let text = seconds == seconds.rounded() ? String(Int(seconds)) : String(format: "%.1f", seconds)
-        return "\(text) seconds"
+        return seconds == 1 ? "1 second" : "\(text) seconds"
     }
 }
 

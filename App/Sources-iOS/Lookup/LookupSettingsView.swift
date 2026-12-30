@@ -30,7 +30,7 @@ struct LookupSettingsView: View {
             } header: {
                 SettingsHeader("Dictionary")
             } footer: {
-                Text("About 20 MB to download and 65 MB on this \(Platform.deviceName). Checks for a newer one once a month.")
+                Text("About 19 MB to download and 65 MB on this \(Platform.deviceName). Checks for a newer one once a month.")
                     .font(TextStyle.fineDetail)
             }
 
@@ -281,6 +281,9 @@ struct LookupChipColorsPage: View {
                 ForEach([LookupChipColors.partOfSpeech, .jlpt, .none]) { option in
                     Button { chipColors = option } label: { row(option) }
                         .buttonStyle(.plain)
+                        #if targetEnvironment(macCatalyst)
+                        .background { FormRowClick { chipColors = option } }
+                        #endif
                         .accessibilityIdentifier("chipColors.\(option.rawValue)")
                         .accessibilityAddTraits(chipColors == option ? .isSelected : [])
                 }

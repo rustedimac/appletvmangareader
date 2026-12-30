@@ -143,6 +143,14 @@ import AppKit
         }
     }
 
+    func onVerticalArrow(_ action: @escaping (_ isDown: Bool) -> Bool) {
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == 125 || event.keyCode == 126,
+                  event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift]) else { return event }
+            return action(event.keyCode == 125) ? nil : event
+        }
+    }
+
     /// In front of the window's own delegate, which gets everything else. A
     /// window doesn't keep its delegate: this does.
     private var closing: Closing?

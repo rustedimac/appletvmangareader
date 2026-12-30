@@ -102,6 +102,7 @@ struct SeriesDetailContent: View {
     #if targetEnvironment(macCatalyst)
     /// The page scrolls there next.
     @State private var goesTo: Chapter.ID?
+    @State private var wentToPlace = false
     @State private var typed = TypedWord()
 
     /// A chapter's number goes to it, as letters go to a cover.
@@ -277,7 +278,9 @@ struct SeriesDetailContent: View {
                 guard let detail else { return }
                 if shown.isRead { markSeriesUnread(detail) } else { markSeriesRead(detail) }
             }
-            macActions.download = { if let detail { model.downloads?.download(SeriesDownloadState.nextChoice, of: detail) } }
+            macActions.markUnread = { if let detail { markSeriesUnread(detail) } }
+            macActions.download = { choice in if let detail { model.downloads?.download(choice, of: detail) } }
+            macActions.deleteDownloads = { confirmsDeleteDownloads = true }
         }
         #endif
         .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref),
@@ -462,6 +465,15 @@ struct SeriesDetailContent: View {
                 if let place { Task { proxy.scrollTo(place, anchor: .top) } }
             }
             #if targetEnvironment(macCatalyst)
+            // A long list opens at the chapter to read, beside the header only:
+            // under it, that would go out of view.
+            .onChange(of: isSplit && detail != nil, initial: true) {
+                // Not once it was scrolled: a window made wider keeps its place. Nor
+                // with nothing read: newest first, chapter 1 is the last row.
+                guard $1, !wentToPlace, detail?.hasProgress == true, place == nil || place == Self.pageTop, let next = detail.map(shown)?.continueAction?.chapter else { return }
+                wentToPlace = true
+                if !next.isRead { Task { proxy.scrollTo(next.id, anchor: .center) } }
+            }
             .onChange(of: goesTo) { _, chapter in
                 guard let chapter else { return }
                 goesTo = nil
@@ -764,7 +776,7 @@ struct SeriesDetailContent: View {
             .accessibilityHint("Shows the cover larger")
             .accessibilityIdentifier("series.cover")
             #if targetEnvironment(macCatalyst)
-            .seriesMenu(summary, title: [summary.title])
+            .seriesMenu(summary, title: [summary.title]) { MacReadSeries(series: summary) }
             #endif
             .coverViewer(isPresented: $showsCover, url: summary.coverURL,
                          server: model.client(for: series.ref), title: summary.title)
@@ -814,7 +826,7 @@ struct SeriesDetailContent: View {
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
         #if targetEnvironment(macCatalyst)
-        .seriesMenu(summary, title: [summary.title])
+        .seriesMenu(summary, title: [summary.title]) { MacReadSeries(series: summary) }
         #endif
         #if targetEnvironment(macCatalyst)
         if let detail {
@@ -1183,7 +1195,18 @@ struct SeriesDetailContent: View {
             Button {
                 open(action.chapter, continues: !action.chapter.isRead) // Read Again starts over
             } label: {
-                Label(action.label, panelImage: "play.fill")
+                Group {
+                    if Platform.isMac {
+                        // Too narrow: the chapter matters, not the word before it.
+                        ViewThatFits(in: .horizontal) {
+                            Label(action.label, panelImage: "play.fill")
+                            Label(action.chapter.title, panelImage: "play.fill")
+                        }
+                        .help(action.label)
+                    } else {
+                        Label(action.label, panelImage: "play.fill")
+                    }
+                }
                     .rowLines()
                     #if os(iOS)
                     .frame(maxWidth: sizeClass == .compact || isSplit ? .infinity : nil)
@@ -1208,12 +1231,14 @@ struct SeriesDetailContent: View {
     @State private var macActions = MacSeriesActions()
 
     private var macShown: MacSeriesActions.Shown {
-        var shown = MacSeriesActions.Shown(count: 1, isFavorite: model.isFavorite(series.ref))
+        var shown = MacSeriesActions.Shown(count: 1, selected: [summary], isOnPage: true, isFavorite: model.isFavorite(series.ref),
+                                           hasDownloads: model.downloads?.entries(of: series.ref).isEmpty == false)
         guard let detail else { return shown }
         shown.isRead = detail.chapters.allSatisfy(\.isRead)
         shown.canMark = !detail.chapters.isEmpty
         if let downloads = model.downloads, downloads.canDownload, !isBooks, !downloads.isShowingSavedCopy(series.ref) {
-            shown.canDownload = SeriesDownloadState.nextChoice.chapters(in: detail).contains { !downloads.rowState(for: $0).isOnDevice }
+            shown.canDownload = detail.chapters.contains { !downloads.rowState(for: $0).isOnDevice }
+            shown.hasNext = SeriesDownloadState.nextChoice.chapters(in: detail).allSatisfy { downloads.rowState(for: $0).isOnDevice }
         }
         return shown
     }
@@ -1597,7 +1622,7 @@ struct SeriesDetailContent: View {
         let upToFirstUnread = detail.chapterIDsUpToFirstUnread
         return ChapterGrid(chapters: chapters) { chapter in
             ChapterTile(chapter: chapter, seriesTitle: summary.title, server: server, blurred: blurred,
-                        open: { open(chapter) },
+                        open: { click(chapter) },
                         menu: ChapterMenuItems(chapter: chapter, hasUnreadBefore: !upToFirstUnread.contains(chapter.id),
                                                markRead: { markOne(chapter, read: true) },
                                                markUnread: { markOne(chapter, read: false) },
@@ -1653,11 +1678,19 @@ struct SeriesDetailContent: View {
         .accessibilityIdentifier("series.chapterLayout")
     }
 
+    /// On the Mac a click with ⌘ or ⇧ picks.
+    private func click(_ chapter: Chapter) {
+        #if targetEnvironment(macCatalyst)
+        if chapterSelection.takes(chapter.id) { return }
+        #endif
+        open(chapter)
+    }
+
     private func chapterRow(_ chapter: Chapter, detail: SeriesDetail, showsGroups: Bool,
                             hasUnreadBefore: Bool) -> some View {
         let row = ChapterRow(chapter: chapter, seriesTitle: summary.title, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
                              hasUnreadBefore: hasUnreadBefore,
-                             open: { open(chapter) },
+                             open: { click(chapter) }, read: { open(chapter) },
                              markRead: { markOne(chapter, read: true) },
                              markUnread: { markOne(chapter, read: false) },
                              markPreviousRead: { bulk(.read(detail.chapters(before: chapter).filter { !$0.isRead }, previous: true)) },
@@ -2240,6 +2273,8 @@ private struct ChapterRow: View {
     /// Some chapter before this one is unread.
     let hasUnreadBefore: Bool
     let open: () -> Void
+    /// The menu's Read, which never picks.
+    let read: () -> Void
     let markRead: () -> Void
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
@@ -2458,7 +2493,7 @@ private struct ChapterRow: View {
     private func items(prefix: String) -> some View {
         ChapterMenuItems(chapter: chapter, hasUnreadBefore: hasUnreadBefore, markRead: markRead,
                          markUnread: markUnread, markPreviousRead: markPreviousRead, prefix: prefix,
-                         select: selectAction, read: open)
+                         select: selectAction, read: read)
     }
 
     /// The long-press menu's Select, where the page offers it.

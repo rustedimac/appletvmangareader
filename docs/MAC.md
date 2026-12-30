@@ -360,6 +360,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   (`MacSearch.here`). The line under the page says how many were found. A line
   under the title offers All Servers: the results every platform has, over the
   page. On Home, a series page and Stats the field searches all servers at once.
+- The arrows go through the suggestions while the field keeps the keys
+  (`MacSearch.step`); `MacBridge` hears them first, as a text field takes them.
 - Escape, Back, the cross or an emptied field bring the page back as it was: it
   stays under the results (`MacSearchHost`) with its scroll place and selection.
 - A library finds titles only, with its filter and its order, and asks its
@@ -382,7 +384,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - A grid, list or shelf says what it holds with `macBlock`, each cover is
   `macSelectable`. A slot is a block and a series: Home can show one series twice.
 - The rules are MangaCore's `PointerSelection`. iPhone's and iPad's Select mode
-  (`SelectionSession`) isn't used on the Mac.
+  (`SelectionSession`) isn't used on the Mac, but for the chapters of a series'
+  page, where a click opens one (`SelectionSession.takes`).
 - `MacPageKeys` is the page's first responder. It leaves the keys to a text field.
 - UIKit gives a right-click to no gesture: `MacBridge` tells of it before the menu
   opens (`onSecondaryPress`), and the page selects what's under it.

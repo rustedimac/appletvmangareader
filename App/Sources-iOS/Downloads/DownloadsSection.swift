@@ -316,11 +316,13 @@ struct MacDownloads: View {
                                      identifier: "downloads.\(line.id)") { column in
                             cell(column, line)
                         } extras: {
-                            if case .waiting(let entry, _) = line { DownloadQueueRow(entry: entry, part: .menu) }
+                            if case .waiting(let entry, _) = line { DownloadQueueRow(entry: entry, part: .menu) } else {
+                                Button(role: .destructive) { remove([line.id], waiting) } label: { Label("Delete Downloads", panelImage: "trash") }
+                            }
                         }
                     }
                     .macBlock((waiting + done).map(\.series), items: (waiting + done).map(\.id), isTable: true)
-                    .environment(\.macRows, MacRows(noun: ("download", "downloads"),
+                    .environment(\.macRows, MacRows(noun: waiting.isEmpty ? ("series", "series") : ("download", "downloads"),
                                                     remove: .init { _, items in remove(items, waiting) }))
                     if waiting.isEmpty, done.isEmpty { MacNoMatch(place: "Downloads") }
                 }

@@ -23,6 +23,8 @@ struct HoverFill<Fill: Shape>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Where it lights up it answers.
+            .contentShape(Reach(edge: edge))
             .overlay {
                 shape.fill(.primary)
                     .animation(.easeOut(duration: MacHover.duration)) {
@@ -32,6 +34,17 @@ struct HoverFill<Fill: Shape>: ViewModifier {
                     .allowsHitTesting(false)
             }
             .onHover { isOver = $0 }
+    }
+}
+
+/// A view and what its fill has past its sides.
+private struct Reach: Shape {
+    let edge: EdgeInsets
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX + min(0, edge.leading), y: rect.minY + min(0, edge.top),
+                    width: rect.width - min(0, edge.leading) - min(0, edge.trailing),
+                    height: rect.height - min(0, edge.top) - min(0, edge.bottom)))
     }
 }
 

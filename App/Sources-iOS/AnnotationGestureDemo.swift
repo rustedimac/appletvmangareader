@@ -59,6 +59,14 @@ struct AnnotationGestureDemo: View {
             DemoPage(motion: step.motion, still: reduceMotion || i != index)
                 .accessibilityHidden(true)
             card(step, at: i)
+            if Platform.isMac, i < steps.count - 1 {
+                // A click can't swipe to the next step, or down to close.
+                HStack(spacing: Space.m) {
+                    Button("Close", action: onClose).borderedButtonStyle()
+                    Button("Next") { withAnimation(reduceMotion ? nil : .default) { index = i + 1 } }.filledButtonStyle()
+                }
+                .frame(minHeight: Size.minTarget)
+            } else {
             Button("Got It", action: onClose)
                 .filledButtonStyle()
                 .frame(minHeight: Size.minTarget)
@@ -66,6 +74,7 @@ struct AnnotationGestureDemo: View {
                 .opacity(i == steps.count - 1 ? 1 : 0)
                 .accessibilityHidden(i != steps.count - 1)
                 .disabled(i != steps.count - 1)
+            }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Space.l)

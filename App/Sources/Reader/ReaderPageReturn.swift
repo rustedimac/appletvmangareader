@@ -144,6 +144,9 @@ struct ReaderReturnCapsule: View {
     let label: String
     let identifier: String
     let action: () -> Void
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
 
     var body: some View {
         HStack(spacing: 0) {
@@ -173,6 +176,9 @@ struct ReaderReturnCapsule: View {
         // edge sits on the page bar's.
         .modifier(ReaderBarSideInset())
         .padding(.bottom, ReaderBarMetrics.shapeGap)
+        #if targetEnvironment(macCatalyst)
+        .padding(.leading, window?.sides.leading ?? 0) // over the page, not Contents
+        #endif
         .transition(.opacity)
     }
 }

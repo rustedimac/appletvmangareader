@@ -40,6 +40,9 @@ import Foundation
     /// window's title, and the place from its top left.
     func onSecondaryPress(_ action: @escaping (String, CGPoint) -> Void)
 
+    /// The up or down arrow, before a text field takes it; true: it was used.
+    func onVerticalArrow(_ action: @escaping (_ isDown: Bool) -> Bool)
+
     /// The window stays when it's asked to close, by its button or ⌘W, and `ask`
     /// runs instead; nil lets it close again.
     func askBeforeClosing(_ window: NSObject, _ ask: (() -> Void)?)

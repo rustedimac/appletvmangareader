@@ -31,8 +31,8 @@ public enum MacColumn: String, Hashable, Sendable {
         switch self {
         case .number: 36
         case .title, .series: 200
-        case .word: 140
-        case .author, .server, .chapter, .new, .reading, .read: 120
+        case .word, .new: 140
+        case .author, .server, .chapter, .reading, .read: 120
         case .note, .meaning, .from: 140
         case .status: 160
         case .unread, .page: 72

@@ -867,22 +867,25 @@ struct ShelfHeader: View {
         row {
             #if targetEnvironment(macCatalyst)
             // The heading opens everything in the row.
-            if let onSeeAll {
-                Button(action: onSeeAll) {
-                    HStack(spacing: Space.xs) {
-                        text
-                        Image(panelName: "chevron.right").imageScale(.small) // row-ok: a link on a row header, not a list row
+            Group {
+                if let onSeeAll {
+                    Button(action: onSeeAll) {
+                        HStack(spacing: Space.xs) {
+                            text
+                            Image(panelName: "chevron.right").imageScale(.small) // row-ok: a link on a row header, not a list row
+                        }
+                        .foregroundStyle(isPointedAt ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .contentShape(Rectangle())
                     }
-                    .foregroundStyle(isPointedAt ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .onHover { isPointedAt = $0 }
+                    .accessibilityLabel("See All \(title)")
+                    .accessibilityIdentifier("shelf.seeAll.\(identifier)")
+                } else {
+                    text.foregroundStyle(.secondary).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .onHover { isPointedAt = $0 }
-                .accessibilityLabel("See All \(title)")
-                .accessibilityIdentifier("shelf.seeAll.\(identifier)")
-            } else {
-                text.foregroundStyle(.secondary)
             }
+            .modifier(MacHomeRowMenu(seeAll: onSeeAll))
             #else
             text.foregroundStyle(.secondary)
             #endif

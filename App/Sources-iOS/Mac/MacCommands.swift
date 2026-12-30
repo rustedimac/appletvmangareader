@@ -170,7 +170,9 @@ final class MacSeriesActions: MacPageActions {
     func letGo() {
         favorite = {}
         mark = {}
-        download = {}
+        markUnread = {}
+        download = { _ in }
+        deleteDownloads = {}
         toggleDetails = {}
         showTable = { _ in }
         stepCovers = { _ in }
@@ -181,10 +183,16 @@ final class MacSeriesActions: MacPageActions {
     struct Shown: Equatable {
         /// The series page's own, or how many covers are selected.
         var count = 0
+        var selected: [SeriesSummary] = []
+        /// Its own page.
+        var isOnPage = false
         var isFavorite = false
         var isRead = false
         var canMark = false
         var canDownload = false
+        /// On its own page: the next five are on this Mac already.
+        var hasNext = false
+        var hasDownloads = false
         /// The details beside the covers are shown; nil: this page has none.
         var details: Bool?
         /// The covers are a table; nil: this page has only covers.
@@ -196,7 +204,9 @@ final class MacSeriesActions: MacPageActions {
     var shown = Shown()
     @ObservationIgnored var favorite: () -> Void = {}
     @ObservationIgnored var mark: () -> Void = {}
-    @ObservationIgnored var download: () -> Void = {}
+    @ObservationIgnored var markUnread: () -> Void = {}
+    @ObservationIgnored var download: (DownloadChoice) -> Void = { _ in }
+    @ObservationIgnored var deleteDownloads: () -> Void = {}
     @ObservationIgnored var toggleDetails: () -> Void = {}
     @ObservationIgnored var showTable: (Bool) -> Void = { _ in }
     @ObservationIgnored var stepCovers: (_ bigger: Bool) -> Void = { _ in }
@@ -360,15 +370,43 @@ struct MacCommands: Commands {
                 .disabled(tab == nil || !MacPages.shared.canGoBack)
         }
         CommandMenu("Series") {
+            let shown = series?.shown
+            if let model {
+                let one = shown?.count == 1 ? shown?.selected.first : nil
+                Group {
+                    MacReadSeries(series: one)
+                    MacGoToSeries(series: shown?.isOnPage == true ? nil : one)
+                }
+                .environment(model)
+                .labelStyle(.titleOnly)
+            }
+            Divider()
             Button(series?.shown.isFavorite == true ? "Remove from Favorites" : "Add to Favorites") { series?.favorite() }
                 .macKey(.favorite)
                 .disabled(series == nil)
+            Menu("Add to List") {
+                if let model, let shown { AddSeriesToListItems(series: shown.selected).environment(model).labelStyle(.titleOnly) }
+            }
+            .disabled(series == nil)
+            Divider()
             Button(series?.shown.isRead == true ? "Mark \(series?.series ?? "") as Unread" : "Mark \(series?.series ?? "Series") as Read") { series?.mark() } // series-menu-ok: the menu bar
                 .macKey(.markRead)
                 .disabled(series?.shown.canMark != true)
-            Button("Download Next 5 Unread") { series?.download() }
+            // With some read and some not, the item above is the other one.
+            if shown?.isRead != true {
+                Button("Mark \(series?.series ?? "Series") as Unread") { series?.markUnread() } // series-menu-ok: the menu bar
+                    .disabled(shown?.canMark != true)
+            }
+            Divider()
+            Button("Download Next 5 Unread") { series?.download(SeriesDownloadState.nextChoice) }
                 .macKey(.download)
-                .disabled(series?.shown.canDownload != true)
+                .disabled(shown?.canDownload != true || shown?.hasNext == true)
+            Menu("Download") {
+                ForEach(DownloadChoice.menu, id: \.self) { choice in Button(choice.title) { series?.download(choice) } }
+            }
+            .disabled(shown?.canDownload != true)
+            Button("Delete Downloads…") { series?.deleteDownloads() }
+                .disabled(shown?.hasDownloads != true)
         }
         CommandMenu("Reader") {
             MacReaderItems(window: window, isMain: tab != nil)
@@ -533,6 +571,13 @@ enum MacReader {
     enum Zoom { case closer, away, fit, toggle }
 
     var isBook: Bool { if case .book = self { true } else { false } }
+
+    var series: SeriesSummary {
+        switch self {
+        case .pages(let session): session.series
+        case .book(let session): session.series
+        }
+    }
 
     var id: ObjectIdentifier {
         switch self {

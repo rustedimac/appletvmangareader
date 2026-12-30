@@ -103,7 +103,7 @@ struct BookHighlightCard: View {
                 }
                 .accessibilityIdentifier("book.highlight.copy")
                 Spacer(minLength: Space.s)
-                Button("Delete", role: .destructive) {
+                Button("Remove", role: .destructive) {
                     onClose()
                     model.removeBookHighlight(highlight)
                 }

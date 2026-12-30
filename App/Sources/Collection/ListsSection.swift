@@ -220,6 +220,9 @@ struct ListPage: View {
     var isPane = false
     @State private var prompt: ListNamePrompt?
     @State private var confirmsDelete = false
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSeriesPage) private var page
+    #endif
     #if os(tvOS)
     @State private var starting: PlayRequest?
     #else
@@ -262,6 +265,15 @@ struct ListPage: View {
             }
         }
         .readableButtons()
+        #if targetEnvironment(macCatalyst)
+        .contextMenu {
+            Group {
+                MacPageItems(page: page)
+                Divider()
+                moreItems
+            }.menuInk()
+        }
+        #endif
         #if os(iOS)
         .modifier(ListPageFrame(isPane: isPane, title: model.readingList(id)?.name ?? "",
                                 actions: Group {

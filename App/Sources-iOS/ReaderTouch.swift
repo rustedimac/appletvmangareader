@@ -157,7 +157,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .foregroundStyle(.primary)
         #if targetEnvironment(macCatalyst)
         // A book's dark rows are its page's, darker than the window.
-        .environment(\.hoverOpacity, windowScheme == nil && readerScheme == .dark ? 0.12 : MacHover.opacity)
+        .environment(\.hoverOpacity, readerScheme == .dark ? 0.12 : MacHover.opacity)
         #endif
         .environment(\.colorScheme, readerScheme)
         .environment(\.readerScheme, readerScheme)
@@ -374,7 +374,16 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         }
     }
 
+    @ViewBuilder
     private var titleText: some View {
+        #if targetEnvironment(macCatalyst)
+        if let window, let series = window.reader?.series { MacReaderTitle(title: title, series: series) } else { plainTitle }
+        #else
+        plainTitle
+        #endif
+    }
+
+    private var plainTitle: some View {
         Text(title).textStyle(.readerTitle, weight: .semibold).lineLimit(1) // full-text: tap opens the whole-title popover
             // VoiceOver's button is a 44 pt tall overlay on the line (an
             // overlay can stand past the line without moving the layout).
@@ -881,7 +890,7 @@ struct DockedTurnButton: View {
                     .font(AppFont.ui(.body, weight: .semibold))
                     .frame(width: 28, height: ReaderBarMetrics.dockedHeight)
                     .contentShape(Rectangle())
-                    .hoverFill(Circle())
+                    .hoverFill(Circle(), edge: EdgeInsets(top: 0, leading: -4, bottom: 0, trailing: -4)) // as wide as the bar's others
                     .opacity(isEnabled ? 1 : 0.3)
             }
             .help(label)
