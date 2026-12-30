@@ -41,9 +41,31 @@ final class UndoCenter {
         let name: String
         let isStill: (@MainActor () -> Bool)?
         let undo: @MainActor () -> Void
+        /// Makes the change again, where that asks no server.
+        var redo: (@MainActor () -> Void)?
+        /// Given what Undo left: whether that's still there.
+        var settled: (@MainActor () -> @MainActor () -> Bool)?
     }
     @ObservationIgnored private var offer: Offer? {
         didSet { if (offer == nil) != (oldValue == nil) { UIMenuSystem.main.setNeedsRebuild() } } // `SyncAppDelegate`
+    }
+    /// What Undo just took back, while nothing newer touched it.
+    @ObservationIgnored private var undone: (offer: Offer, isStill: @MainActor () -> Bool)? {
+        didSet { if (undone == nil) != (oldValue == nil) { UIMenuSystem.main.setNeedsRebuild() } }
+    }
+    var hasRedo: Bool { undone != nil }
+    /// "Mark as Read", while it can be made again.
+    var redoName: String? {
+        guard let undone else { return nil }
+        guard undone.isStill() else { self.undone = nil; return nil }
+        return undone.offer.name
+    }
+
+    func redo() {
+        guard redoName != nil, let again = undone?.offer else { return }
+        dismiss()
+        again.redo?()
+        if offer == nil { offer = again } // else the change offered its own Undo
     }
     /// How far a change to many series is, for the pages' bottom line. Its Stop
     /// takes this away, and the change ends after the one it's at.
@@ -96,13 +118,16 @@ final class UndoCenter {
 
     /// `name`: after "Undo" in the Mac's Edit menu. `isStill`: nothing newer
     /// touched what `undo` writes (the Mac, where it has no time limit).
+    /// `redo` with `settled`: the Mac's Edit > Redo.
     func post(_ text: String, as name: String, isStill: (@MainActor () -> Bool)? = nil, systemImage: String = "arrow.uturn.backward",
+              redo: (@MainActor () -> Void)? = nil, settled: (@MainActor () -> @MainActor () -> Bool)? = nil,
               undo: @escaping @MainActor () -> Void) {
         let notice = Notice(text: text, systemImage: systemImage)
         #if targetEnvironment(macCatalyst)
-        let offer = Offer(id: notice.id, name: name, isStill: isStill, undo: undo)
+        let offer = Offer(id: notice.id, name: name, isStill: isStill, undo: undo, redo: redo, settled: settled)
         guard collected == nil else { collected?.append(offer); return }
         self.offer = offer
+        undone = nil
         show(notice)
         guard isStill == nil else { return }
         Task { @MainActor [weak self] in
@@ -124,12 +149,15 @@ final class UndoCenter {
 
     func undo() {
         #if targetEnvironment(macCatalyst)
-        let action = name == nil ? nil : offer?.undo
+        let taken = name == nil ? nil : offer
+        dismiss()
+        taken?.undo()
+        if let taken, taken.redo != nil, let settled = taken.settled { undone = (taken, settled()) }
         #else
         let action = undoAction
-        #endif
         dismiss()
         action?()
+        #endif
     }
 
     func dismiss() {
@@ -137,6 +165,7 @@ final class UndoCenter {
         undoAction = nil
         #if targetEnvironment(macCatalyst)
         offer = nil
+        undone = nil
         #endif
     }
 }
@@ -146,11 +175,17 @@ extension AppModel {
     /// notice (see `UndoCenter`), so there this does nothing.
     /// `value`: what the change left and Undo writes over. Changed again by
     /// anything since, the Mac's Undo is gone. Nil: it can't be told.
+    /// `redo`: makes the change again, given that value; without asking a server.
     func offerUndo<Value: Equatable>(_ text: String, as name: String, while value: (@MainActor () -> Value)?,
+                                     redo: (@MainActor (Value) -> Void)? = nil,
                                      undo: @escaping @MainActor () -> Void) {
         #if os(iOS)
-        let left = value?()
-        undoCenter.post(text, as: name, isStill: value.map { value in { value() == left } }, undo: undo)
+        guard let value else { return undoCenter.post(text, as: name, undo: undo) }
+        let left = value()
+        undoCenter.post(text, as: name, isStill: { value() == left }, redo: redo.map { redo in { redo(left) } }, settled: {
+            let back = value()
+            return { value() == back }
+        }, undo: undo)
         #endif
     }
 

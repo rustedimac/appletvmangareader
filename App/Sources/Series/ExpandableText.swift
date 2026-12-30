@@ -20,11 +20,6 @@ struct ExpandableText: View {
     var uiFont = AppFont.uiFont(.callout)
     var uiColor = UIColor.label
 
-    #if targetEnvironment(macCatalyst)
-    /// What More does instead: the whole text is somewhere else.
-    var onMore: (() -> Void)?
-    #endif
-
     @State private var expanded = false
     @State private var fullHeight: CGFloat = 0
     @State private var collapsedHeight: CGFloat = 0
@@ -53,15 +48,14 @@ struct ExpandableText: View {
     /// Ends on a whole line, with More under it: a click on the text selects.
     private var macBody: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            // An ellipsis only where the rest doesn't open in place.
-            SelectableText(text: text, font: uiFont, color: uiColor, lines: onMore == nil ? 0 : collapsedLines, onTap: nil)
+            SelectableText(text: text, font: uiFont, color: uiColor, onTap: nil)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: truncates && !expanded ? collapsedHeight : nil, alignment: .top)
                 .clipped()
                 .background { measurements }
                 .accessibilityIdentifier(identifier)
             if truncates {
-                Button(action: onMore ?? toggle) { Text(expanded ? "Less" : "More").hoverFill(past: Space.xs) }
+                Button(action: toggle) { Text(expanded ? "Less" : "More").hoverFill(past: Space.xs) }
                     .buttonStyle(.plain)
                     .foregroundStyle(.tint)
                     .accessibilityIdentifier("\(identifier).more")
@@ -250,8 +244,6 @@ struct SelectableText: UIViewRepresentable {
     let text: String
     let font: UIFont
     let color: UIColor
-    /// Cut with an ellipsis after so many; 0: all of them.
-    var lines = 0
     let onTap: (() -> Void)?
 
     func makeUIView(context: Context) -> UITextView {
@@ -281,8 +273,6 @@ struct SelectableText: UIViewRepresentable {
         if view.text != text { view.text = text }
         view.font = font
         view.textColor = color
-        view.textContainer.maximumNumberOfLines = lines
-        if lines > 0 { view.textContainer.lineBreakMode = .byTruncatingTail }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {

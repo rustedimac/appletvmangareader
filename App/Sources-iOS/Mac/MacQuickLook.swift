@@ -68,6 +68,11 @@ struct MacQuickLook: View {
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .padding(.vertical, Space.s)
+                    if let detail, !detail.chapters.isEmpty {
+                        Text("\(detail.chapters.count(where: \.isRead).formatted()) of \(detail.chapters.count.formatted()) read")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("quickLook.count")
+                    }
                     if let stop {
                         Text("Where you stopped: \(stop.title), \(stop.place)")
                             .foregroundStyle(.secondary)
@@ -99,6 +104,11 @@ struct MacQuickLook: View {
                 .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
         }
         .overlay { RoundedRectangle(cornerRadius: Radius.panel).strokeBorder(Color(uiColor: .separator)) } // chrome-ok: the panel's edge
+        .seriesMenu(series, title: [series.title]) {
+            Button { page.read(series) } label: { Label("Read", panelImage: "book") }
+            MacGoToSeries(series: series)
+            Divider()
+        }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityLabel("Quick Look")

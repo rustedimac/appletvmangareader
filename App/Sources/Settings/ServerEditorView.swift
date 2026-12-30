@@ -390,8 +390,9 @@ struct ServerEditorView: View {
         .onChange(of: draft.komgaMethod) { _, _ in connectionChanged() }
         .confirmRemoval(of: editing, isPresented: $confirmingRemove) { dismiss() }
         #if targetEnvironment(macCatalyst)
-        .modifier(MacAsksToSave(isChanged: editing == nil ? ![draft.name, draft.address, draft.username, draft.password, draft.apiKey].allSatisfy(\.isEmpty)
-                                    : opened != nil && opened != Entered(draft: draft, onlyForMe: onlyForMe, progressOwner: progressOwner),
+        // Not while it's being saved: "Don't Save" couldn't stop that.
+        .modifier(MacAsksToSave(isChanged: !saving && (editing == nil ? ![draft.name, draft.address, draft.username, draft.password, draft.apiKey].allSatisfy(\.isEmpty)
+                                    : opened != nil && opened != Entered(draft: draft, onlyForMe: onlyForMe, progressOwner: progressOwner)),
                                 isNew: editing == nil, canSave: draft.isValid && categories.selection?.canSave != false, save: save))
         #endif
     }

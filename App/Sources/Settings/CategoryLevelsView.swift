@@ -138,7 +138,7 @@ struct CategoryLevelsView: View {
     }
 
     private var adultFooter: String {
-        "Counts as X18+ for age limits and never shows on the Top Shelf. Use it for adult \(noun) without age ratings."
+        "Counts as X18+ for age limits\(Platform.isMac ? "" : " and never shows on the Top Shelf"). Use it for adult \(noun) without age ratings."
     }
 
     private var untrackedFooter: String {

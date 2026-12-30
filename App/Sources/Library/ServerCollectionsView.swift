@@ -17,6 +17,9 @@ struct ServerCollectionsView: View {
     @State private var errorMessage: String?
     /// The grid's measured width (`PosterGridMetrics.fit`); 0 until laid out.
     @State private var gridWidth: CGFloat = 0
+    #if targetEnvironment(macCatalyst)
+    @State private var picks = MacSelection<String>()
+    #endif
 
     var body: some View {
         ScrollView(.vertical) {
@@ -56,11 +59,19 @@ struct ServerCollectionsView: View {
         return LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(items) { item in
                 CollectionPoster(collection: item, server: server, width: fit.posterWidth)
+                    #if targetEnvironment(macCatalyst)
+                    .macPicked(item.collectionID, picks)
+                    #endif
             }
         }
+        #if targetEnvironment(macCatalyst)
+        .modifier(MacKeyPicks(selection: picks, items: items.map { ($0.collectionID, $0.title) }, columns: fit.columns.count) { id in
+            if let item = items.first(where: { $0.collectionID == id }) { MacSeriesRequest.shared.open(item, profile: model.activeProfile.id) }
+        })
+        #endif
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
-        .padding(.vertical, Platform.isMac ? 0 : 30)
+        .padding(.vertical, Platform.isMac ? Space.s : 30) // the posters' own; a picked one's light
         .tvFocusSection()
     }
 
@@ -131,7 +142,12 @@ private struct CollectionPoster: View {
             }
             #endif
         }
+        #if targetEnvironment(macCatalyst)
+        .buttonStyle(PressDimButtonStyle(fills: false))
+        .macPlateHover() // as on covers
+        #else
         .posterButtonStyle()
+        #endif
         .focused($isFocused)
         .accessibilityLabel(collection.title)
         .accessibilityValue(collection.caption ?? "")
@@ -236,6 +252,10 @@ struct CollectionSeriesView: View {
                     SeriesGrid(series: pager.items, total: total, hasMore: total == nil && pager.hasMore) { index in
                         if pager.shouldLoadMore(afterShowing: index) { Task { await loadMore() } }
                     }
+                    #if targetEnvironment(macCatalyst)
+                    // In the server's order: no column sorts.
+                    .environment(\.macTable, MacTablePlace(id: "\(server.id.uuidString)|\(collection.kind)", sorted: nil, ascending: true, sortable: []) { _ in })
+                    #endif
                 }
                 if let error = pager.errorMessage {
                     BrowseMessage(title: "Couldn't load the series", message: error, systemImage: "exclamationmark.triangle") {
@@ -283,6 +303,7 @@ struct ReadingListView: View {
 
     #if targetEnvironment(macCatalyst)
     @Environment(\.openSeries) private var openSeries
+    @State private var picks = MacSelection<ReadingListEntry.ID>()
     #endif
 
     @State private var entries: [ReadingListEntry] = []
@@ -319,12 +340,24 @@ struct ReadingListView: View {
                             .accessibilityIdentifier("readingList.continue")
                         }
                     }
-                    RowCard(tvSpacing: Space.s, separatorLeading: Size.icon + Space.m) {
+                    RowCard(tvSpacing: Space.s, separatorLeading: Size.icon + Space.m, separates: !Platform.isMac) {
                         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                             row(entry, position: index + 1)
+                                #if targetEnvironment(macCatalyst)
+                                // Not through a picked row's light.
+                                .overlay(alignment: .bottom) {
+                                    if index < entries.count - 1, !picks.isSelected(entry.id) { Divider().padding(.leading, Size.icon + Space.m) }
+                                }
+                                .macPicked(entry.id, picks)
+                                #endif
                         }
                     }
                     .tvFocusSection()
+                    #if targetEnvironment(macCatalyst)
+                    .modifier(MacKeyPicks(selection: picks, items: entries.map { ($0.id, $0.title) }) { id in
+                        if let entry = entries.first(where: { $0.id == id }) { open(entry) }
+                    })
+                    #endif
                 }
             }
             .padding(.bottom, Space.xl)
@@ -382,7 +415,11 @@ struct ReadingListView: View {
                 .padding(.vertical, RowCardMetrics.verticalInset)
                 #endif
             }
+            #if targetEnvironment(macCatalyst)
+            .buttonStyle(PressDimButtonStyle(fills: false)) // the whole row has it
+            #else
             .listRowButtonStyle()
+            #endif
             .accessibilityElement(children: .combine)
             .accessibilityValue(entry.isRead ? "read" : entry.progress.map { "\(Int(($0 * 100).rounded())) percent read" } ?? "unread")
             .accessibilityIdentifier("readingList.entry.\(entry.itemID)")
@@ -420,6 +457,10 @@ struct ReadingListView: View {
         // (like a chapter row): a capped row left the "…" in the middle of
         // a wide iPad card, short of its edge.
         .fixedSize(horizontal: false, vertical: true)
+        #if targetEnvironment(macCatalyst)
+        .frame(minHeight: Size.minTarget)
+        .macPlateHover()
+        #endif
         #else
         .frame(maxWidth: Size.formColumn + Size.heroColumn)
         #endif

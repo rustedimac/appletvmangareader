@@ -10,8 +10,6 @@ import SwiftUI
 struct TagChips: View {
     let tags: [String]
     var collapsedLimit: Int?
-    /// What "+N" does instead of showing the rest here.
-    var onMore: (() -> Void)?
     let onTap: (String) -> Void
 
     @State private var expanded = false
@@ -46,7 +44,7 @@ struct TagChips: View {
         HStack(spacing: Space.s) {
             ForEach(tags.prefix(count), id: \.self) { chip($0) }
             if tags.count > count {
-                Button("+\(tags.count - count)", action: onMore ?? toggle)
+                Button("+\(tags.count - count)", action: toggle)
                     .buttonStyle(TagMoreStyle())
                     .accessibilityLabel("\(tags.count - count) more tags")
                     .accessibilityIdentifier("series.tags.more")

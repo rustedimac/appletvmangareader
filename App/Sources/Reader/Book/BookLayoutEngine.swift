@@ -83,7 +83,8 @@ struct BookPageGeometry: Equatable {
         let least: CGFloat = 200
         #endif
         // An open folding iPhone held wide is a book: a column on each half.
-        let minColumn: CGFloat = FoldLine.current?.isVertical == true ? 360 : 400
+        // The Mac: as narrow as a line still reads well.
+        let minColumn = min(FoldLine.current?.isVertical == true ? 360 : 400, BookLineLength.shortest(line: line))
         let height = max(least, viewport.height - top - bottom)
         let usable = max(least, viewport.width - horizontal * 2)
         // Two columns: the gap between them is the two side margins, so

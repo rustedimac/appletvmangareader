@@ -7,6 +7,7 @@ import MangaCore
 /// All Time each time. Progress, read chapters, favorites and bookmarks
 /// are never touched (`AppState.clearHistoryAndStats`).
 struct ClearHistoryView: View {
+    static let title = Platform.isMac ? "Clear History and Stats" : "Clear History & Stats"
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var choices = ClearChoices()
@@ -33,7 +34,7 @@ struct ClearHistoryView: View {
                 }
                 .disabled(choices.isEmpty)
                 .accessibilityIdentifier("clearHistory.clear")
-                .confirmDestructive("Clear History & Stats?", isPresented: $confirming,
+                .confirmDestructive("\(Self.title)?", isPresented: $confirming,
                                     action: "Clear", actionID: "clearHistory.confirm",
                                     message: "Clears your \(choices.summary) on every device that syncs. This can't be undone.") {
                     model.clearHistoryAndStats(choices)
@@ -41,6 +42,6 @@ struct ClearHistoryView: View {
                 }
             }
         }
-        .settingsPage("Clear History & Stats", systemImage: "clock.arrow.circlepath")
+        .settingsPage(Self.title, systemImage: "clock.arrow.circlepath")
     }
 }

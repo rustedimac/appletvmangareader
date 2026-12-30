@@ -68,7 +68,7 @@ struct HomeGlanceRow: View {
         let line = wraps ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
             : AnyLayout(HStackLayout(spacing: Space.xs))
         return Button {
-            ShortcutRouter.shared.send(.open(.updates))
+            jump(.open(.updates))
         } label: {
             line {
                 Text(count == 1 ? "1 new chapter" : "\(count.formatted()) new chapters").fontWeight(.semibold)
@@ -88,9 +88,16 @@ struct HomeGlanceRow: View {
         .accessibilityIdentifier("home.updates")
     }
 
+    private func jump(_ to: ShortcutCommand.Action) {
+        #if targetEnvironment(macCatalyst)
+        MacPages.shared.cameFromHome = true
+        #endif
+        ShortcutRouter.shared.send(to)
+    }
+
     private func recapButton(_ route: StatsYearRoute, wraps: Bool) -> some View {
         Button {
-            ShortcutRouter.shared.send(.recap(route))
+            jump(.recap(route))
         } label: {
             Label(route.title, panelImage: "calendar")
                 .lineLimit(wraps ? nil : 1) // full-text: a short title, and the iPhone line scrolls sideways or wraps
@@ -109,7 +116,7 @@ struct HomeGlanceRow: View {
     private func button(_ glance: HomeGlance, wraps: Bool) -> some View {
         let line = glance.parts.joined(separator: " · ")
         return Button {
-            ShortcutRouter.shared.send(.open(.stats))
+            jump(.open(.stats))
         } label: {
             HStack(spacing: Space.xs) {
                 if let daily = glance.daily {
@@ -168,8 +175,9 @@ private struct GlanceChipFace: ViewModifier {
                 .frame(minHeight: ChipMetrics.height)
                 .background(RoundedRectangle(cornerRadius: ChipMetrics.height / 2)
                     .fill(Color(uiColor: .secondarySystemFill)))
+                .hoverFill(RoundedRectangle(cornerRadius: ChipMetrics.height / 2))
         } else {
-            content.chipFace()
+            content.chipFace().hoverFill(Capsule())
         }
     }
 }

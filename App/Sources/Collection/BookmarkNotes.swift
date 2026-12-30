@@ -61,7 +61,8 @@ struct BookmarkNoteEditor: View {
 
 /// Adds or edits a note (a bookmark's, a saved word's). What's typed
 /// applies as it's typed (after a short pause, and again when the sheet
-/// closes), so there is no Save button. At most `TextLimit.bookmarkNote`.
+/// closes), so there is no Save button; the Mac's is a dialog, with Cancel and
+/// Save. At most `TextLimit.bookmarkNote`.
 struct NoteEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -79,6 +80,14 @@ struct NoteEditor: View {
     /// This sheet in `AppModel.openNotes`.
     @State private var openID = UUID()
 
+    #if targetEnvironment(macCatalyst)
+    /// Cancel keeps the note as it was.
+    var body: some View {
+        MacFieldDialog(title: isNew ? "Add Note" : "Edit Note", subject: header, message: footer, prompt: "Add a note", start: current(), isNote: true,
+                       action: "Save", // save-button-ok: a Mac dialog, with Cancel beside it
+                       identifier: identifier) { if $0 != current() { write($0) } }
+    }
+    #else
     var body: some View {
         NavigationStack {
             Form {
@@ -129,6 +138,7 @@ struct NoteEditor: View {
             model.openNotes[openID] = nil
         }
     }
+    #endif
 
     /// Saves what's typed, once: after someone else is picked, `write`
     /// would change theirs.

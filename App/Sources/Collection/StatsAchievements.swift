@@ -113,7 +113,7 @@ struct StatsAchievements: View {
     /// A step's name: "10 h", "30 days", "1,000".
     static func step(_ step: Double, of achievement: Achievement) -> String {
         switch achievement {
-        case .timeRead: return "\(Int(step / 3600).formatted()) h"
+        case .timeRead: return StatsSection.duration(step)
         case .streak: return StatsSection.days(Int(step))
         default: return Int(step).formatted()
         }

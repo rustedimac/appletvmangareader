@@ -46,14 +46,18 @@ extension AppModel {
 
     /// Removes a highlight (its note goes with it), with Undo. The server's
     /// copy goes at once; Undo keeps it in the app, to be sent again.
-    func removeBookHighlight(_ highlight: BookHighlight) {
+    func removeBookHighlight(_ highlight: BookHighlight, offersUndo: Bool = true) {
         let profile = activeProfile.id
         update { $0.removeBookHighlight(highlight.id, profile: profile) }
         if let id = highlight.serverID, let sync = highlightSync(highlight) {
             Task { try? await sync.removeBookHighlight(serverID: id) }
         }
-        offerUndo("Removed the highlight", as: "Remove Highlight",
-                  while: { [weak self] in self?.state.bookHighlights(profile: profile).contains { $0.id == highlight.id } }) { [weak self] in
+        guard offersUndo else { return }
+        let isThere: @MainActor () -> Bool? = { [weak self] in self?.state.bookHighlights(profile: profile).contains { $0.id == highlight.id } }
+        let again: @MainActor (Bool?) -> Void = { [weak self] _ in self?.removeBookHighlight(highlight) }
+        // Undo has it sent again, under another number there.
+        let hasServer = !isGuest && client(for: highlight.series.ref)?.unfiltered is BookHighlightSyncing
+        offerUndo("Removed the highlight", as: "Remove Highlight", while: isThere, redo: hasServer ? nil : again) { [weak self] in
             var back = highlight
             back.serverID = nil
             self?.update { $0.setBookHighlight(back, profile: profile) }

@@ -124,6 +124,7 @@ struct TextSearchPane: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
+                    .hoverFill(past: Space.s)
                 }
                 #if os(iOS)
                 .buttonStyle(.plain)

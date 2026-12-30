@@ -260,8 +260,9 @@ final class MacReadingWindowModel {
     @ObservationIgnored weak var ink: ReaderAnnotations?
     /// Saves the word Look Up shows.
     var saveWord: MacAction?
-    /// Share Page was picked in the page's menu.
-    var sharesPage = false
+    /// Share Page was picked in the page's menu, or in a small page's: that one.
+    var sharesPage = false { didSet { if !sharesPage { sharedPage = nil } } }
+    @ObservationIgnored var sharedPage: Int?
     /// Share Book…, the whole file.
     var sharesBook = false
     @ObservationIgnored var close: (() -> Void)?
@@ -269,6 +270,8 @@ final class MacReadingWindowModel {
     @ObservationIgnored var lookUp: (() -> Void)?
     /// A click with Look Up's card open.
     @ObservationIgnored var lookUpNext: (() -> Void)?
+    /// Contents > Chapters is there: digits typed go to one.
+    @ObservationIgnored var typesNumber: ((String) -> Void)?
     /// Highlights the words picked in a PDF.
     @ObservationIgnored var highlight: (() -> Void)?
     /// Closes a card at a word (`macWordCard`): a highlight's at every click, Look
@@ -286,6 +289,8 @@ final class MacReadingWindowModel {
     @ObservationIgnored var showBars: ((Bool) -> Void)?
     /// A book's text is there: a drag picks it.
     @ObservationIgnored var isText: ((CGPoint) -> Bool)?
+    /// A book's, for the menu of a right-click on it.
+    @ObservationIgnored var highlightAtPointer: (() -> BookHighlight?)?
     @ObservationIgnored private var pointsAtText = false
     @ObservationIgnored private var rest: Task<Void, Never>?
     @ObservationIgnored private var isPointedAt = false
@@ -478,7 +483,7 @@ final class MacReadingWindowModel {
         reader = nil
         saveWord = nil
         (close, lookUp, lookUpNext, highlight, closeCard) = (nil, nil, nil, nil, nil)
-        (readAloud, showBars, isText) = (nil, nil, nil)
+        (readAloud, showBars, isText, highlightAtPointer) = (nil, nil, nil, nil)
     }
 
     private func applyButtons() {

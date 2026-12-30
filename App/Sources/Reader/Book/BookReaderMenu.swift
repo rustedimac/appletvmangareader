@@ -299,7 +299,8 @@ struct BookReaderMenu: View {
             #endif
             // A long name or value ("Dim Pictures on Dark", "Default:
             // Left to Right") shrinks a little before it would be cut.
-            .minimumScaleFactor(platformValue(tv: 1, touch: 0.8))
+            // On the Mac the value goes under it instead.
+            .minimumScaleFactor(platformValue(tv: 1, touch: Platform.isMac ? 1 : 0.8))
         }
     }
 
@@ -381,7 +382,7 @@ struct BookReaderMenu: View {
         #if os(tvOS)
         "Read Aloud in \(languageName). Each language keeps its own voice."
         #else
-        "Read Aloud in \(languageName). Each language keeps its own voice; more in Settings > Accessibility > Read & Speak > Voices."
+        "Read Aloud in \(languageName). Each language keeps its own voice; more in \(Platform.isMac ? "System Settings" : "Settings") > Accessibility > Read & Speak > Voices."
         #endif
     }
 
@@ -448,7 +449,7 @@ struct BookReaderMenu: View {
         case "direction":
             // This series; Default follows Settings > Default Reader
             // Settings > Book Direction.
-            let options: [(String, String, String)] = [("default", "default", "Default: \(settings.direction.title)")]
+            let options: [(String, String, String)] = [("default", "default", "Default: \(Platform.isMac && session.isVertical ? BookDirection.rightToLeft.title : settings.direction.title)")]
                 + BookDirection.allCases.map { ($0.rawValue, $0.rawValue, $0.title) }
             return makeSpec(key, "Direction", options,
                             selected: settings.seriesDirection(for: session.series.ref)?.rawValue ?? "default") {

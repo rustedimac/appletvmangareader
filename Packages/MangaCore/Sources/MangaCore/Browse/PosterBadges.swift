@@ -82,7 +82,7 @@ public struct PosterBadges: Equatable, Sendable {
     public var accessibilityValue: String {
         var parts: [String] = []
         switch corner {
-        case .unread(let n): parts.append("\(n) unread")
+        case .unread(let n): parts.append("\(n.formatted()) unread")
         case .finished: parts.append("finished")
         case .none: break
         }

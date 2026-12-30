@@ -92,7 +92,12 @@ struct ReaderView: View {
                 #endif
         } else {
             imageReader
+                #if targetEnvironment(macCatalyst)
+                .environment(\.readerBarGround, Color(uiColor: .systemBackground))
+                .environment(\.readerWindowScheme, appIsDark ? .dark : .light)
+                #else
                 .environment(\.readerBarGround, backdrop)
+                #endif
                 // Bars and menus follow the page: light over a white page.
                 .readerChrome(light: pageBackground == .white)
         }

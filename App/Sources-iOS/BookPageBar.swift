@@ -182,7 +182,7 @@ struct BookPageBar: View {
                 .contentShape(Rectangle())
                 .hoverFill(Circle())
         }
-        .accessibilityLabel("Word by Word")
+        .accessibilityLabel(Platform.isMac ? "One Word" : "Word by Word")
         .accessibilityIdentifier("book.bar.wordByWord")
     }
 

@@ -64,6 +64,7 @@ struct AnnotationBarButtons: View {
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(Circle())
         }
         .accessibilityShowsLargeContentViewer()
         .accessibilityLabel(label)

@@ -4,6 +4,10 @@ import MangaCore
 /// Settings → Manage Profiles.
 struct ProfilesListView: View {
     @Environment(AppModel.self) private var model
+    #if targetEnvironment(macCatalyst)
+    /// Edit… in a row's menu.
+    @State private var editing: Profile?
+    #endif
 
     var body: some View {
         Form {
@@ -27,7 +31,11 @@ struct ProfilesListView: View {
                         }
                     }
                     .accessibilityIdentifier("profiles.row.\(profile.name)")
+                    #if targetEnvironment(macCatalyst)
+                    .modifier(MacProfileMenu(profile: profile) { editing = profile })
+                    #else
                     .fullTextMenu(profile.name)
+                    #endif
                 }
             } footer: {
                 SettingsFooter("Each profile has its own favorites, reading progress, reader settings and server logins.")
@@ -47,5 +55,10 @@ struct ProfilesListView: View {
             }
         }
         .settingsPage("Profiles", systemImage: "person.2")
+        #if targetEnvironment(macCatalyst)
+        .navigationDestination(item: $editing) { profile in
+            PINGate(reason: "Enter the parental PIN to edit this profile.") { ProfileEditorView(editing: profile) }
+        }
+        #endif
     }
 }

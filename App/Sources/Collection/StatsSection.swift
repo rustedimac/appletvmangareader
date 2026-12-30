@@ -645,8 +645,9 @@ struct StatsSection: View {
                 .imageScale(.large)
                 // Larger dots would touch the tabs beside them.
                 .dynamicTypeSize(...DynamicTypeSize.tightFit)
-                .frame(width: Size.minTarget, height: SectionTabMetrics.tabHeight, alignment: .trailing)
+                .frame(width: Size.minTarget, height: SectionTabMetrics.tabHeight, alignment: Platform.isMac ? .center : .trailing)
                 .contentShape(Rectangle())
+                .hoverFill(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("stats.menu")

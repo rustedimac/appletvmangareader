@@ -9,18 +9,24 @@ enum MacHover {
     static let duration = 0.1
 }
 
+extension EnvironmentValues {
+    /// More on the reader's black bars, for a light as clear as elsewhere.
+    @Entry var hoverOpacity = MacHover.opacity
+}
+
 struct HoverFill<Fill: Shape>: ViewModifier {
     let shape: Fill
     let edge: EdgeInsets
     @State private var isOver = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.hoverOpacity) private var opacity
 
     func body(content: Content) -> some View {
         content
             .overlay {
                 shape.fill(.primary)
                     .animation(.easeOut(duration: MacHover.duration)) {
-                        $0.opacity(isOver && isEnabled ? MacHover.opacity : 0)
+                        $0.opacity(isOver && isEnabled ? opacity : 0)
                     }
                     .padding(edge)
                     .allowsHitTesting(false)
@@ -82,6 +88,7 @@ struct FormRowHover: UIViewRepresentable {
     final class Probe: UIView, UIGestureRecognizerDelegate {
         private let fill = UIView()
         private weak var list: UICollectionView?
+        private var isFollowing = false
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
@@ -99,12 +106,11 @@ struct FormRowHover: UIViewRepresentable {
                 }
                 parent = view.superview
             }
-            guard let list, fill.superview == nil else { return }
+            guard let list, !isFollowing else { return }
+            isFollowing = true
             fill.backgroundColor = .label
             fill.alpha = 0
             fill.isUserInteractionEnabled = false
-            fill.layer.zPosition = 1
-            list.addSubview(fill)
             list.addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(moved)))
             let click = UITapGestureRecognizer(target: self, action: #selector(clicked))
             click.delegate = self
@@ -119,7 +125,9 @@ struct FormRowHover: UIViewRepresentable {
             var isOver = false
             if pointer.state == .began || pointer.state == .changed, let list, let (row, cell) = row(under: pointer.location(in: list)),
                mark(in: cell) != nil || list.delegate?.collectionView?(list, shouldHighlightItemAt: row) != false {
-                fill.frame = cell.frame
+                // Under what's in the row: a switch keeps its colours.
+                cell.insertSubview(fill, belowSubview: cell.contentView)
+                fill.frame = cell.bounds
                 fill.cornerConfiguration = cell.cornerConfiguration // round at a group's ends
                 isOver = true
             }

@@ -483,7 +483,7 @@ never saved, so guests leave no history or stats behind.
     December (the running year) and January (the year just ended), a
     "2026 in Review" button on its own line under Share and Hide Titles,
     when that year has reading. It opens a page with the year's Time
-    Read, Chapters Read, Pages Read, Days Read, Longest Streak, Busiest
+    Read, Chapters Finished, Pages Read, Days Read, Longest Streak, Busiest
     Month and Series Read, then Most Read (top five, only series the
     profile can see by name; Hide Titles applies). While the year runs,
     it ends today. On iPhone and iPad its Share makes the same numbers-only

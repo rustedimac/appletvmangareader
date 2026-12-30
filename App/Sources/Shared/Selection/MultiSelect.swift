@@ -267,6 +267,9 @@ private struct SelectableItem<Item: Identifiable>: ViewModifier {
     let item: Item
     let label: String
     let identifier: String
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.pickedChaptersMenu) private var pickedMenu
+    #endif
 
     func body(content: Content) -> some View {
         if let session {
@@ -289,6 +292,9 @@ private struct SelectableItem<Item: Identifiable>: ViewModifier {
                         Color.clear
                             .contentShape(Rectangle())
                             .onTapGesture { session.tap(id) }
+                            #if targetEnvironment(macCatalyst)
+                            .contextMenu { if picked, let pickedMenu { pickedMenu() } }
+                            #endif
                             .accessibilityRepresentation {
                                 Button(label) { session.toggle(id) }
                                     // The value alone: with the Selected
@@ -341,8 +347,10 @@ extension View {
             .toolbar {
                 if session.isActive {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button(session.allSelected ? "Deselect All" : "Select All") {
+                        Button {
                             if session.allSelected { session.deselectAll() } else { session.selectAll() }
+                        } label: {
+                            Text(session.allSelected ? "Deselect All" : "Select All").fixedSize()
                         }
                         .accessibilityIdentifier("select.all")
                     }

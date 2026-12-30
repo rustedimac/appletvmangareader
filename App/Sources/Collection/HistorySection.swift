@@ -17,7 +17,8 @@ extension AppModel {
         MacRecents.forget(self)
         #endif
         offerUndo("Removed \(refs.count == 1 ? "" : "\(refs.count) ")from History", as: "Remove from History",
-                  while: { [weak self] in refs.map { self?.state.hiddenFromHistory($0, profile: profile) } }) { [weak self] in
+                  while: { [weak self] in refs.map { self?.state.hiddenFromHistory($0, profile: profile) } },
+                  redo: { [weak self] _ in self?.hideFromHistory(refs) }) { [weak self] in
             self?.update { state in for (ref, date) in old { state.setHiddenFromHistory(ref, at: date, profile: profile) } }
         }
     }

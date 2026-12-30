@@ -27,12 +27,7 @@ struct ProfileEditorView: View {
         .onChange(of: name) { _, _ in applyEdit() }
         .onChange(of: symbol) { _, _ in applyEdit() }
         .onChange(of: colorIndex) { _, _ in applyEdit() }
-        .confirmDestructive("Delete \(editing?.name ?? "")?", isPresented: $confirmingDelete,
-                            action: "Delete", actionID: "profileEditor.confirmDelete",
-                            message: "Their favorites, local reading progress and server logins on this \(Platform.deviceName) are removed.") {
-            if let editing { model.removeProfile(editing.id) }
-            dismiss()
-        }
+        .confirmProfileDeletion(editing, isPresented: $confirmingDelete) { dismiss() }
     }
 
     #if os(tvOS)
@@ -211,5 +206,28 @@ struct ProfileEditorView: View {
         guard editing == nil, !trimmedName.isEmpty else { return }
         model.addProfile(name: trimmedName, symbol: symbol, colorIndex: colorIndex)
         dismiss()
+    }
+}
+
+extension View {
+    /// The same question wherever a profile is deleted.
+    func confirmProfileDeletion(_ profile: Profile?, isPresented: Binding<Bool>, deleted: @escaping () -> Void = {}) -> some View {
+        modifier(DeletesProfile(profile: profile, isPresented: isPresented, deleted: deleted))
+    }
+}
+
+private struct DeletesProfile: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let profile: Profile?
+    @Binding var isPresented: Bool
+    let deleted: () -> Void
+
+    func body(content: Content) -> some View {
+        content.confirmDestructive("Delete \(profile?.name ?? "")?", isPresented: $isPresented,
+                                   action: "Delete", actionID: "profileEditor.confirmDelete",
+                                   message: "Their favorites, local reading progress and server logins on this \(Platform.deviceName) are removed.") {
+            if let profile { model.removeProfile(profile.id) }
+            deleted()
+        }
     }
 }

@@ -132,6 +132,7 @@ struct StatsPeriodBar: View {
                         .font(AppFont.ui(.caption, weight: .semibold))
                         .rotationEffect(.degrees(showsMonths ? 180 : 0))
                 }
+                .hoverFill(past: Space.s)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(title)
@@ -168,6 +169,7 @@ struct StatsPeriodArrow: View {
                 .foregroundStyle(enabled ? Color.accentColor : Color(uiColor: .tertiaryLabel))
                 .frame(width: StatsPeriodMetrics.arrow, height: StatsPeriodMetrics.arrow)
                 .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                .hoverFill(Circle())
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
         }

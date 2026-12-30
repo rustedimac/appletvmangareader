@@ -92,7 +92,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     #endif
     @Environment(\.horizontalSizeClass) var sizeClass
     /// The page's scheme (`readerChrome`), for the popovers this opens.
-    @Environment(\.readerScheme) private var readerScheme
+    @Environment(\.readerScheme) private var pageScheme
+    @Environment(\.readerWindowScheme) private var windowScheme
+    private var readerScheme: ColorScheme { windowScheme ?? pageScheme }
     @Environment(\.readerIsInWindow) private var isInWindow
     @Environment(\.readerBarIsSmall) private var isSmall
     @Environment(\.readerBarsAreRows) private var isDocked
@@ -153,6 +155,12 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .background { DockedBarGround(hasBottom: !isSmall || isAnnotating == true) }
         .showsWindowButtons(title: title)
         .foregroundStyle(.primary)
+        #if targetEnvironment(macCatalyst)
+        // A book's dark rows are its page's, darker than the window.
+        .environment(\.hoverOpacity, windowScheme == nil && readerScheme == .dark ? 0.12 : MacHover.opacity)
+        #endif
+        .environment(\.colorScheme, readerScheme)
+        .environment(\.readerScheme, readerScheme)
     }
 
     private var bars: some View {
@@ -332,7 +340,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .frame(maxWidth: .infinity, alignment: leading ? .leading : .center)
         .contentShape(Rectangle())
         .help([title, subtitle].compactMap { $0 }.joined(separator: ", "))
-        .onTapGesture { showsFullTitle = true }
+        // The Mac's tooltip has it.
+        .onTapGesture { if !isDocked { showsFullTitle = true } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reader.chrome.title")
         .popover(isPresented: $showsFullTitle, arrowEdge: .top) {
@@ -1069,7 +1078,7 @@ struct ReaderPageBar: View {
                                 label: isNext ? "Next Page" : "Previous Page") {
             if isStrip { session.scrollStep(forward: !back) } else { session.turn(back ? .left : .right) }
         }
-        .disabled(session.pageTurnsLocked)
+        .disabled(session.isHeld)
     }
 
     /// The bar is clear while the chapter loads and on its end cards; the

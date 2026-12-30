@@ -1308,6 +1308,9 @@ struct BrowseMessage: View {
             if let retry {
                 Button("Try Again", action: retry)
             }
+            #if targetEnvironment(macCatalyst)
+            if offersAddServer { MacAddServerButtons() }
+            #else
             if offersAddServer {
                 NavigationLink {
                     PINGate(reason: "Enter the parental PIN to add a server.") {
@@ -1318,6 +1321,7 @@ struct BrowseMessage: View {
                 }
                 .accessibilityIdentifier("browse.addServer")
             }
+            #endif
             link
         }
         .padding(Space.xl)

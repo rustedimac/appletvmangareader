@@ -82,7 +82,7 @@ struct BookMarksList: View {
                             row(mark).accessibilityIdentifier("book.marks.\(index)")
                         }
                     }
-                    .padding(.horizontal, Space.l)
+                    .padding(.horizontal, isPanel ? Space.s : Space.l)
                 }
                 .frame(maxHeight: isPanel ? .infinity : maxHeight)
                 .fixedSize(horizontal: false, vertical: !isPanel)
@@ -142,15 +142,57 @@ struct BookMarksList: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(2) // full-text: long-press menu
                     }
+                    if isPanel, case .highlight(let highlight) = mark { MarkPlace(session: session, place: mark.place, isPlaced: highlight.isPlaced) }
                 }
                 Spacer(minLength: 0)
             }
             .padding(.vertical, Space.xs)
+            .padding(.horizontal, isPanel ? Space.s : 0)
             .frame(minHeight: Size.minTarget)
             .contentShape(Rectangle())
+            .hoverFill()
         }
         .buttonStyle(.plain)
+        #if targetEnvironment(macCatalyst)
+        .contextMenu {
+            switch mark {
+            case .highlight(let highlight):
+                BookHighlightMenuItems(session: session, highlight: highlight) {
+                    Task {
+                        await session.jump(to: mark.place)
+                        session.openHighlightPlace = nil
+                        session.openHighlightID = highlight.id
+                    }
+                }
+            case .bookmark(let bookmark):
+                Button("Remove Bookmark", role: .destructive) { session.model.removeBookmark(bookmark, undoable: true) }
+            }
+        }
+        .help([words(mark), note(mark)].filter { !$0.isEmpty }.joined(separator: "\n"))
+        #else
         .fullTextMenu(words(mark), note(mark))
+        #endif
+    }
+
+    /// "The Pool of Tears · Page 2": the chapter, and the page while its part of
+    /// the book is laid out.
+    private struct MarkPlace: View {
+        let session: BookReaderSession
+        let place: BookTextPlace
+        /// A server's highlight finds its place once its part of the book is open.
+        let isPlaced: Bool
+        @State private var page: Int?
+
+        var body: some View {
+            let chapter = BookScrubber.stop(in: session.chapterStops, section: place.section)?.entry.title
+            Text([chapter, page.map { "Page \($0 + 1)" }].compactMap(\.self).joined(separator: " · "))
+                .font(TextStyle.fineDetail)
+                .foregroundStyle(.secondary)
+                .lineLimit(1) // full-text: the row opens it
+                .task(id: [session.pageCount, place.offset, isPlaced ? 1 : 0]) {
+                    page = isPlaced ? await session.page(forTextOffset: place.offset, inSection: place.section) : nil
+                }
+        }
     }
 
     @ViewBuilder private func icon(_ mark: Mark) -> some View {

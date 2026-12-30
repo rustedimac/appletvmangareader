@@ -74,20 +74,32 @@ struct PicturePresetsPage: View {
             }
         }
         .settingsPage("Picture Presets", systemImage: "camera.filters")
-        .confirmDestructive("Delete \u{201C}\(deleting?.name ?? "")\u{201D}?",
-                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            action: "Delete Preset", actionID: "picturePresets.delete.confirm",
-                            message: "Settings it was picked for keep their values.") {
-            if let deleting { model.deletePicturePreset(deleting) }
-        }
+        .confirmsPresetDeletion($deleting)
     }
 }
 
 /// The reader's Save as Preset… prompt: a name, then Add. A preset of the
 /// profile's own with the same name is replaced.
 extension View {
+    /// Asks before `preset` is deleted.
+    func confirmsPresetDeletion(_ preset: Binding<PicturePreset?>) -> some View { modifier(PresetDeletion(preset: preset)) }
+
     func picturePresetNamePrompt(isPresented: Binding<Bool>, picture: PictureSettings) -> some View {
         modifier(PresetNamePrompt(isPresented: isPresented, picture: picture))
+    }
+}
+
+private struct PresetDeletion: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Binding var preset: PicturePreset?
+
+    func body(content: Content) -> some View {
+        content.confirmDestructive("Delete \u{201C}\(preset?.name ?? "")\u{201D}?",
+                                   isPresented: Binding(get: { preset != nil }, set: { if !$0 { preset = nil } }),
+                                   action: "Delete Preset", actionID: "picturePresets.delete.confirm",
+                                   message: "Settings it was picked for keep their values.") { [preset] in
+            if let preset { model.deletePicturePreset(preset) }
+        }
     }
 }
 
@@ -95,6 +107,18 @@ private struct PresetNamePrompt: ViewModifier {
     @Environment(AppModel.self) private var model
     @Binding var isPresented: Bool
     let picture: PictureSettings
+    #if targetEnvironment(macCatalyst)
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented) {
+            MacFieldDialog(title: "Save as Preset", prompt: "Name", action: "Add", identifier: "picturePresetName",
+                           canAct: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }, question: { typed in
+                               let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+                               return model.picturePresets.first { !$0.isBuiltIn && $0.name.caseInsensitiveCompare(name) == .orderedSame }
+                                   .map { ("\u{201C}\($0.name)\u{201D} exists already. Replace its picture settings with these?", "Replace") }
+                           }) { model.savePicturePreset(name: $0, picture: picture) }
+        }
+    }
+    #else
     @State private var name = ""
 
     func body(content: Content) -> some View {
@@ -111,6 +135,7 @@ private struct PresetNamePrompt: ViewModifier {
             }
             .onChange(of: isPresented) { _, shown in if shown { name = "" } }
     }
+    #endif
 }
 
 #if os(iOS)

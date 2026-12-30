@@ -16,6 +16,10 @@ extension EnvironmentValues {
     /// The scheme of the reader's bars and menus: the page's. Sheets and
     /// popovers the reader opens set it on their own presentation.
     @Entry var readerScheme: ColorScheme = .dark
+    /// The Mac: the bars and panels round a manga's page are the window's, in
+    /// the app's scheme; a series' own background is the page's alone. Nil:
+    /// they're in the page's.
+    @Entry var readerWindowScheme: ColorScheme?
 }
 
 extension View {

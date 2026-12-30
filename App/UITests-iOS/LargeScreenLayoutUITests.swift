@@ -779,7 +779,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         openMoreStats("achievements")
         let time = any["stats.achievement.timeRead"], hidden = any["stats.hiddenStats"]
         XCTAssertTrue(time.waitForExistence(slow: 8), "No Time Read ladder:\n\(app.debugDescription)")
-        XCTAssertTrue(time.label.contains("Time Read") && time.label.contains("1 h"), "Time Read should show its first step: \(time.label)")
+        XCTAssertTrue(time.label.contains("Time Read") && time.label.contains("1h"), "Time Read should show its first step: \(time.label)")
         XCTAssertTrue(any["stats.achievement.streak"].exists, "No Days in a Row ladder")
         keep("stats-achievements-portrait")
         XCTAssertTrue(hidden.exists, "No Secret group:\n\(app.debugDescription)")

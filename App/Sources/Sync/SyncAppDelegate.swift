@@ -31,6 +31,11 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
             undo.image = UIImage(systemName: "arrow.uturn.backward") // system-symbol: beside the system's own Redo
             builder.replaceChildren(ofMenu: .undoRedo) { [undo] + $0.dropFirst() }
         }
+        if ShortcutRouter.shared.model?.undoCenter.hasRedo == true {
+            let redo = UIKeyCommand(title: "Redo", action: #selector(redoLast), input: "z", modifierFlags: [.command, .shift])
+            redo.image = UIImage(systemName: "arrow.uturn.forward") // system-symbol: beside the system's own Undo
+            builder.replaceChildren(ofMenu: .undoRedo) { $0.dropLast() + [redo] }
+        }
     }
 
     @objc private func showShortcuts() { MacRecents.openWindow?(id: MacWindow.shortcuts, value: MacWindow.shortcuts) }
@@ -60,6 +65,10 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
 
     @objc private func undoLast() {
         if let typed { typed.undo() } else { model?.undoCenter.undo() }
+    }
+
+    @objc private func redoLast() {
+        if let typed { typed.redo() } else { model?.undoCenter.redo() }
     }
 
     func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
@@ -95,10 +104,11 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
     override func validate(_ command: UICommand) {
         super.validate(command)
         if command.action == #selector(openRecent) { return validateRecent(command) }
-        guard command.action == #selector(undoLast) else { return }
-        let name = typed.map(\.undoActionName) ?? model?.undoCenter.name
-        command.title = ["Undo", name ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
-        command.attributes = MacFront.shared.questions == 0 && typed?.canUndo ?? (name != nil) ? [] : .disabled
+        let isRedo = command.action == #selector(redoLast)
+        guard isRedo || command.action == #selector(undoLast) else { return }
+        let name = isRedo ? typed.map(\.redoActionName) ?? model?.undoCenter.redoName : typed.map(\.undoActionName) ?? model?.undoCenter.name
+        command.title = [isRedo ? "Redo" : "Undo", name ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+        command.attributes = MacFront.shared.questions == 0 && (isRedo ? typed?.canRedo : typed?.canUndo) ?? (name != nil) ? [] : .disabled
     }
     #endif
 

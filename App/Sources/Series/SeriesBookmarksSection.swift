@@ -21,6 +21,7 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
 
     #if os(iOS)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var noteTarget: BookmarkNoteTarget?
     #endif
 
     var body: some View {
@@ -63,6 +64,9 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
             }
             .padding(.vertical, platformValue(tv: 20, touch: 0))
         }
+        #if os(iOS)
+        .bookmarkNoteEditor(item: $noteTarget)
+        #endif
         .scrollClipDisabled()
         .edgeToEdgeStrip()
     }
@@ -141,11 +145,19 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
         .accessibilityIdentifier("series.bookmark.\(bookmark.chapterID).\(bookmark.page)")
         // Apple TV: Play/Pause opens the page too, like Select.
         .onPlayButton { if let chapter { open(chapter, bookmark) } }
+        #if targetEnvironment(macCatalyst)
+        .seriesMenu(bookmark.series, title: [chapter?.title ?? bookmark.chapterTitle]) {
+            if let chapter { Button("Open \(bookmark.pageLabel)") { open(chapter, bookmark) } }
+            Button(bookmark.note.isEmpty ? "Add Note…" : "Edit Note…") { noteTarget = BookmarkNoteTarget(bookmark: bookmark) }
+            Button("Remove Bookmark", role: .destructive) { model.removeBookmark(bookmark, undoable: true) }
+        }
+        #else
         .contextMenu {
             FullTextSection(chapter?.title ?? (bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle))
             Button(role: .destructive) { model.removeBookmark(bookmark, undoable: true) } label: {
                 Label("Remove Bookmark", panelImage: "bookmark.slash")
             }
         }
+        #endif
     }
 }

@@ -472,9 +472,10 @@ struct ServerLibraryView: View {
     /// after another.
     @ViewBuilder private var macBarActions: some View {
         let category = errorMessage == nil ? selected : nil
+        let isEmpty = category.map { model.libraryStats(for: server)?.seriesCount(in: $0.id) == 0 } ?? true
         sortControl(category)
-            .disabled(category == nil)
-        if canFilter { MacFilterMenu(server: server, category: category, refreshes: refreshes) }
+            .disabled(isEmpty)
+        if canFilter { MacFilterMenu(server: server, category: category, refreshes: refreshes).disabled(isEmpty) }
         Menu {
             Button("Refresh") { Task { await refresh() } }
                 .accessibilityIdentifier("library.refresh")
@@ -1211,7 +1212,12 @@ private struct CategoryGridView: View {
                 .accessibilityIdentifier("library.clearFilters")
                 .centeredFocusRow()
             } else if pager.isEmpty {
+                #if targetEnvironment(macCatalyst)
+                BrowseMessage(title: "\(category.name) is empty", systemImage: "tray",
+                              link: AnyView(Button("Refresh") { MacPages.shared.front(MacAction.self)?.run() }))
+                #else
                 BrowseMessage(title: "\(category.name) is empty", systemImage: "tray")
+                #endif
             } else {
                 if truncated {
                     Text("Only the first \(WholeCategory.maxItems.formatted()) series are in this order.")

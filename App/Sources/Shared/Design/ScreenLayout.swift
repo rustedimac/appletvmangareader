@@ -536,6 +536,8 @@ extension View {
 struct RowCard<Content: View>: View {
     var tvSpacing: CGFloat
     var separatorLeading: CGFloat = 0
+    /// Off where the rows draw their own.
+    var separates = true
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -546,7 +548,7 @@ struct RowCard<Content: View>: View {
             Group(subviews: content) { rows in
                 ForEach(rows) { row in
                     row
-                    if row.id != rows.last?.id {
+                    if separates, row.id != rows.last?.id {
                         Divider().padding(.leading, separatorLeading)
                     }
                 }

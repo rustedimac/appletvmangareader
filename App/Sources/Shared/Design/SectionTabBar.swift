@@ -127,6 +127,7 @@ private struct SectionTabLabel: View {
             .padding(.horizontal, labelHorizontal)
             .frame(minHeight: SectionTabMetrics.tabHeight)
             .background(Capsule().fill(fill))
+            .hoverFill(Capsule())
             .shadow(color: .black.opacity(isFocused ? 0.25 : 0), radius: 12, y: 6)
             .scaleEffect(configuration.isPressed ? 0.96 : (isFocused ? 1.04 : 1))
             .animation(.easeOut(duration: 0.15), value: isFocused)

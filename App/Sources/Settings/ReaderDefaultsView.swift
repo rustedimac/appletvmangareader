@@ -17,7 +17,7 @@ struct ReaderDefaultsView: View {
         }
         let previous = model.readerDefaults
         model.readerDefaults = ReaderDefaults()
-        model.offerUndo("Reader settings reset to defaults", as: "Reset to Defaults", while: { [model] in model.readerDefaults }) { [model] in
+        model.offerUndo("Reader settings reset to defaults", as: "Reset to Defaults", while: { [model] in model.readerDefaults }, redo: { [model] in model.readerDefaults = $0 }) { [model] in
             model.readerDefaults = previous
         }
     }
@@ -293,7 +293,7 @@ private struct AllReadersDefaultsPage: View {
                 SettingsLink {
                     LookupSettingsView()
                 } label: {
-                    Label("Dictionary", panelImage: "character.book.closed")
+                    Label(Platform.isMac ? "Dictionaries" : "Dictionary", panelImage: "character.book.closed")
                 }
                 .settingsRow("readerDefaults.lookUpDictionary")
             } header: {
@@ -368,7 +368,8 @@ private struct PageDefaultsPage: View {
                 HStack {
                     Text("Picture Presets").lineLimit(1) // full-text: fixed label
                     Spacer()
-                    Text(PicturePreset.matching(settings.wrappedValue.picture, in: model.picturePresets)?.name ?? "Custom")
+                    Text(PicturePreset.matching(settings.wrappedValue.picture, in: model.picturePresets)?.name
+                         ?? (Platform.isMac && settings.wrappedValue.picture.onThisDevice.isDefault ? "Original" : "Custom"))
                         .lineLimit(1) // full-text: the page lists it
                         .foregroundStyle(.secondary)
                 }
@@ -593,7 +594,7 @@ private struct BookDefaultsPage: View {
             #endif
             Section {
                 bookDirectionRow
-                SettingsPicker("Word by Word Speed",
+                SettingsPicker(Platform.isMac ? "One Word Speed" : "Word by Word Speed",
                                selection: Binding(get: { model.bookSettings.wordsPerMinute },
                                                   set: { var s = model.bookSettings; s.wordsPerMinute = $0; model.setBookSettings(s) }),
                                options: WordByWord.speeds, systemImage: "text.word.spacing") { "\($0) wpm" }
@@ -612,7 +613,7 @@ private struct BookDefaultsPage: View {
             } header: {
                 SettingsHeader("Reading", systemImage: "book")
             } footer: {
-                SettingsFooter("Automatic follows a book's own direction and writing. Word by Word shows a book one word at a time.")
+                SettingsFooter("Automatic follows a book's own direction and writing. \(Platform.isMac ? "One Word" : "Word by Word") shows a book one word at a time.")
             }
 
             if !Platform.isMac { booksSection }

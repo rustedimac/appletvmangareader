@@ -299,31 +299,34 @@ private struct SelectedSeriesMenuItems: View {
                 Label("Remove from List", panelImage: "minus.circle")
             }
         }
-        Divider()
-        Button { page.mark(series, read: true, model) } label: {
-            Label("Mark \(series.count) Series as Read", panelImage: "checkmark.circle")
-        }
-        Button { page.mark(series, read: false, model) } label: {
-            Label("Mark \(series.count) Series as Unread", panelImage: "circle")
-        }
-        if let downloads = model.downloads, downloads.canDownload,
-           series.contains(where: { !BooksLibrary.isBooks($0.ref.serverID) }) {
-            Menu {
-                ForEach(DownloadChoice.menu, id: \.self) { choice in
-                    Button { page.download(choice, of: series, model) } label: {
-                        Label(choice.title, panelImage: "arrow.down.circle")
-                    }
-                }
-            } label: {
-                Label("Download", panelImage: "arrow.down.circle")
+        // Not with a single chapter picked too: these take whole series.
+        if !page.selectsChapters {
+            Divider()
+            Button { page.mark(series, read: true, model) } label: {
+                Label("Mark \(series.count) Series as Read", panelImage: "checkmark.circle")
             }
-        }
-        if let downloads = model.downloads, series.contains(where: { !downloads.entries(of: $0.ref).isEmpty }) {
-            // On Downloads only the rows selected, a waiting chapter for one.
-            Button(role: .destructive) {
-                if let removal = page.removal, removal.title == nil { page.removeSelected(model) } else { page.deleteDownloads(of: series, model) }
-            } label: {
-                Label("Delete Downloads", panelImage: "trash")
+            Button { page.mark(series, read: false, model) } label: {
+                Label("Mark \(series.count) Series as Unread", panelImage: "circle")
+            }
+            if let downloads = model.downloads, downloads.canDownload,
+               series.contains(where: { !BooksLibrary.isBooks($0.ref.serverID) }) {
+                Menu {
+                    ForEach(DownloadChoice.menu, id: \.self) { choice in
+                        Button { page.download(choice, of: series, model) } label: {
+                            Label(choice.title, panelImage: "arrow.down.circle")
+                        }
+                    }
+                } label: {
+                    Label("Download", panelImage: "arrow.down.circle")
+                }
+            }
+            if let downloads = model.downloads, series.contains(where: { !downloads.entries(of: $0.ref).isEmpty }) {
+                // On Downloads only the rows selected, a waiting chapter for one.
+                Button(role: .destructive) {
+                    if let removal = page.removal, removal.title == nil { page.removeSelected(model) } else { page.deleteDownloads(of: series, model) }
+                } label: {
+                    Label("Delete Downloads", panelImage: "trash")
+                }
             }
         }
         if let title = page.removal?.title {

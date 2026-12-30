@@ -61,6 +61,33 @@ struct MacProfileItems: View {
     }
 }
 
+/// Right-click on a profile, in Settings and on "Who's reading?".
+struct MacProfileMenu: ViewModifier {
+    let profile: Profile
+    /// As a click on "Who's reading?"; in Settings it's a switch.
+    var open: (() -> Void)?
+    let edit: () -> Void
+    @Environment(AppModel.self) private var model
+    @State private var confirmsDelete = false
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                if open != nil || profile.id != model.activeProfile.id {
+                    Button("Switch to \(profile.name)") {
+                        if let open { open() } else { _ = ShortcutRouter.shared.switchProfile(to: profile.id, in: model) }
+                    }
+                }
+                Button("Edit…", action: edit)
+                if model.state.profiles.count > 1 {
+                    // Behind the parental PIN its page asks for that first.
+                    Button("Delete…", role: .destructive) { if model.hasParentalPIN { edit() } else { confirmsDelete = true } }
+                }
+            }
+            .confirmProfileDeletion(profile, isPresented: $confirmsDelete)
+    }
+}
+
 /// As wide and tall as the rows above it.
 struct MacProfileRow: View {
     @Environment(AppModel.self) private var model

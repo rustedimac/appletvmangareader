@@ -118,7 +118,7 @@ struct StatsYearView: View {
         let total = review.summary.total
         return [
             Number(id: "time", value: StatsSection.duration(total.seconds), label: "Time Read"),
-            Number(id: "chapters", value: total.chapters.formatted(), label: "Chapters Read"),
+            Number(id: "chapters", value: total.chapters.formatted(), label: "Chapters Finished"),
             Number(id: "pages", value: total.pages.formatted(), label: "Pages Read"),
             Number(id: "days", value: review.summary.activeDays.formatted(), label: "Days Read"),
             Number(id: "longestStreak", value: StatsSection.days(review.summary.longestStreak?.days ?? 0),

@@ -232,6 +232,9 @@ final class MacSeriesPage {
 
     private var rows: MacRows? { shown.values.compactMap(\.rows).first }
     var removal: MacRows.Removal? { rows?.remove }
+    /// Updates: what a series' menus do would be more than was picked.
+    var selectsChapters: Bool { rows?.holdsChapters == true && selectedItems.contains { !$0.isEmpty } }
+    var selectsOnlyChapters: Bool { selectsChapters && !selectedItems.contains("") }
     /// Over the details of the one row selected.
     var aside: AnyView? {
         let items = selectedItems
@@ -325,6 +328,7 @@ final class MacSeriesPage {
     // MARK: Actions
 
     func read(_ series: SeriesSummary?) {
+        isLooking = false
         if let series { reading = PlayRequest(series: series) }
     }
 
@@ -837,7 +841,7 @@ private struct MacCountLine: View {
         MacCountText(text: ((page.server ?? page.whole?.server).map { "\($0), " } ?? "") + "\(page.total.formatted())\(page.hasMore ? "+" : "")"
             + (whole.map { " of \($0.formatted())" } ?? "") + " \((whole ?? page.total) == 1 ? page.noun.0 : page.noun.1)"
             + (page.servers.map { " on \($0) \($0 == 1 ? "server" : "servers")" } ?? "")
-            + (selected == 0 ? "" : ", \(selected.formatted()) selected"), loading: page.loading, stop: page.stopSelectingAll)
+            + (selected == 0 ? "" : ", \(selected.formatted())\(page.selectsOnlyChapters ? selected == 1 ? " chapter" : " chapters" : "") selected"), loading: page.loading, stop: page.stopSelectingAll)
             .overlay(alignment: .trailing) { if page.hasGrid { MacCoverSlider(page: page).padding(.trailing, Space.l + Space.xs) } }
     }
 }
@@ -935,8 +939,8 @@ private struct MacActionsOfSelected: View {
         let downloads = model.downloads
         return .init(count: selected.count, isFavorite: selected.allSatisfy { model.isFavorite($0.ref) },
                      isRead: selected.allSatisfy { model.current($0).unreadChapterCount == 0 },
-                     canMark: true,
-                     canDownload: downloads?.canDownload == true && selected.contains {
+                     canMark: !page.selectsChapters,
+                     canDownload: !page.selectsChapters && downloads?.canDownload == true && selected.contains {
                          !BooksLibrary.isBooks($0.ref.serverID) && downloads?.isShowingSavedCopy($0.ref) == false
                      },
                      details: details, isTable: page.isTable, canGrow: canGrow, canShrink: canShrink)

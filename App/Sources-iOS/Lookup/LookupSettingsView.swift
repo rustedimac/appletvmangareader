@@ -12,7 +12,7 @@ struct LookupSettingsView: View {
     var body: some View {
         Form {
             Section(settingsHeader: "About") {
-                Text(DeviceName.words("Tap a speech bubble to see its words in the dictionary. It all happens on this \(Platform.deviceName); only the dictionary is downloaded."))
+                Text(DeviceName.words("\(Platform.isMac ? "Right-click" : "Tap") a speech bubble to see its words in the dictionary. It all happens on this \(Platform.deviceName); only the dictionary is downloaded."))
                     .settingsInfoText()
                     .accessibilityIdentifier("lookupSettings.about")
             }
@@ -57,7 +57,7 @@ struct LookupSettingsView: View {
                 .accessibilityIdentifier("lookupSettings.sources")
             }
         }
-        .settingsPage(Platform.lookUpGroup, systemImage: "character.book.closed")
+        .settingsPage(Platform.isMac ? "Dictionaries" : Platform.lookUpGroup, systemImage: "character.book.closed")
         .task { model.refreshIndex() }
         .confirmDestructive("Delete the dictionary?", isPresented: $confirmingDelete,
                             action: "Delete", actionID: "lookupSettings.confirmDelete",
@@ -230,7 +230,7 @@ struct LookupVoiceSettingsView: View {
                         Button {
                             openURL(url)
                         } label: {
-                            Label("Open Settings", panelImage: "gear")
+                            Label(Platform.isMac ? "Open System Settings" : "Open Settings", panelImage: "gear")
                         }
                         .accessibilityIdentifier("lookupVoice.openSettings")
                     }
@@ -238,7 +238,7 @@ struct LookupVoiceSettingsView: View {
                     SettingsHeader(voices.isEmpty ? "Get a Japanese Voice" : "Get a Better Voice")
                 } footer: {
                     SettingsFooter((voices.isEmpty ? "No Japanese voice is installed, so Speak can't read aloud yet. " : "")
-                                   + "To add one, open the Settings app > Accessibility > Read & Speak > Voices > Japanese (or Korean).")
+                                   + "To add one, open \(Platform.isMac ? "System Settings" : "the Settings app") > Accessibility > Read & Speak > Voices > Japanese (or Korean).")
                         .accessibilityIdentifier("lookupVoice.tip")
                 }
             }
