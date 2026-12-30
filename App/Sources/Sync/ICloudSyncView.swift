@@ -266,7 +266,7 @@ struct ICloudSyncView: View {
             return Platform.isTV ? "You sign in on an iPhone nearby. It covers every profile here."
                 : "One sign-in covers every profile on this \(Platform.deviceName)."
         case .noAccount:
-            return Platform.isTV ? "Sign in to iCloud in the Apple TV's Settings app under Users and Accounts." : "Sign in to iCloud in the Settings app."
+            return Platform.isTV ? "Sign in to iCloud in the Apple TV's Settings app under Users and Accounts." : "Sign in to iCloud in \(Platform.isMac ? "System Settings" : "the Settings app")."
         case .restricted:
             return "iCloud is restricted on this \(Platform.deviceName), for example by Screen Time."
         case .waiting(let message), .failed(let message):

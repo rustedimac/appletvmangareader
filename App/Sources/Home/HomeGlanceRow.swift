@@ -175,8 +175,9 @@ private struct GlanceChipFace: ViewModifier {
                 .frame(minHeight: ChipMetrics.height)
                 .background(RoundedRectangle(cornerRadius: ChipMetrics.height / 2)
                     .fill(Color(uiColor: .secondarySystemFill)))
+                .hoverFill(RoundedRectangle(cornerRadius: ChipMetrics.height / 2))
         } else {
-            content.chipFace()
+            content.chipFace().hoverFill(Capsule())
         }
     }
 }

@@ -81,24 +81,15 @@ final class ReaderPanelWidths {
 /// (`BookPageBar`).
 private struct MacGoToPage: ViewModifier {
     let reader: MacReader
-    @State private var typed = ""
 
     func body(content: Content) -> some View {
         if case .pages(let session) = reader {
-            let page = Int(typed.trimmingCharacters(in: .whitespaces))
+            let page = { (typed: String) in Int(typed.trimmingCharacters(in: .whitespaces)) }
             content
-                .alert("Go to Page", isPresented: Binding(get: { session.asksPage }, set: { session.asksPage = $0 })) {
-                    TextField("Page", text: $typed)
-                        .font(SettingsFieldFont.text)
-                    Button("Cancel", role: .cancel) {}
-                    // Past the end is the last one.
-                    Button("Go") { if let page { session.jump(toPage: max(1, page) - 1) } }
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(page == nil)
-                } message: {
-                    Text("The chapter's pages, 1 to \(session.pageCount).")
+                .sheet(isPresented: Binding(get: { session.asksPage }, set: { session.asksPage = $0 })) {
+                    MacFieldDialog(title: "Go to Page", message: "The chapter's pages, 1 to \(session.pageCount).", prompt: "Page", action: "Go", identifier: "goToPage",
+                                   canAct: { page($0) != nil }) { if let page = page($0) { session.jump(toPage: max(1, page) - 1) } } // past the end is the last one
                 }
-                .onChange(of: session.asksPage) { _, asks in if asks { typed = "" } }
         } else {
             content
         }
@@ -115,6 +106,8 @@ struct MacSidePanels<Options: View>: View {
     /// Then there's only the bar on top.
     @Environment(\.readerBarIsSmall) private var isSmall
     @Environment(AppModel.self) private var model
+    @Environment(\.readerScheme) private var pageScheme
+    @Environment(\.readerWindowScheme) private var windowScheme
     @State private var bookShare: BookShareRequest?
 
     var body: some View {
@@ -156,6 +149,8 @@ struct MacSidePanels<Options: View>: View {
             .allowsHitTesting(isOpen)
             .accessibilityHidden(!isOpen)
             .transition(.offset(x: away))
+            .environment(\.colorScheme, windowScheme ?? pageScheme)
+            .environment(\.readerScheme, windowScheme ?? pageScheme)
     }
 }
 
@@ -228,7 +223,10 @@ struct MacContents: View {
                 HStack {
                     Text("Find").font(AppFont.ui(.headline))
                     Spacer()
-                    Button("Close") { window.finds = false }.accessibilityIdentifier("reader.contents.closeFind")
+                    Button { window.finds = false } label: {
+                        Text("Close").frame(minHeight: MacOptionMetrics.row).contentShape(Rectangle()).hoverFill(past: Space.s)
+                    }
+                    .accessibilityIdentifier("reader.contents.closeFind")
                 }
                 .padding([.horizontal, .top], Space.l)
                 Group {

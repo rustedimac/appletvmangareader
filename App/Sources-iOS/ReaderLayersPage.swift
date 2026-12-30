@@ -40,6 +40,9 @@ struct ReaderLayersPage: View {
         let id: UUID
     }
 
+    /// `.secondary`; on the Mac a footer dims that a second time, to 2.3:1.
+    static let footer = Platform.isMac ? AnyShapeStyle(Color(uiColor: .supportingLabel)) : AnyShapeStyle(.secondary)
+
     /// The spread on screen: what Clear This Page erases.
     private var pages: [Int] { session.visiblePages }
 
@@ -51,7 +54,7 @@ struct ReaderLayersPage: View {
             Section {
                 if layers.isEmpty {
                     Text("No layers yet. Your first stroke makes Layer 1, or add one below.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Self.footer)
                         .accessibilityIdentifier("reader.layers.empty")
                 }
                 // Top layer first.
@@ -67,7 +70,7 @@ struct ReaderLayersPage: View {
                          ? "New ink goes to the checked layer. Higher layers draw on top."
                          : "Show Annotations is off, so no layer is on the page. Drawing turns it back on.")
                         .font(TextStyle.fineDetail)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReaderLayersPage.footer)
                         .accessibilityIdentifier("reader.layers.footer")
                 }
             }
@@ -79,7 +82,7 @@ struct ReaderLayersPage: View {
             } footer: {
                 Text("Up to \(AnnotationBook.layerLimit) layers.")
                     .font(TextStyle.fineDetail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReaderLayersPage.footer)
                     .accessibilityIdentifier("reader.layers.limit")
             }
 
@@ -93,7 +96,7 @@ struct ReaderLayersPage: View {
                 } footer: {
                     Text("Erases \(active.name) on \(pageLabel). Other layers and pages keep their ink.")
                         .font(TextStyle.fineDetail)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReaderLayersPage.footer)
                 }
             }
 
@@ -171,7 +174,7 @@ struct ReaderLayersPage: View {
         } footer: {
             Text(exportFooter(pages))
                 .font(TextStyle.fineDetail)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReaderLayersPage.footer)
                 .accessibilityIdentifier("reader.layers.export.footer")
         }
     }
@@ -350,7 +353,7 @@ struct ReaderLayerNamePage: View {
             } footer: {
                 Text("Up to \(AnnotationLayer.nameLimit) characters. An empty name keeps the old one.")
                     .font(TextStyle.fineDetail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReaderLayersPage.footer)
             }
         }
         .readerMenuPageBackground()

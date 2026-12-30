@@ -19,6 +19,6 @@ final class MacKeyTests: XCTestCase {
         for key in MacKey.allCases where !MacKey.rows.contains(key) {
             XCTAssertTrue(listed.contains(key.keys), key.keys)
         }
-        XCTAssertTrue(listed.contains("⌘4 to ⌘9"))
+        XCTAssertTrue(listed.contains("\(MacKey.rows[0].keys) to \(MacKey.rows.last!.keys)"))
     }
 }

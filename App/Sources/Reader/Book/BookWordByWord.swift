@@ -161,6 +161,13 @@ final class BookWordByWord {
     }
 
     #if targetEnvironment(macCatalyst)
+    /// The reader went to another chapter: its first words.
+    func startOver() {
+        pause()
+        UserDefaults.standard.removeObject(forKey: placeKey) // not where it was left there once
+        Task { await start(playing: false) }
+    }
+
     /// One Sentence: the next sentence, also into the next section.
     func goOn() {
         guard item != nil, !isGoingOn else { return } // still loading

@@ -167,7 +167,7 @@ enum VoiceSearchProblem: String, Identifiable {
 
     var message: String {
         switch self {
-        case .permission: "Turn on Microphone and Speech Recognition for \(AppName.written) in Settings to search by voice."
+        case .permission: "Turn on Microphone and Speech Recognition for \(AppName.written) in \(Platform.isMac ? "System Settings" : "Settings") to search by voice."
         case .unavailable: "Speech recognition isn't available right now. Type your search instead."
         }
     }
@@ -181,7 +181,7 @@ extension View {
             get: { voice.problem != nil }, set: { if !$0 { voice.problem = nil } }
         ), presenting: voice.problem) { problem in
             if problem == .permission {
-                Button("Open Settings") {
+                Button(Platform.isMac ? "Open System Settings" : "Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
             }

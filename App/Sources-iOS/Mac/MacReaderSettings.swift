@@ -103,7 +103,7 @@ struct MacReaderReset: View {
     private func act() {
         let before = values, after = reset
         values = after
-        model.offerUndo("\(part.title) reset to the defaults", as: "Reset \(part.title)", while: { values }) { values = before }
+        model.offerUndo("\(part.title) reset to the defaults", as: "Reset \(part.title)", while: { values }, redo: { values = $0 }) { values = before }
     }
 
     private var message: String {

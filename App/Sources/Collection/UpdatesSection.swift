@@ -142,7 +142,7 @@ struct UpdatesSection: View {
         #if targetEnvironment(macCatalyst)
         .readerCover(item: $chapterReader) { ChapterReader(route: $0) }
         .toolbar {
-            if !updates.isEmpty {
+            if !model.favorites.isEmpty {
                 MacBarItem(isOff: macSearch?.showsAll == true) { moreMenu(updates) }
             }
             // After it: the bar's own would come first.

@@ -28,9 +28,13 @@ struct IOSSettingsRoot: View {
                 DisplaySection()
                 Section {
                     homeRow
-                    libraryDefaultsRow
                     // A guest gets none of these, as in Files before.
                     if !model.isGuest { NotificationSettingsRow() }
+                }
+                Section(settingsHeader: "Library and Series") {
+                    libraryDefaultsRow
+                    browseRow(.covers).settingsRow("settings.covers")
+                    browseRow(.series).settingsRow("settings.seriesPages")
                 }
                 if !model.isGuest {
                     SearchSettingsSection()
@@ -66,6 +70,14 @@ struct IOSSettingsRoot: View {
 
     private func form<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
         Form(content: rows).settingsPage(macPage.title, systemImage: macPage.symbolName)
+    }
+
+    private func browseRow(_ part: BrowseSettingsView.Part) -> some View {
+        SettingsRootLink {
+            BrowseSettingsView(part: part)
+        } label: {
+            Label(part.rawValue, panelImage: part.symbolName)
+        }
     }
     #else
 

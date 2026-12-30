@@ -53,8 +53,11 @@ extension AppModel {
             Task { try? await sync.removeBookHighlight(serverID: id) }
         }
         guard offersUndo else { return }
-        offerUndo("Removed the highlight", as: "Remove Highlight",
-                  while: { [weak self] in self?.state.bookHighlights(profile: profile).contains { $0.id == highlight.id } }) { [weak self] in
+        let isThere: @MainActor () -> Bool? = { [weak self] in self?.state.bookHighlights(profile: profile).contains { $0.id == highlight.id } }
+        let again: @MainActor (Bool?) -> Void = { [weak self] _ in self?.removeBookHighlight(highlight) }
+        // Undo has it sent again, under another number there.
+        let hasServer = !isGuest && client(for: highlight.series.ref)?.unfiltered is BookHighlightSyncing
+        offerUndo("Removed the highlight", as: "Remove Highlight", while: isThere, redo: hasServer ? nil : again) { [weak self] in
             var back = highlight
             back.serverID = nil
             self?.update { $0.setBookHighlight(back, profile: profile) }

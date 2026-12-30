@@ -9,6 +9,8 @@ final class MacLists {
     static let shared = MacLists()
     /// The list whose name is being typed.
     var naming: UUID?
+    /// New Smart List…: its name, then its rules.
+    var asksSmartList = false
     /// One of a list's own pages to open on it (Edit Rules, Reorder).
     var asked: (list: UUID, page: any Hashable)?
     /// In a list just made: "Also Add to Favorites?" waits for its name.
@@ -52,7 +54,6 @@ struct MacSidebar: View {
     @AppStorage(String.openServersKey) private var openServers = ""
     @State private var deleting: ReadingList?
     @State private var removing: ServerConfig?
-    @State private var listPrompt: ListNamePrompt?
     /// Downloads what's dropped on Downloads, with a page's own question.
     @State private var downloading = MacSeriesPage()
 
@@ -64,8 +65,7 @@ struct MacSidebar: View {
                     // By place: a row with a badge is picked by its id, not its tag.
                     ForEach(model.servers, id: \.macPlace, content: serverRows)
                 } header: {
-                    header("Servers", adds: "Add Server", id: "addServer", model.isGuest ? nil : addServer)
-                        .background { MacHeaderMenu(items: model.isGuest ? [] : [("Add Server…", addServer)]) }
+                    header("Servers", adds: "Add Server", id: "addServer", items: model.isGuest ? [] : [("Add Server…", addServer)])
                 }
                 Section {
                     ForEach(CollectionView.sections(model), id: \.macPlace) { section in
@@ -92,11 +92,8 @@ struct MacSidebar: View {
                 } header: {
                     header("Lists", adds: "New List", id: "newList", takes: .newList, drop: {
                         MacLists.shared.make(with: $0, offersUndo: true, model)
-                    }) { MacLists.shared.make(model) }
-                        .background {
-                            MacHeaderMenu(items: [("New List", { MacLists.shared.make(model) })]
-                                + (featureAccess.isUnlocked(.smartLists) ? [("New Smart List…", { listPrompt = .newSmart })] : []))
-                        }
+                    }, items: [("New List", { MacLists.shared.make(model) })]
+                        + (featureAccess.isUnlocked(.smartLists) ? [("New Smart List…", { MacLists.shared.asksSmartList = true })] : []))
                 }
             }
             // A new list's row is the last one, maybe out of sight.
@@ -126,7 +123,7 @@ struct MacSidebar: View {
         .background {
             // Apart from the delete question: of two on one view only one shows.
             Color.clear.accessibilityHidden(true)
-                .listNamePrompt($listPrompt) { list in
+                .listNamePrompt(Binding(get: { MacLists.shared.asksSmartList ? .newSmart : nil }, set: { MacLists.shared.asksSmartList = $0 != nil })) { list in
                     place = .list(list.id)
                     MacLists.shared.asked = (list.id, SmartListEditorRoute(id: list.id))
                 }
@@ -173,6 +170,7 @@ struct MacSidebar: View {
         // One Home stopped waiting for at launch too, until it answers.
         let slow = SlowServersNote.shared.names.contains(server.name) ? model.home.sections(for: model.contentKey).first { $0.id == server.id } : nil
         let issue = model.serverIssue(for: server) ?? model.serverHealth.visibleIssue(model.libraryNames.issue(of: server.id), for: server.id) ?? slow?.issue
+            ?? (server.kind.requiresLogin && model.credential(for: server) == nil ? ServerIssue(error: MangaError.missingCredential) : nil)
         MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen ? rows : []), isUnder: isUnder(server.macPlace),
                       count: model.libraryStats(for: server)?.totalSeries, issue: issue,
                       isOpen: rows.isEmpty ? nil : isOpen) {
@@ -259,8 +257,9 @@ struct MacSidebar: View {
     }
 
     private func header(_ title: String, adds: String = "", id: String = "", takes: CoverDrop = .other,
-                        drop: @escaping ([SeriesSummary]) -> Void = { _ in }, _ add: (() -> Void)? = nil) -> some View {
-        MacDropRow(takes: takes, drop: drop) { MacSidebarHeader(title: title, adds: adds, isLit: $0, add: add) }
+                        drop: @escaping ([SeriesSummary]) -> Void = { _ in }, items: [MacHeaderMenu.Item] = []) -> some View {
+        MacDropRow(takes: takes, drop: drop) { MacSidebarHeader(title: title, adds: adds, isLit: $0, items: items) }
+            .background { MacHeaderMenu(items: items) }
             .accessibilityIdentifier("mac.sidebar.\(id)")
     }
 }
@@ -312,21 +311,60 @@ struct MacServerMenuItems: View {
     private func openSettings() { MacServerSettings.shared.open(server.id, openWindow) }
 }
 
-/// A right-click menu for a section's header, where the list shows no `contextMenu`.
-private struct MacHeaderMenu: UIViewRepresentable {
-    let items: [(title: String, run: () -> Void)]
+/// Where there are no servers: as "+" beside Servers, and the free one.
+struct MacAddServerButtons: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
 
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        view.addInteraction(UIContextMenuInteraction(delegate: context.coordinator))
-        return view
+    var body: some View {
+        if !model.isGuest {
+            HStack(spacing: Space.s) {
+                Button("Add Server…") {
+                    MacServerSettings.shared.request = .init(addsServer: true)
+                    openWindow(id: MacWindow.settings, value: MacWindow.settings)
+                }
+                .accessibilityIdentifier("browse.addServer")
+                if !model.state.hasFreeLibrary {
+                    Button("Add the Free Library") { model.restoreFreeLibrary() }.accessibilityIdentifier("browse.addFreeLibrary")
+                }
+            }
+        }
+    }
+}
+
+/// A right-click menu for a section's header, where the list shows no
+/// `contextMenu`: on its whole row, word and all.
+private struct MacHeaderMenu: UIViewRepresentable {
+    typealias Item = (title: String, run: () -> Void)
+    let items: [Item]
+
+    final class Mark: UIView {
+        var menu: UIContextMenuInteraction?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let menu, window != nil, let row = sequence(first: self, next: \.superview).first(where: { $0 is UICollectionReusableView }) else { return }
+            row.addInteraction(menu)
+        }
     }
 
-    func updateUIView(_ view: UIView, context: Context) { context.coordinator.items = items }
+    func makeUIView(context: Context) -> Mark {
+        let mark = Mark()
+        mark.isUserInteractionEnabled = false
+        mark.menu = UIContextMenuInteraction(delegate: context.coordinator)
+        return mark
+    }
+
+    func updateUIView(_ mark: Mark, context: Context) { context.coordinator.items = items }
+
+    static func dismantleUIView(_ mark: Mark, coordinator: Coordinator) {
+        if let menu = mark.menu { menu.view?.removeInteraction(menu) }
+    }
+
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     final class Coordinator: NSObject, UIContextMenuInteractionDelegate {
-        var items: [(title: String, run: () -> Void)] = []
+        var items: [Item] = []
 
         func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
             guard !items.isEmpty else { return nil }
@@ -341,21 +379,24 @@ private struct MacSidebarHeader: View {
     let title: String
     let adds: String
     let isLit: Bool
-    let add: (() -> Void)?
+    /// One is the plus itself, several are its menu.
+    let items: [MacHeaderMenu.Item]
     private static let add: CGFloat = 20
 
     var body: some View {
         HStack(spacing: 0) {
             Text(title).font(AppFont.ui(.caption2, weight: .semibold)) // design-ok: a Mac sidebar's header
             Spacer(minLength: 0)
-            if let add {
-                Button(action: add) {
-                    Image(panelName: "plus").imageScale(.small)
-                        .frame(width: Self.add, height: Self.add)
-                        .hoverFill()
-                        .padding(.trailing, -Space.xs) // the glyph over the rows' counts
-                        .frame(width: MacWindowMetrics.sidebarRow, height: MacWindowMetrics.sidebarRow, alignment: .trailing)
-                        .contentShape(Rectangle())
+            if !items.isEmpty {
+                Group {
+                    if items.count == 1 {
+                        Button(action: items[0].run) { plus }
+                    } else {
+                        Menu {
+                            ForEach(items, id: \.title) { item in Button(item.title, action: item.run) }
+                        } label: { plus }
+                            .menuIndicator(.hidden)
+                    }
                 }
                 .buttonStyle(.plain)
                 .help(adds)
@@ -369,6 +410,15 @@ private struct MacSidebarHeader: View {
                 // As wide as the rows; the system ends a header sooner.
                 .padding(.leading, -Space.s).padding(.trailing, -Space.l) }
         }
+    }
+
+    private var plus: some View {
+        Image(panelName: "plus").imageScale(.small)
+            .frame(width: Self.add, height: Self.add)
+            .hoverFill()
+            .padding(.trailing, -Space.xs) // the glyph over the rows' counts
+            .frame(width: MacWindowMetrics.sidebarRow, height: MacWindowMetrics.sidebarRow, alignment: .trailing)
+            .contentShape(Rectangle())
     }
 }
 

@@ -74,7 +74,7 @@ struct SeriesDetailContent: View {
     /// The server's library page the location line opened: like `query`,
     /// only the fallback for a stack without a path.
     @State private var libraryPage: ServerLibraryRoute?
-    @Environment(\.openServerLibrary) private var openServerLibrary
+    @Environment(\.openServerLibrary) var openServerLibrary
     /// Pushes `query` onto the tab's path; `query` is only the fallback
     /// for a stack without one (`seriesNavigation(path:)`).
     @Environment(\.openSeriesQuery) private var openSeriesQuery

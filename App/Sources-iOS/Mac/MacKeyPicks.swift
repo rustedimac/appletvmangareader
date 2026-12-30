@@ -43,6 +43,12 @@ struct MacKeyPicks<ID: Hashable & Sendable>: ViewModifier {
 }
 
 extension View {
+    /// The pointer's light in the shape and size of a picked one's.
+    func macPlateHover() -> some View {
+        let edge = -MacTableMetrics.plate
+        return hoverFill(RoundedRectangle(cornerRadius: Radius.cover + MacTableMetrics.plate), edge: EdgeInsets(top: edge, leading: edge, bottom: edge, trailing: edge))
+    }
+
     /// The ground of the one the keys are on, `edge` past its sides.
     func macPicked<ID: Hashable & Sendable>(_ id: ID, _ selection: MacSelection<ID>, edge: CGFloat = MacTableMetrics.plate) -> some View {
         background {

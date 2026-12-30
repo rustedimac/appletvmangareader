@@ -266,9 +266,11 @@ extension SeriesDetailContent {
             VStack(alignment: .leading, spacing: Space.m) {
                 if panelTab == .chapters, let detail, let height = panel?.aboutHeight,
                    case let lines = DetailsBeside.descriptionLines(height: height, rows: shown(detail).chapters.count), lines > 0 {
-                    PanelAbout(synopsis: plainSynopsis(detail), genres: detail.genres, lines: lines, more: { panelTab = .details }) {
+                    PanelAbout(synopsis: plainSynopsis(detail), genres: detail.genres, lines: lines,
+                               room: height - 78 - Double(min(shown(detail).chapters.count, 4)) * SeriesPanelMetrics.row) {
                         show(.genre($0, serverID: series.ref.serverID))
                     }
+                    .id(series.ref)
                 }
                 Picker("Show", selection: $panelTab) {
                     ForEach(PanelTab.allCases) { Text($0.rawValue).tag($0) }
@@ -380,31 +382,22 @@ extension SeriesDetailContent {
                         .accessibilityIdentifier("beside.synopsis")
                 }
                 SwiftUI.Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Space.m, verticalSpacing: Space.s) {
-                    fact("Status", detail.status)
+                    fact("New Chapters", model.newChapters.first { $0.series.ref == series.ref }?.chapters.count.formatted())
+                    fact("Last Read", model.lastRead(series.ref)?.formatted(date: .abbreviated, time: .omitted))
                     fact("Type", (detail.summary.format ?? series.format ?? .images).browseTitle)
-                    fact("Server", model.state.server(series.ref.serverID)?.name)
-                    fact("Library", placement?.categories.joined(separator: ", "))
+                    links("Library", (placement?.categories ?? []).map { name in
+                        (name, "Opens this library", { openServerLibrary?(ServerLibraryRoute(serverID: series.ref.serverID, category: name)) })
+                    })
                     fact("Added", detail.serverAddedDate?.formatted(.dateTime.year().month().day()))
-                    fact("Lists", model.readingLists.filter { $0.contains(series.ref) }.map(\.name).joined(separator: ", "))
+                    links("Lists", model.readingLists.filter { $0.contains(series.ref) }.map { list in (list.name, "Opens this list", { MacSeriesRequest.shared.place = list.macPlace }) })
                     fact("Language", detail.language.flatMap(SeriesFacts.languageName))
                     fact("Year", detail.releaseYear.map(String.init))
                     fact("Age Rating", detail.facts.ageRating)
                     fact("Groups", ReleaseGroups.groups(in: detail.chapters).map(\.name).joined(separator: ", "))
                     // Some servers pass on any address, also another app's.
-                    let links = detail.webLinks.filter { ["http", "https"].contains($0.scheme?.lowercased()) }
-                    if !links.isEmpty {
-                        GridRow {
-                            Text("Links").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
-                            VStack(alignment: .leading, spacing: Space.xxs) {
-                                ForEach(links, id: \.self) { url in
-                                    Button(url.host()?.replacing(/^www\./, with: "") ?? url.absoluteString) { UIApplication.shared.open(url) }
-                                        .buttonStyle(.plain)
-                                        .foregroundStyle(.tint)
-                                        .help(url.absoluteString)
-                                }
-                            }
-                        }
-                    }
+                    links("Links", detail.webLinks.filter { ["http", "https"].contains($0.scheme?.lowercased()) }.map { url in
+                        (url.host()?.replacing(/^www\./, with: "") ?? url.absoluteString, url.absoluteString, { UIApplication.shared.open(url) })
+                    })
                 }
                 if !detail.genres.isEmpty {
                     TagChips(tags: detail.genres) { show(.genre($0, serverID: series.ref.serverID)) }
@@ -430,6 +423,23 @@ extension SeriesDetailContent {
             }
         }
     }
+
+    @ViewBuilder
+    private func links(_ name: String, _ links: [(title: String, help: String, open: () -> Void)]) -> some View {
+        if !links.isEmpty {
+            GridRow {
+                Text(name).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    ForEach(Array(links.enumerated()), id: \.offset) { _, link in
+                        Button(action: link.open) { Text(link.title).multilineTextAlignment(.leading).hoverFill(past: Space.xs) }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.tint)
+                            .help(link.help)
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// The start of the description and a line of genres, over the chapters.
@@ -437,20 +447,27 @@ private struct PanelAbout: View {
     let synopsis: String?
     let genres: [String]
     let lines: Int
-    let more: () -> Void
+    /// What it may take of the column when More opened it; the rest scrolls.
+    let room: CGFloat
     let pick: (String) -> Void
+    @State private var height: CGFloat?
 
     var body: some View {
         if synopsis != nil || !genres.isEmpty {
-            VStack(alignment: .leading, spacing: Space.s) {
-                if let synopsis {
-                    ExpandableText(text: synopsis, collapsedLines: lines, identifier: "beside.about", uiFont: AppFont.uiFont(.body), onMore: more)
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    if let synopsis {
+                        ExpandableText(text: synopsis, collapsedLines: lines, identifier: "beside.about", uiFont: AppFont.uiFont(.body))
+                    }
+                    if !genres.isEmpty { TagChips(tags: genres, collapsedLimit: 8, onTap: pick) }
                 }
-                if !genres.isEmpty { TagChips(tags: genres, collapsedLimit: 8, onMore: more, onTap: pick) }
+                .font(AppFont.ui(.body))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, SeriesPanelMetrics.edge)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             }
-            .font(AppFont.ui(.body))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, SeriesPanelMetrics.edge)
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: height.map { min($0, room) })
         }
     }
 }

@@ -238,6 +238,7 @@ extension View {
 struct MacCommands: Commands {
     let launch: AppLaunch
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.featureAccess) private var featureAccess
 
     private var window: MacReadingWindowModel? { if case .reading(let window) = MacFront.shared.window { window } else { nil } }
     private var tab: Binding<String>? { if case .main(let tab) = MacFront.shared.window { tab } else { nil } }
@@ -263,6 +264,8 @@ struct MacCommands: Commands {
             }
                 .macKey(.newList)
                 .disabled(tab == nil || model == nil)
+            Button("New Smart List…") { MacLists.shared.asksSmartList = true }
+                .disabled(tab == nil || model == nil || !featureAccess.isUnlocked(.smartLists))
             // Space is the covers' own key: here it would take every space typed.
             Button("Quick Look") { series?.look?() }
                 .macKey(.quickLook)
@@ -275,7 +278,7 @@ struct MacCommands: Commands {
                 .disabled(tab == nil || model.map(MacProfiles.offers) != true)
             Button("Add Server…") { openSettings(.servers, addsServer: true) }
                 .disabled(model?.isGuest != false)
-            Button("Back Up or Restore…") { openSettings(.sync) }
+            Button("Back Up and Restore…") { openSettings(.sync) }
                 .disabled(model?.isGuest != false)
         }
         CommandGroup(after: .pasteboard) {
@@ -327,13 +330,11 @@ struct MacCommands: Commands {
         }
         CommandMenu("Go") {
             go("Home", to: "home", key: .home)
-            go("Library", to: "library", key: .library)
-            go("Collection", to: CollectionSection.tab, key: .collection)
             go("Search", to: "search", key: nil)
             Divider()
             // The sidebar's rows, in its order.
             ForEach(Array((model.map(CollectionView.sections) ?? []).enumerated()), id: \.element) { index, section in
-                Button(section.title) { ShortcutRouter.shared.collectionRequest = CollectionRequest(section: section) }
+                Button(section.title) { MacSeriesRequest.shared.place = .collection(section) }
                     .macKey(index < MacKey.rows.count ? MacKey.rows[index] : nil)
                     .disabled(tab == nil)
             }
@@ -449,7 +450,7 @@ private struct MacReaderItems: View {
             Button("Previous Chapter") { reader?.jumpChapter(forward: false) }
                 .macKey(reader == nil ? nil : .previousChapter)
         }
-        .disabled(reader?.isReady != true)
+        .disabled(reader?.isReady != true && reader?.words == nil)
         Button("Go to Page…") {
             window?.showBars?(true)
             reader?.goToPage()
@@ -474,7 +475,7 @@ private struct MacReaderItems: View {
         Divider()
         Button(reader?.playTitle ?? "Page Timer") { reader?.togglePlay() }
             .macKey(.play)
-            .disabled(reader?.isReady != true || reader?.isBook == true)
+            .disabled(reader?.canPlay != true)
         Button(reader?.isReadingAloud == true ? "Pause Read Aloud" : "Read Aloud") { reader?.toggleReadAloud() }
             .macKey(.readAloud)
             .disabled(reader?.canReadAloud != true)
@@ -533,6 +534,11 @@ enum MacReader {
         }
     }
 
+    /// One Word or One Sentence, over a book's page.
+    var words: BookWordByWord? {
+        if case .book(let session) = self, session.loadState == .loaded { session.wordByWord } else { nil }
+    }
+
     /// As `isReady`, also with the options or a panel open.
     var isLoaded: Bool {
         switch self {
@@ -564,14 +570,20 @@ enum MacReader {
         }
     }
 
+    var canPlay: Bool { words.map { !$0.bySentence } ?? (isReady && !isBook) }
+
     var playTitle: String {
+        if let words { return words.playing ? "Pause" : "Play" }
         guard case .pages(let session) = self else { return "Page Timer" }
         let name = session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"
         return (session.isAutoScrolling || session.isAutoTurning ? "Stop " : "Start ") + name
     }
 
     func togglePlay() {
-        if case .pages(let session) = self { session.togglePlay() }
+        switch self {
+        case .pages(let session): session.togglePlay()
+        case .book: words?.togglePlay()
+        }
     }
 
     var canReadAloud: Bool {
@@ -624,7 +636,12 @@ enum MacReader {
     func jumpChapter(forward: Bool) {
         switch self {
         case .pages(let session): session.jumpChapter(forward: forward)
-        case .book(let session): Task { await session.goToChapter(forward: forward) }
+        case .book(let session):
+            guard session.chapterStop(forward: forward) != nil else { return }
+            Task {
+                await session.goToChapter(forward: forward)
+                session.wordByWord?.startOver()
+            }
         }
     }
 
@@ -654,7 +671,7 @@ enum MacReader {
     var isBookmarked: Bool? {
         switch self {
         case .pages(let session): isReady && session.edge == nil && !session.isTutorial ? session.isShowingBookmarkedPage : nil
-        case .book(let session): isReady && session.canBookmark ? session.isShowingBookmarkedPage : nil
+        case .book(let session): (isReady || words != nil) && session.canBookmark ? session.isShowingBookmarkedPage : nil
         }
     }
 
@@ -780,7 +797,7 @@ struct MacPageMenu: View {
                 Button("Fit to Window") { reader.zoom(.fit) }
             }
         case .book(let session):
-            Button("Read Word by Word") { window.pick(.oneWord) }
+            Button("Read in One Word") { window.pick(.oneWord) }
             if session.readAloudBook != nil, session.edge == nil {
                 Button("Read Aloud from Here") { window.readAloud?() }
             }

@@ -296,8 +296,10 @@ struct ListPage: View {
     @ViewBuilder private func emptyMessage(_ list: ReadingList) -> some View {
         if let rules = list.rules, !rules.rules.contains(where: \.isComplete) {
             BrowseMessage(title: "No rules yet",
-                          message: "Choose Edit Rules in the More menu to pick which series this list shows.",
-                          systemImage: "line.3.horizontal.decrease.circle")
+                          message: Platform.isMac ? "Rules pick which series this list shows."
+                              : "Choose Edit Rules in the More menu to pick which series this list shows.",
+                          systemImage: "line.3.horizontal.decrease.circle",
+                          link: Platform.isMac ? AnyView(Button("Add Rule") { path.append(SmartListEditorRoute(id: id)) }) : nil)
         } else if list.rules?.onlyFavorites == false && !model.smartListHasMatches(id) {
             BrowseMessage(title: "No series match",
                           message: "Nothing in your libraries matches this list's rules.",
@@ -308,7 +310,7 @@ struct ListPage: View {
                           systemImage: "list.bullet.rectangle")
         } else if !list.isSmart && list.items.isEmpty {
             BrowseMessage(title: "Nothing in this list yet",
-                          message: "Open a series and choose Add to List, or \(Platform.isMac ? "right-click" : "hold") a poster anywhere in the app.",
+                          message: "Open a series and choose Add to List, or \(Platform.isMac ? "right-click a cover" : "hold a poster") anywhere in the app.",
                           systemImage: "list.bullet.rectangle")
         } else {
             BrowseMessage(title: "Nothing to show",
@@ -319,12 +321,15 @@ struct ListPage: View {
 
     /// A smart list's rules in one line, and the servers it couldn't ask.
     @ViewBuilder private func rulesText(_ rules: SmartListRules) -> some View {
-        Text(rules.summary)
-            .font(TextStyle.detail)
-            .foregroundStyle(.secondary)
-            .fullTextWraps(2)
-            .fullTextMenu(rules.summary)
-            .accessibilityIdentifier("list.rules")
+        // The Mac's empty page says it has none.
+        if !Platform.isMac || rules.rules.contains(where: \.isComplete) {
+            Text(rules.summary)
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+                .fullTextWraps(2)
+                .fullTextMenu(rules.summary)
+                .accessibilityIdentifier("list.rules")
+        }
         if let leftOut = model.smartListLeftOut(id) {
             Text(leftOut)
                 .font(TextStyle.detail)

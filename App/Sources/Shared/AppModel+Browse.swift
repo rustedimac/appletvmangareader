@@ -154,7 +154,8 @@ extension AppModel {
         let old = browsePreferences.dismissedContinueReading[ref.storageKey]
         updateBrowse { $0.dismissFromContinueReading(ref, at: Date()) }
         offerUndo("Removed from \(row.title)", as: "Remove from \(row.title)",
-                  while: { [weak self] in self?.browsePreferences.dismissedContinueReading[ref.storageKey] }) { [weak self] in
+                  while: { [weak self] in self?.browsePreferences.dismissedContinueReading[ref.storageKey] },
+                  redo: { [weak self] _ in self?.removeFromContinueReading(ref, row: row) }) { [weak self] in
             self?.update { $0.updateBrowse(profile: profile) { $0.dismissedContinueReading[ref.storageKey] = old } }
         }
     }

@@ -142,7 +142,12 @@ private struct CollectionPoster: View {
             }
             #endif
         }
+        #if targetEnvironment(macCatalyst)
+        .buttonStyle(PressDimButtonStyle(fills: false))
+        .macPlateHover() // as on covers
+        #else
         .posterButtonStyle()
+        #endif
         .focused($isFocused)
         .accessibilityLabel(collection.title)
         .accessibilityValue(collection.caption ?? "")
@@ -247,6 +252,10 @@ struct CollectionSeriesView: View {
                     SeriesGrid(series: pager.items, total: total, hasMore: total == nil && pager.hasMore) { index in
                         if pager.shouldLoadMore(afterShowing: index) { Task { await loadMore() } }
                     }
+                    #if targetEnvironment(macCatalyst)
+                    // In the server's order: no column sorts.
+                    .environment(\.macTable, MacTablePlace(id: "\(server.id.uuidString)|\(collection.kind)", sorted: nil, ascending: true, sortable: []) { _ in })
+                    #endif
                 }
                 if let error = pager.errorMessage {
                     BrowseMessage(title: "Couldn't load the series", message: error, systemImage: "exclamationmark.triangle") {
@@ -406,7 +415,11 @@ struct ReadingListView: View {
                 .padding(.vertical, RowCardMetrics.verticalInset)
                 #endif
             }
+            #if targetEnvironment(macCatalyst)
+            .buttonStyle(PressDimButtonStyle(fills: false)) // the whole row has it
+            #else
             .listRowButtonStyle()
+            #endif
             .accessibilityElement(children: .combine)
             .accessibilityValue(entry.isRead ? "read" : entry.progress.map { "\(Int(($0 * 100).rounded())) percent read" } ?? "unread")
             .accessibilityIdentifier("readingList.entry.\(entry.itemID)")
@@ -444,6 +457,10 @@ struct ReadingListView: View {
         // (like a chapter row): a capped row left the "…" in the middle of
         // a wide iPad card, short of its edge.
         .fixedSize(horizontal: false, vertical: true)
+        #if targetEnvironment(macCatalyst)
+        .frame(minHeight: Size.minTarget)
+        .macPlateHover()
+        #endif
         #else
         .frame(maxWidth: Size.formColumn + Size.heroColumn)
         #endif

@@ -68,7 +68,9 @@ code; this page lists only what differs.
   window's own buttons close it, so the reader's bar has no ✕, and swipes don't
   close it.
 - **In a window the bars sit beside the page** (`readerBarsDocked`). They are
-  38 pt rows above and below it, always there, on the page's own background;
+  38 pt rows above and below it, always there. For manga they and the
+  panels are the window's, in the app's Light or Dark, and a series' own background
+  is the page's alone (`readerWindowScheme`); a book's rows have its theme;
   the top one is the window's title bar. The spaces that fit a page count the
   rows in. A small window has one row, on top, without the slider.
 - **In full screen** a manga page has the whole screen. The same rows come over
@@ -306,6 +308,7 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 
 ## Sidebar
 
+- It is 180 pt at its narrowest, what "Reading Lists" needs under its server.
 - `MacPlace` is what a row opens. A server's libraries share its page
   (`MacPlace.page`), so going from one to another doesn't load it again, and the
   page has no chips. A server with several leads to one of them (`settled`).
@@ -315,7 +318,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   them; another login forgets them.
 - Every list is a row and a page of its own (`MacListPage`); there is no Lists
   page. Anything that asks for a list's name in the main window (`listNamePrompt`)
-  gets it in the list's row instead (`MacLists.naming`).
+  gets it in the list's row instead (`MacLists.naming`). A smart list's name is asked
+  for first (`MacLists.asksSmartList`): its rules open next.
 - A list's page is the window's: nothing on it may call `dismiss()`, which would
   close the window. `MacMainView` goes on to the next list after a delete.
 - Covers dragged onto a row stay in the app (`MacCoverDrag`). Which rows take
@@ -412,7 +416,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 
 ## Tables
 
-- A library, Favorites and a list can be a table (`MacSeriesTable`): the page
+- A library, Favorites, a list and a server's collections and smart filters can be a
+  table (`MacSeriesTable`): the page
   gives its sort as a `MacTablePlace`, and `SeriesGrid` draws one or the other.
   The choice is kept by place in `MacTables`, on this Mac only. The synced size
   List only says how a place without a choice starts.
@@ -457,7 +462,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   narrow page shows less without changing the width (`DetailsBeside`).
 - Over the chapters stand the first lines of the description and a line of
   genres; they leave when the chapters would have fewer than six rows. A short
-  list of chapters leaves the description more lines.
+  list of chapters leaves the description more lines. More opens the rest there,
+  which scrolls so that four chapters stay in view.
 - A series behind the parental PIN shows what its cover shows, no more.
 
 ## Undo
@@ -475,6 +481,9 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - A removed bookmark that was sent to a server can't be compared there: it keeps the
   six seconds of the other devices.
 - `UndoCenter.asOne` makes one Undo of several changes.
+
+- Edit > Redo makes the change again (`offerUndo`'s `redo`) where that asks no
+  server: not read marks, nor a bookmark a server has.
 
 ## Open Recent and the Dock
 
@@ -500,7 +509,9 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 ## Settings
 
 - The parts hold other rows than the iPad's groups: Profile has the profile, Content
-  Filters, the PIN and Shared Device; Notifications, Search and Lists are in Display.
+  Filters, the PIN and Shared Device; Notifications, Search and Lists are in Display,
+  and so are Library Defaults, Covers and Series Pages, which Customize Home has on
+  the other devices.
   Only the place differs: every setting keeps its key and its value.
 - **Rows** are 32 pt, with a pop-up for three or more choices (`MacPopUpValue`), no
   icons, and every control on one right edge. `SettingsLink` draws the arrow of a row
@@ -549,6 +560,9 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   `.never`.
 
 ## Full-screen covers and sheets
+
+- What asks for one line or a note is a `MacFieldDialog`: a system alert stacks its
+  buttons when it has a field. It keeps its own text.
 
 Mac Catalyst runs their content once before it has the environment, so a screen
 that needs `AppModel` there crashed (Look Up in a small window).

@@ -810,7 +810,8 @@ final class AppModel {
         Haptics.stateChanged()
         if let old, !favorite {
             offerUndo("Removed from Favorites", as: "Remove from Favorites",
-                      while: { [weak self] in self?.state.isFavorite(old.series.ref, profile: profile) }) { [weak self] in
+                      while: { [weak self] in self?.state.isFavorite(old.series.ref, profile: profile) },
+                      redo: { [weak self] _ in self?.toggleFavorite(series) }) { [weak self] in
                 self?.update { $0.restoreFavorite(old, profile: profile) }
                 #if os(iOS)
                 if let self { Task { await self.checkFavoritesForNewChapters() } }

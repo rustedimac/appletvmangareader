@@ -93,6 +93,7 @@ struct MacMainView<Page: View>: View {
         .macFront(.main($tab))
         .environment(\.macNamesListsInSidebar, true)
         .onChange(of: MacLists.shared.naming) { _, list in if list != nil { columns = .all } }
+        .onChange(of: MacLists.shared.asksSmartList) { _, asks in if asks { columns = .all } } // it asks for the name
         .background { MacSceneReader { MacCommands.mainScene = $0 } }
         // Not on the sidebar, which may be hidden.
         .background {
@@ -512,7 +513,8 @@ enum MacWindowMetrics {
     /// Their room at the start of the row, with the sidebar hidden.
     static let windowButtons: CGFloat = 76
     static let sidebar: CGFloat = 216
-    static let sidebarWidths: ClosedRange<CGFloat> = 170...300
+    /// At least what "Reading Lists" needs under its server.
+    static let sidebarWidths: ClosedRange<CGFloat> = 180...300
     static let sidebarRow: CGFloat = 28
     static let sidebarSections: CGFloat = 10
     static let settingsRow: CGFloat = 32

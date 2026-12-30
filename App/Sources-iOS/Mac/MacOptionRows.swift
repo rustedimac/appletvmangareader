@@ -24,13 +24,21 @@ struct MacOptionRow<Value: View>: View {
     @ViewBuilder let value: () -> Value
 
     var body: some View {
-        HStack(spacing: Space.s) {
-            Text(title)
-                .foregroundStyle(Color.primary)
-                .lineLimit(1) // full-text: fixed label
-                .layoutPriority(1)
-            Spacer(minLength: 0)
-            value()
+        // In a narrow panel a long name keeps its line and the value goes under it.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.s) {
+                Text(title).foregroundStyle(Color.primary)
+                Spacer(minLength: 0)
+                value()
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).foregroundStyle(Color.primary).rowLines()
+                HStack(spacing: Space.s) {
+                    Spacer(minLength: 0)
+                    value()
+                }
+            }
+            .padding(.vertical, Space.xs)
         }
         .font(AppFont.ui(.body))
         .frame(minHeight: MacOptionMetrics.row)
@@ -84,6 +92,8 @@ struct MacOptionMenu<ID: Hashable>: View {
     let choices: [MenuChoice<ID>]
     let selected: ID
     let pick: (ID) -> Void
+    /// Under the choices, about the one it's on.
+    var act: (title: String, run: () -> Void)?
 
     var body: some View {
         MacOptionRow(title: title) {
@@ -94,6 +104,10 @@ struct MacOptionMenu<ID: Hashable>: View {
                     }
                 }
                 .pickerStyle(.inline)
+                if let act {
+                    Divider()
+                    Button(act.title, action: act.run)
+                }
             } label: {
                 MacPopUpValue(value: choices.first { $0.id == selected }?.title ?? "")
                     .contentShape(Rectangle())
@@ -183,7 +197,7 @@ struct MacOptionHeading: View {
     var body: some View {
         // Always open: a name, not a greyed-out button.
         if isOpen == nil { label } else {
-            Button(action: toggle) { label.contentShape(Rectangle()) }.buttonStyle(.plain)
+            Button(action: toggle) { label.contentShape(Rectangle()).hoverFill(past: Space.s) }.buttonStyle(.plain)
         }
     }
 

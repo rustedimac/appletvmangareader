@@ -142,25 +142,36 @@ private struct ListNamePromptHost: ViewModifier {
         }
     }
 
+    private func confirm(_ prompt: ListNamePrompt?) {
+        switch prompt {
+        case .new(let series):
+            if let list = model.createList(named: name, adding: series) { created?(list) }
+        case .newSmart:
+            if let list = model.createSmartList(named: name, rules: SmartListRules()) { created?(list) }
+        case .rename(let id): model.renameList(id, to: name)
+        case nil: break
+        }
+    }
+
     func body(content: Content) -> some View {
+        let isPresented = Binding(get: { prompt != nil && !goesToSidebar(prompt) }, set: { if !$0 { prompt = nil } })
         content
-            .alert(title,
-                   isPresented: Binding(get: { prompt != nil && !goesToSidebar(prompt) }, set: { if !$0 { prompt = nil } }),
-                   presenting: prompt) { prompt in
+            #if targetEnvironment(macCatalyst)
+            .sheet(isPresented: isPresented) { [prompt] in
+                MacFieldDialog(title: title, prompt: "Name", start: name, action: isRename ? "Rename" : "Create", identifier: "listName") {
+                    name = $0
+                    confirm(prompt)
+                }
+            }
+            #else
+            .alert(title, isPresented: isPresented, presenting: prompt) { prompt in
                 TextField("Name", text: $name) // design-ok: a system alert's own field
                     .accessibilityIdentifier("listName.field")
-                Button(isRename ? "Rename" : "Create") {
-                    switch prompt {
-                    case .new(let series):
-                        if let list = model.createList(named: name, adding: series) { created?(list) }
-                    case .newSmart:
-                        if let list = model.createSmartList(named: name, rules: SmartListRules()) { created?(list) }
-                    case .rename(let id): model.renameList(id, to: name)
-                    }
-                }
-                .accessibilityIdentifier("listName.confirm")
+                Button(isRename ? "Rename" : "Create") { confirm(prompt) }
+                    .accessibilityIdentifier("listName.confirm")
                 Button("Cancel", role: .cancel) {}
             }
+            #endif
             .onChange(of: prompt) { _, new in
                 #if targetEnvironment(macCatalyst)
                 if goesToSidebar(new) {

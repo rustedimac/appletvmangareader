@@ -43,6 +43,9 @@ struct ReaderMenu: View {
     @Environment(\.featureAccess) private var featureAccess
     /// Save as Preset… asks for a name.
     @State private var savesPreset = false
+    #if targetEnvironment(macCatalyst)
+    @State private var deletesPreset: PicturePreset?
+    #endif
     #if os(iOS)
     /// The open chapter's ink (docs/ANNOTATIONS.md). Nil in the book reader;
     /// its session is nil in the tutorial and the vertical reader.
@@ -505,7 +508,7 @@ struct ReaderMenu: View {
             if let pdf = session.readAloudPDF {
                 groupSection(.readAloud, changed: false) {
                     pickerRow(.readAloud(.voice))
-                    helpText("Reads in \(pdf.languageName). Each language keeps its own voice; more in Settings > Accessibility > Read & Speak > Voices.")
+                    helpText("Reads in \(pdf.languageName). Each language keeps its own voice; more in \(Platform.isMac ? "System Settings" : "Settings") > Accessibility > Read & Speak > Voices.")
                     pickerRow(.readAloud(.speechRate))
                     pickerRow(.readAloud(.highlight))
                 }
@@ -1324,7 +1327,11 @@ struct ReaderMenu: View {
         VStack(alignment: .leading, spacing: Platform.isMac ? 0 : Space.s) {
             groupSection(.picture, changed: picture.onThisDevice != seriesDefaults.picture.onThisDevice) {
                 if featureAccess.isUnlocked(.picturePresets) {
+                    #if targetEnvironment(macCatalyst)
+                    presetMenu
+                    #else
                     pickerRow(.picturePreset)
+                    #endif
                 }
                 // Brightness isn't here: Apple TV has it with the everyday
                 // rows, and on iPhone and iPad a slide up or down on the
@@ -1363,10 +1370,26 @@ struct ReaderMenu: View {
                 #endif
             }
         }
+        #if targetEnvironment(macCatalyst)
+        // On one view: the group's rows would each open them.
+        .background {
+            Color.clear.accessibilityHidden(true)
+                .picturePresetNamePrompt(isPresented: $savesPreset, picture: picture)
+                .confirmsPresetDeletion($deletesPreset)
+        }
+        #else
         .picturePresetNamePrompt(isPresented: $savesPreset, picture: picture)
+        #endif
     }
 
     #if targetEnvironment(macCatalyst)
+    private var presetMenu: some View {
+        let spec = pickerSpec(.picturePreset), own = model.picturePresets.first { $0.id == spec.selected && !$0.isBuiltIn }
+        return MacOptionMenu(title: spec.title, choices: spec.choices.map { MenuChoice(id: $0.id, title: $0.title) }, selected: spec.selected, pick: spec.pick,
+                             act: own.map { own in ("Delete \u{201C}\(own.name)\u{201D}…", { deletesPreset = own }) })
+            .accessibilityIdentifier("reader.menu.\(spec.key)")
+    }
+
     private var pictureButtons: some View {
         let isChanged = !picture.onThisDevice.isDefault
         return VStack(alignment: .leading, spacing: Space.s) {

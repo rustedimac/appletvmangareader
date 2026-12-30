@@ -408,7 +408,7 @@ final class BookmarksUITests: XCTestCase {
         choose(element("stats.more.achievements"))
         let time = element("stats.achievement.timeRead")
         XCTAssertTrue(time.waitForExistence(timeout: 10), "Achievements didn't open")
-        XCTAssertTrue(time.label.contains("1 h"), "Time Read should show its first step: \(time.label)")
+        XCTAssertTrue(time.label.contains("1h"), "Time Read should show its first step: \(time.label)")
         // The cards take focus, so Down walks the page (it scrolls only by focus).
         for _ in 0..<3 where !focused.identifier.hasPrefix("stats.achievement.") {
             remote.press(.down)

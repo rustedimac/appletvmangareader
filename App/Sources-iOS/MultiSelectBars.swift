@@ -203,6 +203,13 @@ struct LibrarySelectionBar: ViewModifier {
     }
 }
 
+#if targetEnvironment(macCatalyst)
+extension EnvironmentValues {
+    /// While chapters are being selected: a right-click on one of them.
+    @Entry var pickedChaptersMenu: (() -> AnyView)?
+}
+#endif
+
 /// A series page's action bar: Download, and More (Mark as Read, Mark as
 /// Unread, Delete Downloads). The page does the marking, so it keeps its
 /// Undo.
@@ -221,6 +228,9 @@ struct ChapterSelectionBar: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            #if targetEnvironment(macCatalyst)
+            .environment(\.pickedChaptersMenu, session.isActive ? { AnyView(Group { download(session.selectedItems); marks(session.selectedItems) }) } : nil)
+            #endif
             .toolbar {
                 if session.isActive {
                     ToolbarItemGroup(placement: .bottomBar) { bar }
@@ -240,6 +250,18 @@ struct ChapterSelectionBar: ViewModifier {
     private var bar: some View {
         let picked = session.selectedItems
         let none = picked.isEmpty
+        download(picked)
+        Spacer()
+        Menu {
+            marks(picked)
+        } label: {
+            Label("More", panelImage: "ellipsis")
+        }
+        .disabled(none)
+        .accessibilityIdentifier("select.more")
+    }
+
+    @ViewBuilder private func download(_ picked: [Chapter]) -> some View {
         if let downloads = model.downloads, downloads.canDownload, offersDownload {
             Button {
                 if let detail { downloads.download(picked, of: detail) }
@@ -248,44 +270,40 @@ struct ChapterSelectionBar: ViewModifier {
                 Label("Download", panelImage: "arrow.down.circle")
             }
             // Nothing to do when every picked chapter is on the device or queued.
-            .disabled(none || isOffline || detail == nil || picked.allSatisfy { downloads.rowState(for: $0).isOnDevice })
+            .disabled(picked.isEmpty || isOffline || detail == nil || picked.allSatisfy { downloads.rowState(for: $0).isOnDevice })
             .accessibilityIdentifier("select.download")
         }
-        Spacer()
-        Menu {
-            Button {
-                mark(picked, true)
-                session.end()
-            } label: {
-                Label("Mark as Read", panelImage: "checkmark.circle")
-            }
-            .disabled(picked.allSatisfy(\.isRead))
-            .accessibilityIdentifier("select.read")
-            Button {
-                mark(picked, false)
-                session.end()
-            } label: {
-                Label("Mark as Unread", panelImage: "circle")
-            }
-            .disabled(picked.allSatisfy { !$0.isRead && $0.lastPageRead == 0 })
-            .accessibilityIdentifier("select.unread")
-            if let downloads = model.downloads {
-                let onDevice = picked.filter { downloads.rowState(for: $0).isOnDevice }
-                if !onDevice.isEmpty {
-                    Button(role: .destructive) {
-                        pending = onDevice
-                        confirmsDelete = true
-                    } label: {
-                        Label("Delete Downloads", panelImage: "trash")
-                    }
-                    .accessibilityIdentifier("select.deleteDownloads")
-                }
-            }
+    }
+
+    @ViewBuilder private func marks(_ picked: [Chapter]) -> some View {
+        Button {
+            mark(picked, true)
+            session.end()
         } label: {
-            Label("More", panelImage: "ellipsis")
+            Label("Mark as Read", panelImage: "checkmark.circle")
         }
-        .disabled(none)
-        .accessibilityIdentifier("select.more")
+        .disabled(picked.allSatisfy(\.isRead))
+        .accessibilityIdentifier("select.read")
+        Button {
+            mark(picked, false)
+            session.end()
+        } label: {
+            Label("Mark as Unread", panelImage: "circle")
+        }
+        .disabled(picked.allSatisfy { !$0.isRead && $0.lastPageRead == 0 })
+        .accessibilityIdentifier("select.unread")
+        if let downloads = model.downloads {
+            let onDevice = picked.filter { downloads.rowState(for: $0).isOnDevice }
+            if !onDevice.isEmpty {
+                Button(role: .destructive) {
+                    pending = onDevice
+                    confirmsDelete = true
+                } label: {
+                    Label("Delete Downloads", panelImage: "trash")
+                }
+                .accessibilityIdentifier("select.deleteDownloads")
+            }
+        }
     }
 }
 
@@ -343,7 +361,8 @@ extension AppModel {
         if !favorite, !old.isEmpty {
             let text = old.count == 1 ? "Removed from Favorites" : "Removed \(old.count) from Favorites"
             offerUndo(text, as: "Remove from Favorites",
-                      while: { [weak self] in old.map { self?.state.isFavorite($0.series.ref, profile: profile) } }) { [weak self] in
+                      while: { [weak self] in old.map { self?.state.isFavorite($0.series.ref, profile: profile) } },
+                      redo: { [weak self] _ in self?.setFavorites(changing, false) }) { [weak self] in
                 self?.update { state in
                     for item in old { state.restoreFavorite(item, profile: profile) }
                 }

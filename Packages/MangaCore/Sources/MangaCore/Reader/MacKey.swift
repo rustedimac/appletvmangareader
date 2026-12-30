@@ -5,7 +5,7 @@ public enum MacKey: CaseIterable, Sendable {
     // Every window
     case settings, find
     // Main window
-    case newList, home, library, collection, row4, row5, row6, row7, row8, row9
+    case newList, home, row2, row3, row4, row5, row6, row7, row8
     case back, backBracket, refresh, asCovers, asTable, biggerCovers, smallerCovers, quickLook, details, favorite, markRead, download
     // Reading window
     case nextChapter, previousChapter, zoomIn, zoomOut, fit
@@ -20,7 +20,7 @@ public enum MacKey: CaseIterable, Sendable {
     public var window: Window { entry.window }
 
     /// The Collection rows of the main window's sidebar, from its top.
-    public static let rows: [MacKey] = [.row4, .row5, .row6, .row7, .row8, .row9]
+    public static let rows: [MacKey] = [.row2, .row3, .row4, .row5, .row6, .row7, .row8]
 
     private var entry: (keys: String, window: Window) {
         switch self {
@@ -28,14 +28,13 @@ public enum MacKey: CaseIterable, Sendable {
         case .find: ("⌘F", .every)
         case .newList: ("⌘N", .main)
         case .home: ("⌘1", .main)
-        case .library: ("⌘2", .main)
-        case .collection: ("⌘3", .main)
+        case .row2: ("⌘2", .main)
+        case .row3: ("⌘3", .main)
         case .row4: ("⌘4", .main)
         case .row5: ("⌘5", .main)
         case .row6: ("⌘6", .main)
         case .row7: ("⌘7", .main)
         case .row8: ("⌘8", .main)
-        case .row9: ("⌘9", .main)
         case .back: ("⌘←", .main)
         case .backBracket: ("⌘[", .main)
         case .refresh: ("⌘R", .main)

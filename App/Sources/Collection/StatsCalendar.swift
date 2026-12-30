@@ -132,6 +132,7 @@ private struct StatsDayLabel: View {
             .fontWeight(.semibold)
             .foregroundStyle(isFocused ? Color.black : Color.primary)
             .background(RoundedRectangle(cornerRadius: Radius.small).fill(fill))
+            .hoverFill()
             .shadow(color: .black.opacity(isFocused ? 0.25 : 0), radius: 12, y: 6)
             .scaleEffect(configuration.isPressed ? 0.94 : (isFocused ? 1.1 : 1))
             .animation(.easeOut(duration: 0.15), value: isFocused)

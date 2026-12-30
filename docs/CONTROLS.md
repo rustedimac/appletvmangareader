@@ -438,7 +438,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | Two-finger scroll up or down | One page a scroll, down is forward; pans a page bigger than the window | Scrolls, and coasts |
 | Mouse wheel | One page a notch | Scrolls, no coasting |
 | Pinch, double-click | Zoom (pages) | Zoom |
-| Right-click | On picked text: Look Up, Highlight, Copy, Read Aloud from Here. Else Bookmark, Share Page, Look Up, zoom or Read Word by Word and Read Aloud from Here, Share Book, Options, Close Window | Same, without zoom |
+| Right-click | On picked text: Look Up, Highlight, Copy, Read Aloud from Here. Else Bookmark, Share Page, Look Up, zoom or Read in One Word and Read Aloud from Here, Share Book, Options, Close Window | Same, without zoom |
 
 | Keys | Do |
 | --- | --- |
@@ -462,12 +462,11 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 
 | Keys, main window | Do |
 | --- | --- |
-| ⌘1 ⌘2 ⌘3 | Home, Library, Collection; on the one that's open, its first page as it was left (a click on its row too) |
-| ⌘4 to ⌘9 | The sidebar's Collection rows, from the top |
+| ⌘1, ⌘2 to ⌘8 | Home, then the sidebar's Collection rows from Updates to Stats; on the one that's open, its first page as it was left (a click on its row too) |
 | ⌘← or ⌘[ | Back a page (⌘[ is Previous Chapter in a reading window) |
 | ⌘R | Refresh a library, Favorites or Updates |
 | File > Open Recent, Continue Reading | The ten last read, and the last one, where they were left; the Dock menu has the first five |
-| ⌘N | New List, with the selected covers; its name is typed in the sidebar |
+| ⌘N | New List, with the selected covers; its name is typed in the sidebar (File > New Smart List… asks for a name, then opens its rules) |
 | Return, in the sidebar | Rename the list; a double-click does too |
 | Delete, in a list | Take the selected covers out of it, with Undo |
 | Delete, on a table | History, Bookmarks and Word List: remove the selected rows, with one Undo. Downloads: cancel what waits; the finished ones it asks about |
@@ -480,7 +479,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌘+ ⌘- | Bigger or smaller covers, one column at a time |
 | Letters | Go to the next title that starts with them, in covers and tables; those typed within a second are one word |
 | ⌘I | Show or hide the details beside the covers; without room for them, the series page |
-| ⌘Z | Undo the last change, named in the Edit menu, until something newer touches it; typed text and ink first |
+| ⌘Z | Undo the last change, named in the Edit menu, until something newer touches it; typed text and ink first. ⇧⌘Z makes it again, where that asks no server |
 | ⌘L, ⇧⌘U, ⇧⌘D | The selected covers, or a series page: Favorite, Mark as Read or Unread, Download Next 5 Unread of each (more than 25 chapters ask first) |
 | ⌘, ⌃⌘S | Settings; the sidebar |
 | ⌘F in Settings | The search field; Return opens the first setting found |

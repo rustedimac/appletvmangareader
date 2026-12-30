@@ -184,6 +184,9 @@ final class NWSMBStream: SMBStream, @unchecked Sendable {
     #if os(tvOS)
     static let localNetworkDenied = FolderError(
         "\(AppName.written) isn't allowed to use the local network. Turn it on in Settings → General → Privacy & Security → Local Network.")
+    #elseif targetEnvironment(macCatalyst)
+    static let localNetworkDenied = FolderError(
+        "\(AppName.written) isn't allowed to use the local network. Turn it on in System Settings → Privacy & Security → Local Network.")
     #else
     static let localNetworkDenied = FolderError(
         "\(AppName.written) isn't allowed to use the local network. Turn it on in Settings → Privacy & Security → Local Network.")

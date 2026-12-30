@@ -84,7 +84,8 @@ extension AppModel {
         let before = readingList(id)?.sort
         update { $0.shuffleReadingList(id, profile: profile) }
         guard !Platform.isTV else { return }
-        offerUndo("List shuffled", as: "Shuffle", while: { [weak self] in self?.readingList(id)?.sort }) { [weak self] in
+        offerUndo("List shuffled", as: "Shuffle", while: { [weak self] in self?.readingList(id)?.sort },
+                  redo: { [weak self] in self?.setListSort($0, list: id) }) { [weak self] in
             self?.setListSort(before, list: id)
         }
     }
@@ -297,7 +298,7 @@ extension AppModel {
         guard rules != before else { return }
         setSmartListRules(rules, list: id)
         offerUndo(ids.count == 1 ? "Rule deleted" : "\(ids.count) rules deleted", as: ids.count == 1 ? "Delete Rule" : "Delete Rules",
-                  while: { [weak self] in self?.readingList(id)?.rules }) { [weak self] in
+                  while: { [weak self] in self?.readingList(id)?.rules }, redo: { [weak self] _ in self?.deleteSmartListRules(ids, list: id) }) { [weak self] in
             self?.setSmartListRules(before, list: id)
         }
     }
@@ -347,7 +348,8 @@ extension AppModel {
             for item in going { state.setSeries(item, inReadingList: id, false, profile: profile) }
         }
         offerUndo("Removed \(going.count == 1 ? "" : "\(going.count) ")from \u{201C}\(old.name)\u{201D}", as: "Remove from \u{201C}\(old.name)\u{201D}",
-                  while: { [weak self] in self?.listed(going, in: id, profile: profile) }) { [weak self] in
+                  while: { [weak self] in self?.listed(going, in: id, profile: profile) },
+                  redo: { [weak self] _ in self?.removeSeries(going, fromList: id) }) { [weak self] in
             self?.update { state in
                 for item in going { state.restoreSeries(item, inReadingList: old, profile: profile) }
             }

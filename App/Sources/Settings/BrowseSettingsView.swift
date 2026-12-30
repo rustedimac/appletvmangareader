@@ -7,6 +7,22 @@ import MangaCore
 /// bottom of Home and from Settings.
 struct BrowseSettingsView: View {
     @Environment(AppModel.self) private var model
+    #if targetEnvironment(macCatalyst)
+    /// Home has a page of its own; the rest is under Library and Series.
+    enum Part: String {
+        case home = "Customize Home", covers = "Covers", series = "Series Pages"
+
+        var symbolName: String {
+            switch self {
+            case .home: "house"
+            case .covers: "rectangle.grid.1x2"
+            case .series: "books.vertical"
+            }
+        }
+    }
+
+    var part = Part.home
+    #endif
 
     var body: some View {
         #if os(iOS)
@@ -27,130 +43,17 @@ struct BrowseSettingsView: View {
     /// fixed 560 pt rows and ran off both sides of an iPhone, John
     /// 2026-11-28). Rows show/hide with a switch and reorder with Edit.
     private var touchBody: some View {
-        let layout = model.homeLayout
-        return Form {
-            Section {
-                ForEach(layout.rows) { kind in
-                    Toggle(rowTitle(kind), isOn: Binding(
-                        get: { !model.homeLayout.isHidden(kind) },
-                        set: { shown in model.updateBrowse { $0.home.setHidden(kind, !shown) } }))
-                        .accessibilityIdentifier("homeLayout.toggle.\(kind.rawValue)")
-                }
-                .onMove { from, to in
-                    guard let i = from.first else { return }
-                    let kind = layout.rows[i]
-                    let offset = to > i ? to - i - 1 : to - i
-                    model.updateBrowse { $0.home.move(kind, by: offset) }
-                }
-                Button("Reset Home Rows") {
-                    model.updateBrowse { $0.home.resetRows() }
-                }
-                .disabled(layout.rowsAreDefault)
-                .accessibilityIdentifier("homeLayout.reset")
-            } header: {
-                SettingsHeader("Home Rows")
-            } footer: {
-                SettingsFooter(DeviceName.words("Turn a row off to hide it. Tap Edit to change the order."))
+        Form {
+            #if targetEnvironment(macCatalyst)
+            switch part {
+            case .home: homeSections
+            case .covers: postersSection
+            case .series: seriesSection
             }
-
-            // No footers that restate the rows (John 2026-12-06, "no repeats";
-            // the Look update's Customize Home frame).
-            Section {
-                SettingsPicker("Continue Reading", selection: binding(\.home.continueReadingStyle),
-                               options: ContinueReadingStyle.allCases, systemImage: "book") { $0.title }
-                    .settingsRow("homeLayout.continueStyle")
-            } header: {
-                SettingsHeader("Row Style")
-            }
-
-            #if !targetEnvironment(macCatalyst) // no bar there
-            Section {
-                Toggle("Show On Deck", isOn: Binding(
-                    get: { model.showsOnDeck },
-                    set: { model.showsOnDeck = $0 }))
-                    .accessibilityIdentifier("homeLayout.onDeck")
-            } header: {
-                SettingsHeader("On Deck")
-            } footer: {
-                SettingsFooter("Keeps the book you're reading in a small bar at the bottom. Swipe it sideways to put it away.")
-            }
-            #endif
-
-            Section {
-                SettingsPicker("Server Rows", selection: binding(\.home.serverRows),
-                               options: HomeServerRows.allCases, systemImage: "server.rack") { $0.title }
-                    .settingsRow("homeLayout.serverRows")
-            } header: {
-                SettingsHeader("Servers on Home")
-            } footer: {
-                SettingsFooter(layout.serverRows == .merged
-                     ? "Each row mixes series from every server, newest first."
-                     : "Recently Updated and Newly Added get a row per server. Continue Reading stays one row.")
-            }
-
-            Section {
-                SettingsPicker("Server Name", selection: binding(\.home.serverLabel),
-                               options: PosterServerLabel.allCases) { $0.title }
-                    .settingsRow("homeLayout.serverLabel")
-                SettingsPicker("Poster Size", selection: binding(\.gridDensity),
-                               options: GridDensity.posterSizes) { $0.sizeTitle }
-                    .settingsRow("browse.density")
-                Toggle("Show Percentage Read", isOn: binding(\.showsProgressPercent))
-                    .settingsRow("browse.showsPercent")
-                Toggle("Show Author", isOn: binding(\.showsAuthor))
-                    .settingsRow("browse.showsAuthor")
-                Toggle("Show Favorite Mark", isOn: binding(\.showsFavoriteMark))
-                    .settingsRow("browse.showsFavoriteMark")
-            } header: {
-                SettingsHeader("Posters")
-            } footer: {
-                SettingsFooter("Server Name shows where servers mix, the percentage on posters you've started, and the author in Library and Collection.")
-            }
-
-            Section {
-                // Short enough for one line on the narrowest iPhone (the series page's
-                // Release menu spells it out: Fill Gaps from Other Releases).
-                Toggle("Fill Release Gaps", isOn: Binding(
-                    get: { model.fillsReleaseGapsDefault },
-                    set: { model.setFillsReleaseGapsDefault($0) }))
-                    .settingsRow("browse.fillReleaseGaps")
-                let choices = model.seriesReleaseChoiceCount
-                Button("Reset Series Releases") {
-                    model.resetSeriesReleases()
-                }
-                .disabled(choices == 0)
-                .accessibilityIdentifier("browse.releases.reset")
-                .accessibilityValue(choices == 0 ? "" : "\(choices) series")
-                SettingsPicker("Bookmarks", selection: Binding(
-                    get: { model.browsePreferences.bookmarksSection },
-                    set: { value in model.updateBrowse { $0.setBookmarksSectionDefault(value) } }),
-                               options: SectionDisclosure.allCases, systemImage: "bookmark") { $0.title }
-                    .settingsRow("browse.bookmarksSection")
-                let overrides = model.browsePreferences.seriesBookmarksSection.count
-                Button("Reset Series Bookmarks") {
-                    model.updateBrowse { $0.seriesBookmarksSection = [:] }
-                }
-                .disabled(overrides == 0)
-                .accessibilityIdentifier("browse.bookmarksSection.reset")
-                .accessibilityValue(overrides == 0 ? "" : "\(overrides) series")
-                Toggle("Group by Volume", isOn: Binding(
-                    get: { model.browsePreferences.groupsByVolume },
-                    set: { value in model.updateBrowse { $0.groupsByVolume = value } }))
-                    .settingsRow("browse.groupByVolume")
-                let grouping = model.browsePreferences.seriesGroupsByVolume.count
-                Button("Reset Series Grouping") {
-                    model.updateBrowse { $0.seriesGroupsByVolume = [:] }
-                }
-                .disabled(grouping == 0)
-                .accessibilityIdentifier("browse.groupByVolume.reset")
-                .accessibilityValue(grouping == 0 ? "" : "\(grouping) series")
-                chapterLayoutRows
-            } header: {
-                SettingsHeader("Series Pages")
-            } footer: {
-                SettingsFooter("Fill Release Gaps uses another group's chapter when the one you picked skipped it. A series can set its own for each of these; the Reset rows undo that.")
-            }
-
+            #else
+            homeSections
+            postersSection
+            seriesSection
             Section {
                 SettingsLink {
                     LibraryDefaultsView()
@@ -164,9 +67,10 @@ struct BrowseSettingsView: View {
             } footer: {
                 SettingsFooter("For libraries that don't set their own.")
             }
+            #endif
         }
         #if targetEnvironment(macCatalyst)
-        .settingsPage("Customize Home", systemImage: "house")
+        .settingsPage(part.rawValue, systemImage: part.symbolName)
         #else
         .formStyle(.grouped)
         .formRowTrailingLine()
@@ -177,7 +81,142 @@ struct BrowseSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("settingsPage.form")
         #endif
-        .toolbar { EditButton() }
+        .toolbar { if hasOrder { EditButton() } }
+    }
+
+    #if targetEnvironment(macCatalyst)
+    private var hasOrder: Bool { part == .home }
+    #else
+    private var hasOrder: Bool { true }
+    #endif
+
+    @ViewBuilder private var homeSections: some View {
+        let layout = model.homeLayout
+        Section {
+            ForEach(layout.rows) { kind in
+                Toggle(rowTitle(kind), isOn: Binding(
+                    get: { !model.homeLayout.isHidden(kind) },
+                    set: { shown in model.updateBrowse { $0.home.setHidden(kind, !shown) } }))
+                    .accessibilityIdentifier("homeLayout.toggle.\(kind.rawValue)")
+            }
+            .onMove { from, to in
+                guard let i = from.first else { return }
+                let kind = layout.rows[i]
+                let offset = to > i ? to - i - 1 : to - i
+                model.updateBrowse { $0.home.move(kind, by: offset) }
+            }
+            Button("Reset Home Rows") {
+                model.updateBrowse { $0.home.resetRows() }
+            }
+            .disabled(layout.rowsAreDefault)
+            .accessibilityIdentifier("homeLayout.reset")
+        } header: {
+            SettingsHeader("Home Rows")
+        } footer: {
+            SettingsFooter(DeviceName.words("Turn a row off to hide it. Tap Edit to change the order."))
+        }
+
+        // No footers that restate the rows (John 2026-12-06, "no repeats";
+        // the Look update's Customize Home frame).
+        Section {
+            SettingsPicker("Continue Reading", selection: binding(\.home.continueReadingStyle),
+                           options: ContinueReadingStyle.allCases, systemImage: "book") { Platform.isMac && $0 == .posters ? "Covers" : $0.title }
+                .settingsRow("homeLayout.continueStyle")
+        } header: {
+            SettingsHeader("Row Style")
+        }
+
+        #if !targetEnvironment(macCatalyst) // no bar there
+        Section {
+            Toggle("Show On Deck", isOn: Binding(
+                get: { model.showsOnDeck },
+                set: { model.showsOnDeck = $0 }))
+                .accessibilityIdentifier("homeLayout.onDeck")
+        } header: {
+            SettingsHeader("On Deck")
+        } footer: {
+            SettingsFooter("Keeps the book you're reading in a small bar at the bottom. Swipe it sideways to put it away.")
+        }
+        #endif
+
+        Section {
+            SettingsPicker("Server Rows", selection: binding(\.home.serverRows),
+                           options: HomeServerRows.allCases, systemImage: "server.rack") { $0.title }
+                .settingsRow("homeLayout.serverRows")
+        } header: {
+            SettingsHeader("Servers on Home")
+        } footer: {
+            SettingsFooter(layout.serverRows == .merged
+                 ? "Each row mixes series from every server, newest first."
+                 : "Recently Updated and Newly Added get a row per server. Continue Reading stays one row.")
+        }
+    }
+
+    private var postersSection: some View {
+        Section {
+            SettingsPicker("Server Name", selection: binding(\.home.serverLabel),
+                           options: PosterServerLabel.allCases) { $0.title }
+                .settingsRow("homeLayout.serverLabel")
+            SettingsPicker(Platform.isMac ? "Cover Size" : "Poster Size", selection: binding(\.gridDensity),
+                           options: GridDensity.posterSizes) { $0.sizeTitle }
+                .settingsRow("browse.density")
+            Toggle("Show Percentage Read", isOn: binding(\.showsProgressPercent))
+                .settingsRow("browse.showsPercent")
+            Toggle("Show Author", isOn: binding(\.showsAuthor))
+                .settingsRow("browse.showsAuthor")
+            Toggle("Show Favorite Mark", isOn: binding(\.showsFavoriteMark))
+                .settingsRow("browse.showsFavoriteMark")
+        } header: {
+            if !Platform.isMac { SettingsHeader("Posters") }
+        } footer: {
+            SettingsFooter("Server Name shows where servers mix, the percentage on \(Platform.isMac ? "covers" : "posters") you've started, and the author in Library and Collection.")
+        }
+    }
+
+    private var seriesSection: some View {
+        Section {
+            // Short enough for one line on the narrowest iPhone (the series page's
+            // Release menu spells it out: Fill Gaps from Other Releases).
+            Toggle("Fill Release Gaps", isOn: Binding(
+                get: { model.fillsReleaseGapsDefault },
+                set: { model.setFillsReleaseGapsDefault($0) }))
+                .settingsRow("browse.fillReleaseGaps")
+            let choices = model.seriesReleaseChoiceCount
+            Button("Reset Series Releases") {
+                model.resetSeriesReleases()
+            }
+            .disabled(choices == 0)
+            .accessibilityIdentifier("browse.releases.reset")
+            .accessibilityValue(choices == 0 ? "" : "\(choices) series")
+            SettingsPicker("Bookmarks", selection: Binding(
+                get: { model.browsePreferences.bookmarksSection },
+                set: { value in model.updateBrowse { $0.setBookmarksSectionDefault(value) } }),
+                           options: SectionDisclosure.allCases, systemImage: "bookmark") { $0.title }
+                .settingsRow("browse.bookmarksSection")
+            let overrides = model.browsePreferences.seriesBookmarksSection.count
+            Button("Reset Series Bookmarks") {
+                model.updateBrowse { $0.seriesBookmarksSection = [:] }
+            }
+            .disabled(overrides == 0)
+            .accessibilityIdentifier("browse.bookmarksSection.reset")
+            .accessibilityValue(overrides == 0 ? "" : "\(overrides) series")
+            Toggle("Group by Volume", isOn: Binding(
+                get: { model.browsePreferences.groupsByVolume },
+                set: { value in model.updateBrowse { $0.groupsByVolume = value } }))
+                .settingsRow("browse.groupByVolume")
+            let grouping = model.browsePreferences.seriesGroupsByVolume.count
+            Button("Reset Series Grouping") {
+                model.updateBrowse { $0.seriesGroupsByVolume = [:] }
+            }
+            .disabled(grouping == 0)
+            .accessibilityIdentifier("browse.groupByVolume.reset")
+            .accessibilityValue(grouping == 0 ? "" : "\(grouping) series")
+            chapterLayoutRows
+        } header: {
+            if !Platform.isMac { SettingsHeader("Series Pages") }
+        } footer: {
+            SettingsFooter("Fill Release Gaps uses another group's chapter when the one you picked skipped it. A series can set its own for each of these; the Reset rows undo that.")
+        }
     }
     #endif
 

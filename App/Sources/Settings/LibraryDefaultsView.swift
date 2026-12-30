@@ -17,7 +17,7 @@ struct LibraryDefaultsView: View {
         }
         let previous = model.libraryDefaults
         model.updateLibraryDefaults { $0 = .default }
-        model.offerUndo("Library defaults reset", as: "Reset to Defaults", while: { [model] in model.libraryDefaults }) { [model] in
+        model.offerUndo("Library defaults reset", as: "Reset to Defaults", while: { [model] in model.libraryDefaults }, redo: { [model] after in model.updateLibraryDefaults { $0 = after } }) { [model] in
             model.updateLibraryDefaults { $0 = previous }
         }
     }

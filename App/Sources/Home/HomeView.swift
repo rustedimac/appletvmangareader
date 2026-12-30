@@ -351,6 +351,15 @@ struct HomeView: View {
     /// (John, 2026-12-08).
     private func seeAll(_ kind: HomeRowKind, title: String, serverID: UUID? = nil,
                         if shows: Bool) -> (() -> Void)? {
+        #if targetEnvironment(macCatalyst)
+        // Their own pages have everything, and more to do with it.
+        if serverID == nil, let screen: ShortcutScreen = kind == .favorites ? .favorites : kind == .continueReading ? .history : nil {
+            return {
+                MacPages.shared.cameFromHome = true
+                ShortcutRouter.shared.send(.open(screen))
+            }
+        }
+        #endif
         guard shows else { return nil }
         let route = Route.grid(HomeRowGridRoute(kind: kind, serverID: serverID, title: title))
         return { path.append(route) }

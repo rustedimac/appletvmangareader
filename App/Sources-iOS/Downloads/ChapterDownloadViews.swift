@@ -105,7 +105,17 @@ struct ChapterDownloadButton: View {
 
     var body: some View {
         Group {
-            if state == .downloaded {
+            if state == .downloaded, Platform.isMac {
+                // No circle: it isn't a button.
+                Image(panelName: "checkmark").imageScale(.small).foregroundStyle(.secondary)
+                    .frame(width: Size.icon, height: Size.icon)
+                    .padding(.trailing, RowCardMetrics.inset)
+                    .frame(width: target, alignment: .trailing)
+                    .contentShape(Rectangle())
+                    .help("Downloaded")
+                    .accessibilityElement()
+                    .accessibilityLabel("Downloaded")
+            } else if state == .downloaded {
                 glyph
                     .accessibilityElement()
                     .accessibilityLabel("Downloaded")
