@@ -131,7 +131,7 @@ private struct PanelHead: View {
                     .font(AppFont.title(.title2, for: series.title))
                     .fixedSize(horizontal: false, vertical: true)
                     .help(series.title)
-                    .seriesMenu(series, title: [series.title]) { MacGoToSeries(series: series) }
+                    .seriesMenu(series, title: [series.title]) { MacSeriesPlaces(series: series) }
                     .accessibilityIdentifier("beside.title")
                 if credits.isEmpty { Text(series.authorLine ?? " ").foregroundStyle(.tint) } else { MacAuthors(credits: credits, show: show) }
                 Group {
@@ -160,13 +160,13 @@ private struct PanelHead: View {
                 .accessibilityLabel("Cover")
                 .accessibilityHint("Shows the cover larger")
                 .accessibilityIdentifier("beside.cover")
-                .seriesMenu(series, title: [series.title]) { MacGoToSeries(series: series) }
+                .seriesMenu(series, title: [series.title]) { MacSeriesPlaces(series: series) }
                 .coverViewer(isPresented: $showsCover, url: series.coverURL,
                              server: model.client(for: series.ref), title: series.title)
                 // The covers have the keys again.
                 .onChange(of: showsCover) { if !$1 { page.selection.tookKeys() } }
         } else {
-            image.seriesMenu(series, title: [series.title]) { MacGoToSeries(series: series) }
+            image.seriesMenu(series, title: [series.title]) { MacSeriesPlaces(series: series) }
         }
     }
 }
@@ -641,11 +641,11 @@ private struct PanelChapterRow: View {
                          prefix: "chapter.menu", read: { content.open(chapter) })
     }
 
-    /// "32 p", or "13 of 32" on the one being read.
+    /// "32 pages", or "13 of 32" on the one being read.
     private var length: String {
         guard chapter.pageCount > 0, chapter.format?.isText != true else { return "" }
         if case .inProgress(let page, _) = chapter.readState { return "\(page) of \(chapter.pageCount)" }
-        return chapter.isRead ? "" : "\(chapter.pageCount) p"
+        return chapter.isRead ? "" : "\(chapter.pageCount.formatted()) \(chapter.pageCount == 1 ? "page" : "pages")"
     }
 
 }

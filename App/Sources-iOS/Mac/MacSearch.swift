@@ -8,7 +8,36 @@ import MangaCore
 @MainActor @Observable
 final class MacSearch: MacPageActions {
     var text = "" {
-        didSet { if words.isEmpty { (all, asksResults) = (false, false) } }
+        didSet {
+            if text != oldValue { picked = nil } // Return sets it again
+            if words.isEmpty { (all, asksResults) = (false, false) }
+        }
+    }
+    /// The suggestions on screen, in order, and the one the arrows are on.
+    @ObservationIgnored var suggested: [(id: String, open: () -> Void)] = []
+    private(set) var picked: String?
+    @ObservationIgnored fileprivate var hasKeys = false
+
+    /// A text field keeps the arrows from SwiftUI's shortcuts.
+    fileprivate static let hearsArrows: Void = MacBridge.shared?.onVerticalArrow { isDown in
+        MainActor.assumeIsolated {
+            guard case .main = MacFront.shared.window, let search = MacPages.shared.front(MacSearch.self), search.hasKeys, !search.suggested.isEmpty,
+                  // Japanese and the like: they pick a word there.
+                  (UIResponder.withTheKeys as? UITextInput)?.markedTextRange == nil else { return false }
+            search.step(isDown ? 1 : -1)
+            return true
+        }
+    } ?? ()
+
+    /// Down goes into the suggestions, up from the first leaves them.
+    func step(_ by: Int) { picked = SearchSuggestions.step(by, from: picked, in: suggested.map(\.id)) }
+
+    /// Return: false with none picked.
+    func openPicked() -> Bool {
+        guard let one = suggested.first(where: { $0.id == picked }) else { return false }
+        picked = nil
+        one.open()
+        return true
     }
     /// All Servers was picked instead of `here`.
     var all = false
@@ -315,7 +344,7 @@ struct MacSearchField: View {
                     .characterLimit(.search, text: $search.text)
                     .autocorrectionDisabled()
                     .focused($takesKeys)
-                    .onSubmit { if search.narrows.isEmpty { search.asksResults = !search.words.isEmpty } else { UIResponder.endTyping() } }
+                    .onSubmit { if search.openPicked() {} else if search.narrows.isEmpty { search.asksResults = !search.words.isEmpty } else { UIResponder.endTyping() } }
                     .accessibilityIdentifier("mac.search")
                 if !search.text.isEmpty || search.showsAll {
                     Button(action: search.end) { Image(panelName: "xmark.circle.fill").imageScale(.medium).foregroundStyle(.secondary) }
@@ -340,6 +369,8 @@ struct MacSearchField: View {
 
     private func keysChanged(_ now: Bool) {
         hasKeys = now
+        search.hasKeys = now
+        MacSearch.hearsArrows
         if now { search.isOpen = true } else {
             takesKeys = false
             if search.words.isEmpty, !search.browses { search.isOpen = false }

@@ -22,6 +22,6 @@ public enum DetailsBeside {
     public static func descriptionLines(height: Double, rows: Int = 6) -> Int {
         let least = height >= 350 ? 4 : height >= 315 ? 2 : 0
         // The tabs, the genres and the gaps; a row; a line.
-        return least == 0 ? 0 : max(least, Int((height - 118 - Double(rows) * 28) / 16))
+        return least == 0 ? 0 : max(least, Int((height - 96 - Double(rows) * 28) / 16))
     }
 }

@@ -137,4 +137,14 @@ final class SearchFlowTests: XCTestCase {
             series("1", "Lantern", on: kavita)])], tagNames: ["Romance"])
         XCTAssertTrue(s.isEmpty)
     }
+
+    func testTheArrowsGoThroughTheSuggestions() {
+        let rows = ["a", "b"]
+        XCTAssertEqual(SearchSuggestions.step(1, from: nil, in: rows), "a")
+        XCTAssertEqual(SearchSuggestions.step(1, from: "b", in: rows), "b")
+        XCTAssertNil(SearchSuggestions.step(-1, from: "a", in: rows))
+        XCTAssertNil(SearchSuggestions.step(-1, from: nil, in: rows))
+        XCTAssertEqual(SearchSuggestions.step(1, from: "gone", in: rows), "a")
+        XCTAssertNil(SearchSuggestions.step(1, from: nil, in: []))
+    }
 }

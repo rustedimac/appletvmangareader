@@ -178,6 +178,9 @@ struct HomeView: View {
         if !isLoading {
             ForEach(model.homeLayout.visibleRows) { kind in
                 rows(for: kind)
+                    #if targetEnvironment(macCatalyst)
+                    .environment(\.macHomeRow, .init(kind: kind) { path.append(Route.customize) })
+                    #endif
             }
         }
         if isLoading {
@@ -437,3 +440,38 @@ private struct HomeRowStack<Content: View>: View {
         #endif
     }
 }
+
+#if targetEnvironment(macCatalyst)
+/// Which of Home's rows a heading is for; nil on other pages.
+struct MacHomeRow {
+    let kind: HomeRowKind
+    let customize: () -> Void
+}
+
+extension EnvironmentValues {
+    @Entry var macHomeRow: MacHomeRow?
+}
+
+/// A right-click on a row's heading.
+struct MacHomeRowMenu: ViewModifier {
+    let seeAll: (() -> Void)?
+    @Environment(\.macHomeRow) private var row
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        if let row {
+            content.contextMenu {
+                if let seeAll { Button("See All", action: seeAll) }
+                Button("Hide \(row.kind.title)") {
+                    let kind = row.kind
+                    model.updateBrowse { $0.home.setHidden(kind, true) }
+                    model.offerUndo("Hid \(kind.title)", as: "Hide Row", while: { [model] in model.homeLayout.isHidden(kind) }) { [model] in model.updateBrowse { $0.home.setHidden(kind, false) } }
+                }
+                Button("Customize Home…", action: row.customize)
+            }
+        } else {
+            content
+        }
+    }
+}
+#endif

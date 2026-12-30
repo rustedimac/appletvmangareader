@@ -473,9 +473,12 @@ struct ServerLibraryView: View {
     @ViewBuilder private var macBarActions: some View {
         let category = errorMessage == nil ? selected : nil
         let isEmpty = category.map { model.libraryStats(for: server)?.seriesCount(in: $0.id) == 0 } ?? true
-        sortControl(category)
-            .disabled(isEmpty)
-        if canFilter { MacFilterMenu(server: server, category: category, refreshes: refreshes).disabled(isEmpty) }
+        Group {
+            sortControl(category)
+            if canFilter { MacFilterMenu(server: server, category: category, refreshes: refreshes) }
+        }
+        .disabled(isEmpty)
+        .opacity(isEmpty ? 0.4 : 1) // the bar draws a disabled one as any other
         Menu {
             Button("Refresh") { Task { await refresh() } }
                 .accessibilityIdentifier("library.refresh")

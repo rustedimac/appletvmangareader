@@ -79,4 +79,20 @@ final class PointerSelectionTests: XCTestCase {
         XCTAssertEqual(s.selected, [2, 3])
         XCTAssertNil(s.anchor)
     }
+
+    /// The chapters of a series' page keep what's picked themselves
+    /// (`SelectionSession.takes`) and hand it over before each click.
+    func testAShiftClickAfterThePicksWereTakenOver() {
+        let list = [PointerSelection<Int>.Block(ids: Array(1...40), columns: 1)]
+        var s = PointerSelection<Int>()
+        s.toggle(3)
+        for end in [10, 5] { s.extend(to: end, in: list) }
+        XCTAssertEqual(s.selected, [3, 4, 5], "the second run instead of the first")
+        s.toggle(5)
+        s.extend(to: 7, in: list)
+        XCTAssertEqual(s.selected, [5, 6, 7], "from the one taken off last")
+        s.box([20], adding: []) // picked past the rules
+        s.extend(to: 40, in: list)
+        XCTAssertEqual(s.selected, [40], "nothing left to run from")
+    }
 }

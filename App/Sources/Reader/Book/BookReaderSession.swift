@@ -57,6 +57,8 @@ final class BookReaderSession {
     private(set) var cursor = BookCursor() {
         didSet {
             guard cursor != oldValue else { return }
+            // Read on into another section: Find Next goes on from there.
+            if openedHit?.hasPrefix("\(cursor.section).") == false { openedHit = nil }
             turning = nil
             noteScreenShown()
             if !keepsTextAnchor { textAnchor = nil }

@@ -312,6 +312,8 @@ struct ReadingListView: View {
     @State private var reader: ReaderRoute?
     @State private var opening: String?
     @State private var openError: String?
+    /// The error is a mark's, not an open one's.
+    @State private var marking = false
     @FocusState private var focus: String?
 
     var body: some View {
@@ -369,7 +371,7 @@ struct ReadingListView: View {
         .readerCover(item: $reader, onDismiss: { Task { await load() } }) { route in
             ChapterReader(route: route)
         }
-        .alert("Couldn't open the chapter", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
+        .alert(marking ? "Couldn't mark the chapter" : "Couldn't open the chapter", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(openError ?? "")
@@ -413,6 +415,10 @@ struct ReadingListView: View {
                 }
                 #if os(iOS)
                 .padding(.vertical, RowCardMetrics.verticalInset)
+                #endif
+                #if targetEnvironment(macCatalyst)
+                .frame(minHeight: Size.minTarget)
+                .contentShape(Rectangle())
                 #endif
             }
             #if targetEnvironment(macCatalyst)
@@ -483,11 +489,39 @@ struct ReadingListView: View {
 
     #if targetEnvironment(macCatalyst)
     @ViewBuilder private func ownItems(_ entry: ReadingListEntry) -> some View {
-        Button { open(entry) } label: { Label("Open", panelImage: "book") }
+        Button { open(entry) } label: { Label("Read", panelImage: "book") }
         Button { openSeries?(entry.seriesSummary) } label: {
             Label("Go to Series", panelImage: "books.vertical")
         }
+        // The list shows the server's marks: not one that stays on this Mac.
+        if model.syncsProgress(to: entry.seriesRef.serverID) {
+            Button { mark(entry, read: !entry.isRead) } label: {
+                Label("Mark Chapter as \(entry.isRead ? "Unread" : "Read")", panelImage: entry.isRead ? "circle" : "checkmark.circle")
+            }
+        }
         Divider()
+    }
+
+    private func mark(_ entry: ReadingListEntry, read: Bool) {
+        let ref = entry.seriesRef, library = entry.seriesSummary.libraryID, profile = model.activeProfile.id
+        marking = true
+        Task {
+            do {
+                let detail = try await model.seriesDetail(ref)
+                guard model.activeProfile.id == profile else { return }
+                guard let chapter = detail.chapters.first(where: { $0.id == entry.chapterID }) else {
+                    openError = "The chapter isn't in \(entry.seriesTitle) anymore."
+                    return
+                }
+                let mark = model.readMark(read ? .read : .unread, [chapter], of: ref, libraryID: library)
+                // Marked on this Mac first: Undo also when only the server refuses.
+                defer { model.offerUndo("Marked 1 chapter \(read ? "read" : "unread")", of: [mark], then: load) }
+                if read { try await model.markRead([chapter], in: ref, libraryID: library) } else { try await model.markUnread([chapter], in: ref) }
+            } catch {
+                openError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
+            await load()
+        }
     }
     #endif
 
@@ -496,6 +530,7 @@ struct ReadingListView: View {
     private func open(_ entry: ReadingListEntry) {
         guard opening == nil else { return }
         opening = entry.id
+        marking = false
         Task {
             defer { opening = nil }
             do {

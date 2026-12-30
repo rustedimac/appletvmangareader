@@ -34,7 +34,7 @@ struct ClearHistoryView: View {
                 }
                 .disabled(choices.isEmpty)
                 .accessibilityIdentifier("clearHistory.clear")
-                .confirmDestructive("\(Self.title)?", isPresented: $confirming,
+                .confirmDestructive(Platform.isMac ? "Clear your \(choices.summary)?" : "\(Self.title)?", isPresented: $confirming,
                                     action: "Clear", actionID: "clearHistory.confirm",
                                     message: "Clears your \(choices.summary) on every device that syncs. This can't be undone.") {
                     model.clearHistoryAndStats(choices)

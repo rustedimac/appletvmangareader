@@ -352,11 +352,16 @@ final class MacSeriesPage {
     /// Delete, on a list's own page: out of the list, with Undo. On History and
     /// the like what their rows' menu removes.
     func removeSelected(_ model: AppModel) {
-        if !keysAtChapters, let removal, !selection.isEmpty { return removal.run(selected, selectedItems) }
-        guard !keysAtChapters, let list = shown.values.compactMap(\.list).first, model.readingList(list)?.isSmart == false,
-              !selected.isEmpty else { return }
-        model.removeSeries(selected, fromList: list)
+        guard canRemove(model) else { return }
+        if let removal { return removal.run(selected, selectedItems) }
+        if let list { model.removeSeries(selected, fromList: list) }
     }
+
+    func canRemove(_ model: AppModel) -> Bool {
+        !keysAtChapters && !selection.isEmpty && (removal != nil || list.map { model.readingList($0)?.isSmart == false } == true)
+    }
+
+    private var list: UUID? { shown.values.compactMap(\.list).first }
 
     /// All that the line under the page counts: loads the rest first. What was
     /// selected stays until then.
@@ -453,6 +458,8 @@ final class MacSeriesPage {
     static let mostUnasked = 25
 
     func deleteDownloads(of series: [SeriesSummary], _ model: AppModel) {
+        // On Downloads only the rows selected, a waiting chapter for one.
+        if let removal, removal.title == nil { return removal.run(selected, selectedItems) }
         deleteDownloads(series.reduce(0) { $0 + (model.downloads?.entries(of: $1.ref).count ?? 0) }) {
             for item in series { model.downloads?.deleteAll(of: item.ref) }
         }
@@ -529,9 +536,9 @@ extension View {
 
     /// A cover: its press, its double-click, and the plate behind it while
     /// selected. A list's row has the plate past its sides only.
-    func macSelectable(_ series: SeriesSummary, isRow: Bool = false,
+    func macSelectable(_ series: SeriesSummary, isRow: Bool = false, radius: CGFloat = Radius.cover,
                        fill: Color = Color(uiColor: .secondarySystemFill)) -> some View {
-        modifier(MacCover(series: series, isRow: isRow, fill: fill))
+        modifier(MacCover(series: series, isRow: isRow, radius: radius, fill: fill))
     }
 
     /// How Select All loads the rest of this grid. A grid behind the one on
@@ -612,24 +619,27 @@ struct MacSelectable<ID: Hashable & Sendable>: ViewModifier {
     let selection: MacSelection<ID>
     let id: ID
     let isRow: Bool
+    /// The item's own corners.
+    var radius: CGFloat = Radius.cover
     let fill: Color
     let open: () -> Void
 
     func body(content: Content) -> some View {
         let isSelected = selection.isSelected(id)
         // Its edge around the item is the same on every side.
-        let side = -MacTableMetrics.plate, plate = RoundedRectangle(cornerRadius: Radius.cover + MacTableMetrics.plate)
+        let side = -MacTableMetrics.plate, plate = RoundedRectangle(cornerRadius: radius + MacTableMetrics.plate)
         // A row takes the clicks on its ground's ends too.
         let reach = isRow ? MacTableMetrics.plate : 0
         let edge = EdgeInsets(top: isRow ? 0 : side, leading: side + reach, bottom: isRow ? 0 : side, trailing: side + reach)
         content
             .padding(.horizontal, reach)
-            .contentShape(Rectangle())
+            .contentShape(Rectangle().inset(by: isRow ? 0 : side))
             .background { if isSelected { plate.fill(fill).padding(edge) } }
             .hoverFill(plate, edge: edge)
             .gesture(MacPress { selection.press(id, $1) } released: { selection.release() })
             .gesture(MacDoubleClick(action: open))
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { selection.frames[id] = $0 }
+            // With the lit edge around a cover: it's the cover's too.
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global).insetBy(dx: isRow ? 0 : side, dy: isRow ? 0 : side) } action: { selection.frames[id] = $0 }
             .padding(.horizontal, -reach)
             .onDisappear { selection.frames[id] = nil }
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -640,6 +650,7 @@ struct MacSelectable<ID: Hashable & Sendable>: ViewModifier {
 private struct MacCover: ViewModifier {
     let series: SeriesSummary
     let isRow: Bool
+    let radius: CGFloat
     let fill: Color
     @Environment(\.macItem) private var item
     @Environment(\.macSeriesPage) private var page
@@ -651,7 +662,7 @@ private struct MacCover: ViewModifier {
         if let page, let block {
             let slot = MacSlot(block: block, ref: series.ref, item: item)
             content
-                .modifier(MacSelectable(selection: page.selection, id: slot, isRow: isRow, fill: fill) { page.open(series, item) })
+                .modifier(MacSelectable(selection: page.selection, id: slot, isRow: isRow, radius: radius, fill: fill) { page.open(series, item) })
                 .onDrag { MacCoverDrag.begin(page.targets(slot, series)) } preview: {
                     MacDragPicture(series: page.targets(slot, series), model: model)
                 }
@@ -763,12 +774,13 @@ struct MacSeriesPageHost: ViewModifier {
                 if !isOnCover(at), keys.isDisjoint(with: [.command, .shift]) { page.selection.clear() }
             })
             .gesture(MacBoxDrag(changed: dragBox))
+            .contextMenu { MacPageItems(page: page).menuInk() }
             .overlay { if let box { MacBox(rect: box) } }
             .overlay { MacLooked(page: page) }
             .background {
                 MacPageKeys(step: page.step, read: page.readLead, clear: clear,
                             selectAll: { page.selectAll(model) }, delete: { page.removeSelected(model) }, type: page.type, secondary: page.secondary,
-                            hasCovers: { page.hasCovers && !page.isCovered }, turns: page.keyTurns)
+                            hasCovers: { page.hasCovers && !page.isCovered }, canDelete: { page.canRemove(model) }, turns: page.keyTurns)
                     .accessibilityHidden(true)
             }
             .onDisappear { page.isOnScreen = false }
@@ -907,6 +919,24 @@ private struct MacNoticeLine: View {
     }
 }
 
+/// A right-click beside the covers: what the page itself offers.
+struct MacPageItems: View {
+    let page: MacSeriesPage?
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let page, !page.isCovered {
+            if let isTable = page.isTable { // rows-above-ok: a menu, the two are its choices
+                Toggle("As Covers", isOn: Binding(get: { !isTable }, set: { _ in page.showTable(false) }))
+                Toggle("As a Table", isOn: Binding(get: { isTable }, set: { _ in page.showTable(true) }))
+                Divider()
+            }
+            if page.isTable != nil, page.hasCovers { Button("Select All") { page.selectAll(model) } }
+            if let refresh = MacPages.shared.front(MacAction.self) { Button("Refresh") { refresh.run() } }
+        }
+    }
+}
+
 /// Keeps the Series menu in step with what's selected.
 private struct MacActionsOfSelected: View {
     let page: MacSeriesPage
@@ -923,7 +953,9 @@ private struct MacActionsOfSelected: View {
                 actions.shown = shown
                 actions.favorite = { model.setFavorites(page.selected, !shown.isFavorite) }
                 actions.mark = { page.mark(page.selected, read: !shown.isRead, model) }
-                actions.download = { page.download(SeriesDownloadState.nextChoice, of: page.selected, model) }
+                actions.markUnread = { page.mark(page.selected, read: false, model) }
+                actions.download = { page.download($0, of: page.selected, model) }
+                actions.deleteDownloads = { page.deleteDownloads(of: page.selected, model) }
                 actions.toggleDetails = toggleDetails
                 actions.showTable = page.showTable
                 actions.stepCovers = page.stepCovers
@@ -937,12 +969,14 @@ private struct MacActionsOfSelected: View {
         let (canGrow, canShrink) = (page.hasGrid && page.canGrow, page.hasGrid && page.canShrink)
         guard !selected.isEmpty else { return .init(details: details, isTable: page.isTable, canGrow: canGrow, canShrink: canShrink) }
         let downloads = model.downloads
-        return .init(count: selected.count, isFavorite: selected.allSatisfy { model.isFavorite($0.ref) },
+        let downloaded = Set(downloads?.index.entries(for: model.activeProfile.id).map(\.key.seriesRef) ?? [])
+        return .init(count: selected.count, selected: selected, isFavorite: selected.allSatisfy { model.isFavorite($0.ref) },
                      isRead: selected.allSatisfy { model.current($0).unreadChapterCount == 0 },
                      canMark: !page.selectsChapters,
                      canDownload: !page.selectsChapters && downloads?.canDownload == true && selected.contains {
                          !BooksLibrary.isBooks($0.ref.serverID) && downloads?.isShowingSavedCopy($0.ref) == false
                      },
+                     hasDownloads: !page.selectsChapters && selected.contains { downloaded.contains($0.ref) },
                      details: details, isTable: page.isTable, canGrow: canGrow, canShrink: canShrink)
     }
 }

@@ -45,10 +45,11 @@ struct PicturePresetsPage: View {
     private static let hold = Platform.isTV ? "press and hold" : Platform.isMac ? "right-click" : "touch and hold"
 
     var body: some View {
-        let selected = PicturePreset.matching(picture, in: model.picturePresets)
+        let presets = (Platform.isMac ? [PicturePreset(id: "builtin-original", name: "Original", picture: .default)] : []) + model.picturePresets
+        let selected = PicturePreset.matching(picture, in: presets)
         Form {
             Section {
-                ForEach(model.picturePresets) { preset in
+                ForEach(presets) { preset in
                     Button {
                         picture = preset.applied(to: picture)
                     } label: {

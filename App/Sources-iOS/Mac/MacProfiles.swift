@@ -105,11 +105,12 @@ struct MacProfileRow: View {
                 .padding(.leading, Space.xs)
                 .padding(.horizontal, Space.s)
                 .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow)
-                .hoverFill()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .hoverFill() // in the label a menu draws it fainter
             .help(profile.name)
+            .contextMenu { MacProfileItems(model: model).menuInk() }
             .accessibilityLabel("Who is reading: \(profile.name)")
             .accessibilityIdentifier("mac.sidebar.profile")
             .padding(10) // the list's own margin around its rows

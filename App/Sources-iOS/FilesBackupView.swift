@@ -23,14 +23,14 @@ struct FilesBackupView: View {
                 Button {
                     exporting = BackupDocument(data: model.exportBackup())
                 } label: {
-                    Label("Export Backup", panelImage: "square.and.arrow.up")
+                    Label(Platform.isMac ? "Export Backup…" : "Export Backup", panelImage: "square.and.arrow.up")
                 }
                 .accessibilityIdentifier("backup.export")
                 Button {
                     result = nil
                     importing = true
                 } label: {
-                    Label("Restore from a Backup File", panelImage: "square.and.arrow.down")
+                    Label(Platform.isMac ? "Restore from a Backup File…" : "Restore from a Backup File", panelImage: "square.and.arrow.down")
                 }
                 .accessibilityIdentifier("backup.import")
             } footer: {
@@ -45,10 +45,15 @@ struct FilesBackupView: View {
                 }
             }
         }
+        #if targetEnvironment(macCatalyst)
+        .labelStyle(.titleOnly)
+        .settingsPage("Back Up and Restore", systemImage: "arrow.up.arrow.down.circle")
+        #else
         .iPadReadingFormColumn()
         .navigationTitle("Back Up and Restore")
         .navigationBarTitleDisplayMode(.inline)
         .formRowTrailingLine()
+        #endif
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
                       document: exporting, contentType: .json,
                       defaultFilename: "\(AppName.written) Backup \(Date().formatted(.iso8601.year().month().day()))") { outcome in

@@ -597,7 +597,7 @@ private struct BookDefaultsPage: View {
                 SettingsPicker(Platform.isMac ? "One Word Speed" : "Word by Word Speed",
                                selection: Binding(get: { model.bookSettings.wordsPerMinute },
                                                   set: { var s = model.bookSettings; s.wordsPerMinute = $0; model.setBookSettings(s) }),
-                               options: WordByWord.speeds, systemImage: "text.word.spacing") { "\($0) wpm" }
+                               options: WordByWord.speeds, systemImage: "text.word.spacing") { "\($0.formatted()) wpm" }
                     .settingsRow("readerDefaults.wordsPerMinute")
                 Toggle("Timing by Word Length",
                        isOn: Binding(get: { model.bookSettings.timesWordLength },

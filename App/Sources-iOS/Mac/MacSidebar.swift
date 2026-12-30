@@ -82,7 +82,7 @@ struct MacSidebar: View {
                         .contextMenu { collectionMenu(section) }
                     }
                 } header: {
-                    header("Collection")
+                    header("Collection", more: [("Check for New Chapters", { Task { await model.refreshStaleFavorites(maxAge: 0) } })])
                 }
                 Section {
                     ForEach(model.readingLists, id: \.macPlace) { list in
@@ -92,10 +92,10 @@ struct MacSidebar: View {
                 } header: {
                     header("Lists", adds: "New List", id: "newList", takes: .newList, drop: {
                         MacLists.shared.make(with: $0, offersUndo: true, model)
-                    }, items: [("New List", { MacLists.shared.make(model) })]
-                        + (featureAccess.isUnlocked(.smartLists) ? [("New Smart List…", { MacLists.shared.asksSmartList = true })] : []))
+                    }, items: newLists)
                 }
             }
+            .background { MacHeaderMenu(items: (model.isGuest ? [] : [("Add Server…", addServer)]) + newLists) }
             // A new list's row is the last one, maybe out of sight.
             .onChange(of: MacLists.shared.naming) { _, list in
                 if let list { rows.scrollTo(MacPlace.list(list)) }
@@ -217,6 +217,11 @@ struct MacSidebar: View {
         }
     }
 
+    private var newLists: [MacHeaderMenu.Item] {
+        [("New List", { MacLists.shared.make(model) })]
+            + (featureAccess.isUnlocked(.smartLists) ? [("New Smart List…", { MacLists.shared.asksSmartList = true })] : [])
+    }
+
     /// Add Server…, open in Settings.
     private func addServer() {
         MacServerSettings.shared.request = .init(addsServer: true)
@@ -256,9 +261,10 @@ struct MacSidebar: View {
     }
 
     private func header(_ title: String, adds: String = "", id: String = "", takes: CoverDrop = .other,
-                        drop: @escaping ([SeriesSummary]) -> Void = { _ in }, items: [MacHeaderMenu.Item] = []) -> some View {
+                        drop: @escaping ([SeriesSummary]) -> Void = { _ in }, items: [MacHeaderMenu.Item] = [],
+                        more: [MacHeaderMenu.Item] = []) -> some View {
         MacDropRow(takes: takes, drop: drop) { MacSidebarHeader(title: title, adds: adds, isLit: $0, items: items) }
-            .background { MacHeaderMenu(items: items) }
+            .background { MacHeaderMenu(items: items + more) }
             .accessibilityIdentifier("mac.sidebar.\(id)")
     }
 }
@@ -332,7 +338,8 @@ struct MacAddServerButtons: View {
 }
 
 /// A right-click menu for a section's header, where the list shows no
-/// `contextMenu`: on its whole row, word and all.
+/// `contextMenu`: on its whole row, word and all. Behind the list itself: for a
+/// click on none of its rows.
 private struct MacHeaderMenu: UIViewRepresentable {
     typealias Item = (title: String, run: () -> Void)
     let items: [Item]
@@ -342,8 +349,18 @@ private struct MacHeaderMenu: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard let menu, window != nil, let row = sequence(first: self, next: \.superview).first(where: { $0 is UICollectionReusableView }) else { return }
-            row.addInteraction(menu)
+            guard let menu, window != nil else { return }
+            if let row = sequence(first: self, next: \.superview).first(where: { $0 is UICollectionReusableView }) { return row.addInteraction(menu) }
+            // The list is made a moment after its background, beside it.
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                let list = sequence(first: self, next: \.superview).lazy.compactMap { Self.list(in: $0) }.first
+                if let list, menu.view !== list { list.addInteraction(menu) }
+            }
+        }
+
+        private static func list(in view: UIView) -> UICollectionView? {
+            view as? UICollectionView ?? view.subviews.lazy.compactMap { list(in: $0) }.first
         }
     }
 
@@ -367,6 +384,9 @@ private struct MacHeaderMenu: UIViewRepresentable {
 
         func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
             guard !items.isEmpty else { return nil }
+            // Over the list: only beside its rows.
+            if let list = interaction.view as? UICollectionView,
+               sequence(first: list.hitTest(location, with: nil) ?? list, next: \.superview).contains(where: { $0 is UICollectionReusableView }) { return nil }
             let actions = items.map { item in UIAction(title: item.title) { _ in item.run() } }
             return UIContextMenuConfiguration(actionProvider: { _ in UIMenu(children: actions) })
         }

@@ -55,6 +55,12 @@ struct TagChips: View {
     private func chip(_ tag: String) -> some View {
         Button { onTap(tag) } label: { Text(tag) }
             .buttonStyle(TagChipStyle())
+            #if targetEnvironment(macCatalyst)
+            .contextMenu {
+                FullTextSection(tag)
+                Button { onTap(tag) } label: { Label("Show Series", panelImage: "books.vertical") }
+            }
+            #endif
             .accessibilityHint("Shows every series with this tag")
             .accessibilityIdentifier("series.tag.\(tag)")
     }

@@ -16,8 +16,9 @@ final class DetailsBesideTests: XCTestCase {
     }
 
     func testDescriptionLeavesTheChaptersSixRows() {
-        XCTAssertEqual(DetailsBeside.descriptionLines(height: 600, rows: 3), 24, "the room a short list leaves")
+        XCTAssertEqual(DetailsBeside.descriptionLines(height: 600, rows: 3), 26, "the room a short list leaves")
+        XCTAssertEqual(DetailsBeside.descriptionLines(height: 504, rows: 11), 6, "six lines over eleven chapters")
         XCTAssertEqual(DetailsBeside.descriptionLines(height: 600, rows: 240), 4)
-        XCTAssertEqual([314, 315, 349, 350].map { DetailsBeside.descriptionLines(height: $0) }, [0, 2, 3, 4])
+        XCTAssertEqual([314, 315, 349, 350].map { DetailsBeside.descriptionLines(height: $0) }, [0, 3, 5, 5])
     }
 }

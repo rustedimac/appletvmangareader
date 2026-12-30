@@ -294,6 +294,8 @@ struct MacPageKeys: UIViewRepresentable {
     let hasCovers: () -> Bool
     /// A page without covers that takes letters: a series', a chapter's number.
     var takesLetters = false
+    /// Something is selected that Delete takes away: Edit > Delete too.
+    var canDelete: () -> Bool = { false }
     /// Goes up when the page should have the keys again.
     let turns: Int
 
@@ -374,8 +376,10 @@ struct MacPageKeys: UIViewRepresentable {
         @objc private func escape() { keys?.clear() }
         @objc private func remove() { keys?.delete() }
         override func selectAll(_ sender: Any?) { keys?.selectAll() }
+        override func delete(_ sender: Any?) { keys?.delete() }
         override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-            action == #selector(selectAll(_:)) ? !isUnderAnother : super.canPerformAction(action, withSender: sender)
+            if action == #selector(delete(_:)) { return !isUnderAnother && keys?.canDelete() == true }
+            return action == #selector(selectAll(_:)) ? !isUnderAnother : super.canPerformAction(action, withSender: sender)
         }
 
         override func didMoveToWindow() {
@@ -392,6 +396,8 @@ struct MacPageKeys: UIViewRepresentable {
         private var isUnderAnother: Bool {
             page?.presentedViewController.map { $0.modalPresentationStyle != .popover } == true
         }
+
+        static func takeKeysAgain() { for view in all.allObjects where view.window != nil { view.takeKeys() } }
 
         /// Not from a field being typed in: Search opens in its own.
         @objc func takeKeys() {

@@ -125,7 +125,7 @@ extension View {
     /// or down this far from a row's leading edge, on its checkbox.
     @MainActor
     func slideToSelect<Item: Identifiable>(_ session: SelectionSession<Item>,
-                                           checkboxColumn: CGFloat = 0) -> some View {
+                                           checkboxColumn: CGFloat = 0) -> some View where Item.ID: Sendable {
         background(session.slideRecognizer(checkboxColumn: checkboxColumn))
     }
 }

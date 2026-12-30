@@ -48,7 +48,9 @@ struct TextSearchPane: View {
             if scrolls {
                 #if targetEnvironment(macCatalyst)
                 // The scroll bar at the panel's edge, not over the words.
-                ScrollView { places.padding(.vertical, Space.xs).padding(.trailing, Space.l) }
+                // Room for a row's light on the other side.
+                ScrollView { places.padding(.vertical, Space.xs).padding(.leading, Space.s).padding(.trailing, Space.l) }
+                    .padding(.leading, -Space.s)
                     .padding(.trailing, -Space.l)
                 #else
                 ScrollView { places.padding(.vertical, Space.xs) }
@@ -105,15 +107,7 @@ struct TextSearchPane: View {
     private var places: some View {
         LazyVStack(alignment: .leading, spacing: platformValue(tv: 16, touch: Space.s)) {
             ForEach(hits) { hit in
-                Button {
-                    #if targetEnvironment(macCatalyst)
-                    UIResponder.endTyping() // the arrows are the page's now
-                    #endif
-                    Task {
-                        await open(hit)
-                        onOpen()
-                    }
-                } label: {
+                Button { go(to: hit) } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(heading(hit))
                             .font(AppFont.ui(.callout))
@@ -129,8 +123,24 @@ struct TextSearchPane: View {
                 #if os(iOS)
                 .buttonStyle(.plain)
                 #endif
+                #if targetEnvironment(macCatalyst)
+                .contextMenu {
+                    FullTextSection(hit.before + hit.match + hit.after)
+                    Button { go(to: hit) } label: { Label("Go to This Place", panelImage: "book") }
+                }
+                #endif
                 .accessibilityIdentifier("\(identifier).hit.\(hit.id)")
             }
+        }
+    }
+
+    private func go(to hit: BookSearchHit) {
+        #if targetEnvironment(macCatalyst)
+        UIResponder.endTyping() // the arrows are the page's now
+        #endif
+        Task {
+            await open(hit)
+            onOpen()
         }
     }
 

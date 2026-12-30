@@ -156,7 +156,7 @@ extension View {
         #if os(tvOS)
         buttonStyle(ReadableButtonStyle(normal: .bordered))
         #else
-        buttonStyle(.bordered)
+        buttonStyle(.bordered).hoverFill()
         #endif
     }
 

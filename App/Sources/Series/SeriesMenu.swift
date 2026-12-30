@@ -59,7 +59,14 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         Group {
-            if isButton { Menu { items.menuInk() } label: { content } } else { content.contextMenu { items.menuInk() } }
+            if isButton { Menu { items.menuInk() } label: { content } } else {
+                content
+                    #if targetEnvironment(macCatalyst)
+                    // Also on the lit edge around a cover.
+                    .contentShape(.interaction, Rectangle().inset(by: block == nil ? 0 : -MacTableMetrics.plate))
+                    #endif
+                    .contextMenu { items.menuInk() }
+            }
         }
             .modifier(OwnPrompt(prompt: $ownPrompt, hosts: externalPrompt == nil))
             // An alert like the series page's own bulk marks (Apple TV only).
@@ -321,10 +328,7 @@ private struct SelectedSeriesMenuItems: View {
                 }
             }
             if let downloads = model.downloads, series.contains(where: { !downloads.entries(of: $0.ref).isEmpty }) {
-                // On Downloads only the rows selected, a waiting chapter for one.
-                Button(role: .destructive) {
-                    if let removal = page.removal, removal.title == nil { page.removeSelected(model) } else { page.deleteDownloads(of: series, model) }
-                } label: {
+                Button(role: .destructive) { page.deleteDownloads(of: series, model) } label: {
                     Label("Delete Downloads", panelImage: "trash")
                 }
             }

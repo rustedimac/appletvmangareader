@@ -95,7 +95,7 @@ struct SmartListEditor: View {
                 SettingsFooter("A rule with nothing picked yet is left out.")
             }
         }
-        .settingsPage("Rules", systemImage: "line.3.horizontal.decrease")
+        .settingsPage(Platform.isMac ? model.readingList(id).map { "Rules of \($0.name)" } ?? "Rules" : "Rules", systemImage: "line.3.horizontal.decrease")
         .task(id: model.smartListTaskID(id)) { await model.loadSmartList(id, after: .milliseconds(600)) }
         .confirmDestructive("Delete Rule?", isPresented: $confirmsDelete, action: "Delete Rule",
                             actionID: "smartList.rule.confirmDelete") { [model, id, pendingDelete] in

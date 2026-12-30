@@ -483,6 +483,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌘Z | Undo the last change, named in the Edit menu, until something newer touches it; typed text and ink first. ⇧⌘Z makes it again, where that asks no server |
 | ⌘L, ⇧⌘U, ⇧⌘D | The selected covers, or a series page: Favorite, Mark as Read or Unread, Download Next 5 Unread of each (more than 25 chapters ask first) |
 | ⌘, ⌃⌘S | Settings; the sidebar |
+| ↑ ↓ in the search field | Go through the suggestions; Return opens the one they're on |
 | ⌘F in Settings | The search field; Return opens the first setting found |
 | ↑ ↓ in Settings | The part before or after |
 | Help, with ⌥ held | Diagnostics… in place of Keyboard Shortcuts |
@@ -496,11 +497,14 @@ one. In a window without room for one it opens from its button.
 takes the run from the last clicked one, and a box dragged from empty space
 selects what it touches. A double-click reads. A right-click on a cover beside
 the selection selects it first; on a selected one the menu acts on all of them.
-The chapters beside the covers work the same way. A typed number goes to that
+The chapters beside the covers work the same way. On a series' page a click opens
+a chapter, so there ⌘-click and ⇧-click start picking several; Esc ends it. A typed number goes to that
 chapter, there, on the series page and in a reading window's Contents > Chapters. There is no Select mode, and
 a click doesn't open the series page: the details beside the covers and every
 series menu have **Go to Series**. In History and Downloads a double-click reads
-too. An author is a link to their series; a right-click also searches the web.
+too. An author is a link to their series; a right-click also searches the web. A right-click beside the covers, in
+the empty part of the sidebar or on a heading of Home has what that page, list or
+row offers. In a reading window the series' name leads to its page.
 
 **The Mac's filter.** A library's Filter button is a menu. What is on stands under
 the title; a click on its cross turns it off.

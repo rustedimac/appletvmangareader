@@ -16,7 +16,7 @@ import MangaCore
 /// posters, tiles and rows read it there.
 @MainActor
 @Observable
-final class SelectionSession<Item: Identifiable> {
+final class SelectionSession<Item: Identifiable> where Item.ID: Sendable {
     /// Selecting: a tap picks instead of opening, the checkbox shows, and
     /// the page's bars change.
     private(set) var isActive = false
@@ -57,6 +57,9 @@ final class SelectionSession<Item: Identifiable> {
     /// With nil (a library's "…" menu) nothing is picked yet.
     func begin(with id: Item.ID? = nil) {
         selected = id.map { [$0] } ?? []
+        #if targetEnvironment(macCatalyst)
+        if let id { rules.click(id) } // a run starts there
+        #endif
         isActive = true
         Haptics.selectionChanged()
     }
@@ -76,8 +79,31 @@ final class SelectionSession<Item: Identifiable> {
     func tap(_ id: Item.ID) {
         if slideAnchor != nil { return }
         if let slideEndedAt, Date().timeIntervalSince(slideEndedAt) < 0.3 { return }
+        #if targetEnvironment(macCatalyst)
+        if !keys.contains(.shift) { keys = .command } // selecting, a plain click does the same
+        _ = takes(id)
+        #else
         toggle(id)
+        #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    /// What was held down at the last press on an item.
+    @ObservationIgnored var keys: UIKeyModifierFlags = []
+    @ObservationIgnored private var rules = PointerSelection<Item.ID>()
+
+    /// A click with ⌘ or ⇧ picks, by the covers' rules. False: a plain one.
+    func takes(_ id: Item.ID) -> Bool {
+        defer { keys = [] } // the keyboard comes here too, without a press
+        guard !keys.isDisjoint(with: [.command, .shift]) else { return false }
+        if rules.selected != selected { rules.box(selected, adding: []) } // Select All goes past the rules
+        if keys.contains(.command) { rules.toggle(id) } else { rules.extend(to: id, in: [.init(ids: items.map(\.id), columns: 1)]) }
+        if !isActive { begin() }
+        selected = rules.selected
+        if selected.isEmpty { end() }
+        return true
+    }
+    #endif
 
     func selectAll() { selected = Set(items.map(\.id)) }
 
@@ -87,6 +113,9 @@ final class SelectionSession<Item: Identifiable> {
     func end() {
         isActive = false
         selected = []
+        #if targetEnvironment(macCatalyst)
+        rules.clear()
+        #endif
         slideAnchor = nil
         slideLast = nil
     }
@@ -246,7 +275,7 @@ extension View {
     /// where the item is for slide to select. Does nothing without a
     /// session.
     func selectable<Item: Identifiable>(in session: SelectionSession<Item>?, item: Item, label: String,
-                                        identifier: String) -> some View {
+                                        identifier: String) -> some View where Item.ID: Sendable {
         modifier(SelectableItem(session: session, item: item, label: label, identifier: identifier))
     }
 
@@ -262,7 +291,7 @@ extension View {
     }
 }
 
-private struct SelectableItem<Item: Identifiable>: ViewModifier {
+private struct SelectableItem<Item: Identifiable>: ViewModifier where Item.ID: Sendable {
     let session: SelectionSession<Item>?
     let item: Item
     let label: String
@@ -304,6 +333,9 @@ private struct SelectableItem<Item: Identifiable>: ViewModifier {
                             }
                     }
                 }
+                #if targetEnvironment(macCatalyst)
+                .gesture(MacPress(isShared: true) { _, keys in session.keys = keys })
+                #endif
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { session.frames[id] = $0 }
                 .onDisappear { session.frames[id] = nil }
         } else {
@@ -341,7 +373,7 @@ extension View {
     /// once everything is picked), the count and Done, each on its own,
     /// as in Files and Mail; the back button steps aside for Select All.
     /// The three in one trailing group were cramped (John, 2026-12-20).
-    func selectionTopBar<Item: Identifiable>(_ session: SelectionSession<Item>) -> some View {
+    func selectionTopBar<Item: Identifiable>(_ session: SelectionSession<Item>) -> some View where Item.ID: Sendable {
         navigationBarBackButtonHidden(session.isActive)
             .preference(key: SelectingKey.self, value: session.isActive)
             .toolbar {
@@ -362,6 +394,9 @@ extension View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Done") { session.end() } // save-button-ok: ends selecting, as in Photos and Files; nothing to save
                             .fontWeight(.semibold)
+                            #if targetEnvironment(macCatalyst)
+                            .keyboardShortcut(.cancelAction)
+                            #endif
                             .accessibilityIdentifier("select.done")
                     }
                 }

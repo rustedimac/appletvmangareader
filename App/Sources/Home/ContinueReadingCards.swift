@@ -217,7 +217,7 @@ struct ContinueReadingCard: View {
             .accessibilityIdentifier("continueCard.\(series.ref.seriesID)")
             .seriesMenu(series, title: [series.title, placeLine(card), serverName]) { removeItem }
             #if targetEnvironment(macCatalyst)
-            .macSelectable(series)
+            .macSelectable(series, radius: ContinueCardMetrics.radius)
             .help(series.title)
             #endif
             if let route, let card {
@@ -228,11 +228,12 @@ struct ContinueReadingCard: View {
                     onResume(route)
                 } label: {
                     ActionCapsule(title: card.action)
+                        .hoverFill(Capsule())
                         .padding(.vertical, reach)
                         .padding(.leading, reach)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(PressDimButtonStyle())
+                .buttonStyle(PressDimButtonStyle(fills: false))
                 .padding(.trailing, ContinueCardMetrics.padding)
                 .padding(.bottom, ContinueCardMetrics.padding - reach)
                 .accessibilityLabel("\(card.action) \(series.title)")

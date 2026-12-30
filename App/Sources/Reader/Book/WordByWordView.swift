@@ -112,7 +112,7 @@ struct WordByWordView: View {
     private var controls: some View {
         HStack(spacing: Space.l) {
             Label("Sentence", panelImage: "arrow.left.arrow.right")
-            Label("\(player.speed) wpm", panelImage: "arrow.up.arrow.down")
+            Label("\(player.speed.formatted()) wpm", panelImage: "arrow.up.arrow.down")
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Speed")
                 .accessibilityValue("\(player.speed) words a minute")
@@ -138,14 +138,14 @@ struct WordByWordView: View {
             }
             Menu {
                 // A toggle, for the menu's checkmark.
-                Toggle("Default: \(settings.wordsPerMinute) wpm", isOn: Binding(get: { series == nil }, set: { _ in player.setSpeed(nil) }))
+                Toggle("Default: \(settings.wordsPerMinute.formatted()) wpm", isOn: Binding(get: { series == nil }, set: { _ in player.setSpeed(nil) }))
                 Picker("Speed", selection: Binding(get: { series ?? -1 }, set: { player.setSpeed($0) })) {
                     // Steps of 50 keep the menu short; the speed in use is always listed.
-                    ForEach(Set(stride(from: 100, through: 1000, by: 50)).union([speed]).sorted(), id: \.self) { Text("\($0) wpm").tag($0) }
+                    ForEach(Set(stride(from: 100, through: 1000, by: 50)).union([speed]).sorted(), id: \.self) { Text("\($0.formatted()) wpm").tag($0) }
                 }
                 .pickerStyle(.inline)
             } label: {
-                Text(verbatim: "\(speed) wpm")
+                Text(verbatim: "\(speed.formatted()) wpm")
                     .font(AppFont.numbers(.subheadline, weight: .semibold))
                     // iPhone: the text ends the bar, as the page bar's
                     // percent does (`textTrailing`).
