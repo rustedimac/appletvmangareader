@@ -124,6 +124,7 @@ final class BookReaderSession {
     /// places found so far, and whether it's still reading sections.
     private(set) var searchQuery = ""
     private(set) var searchHits: [BookSearchHit] = []
+    @ObservationIgnored private var openedHit: BookSearchHit.ID?
     private(set) var searchState: SearchState = .idle
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     /// Each section's searchable text, once read (`BookSearch.text`), and
@@ -1236,6 +1237,10 @@ final class BookReaderSession {
     func search(_ query: String) {
         searchTask?.cancel()
         searchHits = []
+        openedHit = nil
+        #if targetEnvironment(macCatalyst)
+        unmarkFound()
+        #endif
         guard let q = BookSearch.normalized(query), loadState == .loaded, sectionCount > 0 else {
             searchQuery = ""
             searchState = .idle
@@ -1285,16 +1290,28 @@ final class BookReaderSession {
     /// Opens the page a search hit is on.
     func jump(to hit: BookSearchHit) async {
         dwell.reset()
-        guard loadState == .loaded, await ensureLayout(hit.section), let layout = layouts[hit.section] else { return }
+        openedHit = hit.id // before the page is there: ⌘G goes on from it
+        guard loadState == .loaded, await ensureLayout(hit.section), let layout = layouts[hit.section],
+              openedHit == hit.id else { return } // on to another meanwhile
+        #if targetEnvironment(macCatalyst)
+        unmarkFound()
+        #endif
         // Not found on the laid-out page (the book's own text differs):
         // stay where we are rather than guess.
-        guard let page = await layout.page(ofMatch: searchQuery, ordinal: hit.ordinal) else { return }
+        guard let page = await layout.page(ofMatch: searchQuery, ordinal: hit.ordinal), openedHit == hit.id else { return }
         pendingStart = nil
         edge = nil
         cursor = BookCursor(section: hit.section, page: min(page, max(0, layout.pageCount - 1)))
         scheduleSave()
         prefetchNeighbors()
     }
+
+    #if targetEnvironment(macCatalyst)
+    func findNext(_ step: Int) async {
+        guard let next = BookSearch.next(step, from: openedHit, in: searchHits, section: cursor.section) else { return }
+        await jump(to: next)
+    }
+    #endif
 
     /// The gallery picture on the page in view, if any (marked "Now").
     func isOnCurrentPage(_ image: BookImageRef) -> Bool {
@@ -1965,7 +1982,7 @@ extension BookReaderSession {
                 show(ReaderNotice(text: "Bookmarked · Press Up again to remove", systemImage: "bookmark.fill"))
             }
         } else {
-            for bookmark in existing { model.removeBookmark(bookmark) }
+            model.removeBookmarks(existing)
             if Platform.isTV { show(ReaderNotice(text: "Bookmark removed", systemImage: "bookmark.slash")) }
         }
         Haptics.stateChanged()

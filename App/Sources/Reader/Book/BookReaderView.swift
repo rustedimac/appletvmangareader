@@ -103,6 +103,9 @@ struct BookReaderView: View {
             #endif
             return
         }
+        #if targetEnvironment(macCatalyst)
+        session.unmarkFound()
+        #endif
         let reader = model.defaultReaderSettings
         // The tap is a fraction of the reader; the viewer covers it all.
         let size = pictureViewer.bounds.size

@@ -55,7 +55,7 @@ extension ReaderSession {
             let text = "Bookmarked page \(page + 1)"
             show(ReaderNotice(text: hint.map { "\(text) · \($0)" } ?? text, systemImage: "bookmark.fill"))
         } else {
-            for bookmark in existing { model.removeBookmark(bookmark) }
+            model.removeBookmarks(existing)
             show(ReaderNotice(text: "Bookmark removed", systemImage: "bookmark.slash"))
         }
         Haptics.stateChanged()

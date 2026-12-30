@@ -9,7 +9,7 @@ public enum MacKey: CaseIterable, Sendable {
     case back, backBracket, refresh, asCovers, asTable, biggerCovers, smallerCovers, quickLook, details, favorite, markRead, download
     // Reading window
     case nextChapter, previousChapter, zoomIn, zoomOut, fit
-    case goToPage, pages, bookmarks, options, play, annotate, readAloud
+    case findNext, findPrevious, goToPage, pages, bookmarks, options, play, annotate, readAloud
     case bookmark, lookUp, highlight, saveWord
     case oneWord, oneSentence, mini, tall, onePage, twoPages, keepOnTop
 
@@ -52,6 +52,8 @@ public enum MacKey: CaseIterable, Sendable {
         case .zoomIn: ("⌘+", .reading)
         case .zoomOut: ("⌘-", .reading)
         case .fit: ("⌘0", .reading)
+        case .findNext: ("⌘G", .reading)
+        case .findPrevious: ("⇧⌘G", .reading)
         case .goToPage: ("⌥⌘G", .reading)
         case .pages: ("⌥⌘P", .reading)
         case .bookmarks: ("⌥⌘B", .reading)

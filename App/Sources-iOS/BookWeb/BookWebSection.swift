@@ -406,6 +406,7 @@ final class BookWebSection: NSObject, BookPages {
             let (r, g, b) = color.rgb
             return "::highlight(ato-hl-\(color.rawValue)) { background-color: rgba(\(r),\(g),\(b),\(settings.theme.isDark ? 0.38 : 0.42)); }"
         }.joined(separator: "\n"))
+        \(foundRule)
         #ato-read-layer > div { position: absolute; border-radius: 2px; pointer-events: none;
                mix-blend-mode: \(settings.theme.isDark ? "screen" : "multiply"); }
         #ato-read-layer > [data-ato=read] { background: \(settings.theme.isDark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
@@ -428,8 +429,12 @@ final class BookWebSection: NSObject, BookPages {
                background: \(ground) !important;
                -webkit-text-size-adjust: none !important; text-size-adjust: none !important; }
         :where(body) { margin: 0; width: 100%; height: 100%; overflow: hidden; background-color: #fff;\(rightToLeft ? " direction: rtl;" : "") }
+        \(foundRule)
         """
     }
+
+    /// The word Find went to (`page(ofMatch:)`).
+    private static let foundRule = "::highlight(ato-found) { background-color: #ffd60a; color: #000; }"
 
     /// Where a box starts along the page strip: from the left, or from the
     /// top when the section is vertical. Every script that finds a page
@@ -710,7 +715,7 @@ final class BookWebSection: NSObject, BookPages {
     func page(ofMatch query: String, ordinal: Int) async -> Int? {
         guard viewport.width > 0,
               let along = try? await webView.callAsyncJavaScript(Self.matchScript, arguments: [
-                  "pattern": BookSearch.pagePattern(for: query), "ordinal": ordinal,
+                  "pattern": BookSearch.pagePattern(for: query), "ordinal": ordinal, "marks": Platform.isMac,
               ], in: nil, contentWorld: .defaultClient) as? Double, along >= 0 else { return nil }
         return page(along: along)
     }
@@ -747,6 +752,14 @@ final class BookWebSection: NSObject, BookPages {
             const r = document.createRange();
             r.setStart(nodes[n], i - starts[n]);
             r.setEnd(nodes[n], Math.min(nodes[n].data.length, i - starts[n] + match[0].length));
+            if (marks && window.CSS && CSS.highlights) {
+                const end = i + match[0].length;
+                let last = n;
+                while (last + 1 < nodes.length && starts[last + 1] < end) last += 1;
+                const word = r.cloneRange();
+                word.setEnd(nodes[last], Math.min(nodes[last].data.length, end - starts[last]));
+                CSS.highlights.set('ato-found', new Highlight(word));
+            }
             return atoAlong(r.getBoundingClientRect());
         }
         seen += 1;

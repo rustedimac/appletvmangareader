@@ -55,8 +55,8 @@ extension AppModel {
     }
 
     /// Removes a bookmark (its note goes with it). `undoable` offers Undo,
-    /// for the Remove Bookmark menu items; the reader's bookmark toggle
-    /// doesn't need one.
+    /// for the Remove Bookmark menu items; the reader's bookmark button has
+    /// it on the Mac only (`removeBookmarks`).
     func removeBookmark(_ bookmark: Bookmark, undoable: Bool = false) {
         let profile = activeProfile.id
         update { $0.setBookmark(bookmark, false, profile: profile) }
@@ -77,6 +77,18 @@ extension AppModel {
                 self?.restoreBookmark(bookmark, profile: profile, after: removal)
             }
         }
+    }
+
+    /// The reader's bookmark button, for all on screen. On the Mac with one Undo.
+    func removeBookmarks(_ bookmarks: [Bookmark]) {
+        #if targetEnvironment(macCatalyst)
+        if bookmarks.count > 1 {
+            return undoCenter.asOne("Removed \(bookmarks.count) bookmarks", as: "Remove Bookmarks") {
+                for bookmark in bookmarks { removeBookmark(bookmark, undoable: true) }
+            }
+        }
+        #endif
+        for bookmark in bookmarks { removeBookmark(bookmark, undoable: Platform.isMac) }
     }
 
     /// Undo for Remove Bookmark: it comes back with its note, and goes to

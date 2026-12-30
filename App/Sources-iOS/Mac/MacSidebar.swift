@@ -113,7 +113,6 @@ struct MacSidebar: View {
             MacLists.shared.naming = id
             return .handled
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { MacProfileRow() }
         .deleteListAlert($deleting)
         .background { Color.clear.accessibilityHidden(true).modifier(MacPageAlerts(page: downloading)) }
         .background {
@@ -173,9 +172,9 @@ struct MacSidebar: View {
             ?? (server.kind.requiresLogin && model.credential(for: server) == nil ? ServerIssue(error: MangaError.missingCredential) : nil)
         MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen ? rows : []), isUnder: isUnder(server.macPlace),
                       count: model.libraryStats(for: server)?.totalSeries, issue: issue,
-                      isOpen: rows.isEmpty ? nil : isOpen) {
+                      isOpen: rows.isEmpty ? nil : isOpen, toggle: {
             openServers.setOpen(server.id, !isOpen)
-        }
+        })
         .help(issue.map { "\($0.title). \($0.message)" } ?? server.name)
         .tag(server.macPlace)
         .contextMenu { MacServerMenuItems(server: server, removing: $removing) }
