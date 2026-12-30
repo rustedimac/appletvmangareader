@@ -120,6 +120,7 @@ public enum ReaderControls {
             Entry("⌥⌘P", "Open or close Contents"),
             Entry("⌥⌘B", "Bookmarks in Contents"),
             Entry("⌘F", "Find in a book or PDF"),
+            Entry("⌘G / ⇧⌘G", "Next or previous place found in a book"),
             Entry("⌘+ / ⌘- / ⌘0", "Zoom in, out, fit; in a book, bigger or smaller text"),
             Entry("⇧⌘P", "Start or stop the page timer, auto-scroll or One Word"),
             Entry("⌥⌘R", "Read aloud, or pause, in books and PDFs"),

@@ -72,6 +72,23 @@ final class BookSearchTests: XCTestCase {
         }
     }
 
+    func testNextAndPreviousGoRoundTheBook() {
+        let hits = [2, 2, 8].flatMap { BookSearch.hits(section: $0, text: "rabbit", query: "rabbit", limit: 9) }
+        var places = hits
+        places[1].ordinal = 1
+        func next(_ step: Int, _ opened: String?, section: Int = 5) -> String? {
+            BookSearch.next(step, from: opened, in: places, section: section)?.id
+        }
+        XCTAssertEqual(next(1, "2.0"), "2.1")
+        XCTAssertEqual(next(1, "8.0"), "2.0")
+        XCTAssertEqual(next(-1, "2.0"), "8.0")
+        XCTAssertEqual(next(1, nil), "8.0")
+        XCTAssertEqual(next(-1, nil), "2.1")
+        XCTAssertEqual(next(1, nil, section: 9), "2.0")
+        XCTAssertEqual(next(-1, nil, section: 0), "8.0")
+        XCTAssertNil(BookSearch.next(1, from: nil, in: [], section: 0))
+    }
+
     func testPictureDescriptionsAreNotSearched() {
         let section = BookSection(index: 0, blocks: [.image(url: URL(string: "https://e.invalid/a.png")!, alt: "rabbit"),
                                                      .paragraph(runs: [TextRun("A rabbit")], alignment: .natural, anchor: nil)])

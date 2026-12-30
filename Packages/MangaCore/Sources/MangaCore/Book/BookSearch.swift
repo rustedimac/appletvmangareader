@@ -52,6 +52,14 @@ public enum BookSearch {
         return section.anchors.mapValues { starts.indices.contains($0.block) ? starts[$0.block] + $0.offset : length }
     }
 
+    /// Find Next (`step` 1) and Find Previous (-1), round the book. With none
+    /// opened yet: the first from `section` on, or the last before it.
+    public static func next(_ step: Int, from opened: BookSearchHit.ID?, in hits: [BookSearchHit], section: Int) -> BookSearchHit? {
+        guard !hits.isEmpty else { return nil }
+        if let at = hits.firstIndex(where: { $0.id == opened }) { return hits[(at + step + hits.count) % hits.count] }
+        return step > 0 ? hits.first { $0.section >= section } ?? hits.first : hits.last { $0.section < section } ?? hits.last
+    }
+
     public static func ranges(of query: String, in text: String) -> [Range<String.Index>] {
         var out: [Range<String.Index>] = []
         var from = text.startIndex

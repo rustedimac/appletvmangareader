@@ -75,7 +75,11 @@ struct MacMainView<Page: View>: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            MacSidebar(place: $place)
+            // Under each other: an inset lets the rows show through behind it.
+            VStack(spacing: 0) {
+                MacSidebar(place: $place)
+                MacProfileRow()
+            }
                 .background { SidebarBarLift() }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if MacWindowMetrics.sidebarWidths.contains($0) { sidebarWidth = $0 } }
                 .navigationSplitViewColumnWidth(min: MacWindowMetrics.sidebarWidths.lowerBound, ideal: openedAt,
@@ -436,7 +440,11 @@ private struct MacRowDeselected: UIViewRepresentable {
         }
     }
 
-    func makeUIView(context: Context) -> Probe { Probe() }
+    func makeUIView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.isUserInteractionEnabled = false
+        return probe
+    }
 
     func updateUIView(_ view: Probe, context: Context) {
         guard isOn || view.isOn else { return }

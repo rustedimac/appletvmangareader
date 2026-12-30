@@ -38,6 +38,12 @@ final class MacFront {
                 if let known = self.all.first(where: { $0.window === key }) { self.front = known.is }
             }
         }
+        // Before the menu opens: it's what it was at the last drawing of the page.
+        MacBridge.shared?.onSecondaryPress { [weak self] title, at in
+            MainActor.assumeIsolated {
+                for case .reading(let window) in self?.all.map(\.is) ?? [] where window.title == title { window.rightClicked(at) }
+            }
+        }
     }
 
     fileprivate func opened(_ window: NSObject, _ id: UUID, as what: Window) {
@@ -135,7 +141,11 @@ final class MacPages {
 
 /// On the first page of a stack of the main window.
 struct MacFirstPage: UIViewRepresentable {
-    func makeUIView(context: Context) -> UIView { Probe() }
+    func makeUIView(context: Context) -> UIView {
+        let probe = Probe()
+        probe.isUserInteractionEnabled = false // else the page's edges and lines hear no press
+        return probe
+    }
     func updateUIView(_ view: UIView, context: Context) {}
 
     private final class Probe: UIView {
@@ -291,6 +301,12 @@ struct MacCommands: Commands {
             }
             .macKey(.find)
             .disabled(settings == nil && reader.map { !$0.canFind } ?? (tab == nil))
+            Button("Find Next") { reader?.findNext(1) }
+                .macKey(.findNext)
+                .disabled(reader?.hasFound != true)
+            Button("Find Previous") { reader?.findNext(-1) }
+                .macKey(.findPrevious)
+                .disabled(reader?.hasFound != true)
         }
         SidebarCommands()
         CommandGroup(after: .sidebar) {
@@ -719,6 +735,16 @@ enum MacReader {
         }
     }
 
+    /// Find has places in this book. A PDF's aren't marked on its pages.
+    var hasFound: Bool {
+        guard case .book(let session) = self else { return false }
+        return canFind && !session.searchHits.isEmpty
+    }
+
+    func findNext(_ step: Int) {
+        guard case .book(let session) = self else { return }
+        Task { await session.findNext(step) }
+    }
 }
 
 /// Right-click on a highlight, on the page and in Contents: what its card has.
@@ -767,7 +793,7 @@ struct MacPageMenu: View {
                     Divider()
                     Button("Read Aloud from Here") { window.readAloud?() }
                 }
-            } else if case .book(let session) = reader, let marked = window.highlightAtPointer?() {
+            } else if case .book(let session) = reader, let marked = window.highlightAtClick {
                 BookHighlightMenuItems(session: session, highlight: marked, lookUp: window.lookUp) { session.openHighlightID = marked.id }
             } else {
                 page(reader)

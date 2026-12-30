@@ -291,6 +291,12 @@ final class MacReadingWindowModel {
     @ObservationIgnored var isText: ((CGPoint) -> Bool)?
     /// A book's, for the menu of a right-click on it.
     @ObservationIgnored var highlightAtPointer: (() -> BookHighlight?)?
+    private(set) var highlightAtClick: BookHighlight?
+
+    func rightClicked(_ at: CGPoint) {
+        pointer = at
+        highlightAtClick = highlightAtPointer?()
+    }
     @ObservationIgnored private var pointsAtText = false
     @ObservationIgnored private var rest: Task<Void, Never>?
     @ObservationIgnored private var isPointedAt = false

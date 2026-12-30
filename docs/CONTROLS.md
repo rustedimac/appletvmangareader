@@ -459,6 +459,7 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌥⌘L | Add the word Look Up shows, or the Japanese one picked in a book, to the Word List |
 | ⌥⌘1 to ⌥⌘6, ⌥⌘T, ⌃⌘F | Reading spaces, Keep on Top, full screen ([MAC.md](MAC.md)) |
 | ⌘F | Find in the book or PDF; the search field in the main window |
+| ⌘G, ⇧⌘G | The next or previous place found in a book; the word is marked until a click |
 
 | Keys, main window | Do |
 | --- | --- |

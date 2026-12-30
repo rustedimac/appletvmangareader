@@ -26,10 +26,20 @@ extension BookWebSection {
             (groups[h.color] = groups[h.color] || []).push(atoRange(R, h.start, h.end));
         }
         for (const c in groups) CSS.highlights.set('ato-hl-' + c, new Highlight(...groups[c]));
-        // WebKit doesn't draw the page again where a mark was taken away.
+        """ + Self.redrawScript, arguments: ["list": list], in: nil, in: .defaultClient, completionHandler: nil)
+    }
+
+    /// WebKit doesn't draw the page again where a mark was taken away.
+    private static let redrawScript = """
+
         document.body.style.opacity = 0.999;
         requestAnimationFrame(() => requestAnimationFrame(() => { document.body.style.opacity = ''; }));
-        """, arguments: ["list": list], in: nil, in: .defaultClient, completionHandler: nil)
+        """
+
+    /// The word Find went to (`page(ofMatch:)`) is plain again.
+    func unmarkFound() {
+        webView.callAsyncJavaScript("if (!window.CSS || !CSS.highlights || !CSS.highlights.delete('ato-found')) return;" + Self.redrawScript,
+                                    arguments: [:], in: nil, in: .defaultClient, completionHandler: nil)
     }
 
     /// Where each highlight's lines are on the page in view (none when
@@ -130,6 +140,10 @@ extension BookReaderSession {
             web.paint(all.filter { $0.section == web.section })
         }
         measureHighlights()
+    }
+
+    func unmarkFound() {
+        for case let web as BookWebSection in layouts.values { web.unmarkFound() }
     }
 
     /// Finds the highlights on the page in view, for taps.

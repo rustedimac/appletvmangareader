@@ -234,7 +234,8 @@ from there. Each series remembers its space, and its size and place in it.
 
 Two panels stand beside the page of a reading window (`MacReaderPanels.swift`):
 **Contents** on the left (⌥⌘P: pages, chapters or a book's images, and bookmarks)
-and **Options** on the right (⌥⌘I). Find (⌘F) takes the place of Contents' tabs.
+and **Options** on the right (⌥⌘I). Find (⌘F) takes the place of Contents' tabs;
+in a book the word found is marked until a click (⌘G goes on to the next).
 
 - They stay open while you read, and as they were left on this Mac. The same
   button or key closes one; Escape leaves Find first, then closes the one opened
