@@ -29,11 +29,11 @@ struct ProfileQuery: EntityStringQuery {
         await MainActor.run { Self.all() }
     }
 
-    /// The profiles this device can pick in the app (none for a guest).
+    /// The profiles this device can pick in the app, also while a guest reads.
     @MainActor
     static func all() -> [ProfileEntity] {
         guard let model = ShortcutRouter.shared.model, model.showsProfiles else { return [] }
-        return model.state.profiles.map { ProfileEntity(id: $0.id, name: $0.name) }
+        return model.savedState.profiles.map { ProfileEntity(id: $0.id, name: $0.name) }
     }
 }
 
@@ -72,7 +72,7 @@ extension ShortcutRouter {
     /// Picks a profile, or shows the picker when none is named or the named
     /// one asks for its PIN (the PIN is only ever typed in the app).
     func switchProfile(to id: UUID?, in model: AppModel) -> ProfileSwitch {
-        guard model.showsProfiles, model.state.profiles.count > 1 else {
+        guard model.showsProfiles, model.savedState.profiles.count > 1 else {
             return .unavailable(model.perAppleTVUser
                 ? "Profiles here follow the Apple TV user that's signed in. Switch users in Control Center."
                 : "There's only one profile. Add one in Settings, or turn on Shared Device in Settings > \(Platform.isMac ? "Profile" : "Advanced").")

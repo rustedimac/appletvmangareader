@@ -94,9 +94,12 @@ public struct ServerDraft: Equatable, Sendable {
     /// from an empty form, since an address and login typed for one kind of
     /// server don't fit another. Only for a choice made in the form; a
     /// prefill or the phone setup sets `kind` directly with its own fields.
-    public mutating func switchKind(to newKind: ServerKind) {
+    /// `keepsAddress`: the Mac, where a name and address stay; not a picked folder.
+    public mutating func switchKind(to newKind: ServerKind, keepsAddress: Bool = false) {
         guard newKind != kind else { return }
-        self = ServerDraft(kind: newKind, syncProgress: syncProgress, kavitaMethod: .password)
+        let keeps = keepsAddress && !isLocalFolder
+        self = ServerDraft(kind: newKind, name: keeps ? name : "", address: keeps ? address : "",
+                           syncProgress: syncProgress, kavitaMethod: .password)
     }
 
     /// The most other addresses the form offers.

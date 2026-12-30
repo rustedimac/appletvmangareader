@@ -14,6 +14,12 @@ import MangaCore
 extension AppModel {
     var isGuest: Bool { guestSession != nil }
 
+    /// Ending the session would throw something away.
+    var guestHasRead: Bool {
+        guard let guestSession, let ownerState else { return false }
+        return state.profileData != guestSession.makeState(from: ownerState).profileData
+    }
+
     /// Starts a guest session that reads with the active profile's logins.
     func startGuestSession() {
         guard guestSession == nil else { return }

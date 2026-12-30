@@ -207,5 +207,12 @@ final class ServerDraftTests: XCTestCase {
         var same = ServerDraft(kind: .komga, address: "komga.local")
         same.switchKind(to: .komga)
         XCTAssertEqual(same.address, "komga.local", "picking the current type keeps the fields")
+
+        var kept = ServerDraft(kind: .komga, name: "Home", address: "home.local:25600", apiKey: "k")
+        kept.switchKind(to: .kavita, keepsAddress: true)
+        XCTAssertEqual([kept.name, kept.address, kept.apiKey], ["Home", "home.local:25600", ""])
+        var folder = ServerDraft(kind: .folder, name: "Books", address: "file:///Users/me/Books")
+        folder.switchKind(to: .kavita, keepsAddress: true)
+        XCTAssertEqual([folder.name, folder.address], ["", ""], "a folder is no server's address")
     }
 }

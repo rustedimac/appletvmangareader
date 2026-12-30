@@ -454,7 +454,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// The Mac: only without room beside the page.
     private var optionsPopover: Binding<Bool> {
         #if targetEnvironment(macCatalyst)
-        if let window, window.fits(.options) { return .constant(false) }
+        // Read first, or a narrower window doesn't hear of it (`MacContentsPopover`).
+        let isAsked = optionsPresented
+        if let window { return Binding(get: { isAsked && !window.fits(.options) }, set: { optionsPresented = $0 }) }
         #endif
         return $optionsPresented
     }

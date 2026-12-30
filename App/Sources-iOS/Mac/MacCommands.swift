@@ -235,7 +235,6 @@ extension View {
 struct MacCommands: Commands {
     let launch: AppLaunch
     @Environment(\.openWindow) private var openWindow
-    @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
 
     private var window: MacReadingWindowModel? { if case .reading(let window) = MacFront.shared.window { window } else { nil } }
     private var tab: Binding<String>? { if case .main(let tab) = MacFront.shared.window { tab } else { nil } }
@@ -269,6 +268,8 @@ struct MacCommands: Commands {
             Button("Add from Picture…") { picture?.run() }
                 .disabled(picture == nil)
             Divider()
+            Menu("Switch Profile") { if let model { MacProfileItems(model: model) } }
+                .disabled(tab == nil || model.map(MacProfiles.offers) != true)
             Button("Add Server…") { openSettings(.servers, addsServer: true) }
                 .disabled(model?.isGuest != false)
             Button("Back Up or Restore…") { openSettings(.sync) }
@@ -366,10 +367,7 @@ struct MacCommands: Commands {
     }
 
     private func openSettings(_ page: MacSettingsPage?, addsServer: Bool = false) {
-        if let page {
-            settingsPage = page
-            MacServerSettings.shared.request = .init(server: nil, addsServer: addsServer)
-        }
+        if let page { MacServerSettings.shared.request = .init(page: page, addsServer: addsServer) }
         openWindow(id: MacWindow.settings, value: MacWindow.settings)
     }
 

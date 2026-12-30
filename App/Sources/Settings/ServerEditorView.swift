@@ -338,7 +338,7 @@ struct ServerEditorView: View {
                 .accessibilityIdentifier("serverEditor.test")
 
                 Button {
-                    save()
+                    save { dismiss() }
                 } label: {
                     HStack {
                         Text(editing == nil ? "Add Server" : "Save")
@@ -389,7 +389,19 @@ struct ServerEditorView: View {
         .onChange(of: draft.kavitaMethod) { _, _ in connectionChanged() }
         .onChange(of: draft.komgaMethod) { _, _ in connectionChanged() }
         .confirmRemoval(of: editing, isPresented: $confirmingRemove) { dismiss() }
+        #if targetEnvironment(macCatalyst)
+        .modifier(MacAsksToSave(isChanged: editing == nil ? ![draft.name, draft.address, draft.username, draft.password, draft.apiKey].allSatisfy(\.isEmpty)
+                                    : opened != nil && opened != Entered(draft: draft, onlyForMe: onlyForMe, progressOwner: progressOwner),
+                                isNew: editing == nil, canSave: draft.isValid && categories.selection?.canSave != false, save: save))
+        #endif
     }
+
+    /// What Save saves of the form.
+    private struct Entered: Equatable {
+        let draft: ServerDraft, onlyForMe: Bool, progressOwner: UUID?
+    }
+    /// As the page opened.
+    @State private var opened: Entered?
 
     @ViewBuilder private var testStatus: some View {
         switch test {
@@ -495,13 +507,13 @@ struct ServerEditorView: View {
     /// The server types as segments; on an iPhone in portrait seven don't
     /// fit ("Suwayomi" was cut off), so it's a menu row there, as Apple
     /// suggests for more than five segments. Landscape has room for them. Picking another type empties
-    /// the form (switchKind).
+    /// the form (switchKind); on the Mac the name and address stay.
     @ViewBuilder private var kindPicker: some View {
         #if os(iOS)
         if horizontalSizeClass == .compact && verticalSizeClass != .compact {
             MenuValueRow(title: "Type",
                          choices: ServerKind.userAddable.map { MenuChoice(id: $0, title: $0.displayName) },
-                         selected: draft.kind, pick: { draft.switchKind(to: $0) },
+                         selected: draft.kind, pick: { draft.switchKind(to: $0, keepsAddress: Platform.isMac) },
                          identifier: "serverEditor.kind", formRow: true)
         } else {
             kindSegments
@@ -516,7 +528,7 @@ struct ServerEditorView: View {
         _ = Self.segmentsFitTheirNames
         #endif
         return Picker("Type", selection: Binding(get: { draft.kind },
-                                                 set: { draft.switchKind(to: $0) })) {
+                                                 set: { draft.switchKind(to: $0, keepsAddress: Platform.isMac) })) {
             ForEach(ServerKind.userAddable) { Text($0.displayName).tag($0) }
         }
         .pickerStyle(.segmented)
@@ -649,6 +661,7 @@ struct ServerEditorView: View {
         } else {
             progressOwner = model.activeProfile.id // like a new server always did
         }
+        opened = Entered(draft: draft, onlyForMe: onlyForMe, progressOwner: progressOwner)
     }
 
     /// The address and login the edited server was saved with.
@@ -781,7 +794,7 @@ struct ServerEditorView: View {
         }
     }
 
-    private func save() {
+    private func save(done: @escaping () -> Void) {
         draft.absorbOPDS()
         guard var scoped = draft.config(id: serverID) else { return }
         scoped.onlyForProfileID = onlyForMe ? model.activeProfile.id : nil
@@ -821,7 +834,7 @@ struct ServerEditorView: View {
                                                               selectedCategoryIDs: selected,
                                                               turnedOff: turnedOff ? true : nil), for: config)
                 if picksOwner { model.update { $0.setProgressOwner(owner, server: config.id) } }
-                dismiss()
+                done()
             } catch {
                 saveError = ConnectionErrorMessage.describe(error, kind: config.kind, url: config.baseURL,
                                                             password: draft.needsKavitaSignIn)

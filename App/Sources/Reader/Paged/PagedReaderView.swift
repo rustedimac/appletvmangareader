@@ -2151,7 +2151,7 @@ private struct PageImageView: View {
             .task(id: LoadKey(url: session.page(index)?.url, target: images.targetSize,
                               crop: session.settings.cropBorders,
                               retry: session.pageRetryTokens[index] ?? 0)) { await load() }
-            .task(id: ProcessKey(loaded: loaded != nil, isStandIn: isStandIn, picture: session.shownPicture, pixels: framePixels)) {
+            .task(id: ProcessKey(decoded: loaded?.decodedSize, isStandIn: isStandIn, picture: session.shownPicture, pixels: framePixels)) {
                 await process()
             }
     }
@@ -2227,7 +2227,8 @@ private struct PageImageView: View {
     }
 
     private struct ProcessKey: Hashable {
-        var loaded: Bool
+        /// Loaded again larger, it's processed again.
+        var decoded: PageSize?
         var isStandIn: Bool
         var picture: PictureSettings
         var pixels: CGSize
@@ -2264,7 +2265,14 @@ private struct PageImageView: View {
         }
         // A series' first 4-koma page was decoded screen size before its
         // panels were found: decode it again, sharp enough to zoom.
-        let needsDetail = session.detectsKoma && session.komaPairs(ofPage: index)?.isEmpty == false
+        var needsDetail = session.detectsKoma && session.komaPairs(ofPage: index)?.isEmpty == false
+        // The Mac: the window has grown. Once its edge rests; the old picture stays until then.
+        if Platform.isMac, let loaded, !isStandIn, !needsDetail,
+           loaded.decodedSize.width < images.targetSize.width, loaded.decodedSize.height < images.targetSize.height {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            needsDetail = true
+        }
         if let loaded, !isStandIn, !needsDetail || loaded.decodedSize.width >= loaded.pixelSize.width {
             // Already showing (e.g. Crop Borders was just turned on and the
             // decode size changed): keep the image and only find margins.

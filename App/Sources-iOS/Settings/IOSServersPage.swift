@@ -57,7 +57,7 @@ struct IOSServersPage: View {
     @ViewBuilder private var addRows: some View {
         #if targetEnvironment(macCatalyst)
         // As "+" in the sidebar: one half filled in stays, whichever opened it.
-        Button { MacServerSettings.shared.request = .init(server: nil, addsServer: true) } label: { RowActionLabel("Add Server…", systemImage: "plus") }
+        Button { MacServerSettings.shared.request = .init(addsServer: true) } label: { RowActionLabel("Add Server…", systemImage: "plus") }
             .settingsRow("settings.addServer")
         #else
         SettingsLink(isAction: true) {

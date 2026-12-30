@@ -196,8 +196,10 @@ struct MacContentsPopover: ViewModifier {
     @Environment(\.readerScheme) private var readerScheme
 
     func body(content: Content) -> some View {
-        // Read here, so a change draws this again.
-        let isOpen = !window.fits(.contents) && window.reader?.popover == .contents
+        // Read here and first, so a change draws this again: with room for the panel
+        // nothing else was, and a narrower window heard of no popover.
+        let isAsked = window.reader?.popover == .contents
+        let isOpen = isAsked && !window.fits(.contents)
         content.popover(isPresented: Binding(get: { isOpen }, set: {
             guard !$0 else { return }
             window.finds = false

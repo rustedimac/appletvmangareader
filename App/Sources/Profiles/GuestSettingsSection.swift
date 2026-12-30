@@ -21,14 +21,23 @@ struct GuestStartSection: View {
     }
 }
 
+extension View {
+    /// The Mac asks before a guest session ends in which something was read.
+    func confirmGuestEnd(isPresented: Binding<Bool>, end: @escaping @MainActor () -> Void) -> some View {
+        confirmDestructive("End the guest session?", isPresented: isPresented, action: "End Guest Session",
+                           actionID: "guest.end.confirm", message: "What the guest read isn't kept.", perform: end)
+    }
+}
+
 /// Settings section shown during a guest session, in place of the profile.
 struct GuestSessionSection: View {
     @Environment(AppModel.self) private var model
+    @State private var asks = false
 
     var body: some View {
         Section {
             Button {
-                model.endGuestSession()
+                if Platform.isMac, model.guestHasRead { asks = true } else { model.endGuestSession() }
             } label: {
                 HStack(spacing: Space.m) {
                     ProfileAvatarView(profile: GuestSession.profile, size: Size.avatarRow)
@@ -39,6 +48,7 @@ struct GuestSessionSection: View {
                 }
             }
             .settingsRow("settings.endGuest")
+            .confirmGuestEnd(isPresented: $asks) { model.endGuestSession() }
         } header: {
             SettingsHeader("Profile")
         } footer: {

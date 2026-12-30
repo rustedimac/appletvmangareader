@@ -57,19 +57,70 @@ extension EnvironmentValues {
     @Entry var isMacSettings = false
 }
 
-/// What the Settings window's Servers page is asked to show: a server's
-/// settings, or none, which closes the ones it asked for. The window takes it.
+/// What the Settings window is asked to show: a part, and of Servers a server's
+/// settings, or none, which closes the ones it asked for. The window takes it,
+/// after a question if something there isn't saved.
 @MainActor @Observable
 final class MacServerSettings {
     static let shared = MacServerSettings()
     struct Request: Equatable {
-        let server: ServerConfig.ID?
+        var page = MacSettingsPage.servers
+        var server: ServerConfig.ID?
         /// A new one's page, open.
         var addsServer = false
     }
     var request: Request?
     /// Help > Diagnostics…: shown now, never where the window opens next time.
     var asksDiagnostics = false
+    /// A server's page has something not saved: it asks, then goes on.
+    fileprivate(set) var asksToSave: ((_ then: @escaping () -> Void) -> Void)?
+
+    func open(_ server: ServerConfig.ID, _ openWindow: OpenWindowAction) {
+        request = .init(server: server)
+        openWindow(id: MacWindow.settings, value: MacWindow.settings)
+    }
+
+    func leave(_ go: @escaping () -> Void) {
+        if let asksToSave { asksToSave(go) } else { go() }
+    }
+}
+
+/// On a server's page in the Settings window: leaving it, by Back, to another part or with the window,
+/// asks while something isn't saved.
+struct MacAsksToSave: ViewModifier {
+    let isChanged: Bool
+    let isNew: Bool
+    let canSave: Bool
+    let save: (_ done: @escaping () -> Void) -> Void
+    @Environment(\.isMacSettings) private var isMacSettings
+    @State private var asks = false
+    @State private var goOn: () -> Void = {}
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isChanged) { watch() }
+            .onAppear(perform: watch) // back from a page over it
+            .onDisappear { if isMacSettings { MacServerSettings.shared.asksToSave = nil } }
+            .alert(isNew ? "Add this server?" : "Save changes to this server?", isPresented: $asks) {
+                if canSave { Button(isNew ? "Add Server" : "Save") { save(leave) } } // save-button-ok: the server form's question
+                Button(isNew ? "Don\u{2019}t Add" : "Don\u{2019}t Save", role: .destructive, action: leave)
+                Button("Cancel", role: .cancel) {}
+            }
+            .returnPresses(.default, asks)
+    }
+
+    private func watch() {
+        guard isMacSettings else { return }
+        MacServerSettings.shared.asksToSave = !isChanged ? nil : {
+            goOn = $0
+            asks = true
+        }
+    }
+
+    private func leave() {
+        MacServerSettings.shared.asksToSave = nil
+        goOn()
+    }
 }
 
 /// What's typed in the Settings window's search.
@@ -102,7 +153,10 @@ struct MacSettingsWindow: View {
 
     private var pages: [MacSettingsPage] { MacSettingsPage.available(isGuest: model.isGuest) }
     private var page: MacSettingsPage {
-        showsDiagnostics ? .diagnostics : saved.flatMap { pages.contains($0) ? $0 : nil } ?? .reader
+        let settings = MacServerSettings.shared
+        // The part asked for from the start, not the last one first.
+        let asked = settings.asksToSave == nil ? settings.request?.page : nil
+        return showsDiagnostics ? .diagnostics : (asked ?? saved).flatMap { pages.contains($0) ? $0 : nil } ?? .reader
     }
 
     private func show(_ page: MacSettingsPage) {
@@ -110,14 +164,16 @@ struct MacSettingsWindow: View {
         saved = page
     }
 
+    private func leave(_ go: @escaping () -> Void) { MacServerSettings.shared.leave(go) }
+
     var body: some View {
         NavigationSplitView {
-            List(selection: Binding(get: { page }, set: { if let new = $0 { show(new) } })) {
+            List(selection: Binding(get: { page }, set: { new in if let new, new != page { leave { show(new) } } })) {
                 if finder.text.isEmpty {
                     ForEach(pages) { page in
                         MacSidebarRow(title: page.title, image: page.symbolName, isSelected: page == self.page,
                                       // A new server's page may be half filled in: Back leaves it.
-                                      again: { if !addsServer { MacCommands.goToFirstPage(in: session?.scene as? UIWindowScene) } })
+                                      again: { if !addsServer { leave { MacCommands.goToFirstPage(in: session?.scene as? UIWindowScene) } } })
                             .tag(page)
                             .accessibilityIdentifier("mac.settings.\(page.rawValue)")
                     }
@@ -127,7 +183,7 @@ struct MacSettingsWindow: View {
             }
             .listStyle(.sidebar)
             .safeAreaInset(edge: .top, spacing: 0) {
-                MacSettingsField(text: $finder.text, submit: { if let first = found.first { open(first) } }, asks: finder.asks)
+                MacSettingsField(text: $finder.text, submit: { if let first = found.first { leave { open(first) } } }, asks: finder.asks)
                     .padding(.horizontal, Space.l)
                     .padding(.top, MacWindowMetrics.settingsFieldTop) // under the window's buttons
                     .padding(.bottom, Space.s)
@@ -171,25 +227,31 @@ struct MacSettingsWindow: View {
         .onChange(of: finder.text) { openedResult = nil }
         .onChange(of: scenePhase != .background && MacServerSettings.shared.asksDiagnostics, initial: true) {
             guard $1 else { return }
-            showsDiagnostics = true
             MacServerSettings.shared.asksDiagnostics = false
+            leave { showsDiagnostics = true }
         }
         .background(SceneSessionReader(session: $session))
+        .onChange(of: MacServerSettings.shared.asksToSave != nil) { _, asks in
+            guard let scene = session?.scene as? UIWindowScene else { return }
+            Task {
+                guard let window = await MacBridge.window(of: scene) else { return }
+                MacBridge.shared?.askBeforeClosing(window, !asks ? nil : {
+                    leave {
+                        MacBridge.shared?.askBeforeClosing(window, nil)
+                        close()
+                    }
+                })
+            }
+        }
         // Not a closed window's: it still listens, and took what was for this one.
         .onChange(of: scenePhase == .background ? nil : MacServerSettings.shared.request, initial: true) {
             guard let request = $1 else { return }
-            showsDiagnostics = false // a menu's item may ask for the part saved already
-            if request.addsServer, addsServer {
-                // One half filled in stays.
-            } else if request.addsServer, !isOnFirstPage {
-                server = nil
-                returns += 1
-                // On the first page once that's there.
-                Task { addsServer = true }
-            } else {
-                (server, addsServer) = (request.server, request.addsServer)
-            }
             MacServerSettings.shared.request = nil
+            // One half filled in stays.
+            if request.addsServer, addsServer { return showsDiagnostics = false }
+            // Nor is the page left that's open already.
+            if page == .servers, let asked = request.server, asked == server { return }
+            leave { take(request) }
         }
         // "Who's reading?" picks whose settings these are. It's in the main
         // window, which Switch Profile here may find closed.
@@ -197,6 +259,18 @@ struct MacSettingsWindow: View {
             guard picking else { return }
             if scenePhase == .active { openWindow(id: MacWindow.main, value: MacWindow.main) }
             close()
+        }
+    }
+
+    private func take(_ request: MacServerSettings.Request) {
+        show(request.page)
+        if request.addsServer, !isOnFirstPage {
+            server = nil
+            returns += 1
+            // On the first page once that's there.
+            Task { addsServer = true }
+        } else {
+            (server, addsServer) = (request.server, request.addsServer)
         }
     }
 
@@ -214,7 +288,7 @@ struct MacSettingsWindow: View {
                 resultHeading(place).accessibilityAddTraits(.isHeader)
                 ForEach(found.filter { $0.place == place }) { entry in
                     let isOpened = entry.id == openedResult
-                    Button { open(entry) } label: {
+                    Button { leave { open(entry) } } label: {
                         Text(entry.title)
                             .lineLimit(1) // full-text: tooltip
                             .padding(.horizontal, Space.m)
@@ -259,6 +333,7 @@ struct MacSettingsWindow: View {
 
     /// Not `dismissWindow`: it does nothing while this is the only window.
     private func close() {
+        MacServerSettings.shared.asksToSave = nil // its page may not hear of it
         if let session { UIApplication.shared.requestSceneSessionDestruction(session, options: nil) }
     }
 }

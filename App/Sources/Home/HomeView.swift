@@ -131,9 +131,10 @@ struct HomeView: View {
 
     private var isMultiServer: Bool { model.servers.count > 1 }
 
-    /// The bar's Switch Profile avatar, beside Customize Home.
+    /// The bar's Switch Profile avatar, beside Customize Home. The Mac: the
+    /// sidebar's row (`MacProfileRow`).
     private var showsProfileButton: Bool {
-        model.showsProfiles && model.state.profiles.count > 1 && !model.isGuest
+        !Platform.isMac && model.showsProfiles && model.state.profiles.count > 1 && !model.isGuest
     }
     /// Offline mode says what's going on itself (iPhone, iPad).
     private var showsOfflineHome: Bool {

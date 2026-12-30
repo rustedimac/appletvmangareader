@@ -20,7 +20,7 @@ extension UITestingSeed {
         case "profile":
             // `profile` shows Who's reading?; `profile:<name>` switches as
             // "Switch to <name>" does.
-            let id = parts.count > 1 ? model.state.profiles.first(where: { $0.name == parts[1] })?.id : nil
+            let id = parts.count > 1 ? ProfileQuery.all().first(where: { $0.name == parts[1] })?.id : nil
             _ = ShortcutRouter.shared.switchProfile(to: id, in: model)
             return nil
         #if os(iOS)

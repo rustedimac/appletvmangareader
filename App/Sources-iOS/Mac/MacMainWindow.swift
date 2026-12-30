@@ -94,6 +94,11 @@ struct MacMainView<Page: View>: View {
         .environment(\.macNamesListsInSidebar, true)
         .onChange(of: MacLists.shared.naming) { _, list in if list != nil { columns = .all } }
         .background { MacSceneReader { MacCommands.mainScene = $0 } }
+        // Not on the sidebar, which may be hidden.
+        .background {
+            Color.clear.accessibilityHidden(true)
+                .confirmGuestEnd(isPresented: Binding(get: { MacProfiles.shared.asks }, set: { MacProfiles.shared.asks = $0 })) { MacProfiles.shared.end() }
+        }
         // Read on, or another reader or filter: the Dock menu says it as he looks there.
         .onChange(of: [model.activeProfile.id.uuidString, model.contentFilterKey], initial: true) { MacRecents.fillDock(model) }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("NSApplicationDidResignActiveNotification"))) { _ in MacRecents.fillDock(model) }

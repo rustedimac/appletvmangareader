@@ -74,6 +74,21 @@ final class ShortcutsIOSUITests: XCTestCase {
                       "What Me was reading isn't On Deck for Me:\n\(app.debugDescription)")
     }
 
+    /// "Switch to Kid" while a guest reads: Kid is found, and the session ends.
+    func testSwitchingFromAGuestOpensTheProfile() {
+        launch(shortcut: "profile:Kid", extra: ["-uiTestingSeed", "profiles", "-sharedDevice",
+                                                "-uiTestingShortcutWhenReading", "\(5 * ciSlow)"])
+        pick("guest")
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on the guest's Home:\n\(app.debugDescription)")
+        poster.tap()
+        let read = element("series.continue")
+        XCTAssertTrue(read.waitForExistence(slow: 10), "No Read button:\n\(app.debugDescription)")
+        read.tap()
+        XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15), "Reader didn't open")
+        checkHomeIsOf("Kid")
+    }
+
     private func pick(_ profile: String) {
         let tile = app.buttons["profilePicker.\(profile)"]
         XCTAssertTrue(tile.waitForExistence(slow: 15), "\"Who's reading?\" didn't show \(profile):\n\(app.debugDescription)")

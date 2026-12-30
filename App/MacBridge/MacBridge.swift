@@ -143,6 +143,35 @@ import AppKit
         }
     }
 
+    /// In front of the window's own delegate, which gets everything else. A
+    /// window doesn't keep its delegate: this does.
+    private var closing: Closing?
+
+    private final class Closing: NSObject, NSWindowDelegate {
+        weak var window: NSWindow?
+        let own: NSWindowDelegate?
+        let ask: () -> Void
+
+        init(_ window: NSWindow, _ ask: @escaping () -> Void) {
+            (self.window, own, self.ask) = (window, window.delegate, ask)
+        }
+
+        func windowShouldClose(_ sender: NSWindow) -> Bool {
+            ask()
+            return false
+        }
+        override func responds(to selector: Selector!) -> Bool { super.responds(to: selector) || own?.responds(to: selector) == true }
+        override func forwardingTarget(for selector: Selector!) -> Any? { own }
+    }
+
+    func askBeforeClosing(_ window: NSObject, _ ask: (() -> Void)?) {
+        if let closing, closing.window?.delegate === closing { closing.window?.delegate = closing.own }
+        closing = nil
+        guard let window = window as? NSWindow, let ask else { return }
+        closing = Closing(window, ask)
+        window.delegate = closing
+    }
+
     func toggleFullScreen(_ window: NSObject) {
         (window as? NSWindow)?.toggleFullScreen(nil)
     }
