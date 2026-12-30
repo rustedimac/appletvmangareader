@@ -352,11 +352,12 @@ struct HomeView: View {
     private func seeAll(_ kind: HomeRowKind, title: String, serverID: UUID? = nil,
                         if shows: Bool) -> (() -> Void)? {
         #if targetEnvironment(macCatalyst)
-        // Their own pages have everything, and more to do with it.
-        if serverID == nil, let screen: ShortcutScreen = kind == .favorites ? .favorites : kind == .continueReading ? .history : nil {
+        // Its own page has more to do with it. Not History for Continue Reading: it
+        // lacks what was read elsewhere, or before it was cleared.
+        if kind == .favorites {
             return {
                 MacPages.shared.cameFromHome = true
-                ShortcutRouter.shared.send(.open(screen))
+                ShortcutRouter.shared.send(.open(.favorites))
             }
         }
         #endif

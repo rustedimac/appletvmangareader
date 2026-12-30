@@ -620,7 +620,7 @@ private struct MacUpdatesChapter: View {
 
     @ViewBuilder private func menu(_ title: String, _ isSelected: Bool) -> some View {
         if let page, isSelected, page.selectedCount > 1 {
-            let picked = picked(page.selection.selected), count = "\(picked.chapterCount.formatted()) Chapters"
+            let picked = picked(page.selection.selected), count = picked.chapterCount == 1 ? "1 Chapter" : "\(picked.chapterCount.formatted()) Chapters"
             actions(picked, mark: "Mark \(count) as Read", download: "Download \(count)")
         } else {
             FullTextSection(update.series.title, title)
