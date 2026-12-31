@@ -56,7 +56,8 @@ extension ReaderSession {
             show(ReaderNotice(text: hint.map { "\(text) · \($0)" } ?? text, systemImage: "bookmark.fill"))
         } else {
             model.removeBookmarks(existing)
-            show(ReaderNotice(text: "Bookmark removed", systemImage: "bookmark.slash"))
+            // The Mac's Undo says so.
+            if !Platform.isMac { show(ReaderNotice(text: "Bookmark removed", systemImage: "bookmark.slash")) }
         }
         Haptics.stateChanged()
     }

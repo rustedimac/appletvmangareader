@@ -799,13 +799,14 @@ struct SeriesDetailContent: View {
             // can't draw), as the Look mockup's series page. title2, not
             // the mockup's 28 pt: beside a 120 pt cover on an iPhone the
             // larger size cut "Ember Chronicles 1" to one line. The Mac's
-            // title2 is only 17 pt, and its cover leaves more room.
+            // title2 is only 17 pt, and its cover leaves more room; a very
+            // long one is smaller, or Continue is at the window's edge.
             // A very long title stops at three lines with "…"; the tap's
             // choices show it whole (John, 2026-12-21: the other way round
             // before). Fixed vertically so a tight proposal can't cut it
             // shorter than that.
             Text(summary.title)
-                .font(AppFont.title(Platform.isMac ? .title : .title2, for: summary.title))
+                .font(AppFont.title(Platform.isMac && summary.title.count < 80 ? .title : .title2, for: summary.title))
                 .multilineTextAlignment(.leading)
                 .lineLimit(Platform.isMac ? nil : 3) // full-text: tap shows the whole title above Search in App
                 .fixedSize(horizontal: false, vertical: true)

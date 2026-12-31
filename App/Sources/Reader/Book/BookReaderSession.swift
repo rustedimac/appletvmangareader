@@ -58,7 +58,7 @@ final class BookReaderSession {
         didSet {
             guard cursor != oldValue else { return }
             // Read on into another section: Find Next goes on from there.
-            if openedHit?.hasPrefix("\(cursor.section).") == false { openedHit = nil }
+            if cursor.section != oldValue.section, openedHit?.hasPrefix("\(cursor.section).") == false { openedHit = nil }
             turning = nil
             noteScreenShown()
             if !keepsTextAnchor { textAnchor = nil }
@@ -126,7 +126,7 @@ final class BookReaderSession {
     /// places found so far, and whether it's still reading sections.
     private(set) var searchQuery = ""
     private(set) var searchHits: [BookSearchHit] = []
-    @ObservationIgnored private var openedHit: BookSearchHit.ID?
+    private(set) var openedHit: BookSearchHit.ID?
     private(set) var searchState: SearchState = .idle
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     /// Each section's searchable text, once read (`BookSearch.text`), and
@@ -1344,6 +1344,8 @@ final class BookReaderSession {
     private func scheduleSave(byHand: Bool = true) {
         if byHand {
             moves += 1
+            // Turned on while a result's section was loading: it doesn't pull back.
+            if openedHit?.hasPrefix("\(cursor.section).") == false { openedHit = nil }
             #if os(tvOS)
             // Moved by Contents, a search or a controller while Read Aloud
             // reads: it reads on from there.

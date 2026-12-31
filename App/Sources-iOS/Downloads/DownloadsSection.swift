@@ -264,7 +264,7 @@ private struct DownloadedSeriesRow: View {
 struct MacDownloads: View {
     @Environment(AppModel.self) private var model
     let query: String
-    @State private var deleting: [SeriesRef] = []
+    @State private var deleting: [DownloadsSeriesItem] = []
     @State private var confirmsDelete = false
 
     private enum Line: Identifiable {
@@ -327,10 +327,10 @@ struct MacDownloads: View {
                     if waiting.isEmpty, done.isEmpty { MacNoMatch(place: "Downloads") }
                 }
             }
-            .confirmDestructive(deleting.count == 1 ? "Delete this series' downloads?" : "Delete the downloads of \(deleting.count.formatted()) series?",
+            .confirmDestructive(deleting.count == 1 ? "Delete the downloads of “\(deleting[0].series.title)”?" : "Delete the downloads of \(deleting.count.formatted()) series?",
                                 isPresented: $confirmsDelete, action: "Delete", actionID: "downloads.deleteSelected.confirm",
                                 message: "They can be downloaded again.") {
-                model.downloads?.delete(keys: deleting.flatMap { model.downloads?.entries(of: $0).map(\.key) ?? [] })
+                model.downloads?.delete(keys: deleting.flatMap { model.downloads?.entries(of: $0.id).map(\.key) ?? [] })
             }
         }
     }
@@ -341,7 +341,7 @@ struct MacDownloads: View {
         model.downloads?.delete(keys: waiting.compactMap { line in
             if items.contains(line.id), case .waiting(let entry, _) = line { entry.key } else { nil }
         })
-        deleting = model.downloadedSeriesItems.map(\.id).filter { items.contains("\($0)") }
+        deleting = model.downloadedSeriesItems.filter { items.contains("\($0.id)") }
         confirmsDelete = !deleting.isEmpty
     }
 

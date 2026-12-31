@@ -20,6 +20,8 @@ struct TextSearchPane: View {
     /// The query as searched.
     let query: String
     let hits: [BookSearchHit]
+    /// The one opened last, while its page is there (the Mac shows it).
+    var current: BookSearchHit.ID?
     let status: String?
     var search: (String) -> Void
     var heading: (BookSearchHit) -> String
@@ -49,9 +51,12 @@ struct TextSearchPane: View {
                 #if targetEnvironment(macCatalyst)
                 // The scroll bar at the panel's edge, not over the words.
                 // Room for a row's light on the other side.
-                ScrollView { places.padding(.vertical, Space.xs).padding(.leading, Space.s).padding(.trailing, Space.l) }
-                    .padding(.leading, -Space.s)
-                    .padding(.trailing, -Space.l)
+                ScrollViewReader { proxy in
+                    ScrollView { places.padding(.vertical, Space.xs).padding(.leading, Space.s).padding(.trailing, Space.l) }
+                        .onChange(of: current) { if let id = $1 { proxy.scrollTo(id) } } // ⌘G
+                }
+                .padding(.leading, -Space.s)
+                .padding(.trailing, -Space.l)
                 #else
                 ScrollView { places.padding(.vertical, Space.xs) }
                 #endif
@@ -105,7 +110,7 @@ struct TextSearchPane: View {
     }
 
     private var places: some View {
-        LazyVStack(alignment: .leading, spacing: platformValue(tv: 16, touch: Space.s)) {
+        LazyVStack(alignment: .leading, spacing: Platform.isMac ? 0 : platformValue(tv: 16, touch: Space.s)) {
             ForEach(hits) { hit in
                 Button { go(to: hit) } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -117,9 +122,18 @@ struct TextSearchPane: View {
                             .lineLimit(2) // full-text: the hit opens the page with the whole text
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, Platform.isMac ? Space.xs : 0) // the room between them, lit with them
                     .contentShape(Rectangle())
+                    #if targetEnvironment(macCatalyst)
+                    .background {
+                        if hit.id == current { RoundedRectangle(cornerRadius: Radius.small).fill(AppColor.tintSoft).padding(.horizontal, -Space.s) }
+                    }
+                    #endif
                     .hoverFill(past: Space.s)
                 }
+                #if targetEnvironment(macCatalyst)
+                .accessibilityAddTraits(hit.id == current ? .isSelected : [])
+                #endif
                 #if os(iOS)
                 .buttonStyle(.plain)
                 #endif
@@ -175,12 +189,14 @@ enum TextSearchStatus {
 struct ReaderTextSearchPane: View {
     let session: ReaderSession
     var scrolls = true
+    @State private var opened: BookSearchHit?
 
     var body: some View {
         let search = session.textSearch
         TextSearchPane(placeholder: "Search in PDF", identifier: "reader.search",
-                       query: search.query, hits: search.hits, status: search.status,
-                       search: { session.searchText($0) }, heading: { session.textSearchHeading($0) },
-                       open: { session.jump(toPage: $0.section) }, onOpen: {}, scrolls: scrolls)
+                       query: search.query, hits: search.hits,
+                       current: opened.flatMap { session.visiblePages.contains($0.section) ? $0.id : nil }, status: search.status,
+                       search: { opened = nil; session.searchText($0) }, heading: { session.textSearchHeading($0) },
+                       open: { opened = $0; session.jump(toPage: $0.section) }, onOpen: {}, scrolls: scrolls)
     }
 }
