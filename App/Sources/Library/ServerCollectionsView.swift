@@ -363,9 +363,12 @@ struct ReadingListView: View {
                 }
             }
             .padding(.bottom, Space.xl)
+            // A scroll view hears no clicks left of its content, where the rows light up.
+            .padding(.leading, Platform.isMac ? Space.s : 0)
         }
         .readableButtons()
         .screenMargins()
+        .padding(.leading, Platform.isMac ? -Space.s : 0) // margin-ok: the room inside, taken back
         .defaultFocus($focus, "resume")
         .task(id: model.contentKey(for: server)) { await load() }
         .readerCover(item: $reader, onDismiss: { Task { await load() } }) { route in
@@ -418,11 +421,14 @@ struct ReadingListView: View {
                 #endif
                 #if targetEnvironment(macCatalyst)
                 .frame(minHeight: Size.minTarget)
+                // To the edge of the row's light, as "…" on its side.
+                .padding(.leading, MacTableMetrics.plate)
                 .contentShape(Rectangle())
                 #endif
             }
             #if targetEnvironment(macCatalyst)
             .buttonStyle(PressDimButtonStyle(fills: false)) // the whole row has it
+            .padding(.leading, -MacTableMetrics.plate)
             #else
             .listRowButtonStyle()
             #endif
@@ -433,7 +439,6 @@ struct ReadingListView: View {
             .onPlayButton { open(entry) }
             #if targetEnvironment(macCatalyst)
             .help("\(entry.title), \(entry.seriesTitle)")
-            .seriesMenu(entry.seriesSummary, title: [entry.title, entry.seriesTitle]) { ownItems(entry) }
             #else
             .fullTextMenu(entry.title, entry.seriesTitle)
             #endif
@@ -448,12 +453,18 @@ struct ReadingListView: View {
                     .padding(.trailing, RowCardMetrics.inset)
                     .frame(width: RowCardMetrics.trailingTarget(sizeClass), alignment: .trailing)
                     .frame(maxHeight: .infinity)
+                    #if targetEnvironment(macCatalyst)
+                    .padding(.trailing, MacTableMetrics.plate)
+                    #endif
                     .contentShape(Rectangle())
                     #endif
                     .accessibilityLabel(Platform.isMac ? "More" : "Go to \(entry.seriesTitle)")
             }
             #if os(iOS)
             .padding(.trailing, -RowCardMetrics.inset)
+            #if targetEnvironment(macCatalyst)
+            .padding(.trailing, -MacTableMetrics.plate)
+            #endif
             #endif
             .accessibilityIdentifier("readingList.series.\(entry.itemID)")
             .onPlayButton { open(entry) }
@@ -466,6 +477,11 @@ struct ReadingListView: View {
         #if targetEnvironment(macCatalyst)
         .frame(minHeight: Size.minTarget)
         .macPlateHover()
+        // The light reaches the rows above and below, a click doesn't.
+        .padding(.horizontal, MacTableMetrics.plate)
+        .contentShape(Rectangle())
+        .seriesMenu(entry.seriesSummary, title: [entry.title, entry.seriesTitle]) { ownItems(entry) }
+        .padding(.horizontal, -MacTableMetrics.plate)
         #endif
         #else
         .frame(maxWidth: Size.formColumn + Size.heroColumn)

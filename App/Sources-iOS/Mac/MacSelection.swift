@@ -320,6 +320,7 @@ struct MacPageKeys: UIViewRepresentable {
                 // The page on screen: one under a pushed page has no window.
                 for view in all.allObjects where view.window?.windowScene?.title == title {
                     view.keys?.secondary(at, view.bounds.contains(view.convert(at, from: nil)))
+                    view.window?.layoutIfNeeded() // as `rightClicked`
                 }
             }
         } ?? ()

@@ -77,7 +77,8 @@ struct DetailsColumn: View {
         let width = DetailsWidth.shared.shown(on: page)
         SeriesPanel(page: page)
             .frame(width: width)
-            .overlay(alignment: .leading) { edge.offset(x: -MacDragEdge.width / 2) }
+            // On the line and in the panel's margin: Home keeps the clicks left of it.
+            .overlay(alignment: .leading) { edge.offset(x: -1) }
             .onChange(of: (width / 40).rounded(.down) * 40, initial: true) { page.besideStep = $1 }
     }
 

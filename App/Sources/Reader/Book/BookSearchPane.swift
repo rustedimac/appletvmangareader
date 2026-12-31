@@ -15,7 +15,7 @@ struct BookSearchPane: View {
 
     var body: some View {
         TextSearchPane(placeholder: "Search in Book", identifier: "book.search",
-                       query: session.searchQuery, hits: session.searchHits, status: status,
+                       query: session.searchQuery, hits: session.searchHits, current: session.openedHit, status: status,
                        search: { session.search($0) }, heading: { session.chapterTitle(of: $0) },
                        open: { await session.jump(to: $0) }, onOpen: onOpen)
     }

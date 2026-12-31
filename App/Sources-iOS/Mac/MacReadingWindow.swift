@@ -299,6 +299,9 @@ final class MacReadingWindowModel {
     func rightClicked(_ at: CGPoint) {
         pointer = at
         highlightAtClick = highlightAtPointer?()
+        // The menu is what was drawn last: drawn now, not a turn later, which
+        // after the Mac slept can be too late.
+        scene?.windows.forEach { $0.layoutIfNeeded() }
     }
     @ObservationIgnored private var pointsAtText = false
     @ObservationIgnored private var rest: Task<Void, Never>?
