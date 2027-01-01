@@ -63,9 +63,11 @@ final class OnDeckZoomUITests: XCTestCase {
             let chapters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.'"))
             // One clear of the bars: a row under them counts as hittable too.
             let screen = window.frame
-            chapters.allElementsBoundByIndex.first {
+            let row = chapters.allElementsBoundByIndex.first {
                 $0.isHittable && $0.frame.minY > screen.height * 0.25 && $0.frame.maxY < screen.height * 0.8
-            }?.tap()
+            }
+            XCTAssertNotNil(row, "No chapter row clear of the bars")
+            row?.tap()
         } else {
             read.tap()
         }

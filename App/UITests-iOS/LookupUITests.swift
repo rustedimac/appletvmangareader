@@ -689,7 +689,7 @@ final class LookupUITests: XCTestCase {
         app.launch()
         let wordsRow = app.buttons["stats.more.words"]
         XCTAssertTrue(wordsRow.waitForExistence(timeout: 15), "No Words row:\n\(app.debugDescription)")
-        for _ in 0..<12 where !wordsRow.isHittable { app.swipeUp() }
+        wordsRow.scrolledIntoView(in: app)
         wordsRow.tap()
         XCTAssertTrue(element("stats.lookups.lookedUp").waitForExistence(timeout: 8), "Words didn't open or the lookup isn't counted:\n\(app.debugDescription)")
         XCTAssertTrue(element("stats.chart").exists, "No bars")

@@ -135,7 +135,7 @@ final class WebtoonSmoothnessUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerMode", "webtoon"]
         app.launch()
         let strip = element("reader.webtoon.strip")
-        XCTAssertTrue(strip.waitForExistence(timeout: 15), "Reader did not appear:\n\(app.debugDescription)")
+        XCTAssertTrue(strip.waitForExistence(slow: 15), "Reader did not appear:\n\(app.debugDescription)")
         func offset() -> Int {
             let value = strip.value as? String ?? ""
             guard let range = value.range(of: "offset=") else { return -1 }
