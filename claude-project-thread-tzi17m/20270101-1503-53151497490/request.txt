@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: LargeScreenLayoutUITests/testStatsAchievements LargeScreenLayoutUITests/testStatsAllInDark LargeScreenLayoutUITests/testStatsGoals LargeScreenLayoutUITests/testStatsReadingPatterns LargeScreenLayoutUITests/testStatsWhatYouRead OnDeckZoomUITests
+Commit: 7b21ec12ba04f62538fd6d04324313ae28c53f5b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/53151497490
+Tests passed: yes

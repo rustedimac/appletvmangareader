@@ -1,0 +1,141 @@
+Application, 0x10275d2c0, pid: 27176, label: 'Ato Reader' <App element pid: 27176>
+  Window (Main), 0x10275ea80, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4402495488.3>
+    Other, 0x105dc3200, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4468689408.5>
+    Other, 0x105dc1540, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4468873472.6>
+      Other, 0x105dc30c0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4468874112.8>
+        Other, 0x105dc3480, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4403284480.10>
+          Other, 0x105dc2a80, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 5566896224.11>
+            Other, 0x105dc08c0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4467055616.13>
+              Other, 0x105dc2d00, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4468876672.16>
+                Other, 0x105dc1a40, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4468610560.22>
+                  Other, 0x105dc0a00, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4403287040.32>
+                    Other, 0x105dc2300, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 5566893184.35>
+                      Other, 0x105dc0f00, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 5566891744.36>
+                        Other, 0x105dc12c0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4468552704.37>
+                          NavigationBar, 0x105dc1cc0, {{0.0, 32.0}, {1376.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting' <AX element pid: 27176, elementOrHash.elementID: 4468471296.38>
+                            Button, 0x105dc26c0, {{10.0, 32.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Home' <AX element pid: 27176, elementOrHash.elementID: 5600750656.224>
+                            Button, 0x1025a7ac0, {{1268.0, 36.0}, {39.0, 36.0}}, identifier: 'series.favorite', label: 'Favorite' <AX element pid: 27176, elementOrHash.elementID: 5567022976.225>
+                            Button, 0x1025a7980, {{1323.0, 36.0}, {39.0, 36.0}}, identifier: 'series.more', label: 'More' <AX element pid: 27176, elementOrHash.elementID: 5567054464.226>
+                          Other, 0x1025a5cc0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4478431936.39>
+                            Other, 0x10fdfaa80, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4468513792.43>
+                              Other, 0x10fdf92c0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4729166848.227>
+                                Other, 0x10fdf9400, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 5569008320.228>
+                                  ScrollView, 0x10fdf9f40, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4728579072.229>
+                                    Other, 0x10fdf83c0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 5566582272.232>
+                                      Other, 0x10fdfaf80, {{0.0, 0.0}, {1376.0, 126.0}} <AX element pid: 27176, elementOrHash.elementID: 5566590336.235>
+                                    Other, 0x10fdf9040, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 5566580928.233>
+                                    Other, 0x10fdf9cc0, {{0.0, 86.0}, {1038.0, 948.0}} <AX element pid: 27176, elementOrHash.elementID: 5567001728.234>
+                                      Other, 0x10fdf9e00, {{338.0, 86.0}, {704.0, 948.0}} <AX element pid: 27176, elementOrHash.elementID: 5569008800.236>
+                                        Button, 0x10fdf8f00, {{338.0, 86.0}, {220.0, 330.0}}, identifier: 'series.cover', label: 'Cover' <AX element pid: 27176, elementOrHash.elementID: 5614082464.237>
+                                        Button, 0x10fdfa580, {{582.0, 86.0}, {206.0, 30.5}}, identifier: 'series.title', label: 'Harbor Chronicles 90' <AX element pid: 27176, elementOrHash.elementID: 5614083424.238>
+                                        Other, 0x10fdf8640, {{594.0, 115.5}, {1.0, 1.0}}, identifier: 'series.title' <AX element pid: 27176, elementOrHash.elementID: 5614083584.239>
+                                        StaticText, 0x10fdf9540, {{582.0, 128.5}, {284.0, 21.5}}, identifier: 'series.meta', label: 'Demo Author · On Hiatus · 2 of 9 read' <AX element pid: 27176, elementOrHash.elementID: 5614083744.240>
+                                          Link, 0x10fdf97c0, {{582.0, 128.5}, {100.6, 20.3}}, identifier: 'atoreader-lookup://search?q=Demo%20Author', label: 'Demo Author' <AX element pid: 27176, elementOrHash.elementID: 5608981344.271>
+                                        Button, 0x10fdfb340, {{583.5, 161.6}, {97.5, 16.0}}, identifier: 'series.location', label: 'Demo Kavita' <AX element pid: 27176, elementOrHash.elementID: 5614084224.241>
+                                          StaticText, 0x10fdfbc00, {{583.5, 161.6}, {97.5, 16.0}}, label: 'Demo Kavita' <AX element pid: 27176, elementOrHash.elementID: 5614084064.272>
+                                          Image, 0x10fdfbac0, {{583.5, 162.0}, {16.0, 14.5}}, label: 'Library' <AX element pid: 27176, elementOrHash.elementID: 5614083904.273>
+                                        Other, 0x10fdf9180, {{594.0, 149.0}, {1.0, 1.0}}, identifier: 'series.meta' <AX element pid: 27176, elementOrHash.elementID: 5614082944.242>
+                                        Other, 0x10fdf8000, {{582.0, 181.5}, {208.5, 44.0}}, identifier: 'series.tags' <AX element pid: 27176, elementOrHash.elementID: 5614084864.243>
+                                          Button, 0x10fdf8280, {{582.0, 181.5}, {80.5, 44.0}}, identifier: 'series.tag.Adventure', label: 'Adventure' <AX element pid: 27176, elementOrHash.elementID: 5614084384.274>
+                                          Button, 0x10fdf8500, {{670.5, 181.5}, {54.5, 44.0}}, identifier: 'series.tag.Demo', label: 'Demo' <AX element pid: 27176, elementOrHash.elementID: 5614084544.275>
+                                          Button, 0x10fdfb200, {{733.0, 181.5}, {57.5, 44.0}}, identifier: 'series.tag.Horror', label: 'Horror' <AX element pid: 27176, elementOrHash.elementID: 5614084704.276>
+                                        Button, 0x10fdf8140, {{582.0, 233.5}, {230.5, 44.0}}, identifier: 'series.continue', label: 'Continue Chapter 3' <AX element pid: 27176, elementOrHash.elementID: 5614085344.244>
+                                          StaticText, 0x10fdfb840, {{582.0, 233.5}, {230.5, 44.0}}, label: 'Continue Chapter 3' <AX element pid: 27176, elementOrHash.elementID: 5614085184.277>
+                                          Image, 0x10fdfb980, {{611.0, 248.0}, {12.5, 15.0}}, label: 'Play' <AX element pid: 27176, elementOrHash.elementID: 5614085024.278>
+                                        Button, 0x10fdfbe80, {{824.5, 233.5}, {44.0, 44.0}}, identifier: 'series.download', label: 'Download', value: not downloaded <AX element pid: 27176, elementOrHash.elementID: 5614085824.245>
+                                          Button, 0x10fdfabc0, {{824.5, 233.5}, {44.0, 44.0}} <AX element pid: 27176, elementOrHash.elementID: 4467618048.279>
+                                            Image, 0x10fdfb0c0, {{824.5, 233.5}, {44.0, 44.0}}, identifier: 'arrow.down', label: 'Down' <AX element pid: 27176, elementOrHash.elementID: 5614085504.315>
+                                        Other, 0x10fdf9b80, {{583.8, 269.8}, {452.5, 95.5}} <AX element pid: 27176, elementOrHash.elementID: 5614085984.246>
+                                        TextView, 0x10fdfa440, {{582.0, 293.5}, {456.0, 95.5}}, value: A generated demo s... <AX element pid: 27176, elementOrHash.elementID: 5609691136.247>
+                                          Other, 0x10fdf9680, {{582.0, 293.5}, {0.0, 0.0}} <AX element pid: 27176, elementOrHash.elementID: 4468214272.280>
+                                          Other, 0x10fdf8780, {{582.0, 293.5}, {456.0, 95.5}} <AX element pid: 27176, elementOrHash.elementID: 5567059584.281>
+                                            Other, 0x10fdf88c0, {{582.0, 293.5}, {456.0, 95.5}} <AX element pid: 27176, elementOrHash.elementID: 5567060864.316>
+                                              Other, 0x10fdf8a00, {{570.0, 291.5}, {507.0, 99.0}} <AX element pid: 27176, elementOrHash.elementID: 5618669824.377>
+                                              Other, 0x10fdf8b40, {{582.0, 293.5}, {456.0, 95.5}} <AX element pid: 27176, elementOrHash.elementID: 5615501312.320>
+                                          Other, 0x10fdf8c80, {{582.0, 356.0}, {456.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0% <AX element pid: 27176, elementOrHash.elementID: 4468321280.282>
+                                            Other, 0x10fdf8dc0, {{585.0, 383.0}, {450.0, 3.0}} <AX element pid: 27176, elementOrHash.elementID: 5615505344.317>
+                                          Other, 0x10fdfae40, {{582.0, 356.0}, {456.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0% <AX element pid: 27176, elementOrHash.elementID: 4468321280.282>
+                                            Other, 0x10fdfb480, {{585.0, 383.0}, {450.0, 3.0}} <AX element pid: 27176, elementOrHash.elementID: 5615505344.317>
+                                        StaticText, 0x10fdfad00, {{582.0, 293.6}, {456.0, 47.9}}, identifier: 'series.synopsis', label: 'A generated demo series used to try out the app without a server. Number 90 of 90. Each one has a few short chapters of drawn test pages, so the paged and vertical readers, bookmarks, reading progress and the library's sort and filter options can all be tried before a real server is set up.', value: collapsed <AX element pid: 27176, elementOrHash.elementID: 5614086144.248>
+                                        Button, 0x10fdfb5c0, {{578.0, 337.5}, {464.0, 17.5}}, identifier: 'series.synopsis.more', label: 'Show More' <AX element pid: 27176, elementOrHash.elementID: 5614087424.249>
+                                        StaticText, 0x10fdfa080, {{338.0, 432.2}, {68.5, 19.5}}, label: 'Chapters' <AX element pid: 27176, elementOrHash.elementID: 5614087584.250>
+                                        Button, 0x10fdf9900, {{970.0, 420.0}, {28.0, 44.0}}, identifier: 'series.chapterLayout', label: 'Show Chapters as Grid', value: List <AX element pid: 27176, elementOrHash.elementID: 5614087744.251>
+                                        Button, 0x10fdfbd40, {{1010.0, 420.0}, {28.0, 44.0}}, identifier: 'series.sort', label: 'Chapter Order', value: Oldest First <AX element pid: 27176, elementOrHash.elementID: 5614087904.252>
+                                        Button, 0x10fdfb700, {{338.0, 472.0}, {612.0, 62.0}}, identifier: 'chapter.90-1', label: 'Chapter 1, Nov 15, 2023 · Read', value: read, Selected <AX element pid: 27176, elementOrHash.elementID: 5614088544.253>
+                                          Image, 0x10fe04000, {{345.0, 496.0}, {14.5, 14.0}}, identifier: 'checkmark', label: 'Selected', Selected <AX element pid: 27176, elementOrHash.elementID: 5614088064.283>
+                                          StaticText, 0x10fe04140, {{378.0, 484.0}, {64.5, 18.0}}, label: 'Chapter 1' <AX element pid: 27176, elementOrHash.elementID: 5614088224.284>
+                                          StaticText, 0x10fe04280, {{378.0, 504.0}, {135.0, 18.0}}, label: 'Nov 15, 2023 · Read' <AX element pid: 27176, elementOrHash.elementID: 5614088384.285>
+                                        Button, 0x10fe043c0, {{950.0, 472.0}, {88.0, 62.0}}, identifier: 'chapterDownload.90-1', label: 'Download Chapter 1', value: not downloaded <AX element pid: 27176, elementOrHash.elementID: 5614088864.254>
+                                          Image, 0x10fe04500, {{950.0, 472.0}, {88.0, 62.0}}, identifier: 'arrow.down', label: 'Down' <AX element pid: 27176, elementOrHash.elementID: 5614088704.286>
+                                        Button, 0x10fe04640, {{338.0, 534.5}, {612.0, 62.0}}, identifier: 'chapter.90-2', label: 'Chapter 2, Nov 15, 2023 · Read', value: read, Selected <AX element pid: 27176, elementOrHash.elementID: 5614089504.255>
+                                          Image, 0x10fe04780, {{345.0, 558.5}, {14.5, 14.0}}, identifier: 'checkmark', label: 'Selected', Selected <AX element pid: 27176, elementOrHash.elementID: 5614089024.287>
+                                          StaticText, 0x10fe048c0, {{378.0, 546.5}, {67.0, 18.0}}, label: 'Chapter 2' <AX element pid: 27176, elementOrHash.elementID: 5614089184.288>
+                                          StaticText, 0x10fe04a00, {{378.0, 566.5}, {135.0, 18.0}}, label: 'Nov 15, 2023 · Read' <AX element pid: 27176, elementOrHash.elementID: 5614089344.289>
+                                        Button, 0x10fe04b40, {{950.0, 534.5}, {88.0, 62.0}}, identifier: 'chapterDownload.90-2', label: 'Download Chapter 2', value: not downloaded <AX element pid: 27176, elementOrHash.elementID: 5614089824.256>
+                                          Image, 0x10fe04c80, {{950.0, 534.5}, {88.0, 62.0}}, identifier: 'arrow.down', label: 'Down' <AX element pid: 27176, elementOrHash.elementID: 5614089664.290>
+                                        Button, 0x10fe04dc0, {{338.0, 597.0}, {612.0, 62.0}}, identifier: 'chapter.90-3', label: 'Chapter 3, Nov 15, 2023 · Page 6 of 20', value: in progress <AX element pid: 27176, elementOrHash.elementID: 5614090464.257>
+                                          Other, 0x10fe04f00, {{345.0, 621.0}, {14.0, 14.0}} <AX element pid: 27176, elementOrHash.elementID: 5614089984.291>
+                                          StaticText, 0x10fe05040, {{378.0, 609.0}, {69.5, 18.0}}, label: 'Chapter 3' <AX element pid: 27176, elementOrHash.elementID: 5614090144.292>
+                                          StaticText, 0x10fe05180, {{378.0, 629.0}, {186.5, 18.0}}, label: 'Nov 15, 2023 · Page 6 of 20' <AX element pid: 27176, elementOrHash.elementID: 5614090304.293>
+                                        Button, 0x10fe052c0, {{950.0, 597.0}, {88.0, 62.0}}, identifier: 'chapterDownload.90-3', label: 'Download Chapter 3', value: not downloaded <AX element pid: 27176, elementOrHash.elementID: 5614090784.258>
+                                          Image, 0x10fe05400, {{950.0, 597.0}, {88.0, 62.0}}, identifier: 'arrow.down', label: 'Down' <AX element pid: 27176, elementOrHash.elementID: 5614090624.294>
+                                        Button, 0x10fe05540, {{338.0, 659.5}, {612.0, 62.0}}, identifier: 'chapter.90-4', label: 'Chapter 4, Nov 15, 2023 · 20 pages', value: unread <AX element pid: 27176, elementOrHash.elementID: 5614091264.259>
+                                          StaticText, 0x10fe05680, {{378.0, 671.5}, {67.5, 18.0}}, label: 'Chapter 4' <AX element pid: 27176, elementOrHash.elementID: 5614090944.295>
+                                          StaticText, 0x10fe057c0, {{378.0, 691.5}, {163.5, 18.0}}, label: 'Nov 15, 2023 · 20 pages' <AX element pid: 27176, elementOrHash.elementID: 5614091104.296>
+                                        Button, 0x10fe05900, {{950.0, 659.5}, {88.0, 62.0}}, identifier: 'chapterDownload.90-4', label: 'Download Chapter 4', value: not downloaded <AX element pid: 27176, elementOrHash.elementID: 5614091584.260>
+                                          Image, 0x10fe05a40, {{950.0, 659.5}, {88.0, 62.0}}, identifier: 'arrow.down', label: 'Down' <AX element pid: 27176, elementOrHash.elementID: 5614091424.297>
+                                        Button, 0x10fe05b80, {{338.0, 722.0}, {612.0, 62.0}}, identifier: 'chapter.90-5', label: 'Chapter 5, Nov 15, 2023 · 20 pages', value: unread <AX element pid: 27176, elementOrHash.elementID: 5614092064.261>
+                                          StaticText, 0x10fe05cc0, {{378.0, 734.0}, {67.0, 18.0}}, label: 'Chapter 5' <AX element pid: 27176, elementOrHash.elementID: 5614091744.298>
+                                          StaticText, 0x10fe05e00, {{378.0, 754.0}, {163.5, 18.0}}, label: 'Nov 15, 2023 · 20 pages' <AX element pid: 27176, elementOrHash.elementID: 5614091904.299>
+                                        Button, 0x10fe05f40, {{950.0, 722.0}, {88.0, 62.0}}, identifier: 'chapterDownload.90-5', label: 'Download Chapter 5', value: not downloaded <AX element pid: 27176, elementOrHash.elementID: 5566893824.262>
+                                          Image, 0x10fe06080, {{950.0, 722.0}, {88.0, 62.0}}, identifier: 'arrow.down', label: 'Down' <AX element pid: 27176, elementOrHash.elementID: 5566893664.300>
+                                        Button, 0x10fe061c0, {{338.0, 784.5}, {612.0, 62.0}}, identifier: 'chapter.90-6', label: 'Chapter 6, Nov 15, 2023 · 20 pages', value: unread <AX element pid: 27176, elementOrHash.elementID: 5566897504.263>
+                                          StaticText, 0x10fe06300, {{378.0, 796.5}, {67.5, 18.0}}, label: 'Chapter 6' <AX element pid: 27176, elementOrHash.elementID: 5566896384.301>
+                                          StaticText, 0x10fe06440, {{378.0, 816.5}, {163.5, 18.0}}, label: 'Nov 15, 2023 · 20 pages' <AX element pid: 27176, elementOrHash.elementID: 5566897664.302>
+                                        Button, 0x10fe06580, {{950.0, 784.5}, {88.0, 62.0}}, identifier: 'chapterDownload.90-6', label: 'Download Chapter 6', value: not downloaded <AX element pid: 27176, elementOrHash.elementID: 5566897024.264>
+                                          Image, 0x10fe066c0, {{950.0, 784.5}, {88.0, 62.0}}, identifier: 'arrow.down', label: 'Down' <AX element pid: 27176, elementOrHash.elementID: 5566896544.303>
+                                        Button, 0x10fe06800, {{338.0, 847.0}, {612.0, 62.0}}, identifier: 'chapter.90-7', label: 'Chapter 7, Nov 15, 2023 · 20 pages', value: unread <AX element pid: 27176, elementOrHash.elementID: 5569010080.265>
+                                          StaticText, 0x10fe06940, {{378.0, 859.0}, {66.5, 18.0}}, label: 'Chapter 7' <AX element pid: 27176, elementOrHash.elementID: 4402235424.304>
+                                          StaticText, 0x10fe06a80, {{378.0, 879.0}, {163.5, 18.0}}, label: 'Nov 15, 2023 · 20 pages' <AX element pid: 27176, elementOrHash.elementID: 5569009760.305>
+                                        Button, 0x10fe06bc0, {{950.0, 847.0}, {88.0, 62.0}}, identifier: 'chapterDownload.90-7', label: 'Download Chapter 7', value: not downloaded <AX element pid: 27176, elementOrHash.elementID: 5569010720.266>
+                                          Image, 0x10fe06d00, {{950.0, 847.0}, {88.0, 62.0}}, identifier: 'arrow.down', label: 'Down' <AX element pid: 27176, elementOrHash.elementID: 5569011360.306>
+                                        Button, 0x10fe06e40, {{338.0, 909.5}, {612.0, 62.0}}, identifier: 'chapter.90-8', label: 'Chapter 8, Nov 15, 2023 · 20 pages', value: unread <AX element pid: 27176, elementOrHash.elementID: 5569012160.267>
+                                          StaticText, 0x10fe06f80, {{378.0, 921.5}, {67.0, 18.0}}, label: 'Chapter 8' <AX element pid: 27176, elementOrHash.elementID: 5569012320.307>
+                                          StaticText, 0x10fe070c0, {{378.0, 941.5}, {163.5, 18.0}}, label: 'Nov 15, 2023 · 20 pages' <AX element pid: 27176, elementOrHash.elementID: 5569012000.308>
+                                        Button, 0x10fe07200, {{950.0, 909.5}, {88.0, 62.0}}, identifier: 'chapterDownload.90-8', label: 'Download Chapter 8', value: not downloaded <AX element pid: 27176, elementOrHash.elementID: 5569017280.268>
+                                          Image, 0x10fe07340, {{950.0, 909.5}, {88.0, 62.0}}, identifier: 'arrow.down', label: 'Down' <AX element pid: 27176, elementOrHash.elementID: 5569011840.309>
+                                        Button, 0x10fe07480, {{338.0, 972.0}, {612.0, 62.0}}, identifier: 'chapter.90-9', label: 'Chapter 9, Nov 15, 2023 · 20 pages', value: unread <AX element pid: 27176, elementOrHash.elementID: 5569018240.269>
+                                          StaticText, 0x10fe075c0, {{378.0, 984.0}, {67.5, 18.0}}, label: 'Chapter 9' <AX element pid: 27176, elementOrHash.elementID: 5569017440.310>
+                                          StaticText, 0x10fe07700, {{378.0, 1004.0}, {163.5, 18.0}}, label: 'Nov 15, 2023 · 20 pages' <AX element pid: 27176, elementOrHash.elementID: 5569018080.311>
+                                        Button, 0x10fe07840, {{950.0, 972.0}, {88.0, 62.0}}, identifier: 'chapterDownload.90-9', label: 'Download Chapter 9', value: not downloaded <AX element pid: 27176, elementOrHash.elementID: 5569009280.270>
+                                          Image, 0x10fe07980, {{950.0, 972.0}, {88.0, 62.0}}, identifier: 'arrow.down', label: 'Down' <AX element pid: 27176, elementOrHash.elementID: 5569019680.312>
+                                  Other, 0x10fe07ac0, {{338.0, 86.0}, {700.0, 818.0}} <AX element pid: 27176, elementOrHash.elementID: 4468313600.230>
+                                  Other, 0x10fe07c00, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 27176, elementOrHash.elementID: 5569008480.231>
+                          Toolbar, 0x10fe07d40, {{0.0, 0.0}, {1376.0, 1032.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 27176, elementOrHash.elementID: 4468553216.40>
+                            Other, 0x10fe07e80, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4724658560.44>
+              Other, 0x110ccc000, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4402502656.17>
+                Other, 0x110ccc140, {{0.0, 955.0}, {1376.0, 77.0}} <AX element pid: 27176, elementOrHash.elementID: 4468688384.23>
+                  Other, 0x110ccc280, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4467433344.33>
+                  Other, 0x110ccc3c0, {{0.0, 955.0}, {1376.0, 77.0}} <AX element pid: 27176, elementOrHash.elementID: 4468688896.34>
+            Other, 0x110ccc500, {{0.0, 32.0}, {1376.0, 980.0}} <AX element pid: 27176, elementOrHash.elementID: 4468654592.12>
+            Other, 0x110ccc640, {{20.0, 928.0}, {400.0, 64.0}}, identifier: 'onDeck' <AX element pid: 27176, elementOrHash.elementID: 5618543072.367>
+              Button, 0x110ccc780, {{20.0, 928.0}, {400.0, 64.0}}, identifier: 'onDeck.open', label: 'On Deck: Harbor Chronicles 90', value: Chapter 3 · Demo A... <AX element pid: 27176, elementOrHash.elementID: 5668290336.371>
+              StaticText, 0x110ccc8c0, {{74.7, 942.5}, {149.0, 18.0}}, label: 'Harbor Chronicles 90' <AX element pid: 27176, elementOrHash.elementID: 5668290016.372>
+              StaticText, 0x110ccca00, {{74.7, 961.5}, {145.0, 16.0}}, label: 'Chapter 3 · Demo Author' <AX element pid: 27176, elementOrHash.elementID: 5668290176.373>
+            Other, 0x110cccb40, {{940.0, 932.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs' <AX element pid: 27176, elementOrHash.elementID: 5566895904.14>
+              Button, 0x110cccc80, {{940.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home', Selected <AX element pid: 27176, elementOrHash.elementID: 5566892064.18>
+                Image, 0x110cccdc0, {{971.0, 941.0}, {22.0, 20.5}}, label: 'Home' <AX element pid: 27176, elementOrHash.elementID: 5566892384.24>
+                StaticText, 0x110cccf00, {{964.5, 966.2}, {35.0, 14.5}}, label: 'Home' <AX element pid: 27176, elementOrHash.elementID: 5566892224.25>
+              Button, 0x110ccd040, {{1024.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library' <AX element pid: 27176, elementOrHash.elementID: 5566892864.19>
+                Image, 0x110ccd180, {{1055.0, 940.5}, {24.5, 22.0}}, label: 'Library' <AX element pid: 27176, elementOrHash.elementID: 5566891904.26>
+                StaticText, 0x110ccd2c0, {{1045.0, 966.2}, {42.0, 14.5}}, label: 'Library' <AX element pid: 27176, elementOrHash.elementID: 5566893024.27>
+              Button, 0x110ccd400, {{1108.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection' <AX element pid: 27176, elementOrHash.elementID: 5566895264.20>
+                Image, 0x110ccd540, {{1141.0, 942.0}, {18.5, 18.5}}, label: 'Collection' <AX element pid: 27176, elementOrHash.elementID: 5566892704.28>
+                StaticText, 0x110ccd680, {{1120.0, 966.2}, {60.0, 14.5}}, label: 'Collection' <AX element pid: 27176, elementOrHash.elementID: 5566892544.29>
+              Button, 0x110ccd7c0, {{1192.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings' <AX element pid: 27176, elementOrHash.elementID: 5566895744.21>
+                Image, 0x110ccd900, {{1223.5, 941.0}, {21.0, 21.0}}, label: 'Settings' <AX element pid: 27176, elementOrHash.elementID: 5566895424.30>
+                StaticText, 0x110ccda40, {{1209.2, 966.2}, {49.5, 14.5}}, label: 'Settings' <AX element pid: 27176, elementOrHash.elementID: 5566895584.31>
+            Button, 0x110ccdb80, {{1292.0, 928.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search' <AX element pid: 27176, elementOrHash.elementID: 5566896064.15>
+  Window, 0x110ccdcc0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4477902336.4>
+    Other, 0x110ccde00, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4468701696.7>
+      Other, 0x110ccdf40, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 27176, elementOrHash.elementID: 4468656640.9>
