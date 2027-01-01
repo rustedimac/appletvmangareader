@@ -978,7 +978,9 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let row = app.buttons["stats.more.\(page)"]
         XCTAssertTrue(row.waitForExistence(slow: 15), "No \(page) row under More Stats:\n\(app.debugDescription)",
                       file: file, line: line)
-        for _ in 0..<12 where !row.isHittable { app.swipeUp() }
+        // How far down it is depends on the day: early in a month it sat under
+        // the tab bar, which got the tap.
+        row.scrolledIntoView(in: app)
         row.tap()
         XCTAssertTrue(app.descendants(matching: .any)["stats.page.\(page)"].waitForExistence(slow: 8),
                       "The \(page) page didn't open", file: file, line: line)

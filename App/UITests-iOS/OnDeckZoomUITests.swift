@@ -61,7 +61,11 @@ final class OnDeckZoomUITests: XCTestCase {
             XCTAssertFalse(settings.exists, "The tabs didn't fold")
             sleep(1)
             let chapters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.'"))
-            chapters.allElementsBoundByIndex.first { $0.isHittable }?.tap()
+            // One clear of the bars: a row under them counts as hittable too.
+            let screen = window.frame
+            chapters.allElementsBoundByIndex.first {
+                $0.isHittable && $0.frame.minY > screen.height * 0.25 && $0.frame.maxY < screen.height * 0.8
+            }?.tap()
         } else {
             read.tap()
         }

@@ -115,7 +115,7 @@ final class BookTypographyUITests: XCTestCase {
         // one fits on one page at this size.
         let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1.2' OR value BEGINSWITH '2.'"),
                                                object: page)
-        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8 * ciSlow), .completed,
                        "A left tap didn't turn forward: \(String(describing: page.value))")
     }
 

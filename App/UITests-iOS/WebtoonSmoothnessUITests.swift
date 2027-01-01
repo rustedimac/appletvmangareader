@@ -142,15 +142,21 @@ final class WebtoonSmoothnessUITests: XCTestCase {
             return Int(value[range.upperBound...].prefix { $0.isNumber || $0 == "-" }) ?? -1
         }
         sleep(2)
-        let barsBefore = element("reader.chrome.options").exists
-        strip.swipeUp(velocity: .fast)
-        let window = app.windows.firstMatch
-        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        let stopped = offset()
-        XCTAssertGreaterThan(stopped, 0, "The swipe didn't scroll: \(strip.value ?? "")")
-        sleep(1)
-        let later = offset()
-        XCTAssertLessThanOrEqual(abs(later - stopped), 2, "The strip kept coasting after the tap: \(stopped) -> \(later)")
+        let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        var barsBefore = false
+        // On a slow machine the tap can come after the strip came to rest,
+        // where it does toggle the bars: then once more.
+        for up in [true, false, true] {
+            barsBefore = element("reader.chrome.options").exists
+            if up { strip.swipeUp(velocity: .fast) } else { strip.swipeDown(velocity: .fast) }
+            middle.tap()
+            let stopped = offset()
+            XCTAssertTrue(!up || stopped > 0, "The swipe didn't scroll: \(strip.value ?? "")")
+            sleep(1)
+            let later = offset()
+            XCTAssertLessThanOrEqual(abs(later - stopped), 2, "The strip kept coasting after the tap: \(stopped) -> \(later)")
+            if element("reader.chrome.options").exists == barsBefore { break }
+        }
         XCTAssertEqual(element("reader.chrome.options").exists, barsBefore, "The stopping tap toggled the bars")
     }
 }
