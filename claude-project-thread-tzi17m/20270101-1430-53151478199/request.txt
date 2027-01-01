@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: LargeScreenLayoutUITests/testStatsAchievements LargeScreenLayoutUITests/testStatsAllInDark LargeScreenLayoutUITests/testStatsGoals LargeScreenLayoutUITests/testStatsReadingPatterns LargeScreenLayoutUITests/testStatsWhatYouRead
+Commit: 7b21ec12ba04f62538fd6d04324313ae28c53f5b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/53151478199
+Tests passed: yes

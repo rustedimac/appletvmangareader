@@ -1,8 +1,0 @@
-4 attachments
-
-
-## HomeMarkUITests/testHomeShowsTheMarkOnThePostersLine
-- [Home_mark_dark_landscape.png](HomeMarkUITests/testHomeShowsTheMarkOnThePostersLine/Home_mark_dark_landscape.png)
-- [Home_mark_dark_portrait.png](HomeMarkUITests/testHomeShowsTheMarkOnThePostersLine/Home_mark_dark_portrait.png)
-- [Home_mark_light_landscape.png](HomeMarkUITests/testHomeShowsTheMarkOnThePostersLine/Home_mark_light_landscape.png)
-- [Home_mark_light_portrait.png](HomeMarkUITests/testHomeShowsTheMarkOnThePostersLine/Home_mark_light_portrait.png)

@@ -1,1 +1,0 @@
-[automatic,suggestions,norole] FAILS: no recent row after selecting the field

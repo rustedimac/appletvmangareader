@@ -1,1 +1,0 @@
-[bare,toolbar,suggestions] FAILS: no recent row after selecting the field
