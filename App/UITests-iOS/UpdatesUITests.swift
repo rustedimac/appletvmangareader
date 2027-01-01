@@ -115,7 +115,7 @@ final class UpdatesUITests: XCTestCase {
         app.openCollectionStats()
         let page = app.buttons["stats.more.whatYouRead"], bars = element("stats.newChapters")
         XCTAssertTrue(page.waitForExistence(slow: 15), "Stats didn't open:\n\(app.debugDescription)")
-        for _ in 0..<10 where !page.isHittable { app.swipeUp() }
+        page.scrolledIntoView(in: app)
         page.tap()
         XCTAssertTrue(bars.waitForExistence(slow: 10), "No New Chapters in Favorites:\n\(app.debugDescription)")
         let weeks = app.descendants(matching: .any)

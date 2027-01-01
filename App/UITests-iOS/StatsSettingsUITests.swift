@@ -39,6 +39,7 @@ final class StatsSettingsUITests: XCTestCase {
             app.swipeDown()
             swipes += 1
         }
+        row.scrolledIntoView(in: app) // clear of the tab bar
         XCTAssertTrue(row.exists && row.isHittable, "No \(id) on screen:\n\(app.debugDescription)")
         return row
     }
